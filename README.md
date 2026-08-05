@@ -1,0 +1,281 @@
+> **请结合代码实际**
+
+<div align="center">
+  <h3>你知道的，懒才是第一生产力</h3>
+</div>
+
+# 运维信息表 (OpsBoard) - Design Prototype
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Frontend-Next.js%2015-black?style=flat-square" alt="Next.js 15">
+  <img src="https://img.shields.io/badge/Language-TypeScript-blue?style=flat-square" alt="TypeScript">
+  <img src="https://img.shields.io/badge/UI-Material%20Design-blue?style=flat-square" alt="Material Design">
+  <img src="https://img.shields.io/badge/Backend-Go%201.25-green?style=flat-square" alt="Go">
+  <img src="https://img.shields.io/badge/Framework-GoFrame%202.10-red?style=flat-square" alt="GoFrame 2.10">
+  <img src="https://img.shields.io/badge/Database-MySQL-orange?style=flat-square" alt="MySQL">
+</p>
+
+## 项目简介
+
+这个项目的本意是为了能帮我在工作中偷懒`(jie sheng shi jian)`。  
+
+OpsBoard 是一个仍在发展中的的运维信息管理平台。    
+它旨在它为运维团队`(主要是我本人)`提供了一个直观、高效的工具来管理运维团队所需要的信息。
+
+
+## 技术架构 
+
+本项目采用前后端分离 + 统一发布目录的模式，核心目标是：**可维护、可审计、可扩展**。
+
+### 前端
+- **框架与语言**：Next.js `15.1.7` + React `19` + TypeScript `5.7`
+- **UI 与样式**：MUI `5.15`（含 X 组件）+ Emotion；TailwindCSS `4` 用于补充工具类样式
+- **数据层**：TanStack Query `5` 负责异步缓存与请求状态；`api/*.ts` 统一做后端字段适配
+- **表单与编辑**：React Hook Form + Tiptap 富文本编辑
+- **构建形态**：`next.config.js` 启用 `output: 'export'`，生产环境输出静态文件到 `web/out`
+
+### 后端
+- **框架与语言**：Go `1.25` + GoFrame `v2.10`
+- **分层设计**：`API -> Controller -> Service -> Logic -> DAO`
+- **数据访问**：GoFrame ORM + 自动生成的 `internal/model/{entity,do}` 与 `internal/dao`
+- **核心能力**：
+  - JWT 鉴权与刷新
+  - 权限与资源校验（RBAC + 属主校验）
+  - 审计日志中间件
+  - 统一错误响应与限流中间件
+  - Excel 导出（Excelize）
+  - 应用层加解密中间件（RSA + AES）
+
+### 关键调用链（以列表页为例）
+1. 前端页面通过 `features/*` 发起请求到 `api/*.ts`
+2. 后端 `router` 挂载中间件并分发到 `controller`
+3. `controller` 解析参数并调用 `service` 接口
+4. `logic` 执行业务规则与联表查询
+5. `dao/model` 完成持久化访问并返回标准响应
+
+
+## 核心特性
+
+### 前端特性
+- **响应式业务界面**：桌面/移动端分别定义列模型与详情交互（再议）
+- **打印模板体系**：更新、备份、巡检三类工单独立模板，支持 A4 打印
+- **路由驱动状态**：筛选与详情状态同步 URL，便于分享和回溯
+- **富文本工作流**：编辑、展示、打印链路统一使用 HTML 内容
+- **可测试性**：Jest + Testing Library 覆盖 API 适配层与关键组件
+
+### 后端特性
+- **规范化分层**：API、控制器、业务、数据访问职责清晰
+- **统一中间件链**：安全头、全局限流、鉴权、权限、审计、错误处理
+- **可运维发布**：跨平台构建脚本自动产出 `release` 目录
+- **资源路由兼容**：后端可同时服务 API 与前端静态资源，并处理 SPA 404 回退
+
+## 安全体系 (Security Hardening)
+
+本项目将安全性视为核心设计目标，在多个维度构建了纵深防御体系：
+
+### 1. 数据安全与一致性
+- **并发写保护**：关键更新流程使用 `updated_at` 做并发冲突检测
+- **富文本清洗**：后端使用 `bluemonday` 清洗高风险 HTML 输入
+
+### 2. 通信与身份安全
+- **应用层加密**：通过请求头协商 `X-AES-Key-Encrypted`，中间件完成请求解密与响应加密
+- **JWT 鉴权**：Access/Refresh Token 机制，统一在鉴权中间件完成令牌校验与上下文注入
+- **CORS 策略**：默认禁用跨域凭证（`AllowCredentials=false`），减少基于 Cookie 的跨站风险
+
+### 3. 稳健性与反滥用
+- **账号锁定**：登录失败计数与锁定窗口防暴力尝试
+- **分级限流**：全局、登录、刷新、导出接口使用不同限流阈值
+- **权限与属主校验**：路由权限 + 业务层资源归属检查双重控制
+
+### 4. 登录反自动化 (Bot Mitigation)
+本地化的双重机器人验证机制，无需依赖外部验证码服务，对真实用户完全透明：
+- **蜜罐字段 (Honeypot)**：表单中包含一个 CSS 隐藏的输入字段（随机无语义命名 + `autocomplete="off"` + `aria-hidden`），正常用户不可见不会填写，自动化脚本遍历填充后即被拦截
+- **HMAC 时间戳 (Challenge)**：页面加载时由后端签发 `HMAC-SHA256(timestamp:salt)` 令牌，提交时校验签名完整性与最小耗时阈值（800ms），自动化脚本因提交过快或无法伪造签名而被过滤
+- **安全设计**：验证失败时返回与正常登录失败相同的错误信息，不暴露检测机制；所有拦截事件写入审计日志
+
+## 功能模块
+
+### 已实现模块
+1. **仪表盘 (Dashboard)**: 数据概览与快捷操作入口。
+2. **服务器管理 (Server Management)**: 资产列表、分页搜索、详情查阅与编辑。
+3. **更新日志 (Changelog)**: 记录系统变更，支持富文本录入。
+4. **任务管理 (Maintenance)**: 巡检、备份等运维任务的生命周期管理。
+5. **工单系统 (Tickets)**: 故障跟进与流程流转。
+6. **客户管理 (Customer)**: 维保单位与关联联系人信息维护。
+7. **系统字典 (Settings)**: 动态配置系统状态值与字典项。
+8. **权限架构 (Permission)**: 基于角色 (RBAC) 的细粒度访问、属主校验与租户隔离逻辑。
+
+### 规划中模块
+1. **统计分析 (Stats)**: 资源监控与性能趋势的可视化。
+2. **实验室 (Labs)**: 实验性功能与交互原型的孵化。
+
+## 技术栈
+
+### 前端
+```
+├── Next.js 15.1          # 核心框架
+├── React 19.0            # UI 引擎
+├── MUI 5.15              # 组件库
+├── TailwindCSS 4.0       # 样式工具
+├── TanStack Query 5.x    # 状态管理
+├── Tiptap 3.18           # 富文本引擎
+├── Framer Motion 11.x    # 动画引擎
+└── TypeScript 5.7        # 开发语言
+```
+
+### 后端
+```
+├── Go 1.25               # 编程语言
+├── GoFrame v2.10.x       # 核心框架
+├── Excelize v2.10.x      # Excel 处理
+├── JWT v5                # 安全认证
+├── Bluemonday v1.0       # XSS 防御
+└── MySQL 8.0             # 数据存储
+```
+
+## 项目结构
+
+```
+opsboard-web/
+├── api/                       # API 契约定义
+├── internal/
+│   ├── cmd/                   # 启动入口与路由注册
+│   ├── controller/            # 请求分发与入参校验
+│   ├── service/               # 业务接口契约
+│   ├── logic/                 # 业务逻辑具体实现
+│   ├── dao/                   # 自动生成的数据库访问对象
+│   └── model/                 # 实体定义 (Entity/Do)
+├── scripts/
+│   ├── build/                 # 构建脚本 (sh/ps1)
+│   └── sql/                   # 库表结构与初始数据
+├── web/                       # 前端项目 (Next.js)
+├── manifest/                  # 环境配置文件 (config.yaml)
+└── main.go                    # 后端启动主函数
+```
+
+## 快速开始
+
+### 环境依赖
+- **Node.js**: 18.x +
+- **Go**: 1.25 +
+- **MySQL**: 8.0 +
+
+### 开发与构建
+
+1. **环境准备**:
+   ```bash
+   git clone <repository_url>
+   cd opsboard-web
+   ```
+
+2. **数据库初始化**:
+   导入 `scripts/sql/schema.sql` 构建基础表结构（可按需导入 `scripts/sql/test_data.sql`）。
+
+3. **配置文件准备**:
+   ```bash
+   cp manifest/config/example.config.yaml manifest/config/config.yaml
+   ```
+   然后按本地环境修改数据库连接、JWT 密钥与安全配置。
+
+4. **前端启动**:
+   ```bash
+   cd web
+   npm i && npm run dev
+   ```
+
+5. **后端启动**:
+   ```bash
+   # 根目录下
+   go run main.go
+   ```
+
+6. **测试与检查**:
+   ```bash
+   # 前端
+   cd web
+   npm test
+   npm run lint
+   ```
+
+7. **生产构建**:
+   按宿主系统选择脚本（示例）：
+   - macOS 交叉编译 Linux amd64：`./scripts/build/macos/build_amd64_linux.sh`
+   - Linux 本机构建 Linux amd64：`./scripts/build/linux/build_amd64_linux.sh`
+   - Windows 构建 Windows 10 amd64：`./scripts/build/windows/build_amd64_windows10.ps1`
+
+   构建完成后，产物位于 `release/`：
+   - `release/bin/`：后端可执行文件
+   - `release/resource/`：前端静态站点
+   - `release/manifest/config/`：运行配置
+   - `release/logs/`：日志目录
+
+## 设计特色
+
+### Material Design 3 设计原则
+- **光影层次**: 通过阴影变化区分UI元素层级
+- **动态高程**: 交互元素的状态反馈
+- **有意义动画**: 引导用户注意力的过渡效果
+- **语义化色彩**: 一致的视觉语言系统
+
+### 用户体验优化
+- **响应式布局**: 适配各种设备屏幕，提供移动端专属视图
+- **静态导出**: 生产环境使用 Next.js `output: 'export'`，由后端统一托管静态资源
+- **加载状态**: 优雅的加载动画和骨架屏
+- **错误处理**: 友好的错误提示和恢复机制
+- **无障碍访问**: 支持键盘导航和屏幕阅读器
+- **无感刷新**: 列表页与详情页切换采用 Query Params 驱动，避免页面重载
+
+## 开发规范
+
+### 代码规范
+- **TypeScript**: 严格类型检查，尽量避免使用 `any`
+- **组件设计**: 遵循单一职责原则，优先使用 Server Components
+- **命名约定**: 使用语义化的变量和函数名
+- **代码格式**: 使用 ESLint 和 Prettier 统一代码风格
+
+### Git提交规范
+- **feat**: 新功能
+- **fix**: 修复Bug
+- **docs**: 文档更新
+- **style**: 代码格式调整
+- **refactor**: 代码重构
+- **test**: 测试相关
+- **chore**: 构建过程或辅助工具的变动
+
+## 贡献指南
+
+我们欢迎任何形式的贡献！在提交 Pull Request 之前，请确保：
+
+1. Fork 本项目
+2. 创建您的特性分支 (`git checkout -b feature/AmazingFeature`)
+3. 提交您的更改 (`git commit -m 'Add some AmazingFeature'`)
+4. 推送到分支 (`git push origin feature/AmazingFeature`)
+5. 开启一个 Pull Request
+
+## 许可证
+
+本项目 `不知道用什么` 许可证。
+
+## 联系方式
+
+项目维护者: `jianghe`
+
+如有任何问题或建议，请通过以下方式联系我们：
+- 提交 Issue
+- 漂流瓶
+
+## 致谢
+### [Gemini Code Assist 插件](https://plugins.jetbrains.com/plugin/24198-gemini-code-assist) 和 [Gemini 模型](https://deepmind.google/models/gemini/)
+特别感谢 `Gemini Code Assist 插件` 以及 `Gemini 模型`对于本项目的贡献。
+本项目是人机协作的一次深度探索，旨在验证现代大型语言模型在软件工程领域的巨大潜力`(主要还是因为我完全不会写代码)`。
+整个项目的代码库，从最初的架构设计、组件实现，到后期的复杂逻辑重构、错误处理机制的建立、自动化测试的集成。
+Gemini 不仅是代码的生产者，更是整个开发过程中的设计伙伴和问题解决者，其强大的代码理解、生成和迭代能力驱动了本项目的实现。
+
+### [Clarrycy](https://x.com/Clarrycy)
+感谢 `Clarrycy` 同学在 AI 使用技巧和高级 Prompt 工程方面的无私分享。
+正是他所倡导的、与 AI 进行结构化、上下文感知和迭代式沟通的理念，极大地提升了本项目与 Gemini 模型协作的效率和产出质量。
+他所分享的工作流和思维方式，是将一个模糊的想法转化为精确、高质量代码的关键桥梁。
+
+### [Lingma](https://lingma.aliyun.com/)
+感谢`通义灵码`，为本项目编辑了所有的提交日志(现已被Gemini Code Assist完全接替)。
+我本想用Qwen进行开发的，但是Gemini实在是太好用了导致Lingma最后只能沦为日志生成器。  

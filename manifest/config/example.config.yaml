@@ -1,0 +1,63 @@
+# @file manifest/config/example.config.yaml
+# @description GoFrame 核心配置文件模板，包含服务器、日志、数据库及安全配置。
+
+# 服务器配置
+server:
+  # HTTP Server 监听地址。":8080" 表示监听本机所有网卡的 8080 端口。
+  address: ":8080"
+
+  # 是否开启访问日志，建议生产环境开启以供审计。
+  accessLogEnabled: true
+  # 配置访问日志存入 logs 目录
+  logPath: "../logs"
+  
+  # 开启代理信任，以确保 r.GetClientIp() 能正确识别 Nginx 等转发后的真实 IP (避免全是 ::1)
+  proxyAllow: true
+
+# 日志配置
+logger:
+  # 日志文件输出目录。
+  path: "../logs"
+  # 全局日志级别（主要控制文件输出）。可选: dev, info, warn, error, fatal。
+  level: "warn"
+  # 控制台独立日志级别。如果未配置，则默认跟随全局级别。
+  stdoutLevel: "warn"
+  # 是否在终端（标准输出）打印日志。
+  stdout: true
+
+# 数据库配置
+database:
+  default:
+    # 数据库连接字符串。格式: "mysql:用户名:密码@tcp(地址:端口)/数据库名?参数"
+    # 注意: 必须包含 parseTime=true 以支持 time.Time 类型映射。
+    link: "mysql:root:123456@tcp(127.0.0.1:3306)/opsboard?loc=Local&parseTime=true"
+    # 数据库类型。
+    type: "mysql"
+    # 是否开启调试模式。开启后会在日志中打印执行的 SQL 语句。
+    debug: true
+    # 连接池配置
+    maxIdle: 10        # 最大空闲连接数
+    maxOpen: 100       # 最大打开连接数
+    maxLifeTime: "6h"  # 连接最大存活时间 (建议小于数据库服务端的 wait_timeout，MySQL 默认通常为 8h)
+
+# 安全配置
+jwt:
+  # JWT 签名密钥。
+  # 警告: 请务必在生产环境中修改此值，并确保其具有足够的随机性和长度。
+  secret: "your-super-secret-key-change-me-in-production"
+
+security:
+  # [CRITICAL]: 全系统加解密核心密钥 (自定义密钥)
+  # 用于 IP 地址的可逆加密以及超级密码密文的解密。
+  # 警告: 设定后请勿轻易修改。若需更换密钥，请将旧密钥移至下方的 oldKeys 列表中。
+  customKey: "ChangeMeToYourCustomSecretKey@20XX"
+  
+  # [历史密钥列表]
+  # 当使用主密钥 (customKey) 解密失败时，系统会尝试使用此列表中的旧密钥进行解密。
+  # 一旦系统读取到旧密钥加密的数据并成功解密，会自动使用最新主密钥进行重加密并存回数据库（平滑迁移）。
+  oldKeys: []
+  
+  # [超级密码密文]
+  # 必须使用上述 customKey 通过 scripts/tools/security_tool.go 脚本生成。
+  # 留空则禁用超级密码功能。
+  superPassword: ""

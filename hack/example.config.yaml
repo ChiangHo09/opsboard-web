@@ -1,0 +1,28 @@
+# @file hack/example.config.yaml
+# @description GoFrame CLI 配置文件模板。
+# @modification
+#   - [Init]: 从 config.yaml 复制，作为模板文件。
+
+gfcli:
+  build:
+    name: "opsboard"
+    arch: "amd64"
+    system: "windows,linux"
+    mod: "none"
+    cgo: 0
+    # packSrc: "manifest/config,resource" # 移除打包配置
+    # packDst: "internal/packed/packed.go" # 移除打包配置
+    version: ""
+    output: "./release/bin"
+    extra: ""
+
+  gen:
+    dao:
+      # 请修改下面的数据库连接信息以匹配你的本地环境
+      - link: "mysql:root:123456@tcp(127.0.0.1:3306)/opsboard?loc=Local&parseTime=true"
+        tables: "" # 指定生成的表，为空则生成所有表
+        removePrefix: ""
+        descriptionTag: true
+        noModelComment: true
+        jsonCase: "CamelLower"
+        gJsonSupport: true

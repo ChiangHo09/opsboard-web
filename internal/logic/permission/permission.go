@@ -1,0 +1,358 @@
+// Package permission 实现权限与角色相关的业务逻辑处理。
+//
+// @package permission
+// @file internal/logic/permission/permission.go
+// @description 实现基于 RBAC 的权限控制逻辑，包括用户权限识别、角色关联维护及权限项管理。
+package permission
+
+import (
+	"context"
+	"opsboard-backend/internal/dao"
+	"opsboard-backend/internal/model/entity"
+	"opsboard-backend/internal/service"
+
+	"github.com/gogf/gf/v2/database/gdb"
+	"github.com/gogf/gf/v2/errors/gerror"
+	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/os/gcache"
+	"github.com/gogf/gf/v2/os/gtime"
+	"github.com/gogf/gf/v2/util/guid"
+)
+
+type sPermission struct {
+	cache *gcache.Cache
+}
+
+func init() {
+	service.RegisterPermission(New())
+}
+
+func New() service.IPermission {
+	return &sPermission{
+		cache: gcache.New(),
+	}
+}
+
+// GetUserPermissions retrieves all distinct permission codes for a user based on their roles
+func (s *sPermission) GetUserPermissions(ctx context.Context, userId string) ([]string, error) {
+	// 1. Get Role IDs for the user
+	var userRoles []entity.UserRoles
+	err := dao.UserRoles.Ctx(ctx).Where(dao.UserRoles.Columns().UserId, userId).Scan(&userRoles)
+	if err != nil && err.Error() != "sql: no rows in result set" {
+		return nil, err
+	}
+
+	roleIds := make([]string, 0)
+	for _, ur := range userRoles {
+		roleIds = append(roleIds, ur.RoleId)
+	}
+
+	// 1.0 Fallback to users.role to ensure backward compatibility and cover newly created users
+	var user *entity.Users
+	err = dao.Users.Ctx(ctx).Where(dao.Users.Columns().UserId, userId).Scan(&user)
+	if err == nil && user != nil && user.Role != "" {
+		codeToSearch := user.Role
+		switch codeToSearch {
+		case "ADMIN":
+			codeToSearch = "ROLE_ADMIN"
+		case "USER":
+			codeToSearch = "ROLE_USER"
+		}
+
+		var legacyRole *entity.Roles
+		err = dao.Roles.Ctx(ctx).WhereIn(dao.Roles.Columns().Code, []interface{}{user.Role, codeToSearch}).Scan(&legacyRole)
+		if err == nil && legacyRole != nil {
+			found := false
+			for _, rid := range roleIds {
+				if rid == legacyRole.RoleId {
+					found = true
+					break
+				}
+			}
+			if !found {
+				roleIds = append(roleIds, legacyRole.RoleId)
+			}
+		}
+	}
+
+	if len(roleIds) == 0 {
+		return []string{}, nil
+	}
+
+	// 1.1 Check for Super Admin Role
+	var roles []entity.Roles
+	err = dao.Roles.Ctx(ctx).WhereIn(dao.Roles.Columns().RoleId, roleIds).Scan(&roles)
+	if err == nil {
+		for _, r := range roles {
+			if r.Code == "ROLE_ADMIN" || r.Code == "ADMIN" {
+				return []string{"*:*"}, nil // [Super Admin] Grant all permissions
+			}
+		}
+	}
+
+	// 2. Get Permission IDs for these roles
+	var rolePermissions []entity.RolePermissions
+	err = dao.RolePermissions.Ctx(ctx).WhereIn(dao.RolePermissions.Columns().RoleId, roleIds).Scan(&rolePermissions)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(rolePermissions) == 0 {
+		return []string{}, nil
+	}
+
+	permissionIds := make([]string, len(rolePermissions))
+	for i, rp := range rolePermissions {
+		permissionIds[i] = rp.PermissionId
+	}
+
+	// 3. Get Permission Codes
+	var permissions []entity.Permissions
+	err = dao.Permissions.Ctx(ctx).WhereIn(dao.Permissions.Columns().PermissionId, permissionIds).Scan(&permissions)
+	if err != nil {
+		return nil, err
+	}
+
+	codes := make([]string, len(permissions))
+	for i, p := range permissions {
+		codes[i] = p.Code
+	}
+
+	return codes, nil
+}
+
+// GetUserRoles retrieving role codes for a user
+func (s *sPermission) GetUserRoles(ctx context.Context, userId string) ([]string, error) {
+	var userRoles []entity.UserRoles
+	err := dao.UserRoles.Ctx(ctx).Where(dao.UserRoles.Columns().UserId, userId).Scan(&userRoles)
+	if err != nil && err.Error() != "sql: no rows in result set" {
+		return nil, err
+	}
+
+	roleIds := make([]string, 0)
+	for _, ur := range userRoles {
+		roleIds = append(roleIds, ur.RoleId)
+	}
+
+	// Fallback to legacy user.role
+	var user *entity.Users
+	err = dao.Users.Ctx(ctx).Where(dao.Users.Columns().UserId, userId).Scan(&user)
+	if err == nil && user != nil && user.Role != "" {
+		codeToSearch := user.Role
+		switch codeToSearch {
+		case "ADMIN":
+			codeToSearch = "ROLE_ADMIN"
+		case "USER":
+			codeToSearch = "ROLE_USER"
+		}
+		var legacyRole *entity.Roles
+		err = dao.Roles.Ctx(ctx).WhereIn(dao.Roles.Columns().Code, []interface{}{user.Role, codeToSearch}).Scan(&legacyRole)
+		if err == nil && legacyRole != nil {
+			found := false
+			for _, rid := range roleIds {
+				if rid == legacyRole.RoleId {
+					found = true
+					break
+				}
+			}
+			if !found {
+				roleIds = append(roleIds, legacyRole.RoleId)
+			}
+		}
+	}
+
+	if len(roleIds) == 0 {
+		return []string{}, nil
+	}
+
+	var roles []entity.Roles
+	err = dao.Roles.Ctx(ctx).WhereIn(dao.Roles.Columns().RoleId, roleIds).Scan(&roles)
+	if err != nil {
+		return nil, err
+	}
+
+	roleCodes := make([]string, len(roles))
+	for i, r := range roles {
+		roleCodes[i] = r.Code
+	}
+
+	return roleCodes, nil
+}
+
+// GetAllRoles retrieves all roles from the database
+func (s *sPermission) GetAllRoles(ctx context.Context) ([]entity.Roles, error) {
+	cacheKey := "all_roles"
+
+	if v, _ := s.cache.Get(ctx, cacheKey); !v.IsNil() {
+		var cachedRoles []entity.Roles
+		if err := v.Structs(&cachedRoles); err == nil {
+			return cachedRoles, nil
+		}
+	}
+
+	var roles []entity.Roles
+	err := dao.Roles.Ctx(ctx).OrderAsc(dao.Roles.Columns().CreatedAt).Scan(&roles)
+
+	if err == nil {
+		_ = s.cache.Set(ctx, cacheKey, roles, gtime.H*2)
+	}
+
+	return roles, err
+}
+
+// GetAllPermissions retrieves all permissions from the database
+func (s *sPermission) GetAllPermissions(ctx context.Context) ([]entity.Permissions, error) {
+	cacheKey := "all_permissions"
+
+	if v, _ := s.cache.Get(ctx, cacheKey); !v.IsNil() {
+		var cachedPerms []entity.Permissions
+		if err := v.Structs(&cachedPerms); err == nil {
+			return cachedPerms, nil
+		}
+	}
+
+	var permissions []entity.Permissions
+	err := dao.Permissions.Ctx(ctx).OrderAsc(dao.Permissions.Columns().GroupId).Scan(&permissions)
+
+	if err == nil {
+		_ = s.cache.Set(ctx, cacheKey, permissions, gtime.H*2)
+	}
+
+	return permissions, err
+}
+
+// UpdateRolePermissions updates the permissions for a specific role in a transaction
+func (s *sPermission) UpdateRolePermissions(ctx context.Context, roleId string, permissionIds []string) error {
+	return dao.RolePermissions.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		// 1. Delete existing associations
+		_, err := dao.RolePermissions.Ctx(ctx).Where(dao.RolePermissions.Columns().RoleId, roleId).Delete()
+		if err != nil {
+			return err
+		}
+
+		// 2. Batch insert new associations
+		if len(permissionIds) > 0 {
+			data := g.List{}
+			for _, pid := range permissionIds {
+				data = append(data, g.Map{
+					dao.RolePermissions.Columns().RoleId:       roleId,
+					dao.RolePermissions.Columns().PermissionId: pid,
+				})
+			}
+			_, err = dao.RolePermissions.Ctx(ctx).Data(data).Insert()
+			if err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
+// GetRolePermissions retrieves all permission IDs assigned to a specific role
+func (s *sPermission) GetRolePermissions(ctx context.Context, roleId string) ([]string, error) {
+	var rolePermissions []entity.RolePermissions
+	err := dao.RolePermissions.Ctx(ctx).Where(dao.RolePermissions.Columns().RoleId, roleId).Scan(&rolePermissions)
+	if err != nil {
+		return nil, err
+	}
+
+	ids := make([]string, len(rolePermissions))
+	for i, rp := range rolePermissions {
+		ids[i] = rp.PermissionId
+	}
+	return ids, nil
+}
+
+// CreateRole creates a new role
+func (s *sPermission) CreateRole(ctx context.Context, code, name string) error {
+	// Check if code already exists
+	count, err := dao.Roles.Ctx(ctx).Where(dao.Roles.Columns().Code, code).Count()
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return gerror.Newf("角色编码 '%s' 已存在", code)
+	}
+
+	err = dao.Roles.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		roleId := guid.S()
+		_, err = dao.Roles.Ctx(ctx).Data(entity.Roles{
+			RoleId: roleId,
+			Code:   code,
+			Name:   name,
+			Status: "0", // Default enabled (sys_status: 0)
+		}).Insert()
+		return err
+	})
+
+	if err == nil {
+		_, _ = s.cache.Remove(ctx, "all_roles")
+	}
+
+	return err
+}
+
+// UpdateRoleStatus updates the status of a specific role
+func (s *sPermission) UpdateRoleStatus(ctx context.Context, roleId string, status string) error {
+	// Prevent modifying Admin role (assuming we can check here or controller)
+	var role *entity.Roles
+	err := dao.Roles.Ctx(ctx).Where(dao.Roles.Columns().RoleId, roleId).Scan(&role)
+	if err != nil {
+		return err
+	}
+	if role == nil {
+		return gerror.New("角色不存在")
+	}
+	if role.Code == "ROLE_ADMIN" || role.Code == "ADMIN" {
+		return gerror.New("超级管理员角色不允许修改状态")
+	}
+
+	_, err = dao.Roles.Ctx(ctx).Data(g.Map{
+		dao.Roles.Columns().Status: status,
+	}).Where(dao.Roles.Columns().RoleId, roleId).Update()
+
+	if err == nil {
+		_, _ = s.cache.Remove(ctx, "all_roles")
+	}
+
+	return err
+}
+
+// DeleteRole deletes a role and its associations
+func (s *sPermission) DeleteRole(ctx context.Context, roleId string) error {
+	// Prevent deleting Admin role
+	var role *entity.Roles
+	err := dao.Roles.Ctx(ctx).Where(dao.Roles.Columns().RoleId, roleId).Scan(&role)
+	if err != nil {
+		return err
+	}
+	if role == nil {
+		return gerror.New("角色不存在")
+	}
+	if role.Code == "ROLE_ADMIN" || role.Code == "ADMIN" {
+		return gerror.New("超级管理员角色不允许删除")
+	}
+
+	err = dao.Roles.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		// 1. Delete associated permissions
+		if _, err := dao.RolePermissions.Ctx(ctx).Where(dao.RolePermissions.Columns().RoleId, roleId).Delete(); err != nil {
+			return err
+		}
+		// 2. Delete user-role associations
+		if _, err := dao.UserRoles.Ctx(ctx).Where(dao.UserRoles.Columns().RoleId, roleId).Delete(); err != nil {
+			return err
+		}
+		// 3. Delete the role itself
+		if _, err := dao.Roles.Ctx(ctx).Where(dao.Roles.Columns().RoleId, roleId).Delete(); err != nil {
+			return err
+		}
+		return nil
+	})
+
+	if err == nil {
+		_, _ = s.cache.Remove(ctx, "all_roles")
+	}
+
+	return err
+}

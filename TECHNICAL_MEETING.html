@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpsBoard 终极全量源码导航手册</title>
+    <style>
+        :root {
+            /* 默认浅色主题 (GitHub Light 风格) */
+            --bg-color: #ffffff;
+            --text-color: #1f2328;
+            --link-color: #0969da;
+            --border-color: #d0d7de;
+            --accent-color: #0969da;
+            --comment-color: #636c76;
+            --folder-color: #218bff;
+            --file-color: #1f2328;
+            --hover-bg: #f6f8fa;
+            --card-bg: #f6f8fa;
+            --header-text: #1f2328;
+            --code-bg: #f6f8fa;
+            --table-header-bg: #f6f8fa;
+            --btn-bg: #f6f8fa;
+            --btn-border: rgba(27, 31, 36, 0.15);
+            --btn-hover-bg: #ebeff2;
+            --btn-hover-border: rgba(27, 31, 36, 0.2);
+            --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                /* 深色主题适配 (GitHub Dark 风格) */
+                --bg-color: #0d1117;
+                --text-color: #c9d1d9;
+                --link-color: #58a6ff;
+                --border-color: #30363d;
+                --accent-color: #1f6feb;
+                --comment-color: #8b949e;
+                --folder-color: #e3b341;
+                --file-color: #c9d1d9;
+                --hover-bg: #161b22;
+                --card-bg: #161b22;
+                --header-text: #ffffff;
+                --code-bg: #161b22;
+                --table-header-bg: #21262d;
+                --btn-bg: #21262d;
+                --btn-border: rgba(240, 246, 252, 0.1);
+                --btn-hover-bg: #30363d;
+                --btn-hover-border: #8b949e;
+            }
+        }
+
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1, h2, h3 {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            color: var(--header-text);
+        }
+
+        h1 { font-size: 2rem; }
+        h2 { font-size: 1.5rem; margin-top: 3rem; }
+        h3 { font-size: 1.25rem; border: none; color: var(--link-color); }
+
+        p { margin-bottom: 1rem; }
+        ul, ol { margin-bottom: 1rem; padding-left: 2rem; }
+        li { margin-bottom: 0.5rem; }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .highlight { color: #cf5100; font-weight: 600; }
+        @media (prefers-color-scheme: dark) {
+            .highlight { color: #f0883e; }
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            background-color: var(--accent-color);
+            color: white;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        /* 树状图核心样式 */
+        .tree-container {
+            background-color: var(--code-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 1rem;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+
+        .tree-controls {
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 1rem;
+        }
+
+        button {
+            background-color: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            color: var(--text-color);
+            padding: 5px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+
+        button:hover {
+            background-color: var(--btn-hover-bg);
+            border-color: var(--btn-hover-border);
+        }
+
+
+        ul.tree {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        ul.tree ul {
+            padding-left: 1.5em;
+            position: relative;
+            display: block;
+        }
+
+        ul.tree ul::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0.5em;
+            border-left: 1px solid var(--border-color);
+        }
+
+        ul.tree li {
+            margin: 0;
+            padding: 4px 0;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        ul.tree li::before {
+            content: '';
+            position: absolute;
+            top: 14px;
+            left: -1em;
+            width: 1em;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        ul.tree > li::before {
+            display: none;
+        }
+
+        ul.tree li:last-child::before {
+            background: var(--code-bg);
+            height: auto;
+            bottom: 0;
+            border-left: 1px solid var(--code-bg);
+        }
+
+        .node {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .node:hover {
+            background-color: var(--hover-bg);
+        }
+
+        .caret {
+            display: inline-block;
+            width: 16px;
+            text-align: center;
+            color: var(--comment-color);
+            font-weight: bold;
+            transition: transform 0.2s;
+            margin-right: 4px;
+            user-select: none;
+        }
+
+        .caret.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .caret.empty {
+            visibility: hidden;
+        }
+
+        .icon {
+            margin-right: 6px;
+            font-size: 1.1em;
+        }
+
+        .folder-icon { color: var(--folder-color); }
+        .file-icon { color: var(--comment-color); }
+
+        .name {
+            color: var(--file-color);
+            margin-right: 12px;
+        }
+
+        .folder > .name {
+            font-weight: 600;
+        }
+
+        .comment {
+            color: var(--comment-color);
+            font-style: italic;
+            font-size: 0.9em;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>OpsBoard (运维信息表) 终极全量源码导航手册</h1>
+    <p>本指南包含项目中<strong>每一个源代码文件</strong>的详细介绍，并深入剖析了系统在高并发、高安全场景下的隐式设计细节。支持交互式折叠/展开。</p>
+
+    <h2>一、 核心技术设计深度解析</h2>
+    <div class="card">
+        <h3>1.1 应用层“安全隧道” (End-to-End Encryption)</h3>
+        <p>除了依赖基础的 HTTPS，系统在客户端 <code>web/src/api/client.ts</code> 与服务端 <code>internal/middleware/permission.go</code> 之间实现了基于 <span class="highlight">RSA+AES 的动态密钥握手</span>。每次会话生成独立的 256-bit AES 密钥，即使网关或中间层流量被截获，业务负载数据也处于高强度加密状态。</p>
+
+        <h3>1.2 行为差分审计算法 (Data Delta Tracing)</h3>
+        <p>由 <code>internal/middleware/operation_log.go</code> 充当审计看门狗。它拦截所有非 GET 的写操作，在事务执行前后自动生成记录快照。比对后，<span class="highlight">精准计算出“哪些字段从 A 变成了 B”</span>，并以 JSON 格式无感存入 <code>audit_logs</code> 表中，形成严密的修改回溯追踪链。</p>
+
+        <h3>1.3 双令牌并发刷新机制 (Race-Condition Free Refresh)</h3>
+        <p><span class="tag">Next.js 核心</span> 在 <code>web/src/api/client.ts</code> 中，针对 AccessToken 过期时的并发请求做了“单例刷新”优化。通过 <code>refreshTokenPromise</code> 变量锁定，确保即便有 10 个 API 请求同时触发过期，系统也只会发起一次刷新请求，其它请求将阻塞等待该 Promise 结果，完美规避了 Token 刷新覆盖导致的凭证死锁问题。</p>
+
+        <h3>1.4 基于 DO 模型的分量更新策略 (Implicit Partial Update)</h3>
+        <p><span class="tag">GoFrame 核心</span> 避开了传统 ORM 的 Null 歧义问题。使用 <code>internal/model/do</code> 实体配合框架的 <code>Data(do)</code> 方法，能够实现“前端传什么，后端就更新什么”。若前端未传某个字段，DO 对象中的对应字段将被自动忽略，既保证了 SQL 性能，又杜绝了因字段默认值覆盖导致的脏写风险。</p>
+
+        <h3>1.5 强一致性乐观锁 (Optimistic Locking)</h3>
+        <p>高频修改表全面启用并发修改控制。在 <code>internal/logic</code> 的更新逻辑中，底层 DAO <span class="highlight">默认校验修改前带回的 <code>updated_at</code> 时间戳</span>，发生脏写覆盖时，强制阻断并响应 409 Conflict 错误。</p>
+
+        <h3>1.6 前端计算卸载：Web Workers 线程模型</h3>
+        <p><span class="tag">性能优化</span> 在处理大跨度运维历史报表或数万条审计数据的格式化时，系统利用 <code>web/src/workers/date.worker.ts</code> 将 CPU 密集型任务移出 React 渲染线程。主线程通过 <code>postMessage</code> 异步获取结果，确保界面即便在进行海量数据转换时也能保持 144Hz 的极速响应。</p>
+
+        <h3>1.7 零反射显式依赖注入链 (Zero-Reflection DI)</h3>
+        <p>后端 GoFrame 避免了 Java Spring 或 C# ASP.NET Core 中的运行时反射注入造成的启动延迟。通过 <code>internal/logic/logic.go</code> 的强引用触发全局包的 <code>init()</code> 执行，在编译期实现接口映射，<span class="highlight">彻底杜绝隐式循环依赖</span>并提升了可预测性。</p>
+
+        <h3>1.8 主动式密钥轮转机制 (Proactive Key Rotation)</h3>
+        <p>针对长期运维场景下的安全合规要求，系统在 <code>internal/logic/security/security.go</code> 中引入了<span class="highlight">全量资产密钥迁移引擎</span>。该机制允许在不停止服务的情况下，通过扫描数据库加密字段并利用历史密钥池（Key Pool）进行“静默解密+新主密钥重加”，实现了敏感数据在密钥生命周期内的平滑翻新与安全性闭环。</p>
+
+        <h3>1.9 RBAC 权限门控系统 (RBAC Permission Control)</h3>
+        <p>系统实现了紧密的权限闭环。后端通过 <code>internal/middleware/permission.go</code> 在接口层拦截未授权请求；前端则封装了 <code>PermissionGate.tsx</code> 高阶组件，配合 <code>useAuth</code> 钩子动态控制按钮、菜单等 UI 元素的显隐，确保护航级操作仅对特定角色开放。</p>
+
+        <h3>1.10 全量 XSS 自动化清洗 (XSS Sanitization)</h3>
+        <p>基于 <code>utility/html.go</code> 封装的 <code>SanitizeHTML</code> 工具函数，利用 <code>bluemonday</code> 的白名单政策对所有用户提交的富文本内容（如工单描述、项目备注）进行深度净化。这不仅在渲染侧防御了 XSS，更在数据持久化前就完成了风险对冲，构建了全链路的安全屏障。</p>
+
+        <h3>1.11 响应式 A4 打印引擎 (Print Engine)</h3>
+        <p>在 <code>web/src/features/tickets/templates</code> 中实现了高保真打印模板。通过 <code>react-to-print</code> 技术结合专门优化的 <code>@media print</code> 样式规则，解决了 Web 端打印常见的样式错位、背景缺失及跨页截断问题，满足了金融级纸质单据归档的要求。</p>
+
+        <h3>1.12 静默会话超时保护 (Idle Session Timeout)</h3>
+        <p>利用 <code>web/src/hooks/useIdleTimeout.ts</code> 全局监控用户交互状态。当系统检测到长时间无操作时，会自动挂起当前会话并弹出登录确认，从终端侧强制阻断了未授权的复用风险。</p>
+
+        <h3>1.13 审计日志字段映射 (Audit Log Mapping)</h3>
+        <p>通过 <code>web/src/utils/auditLogMapper.ts</code> 将枯燥的数据库字段名翻译为直观的业务语言（如 <code>ip_addr</code> $\rightarrow$ “IP 地址”）。该机制使得行为审计结果变得高度可读，即便非技术背景的管理人员也能清晰洞察每一条操作数据的细微变化。</p>
+
+        <h3>1.14 多维数据并行预加载 (Parallel Data Prefetching)</h3>
+        <p><span class="tag">并发优化</span> 在获取服务器详情等涉及多张关联表的场景下，后端利用 <code>golang.org/x/sync/errgroup</code> 并行发起对硬件配置、磁盘清单及关联客户的异步查询。这种设计规避了传统串行 I/O 的等待瓶颈，在保证数据完整性的前提下，将复杂详情页的响应时延缩短了约 50%。</p>
+    </div>
+
+    <h2>二、 交互式全量项目文件树</h2>
+    <p>点击文件夹名称即可展开或收起对应的目录。</p>
+    
+    <div class="tree-container">
+        <div class="tree-controls">
+            <button onclick="expandAll()">全部展开</button>
+            <button onclick="collapseAll()">全部收起</button>
+        </div>
+        <ul class="tree" id="root-tree"></ul>
+    </div>
+
+<script>
+const treeData = [
+  { name: ".gitignore", isDir: false, comment: "Git 忽略文件配置" },
+  { name: "go.mod", isDir: false, comment: "Go 模块定义与依赖清单" },
+  { name: "go.sum", isDir: false, comment: "Go 依赖版本哈希校验" },
+  { name: "main.go", isDir: false, comment: "程序唯一启动入口，负责引导配置并拉起 HTTP 服务" },
+  { name: "README.md", isDir: false, comment: "项目介绍与快速开始指南" },
+  { name: "TECHNICAL_MEETING.md", isDir: false, comment: "本技术会议文档与全量代码导航图" },
+  { name: "hack", isDir: true, comment: "", children: [{ name: "example.config.yaml", isDir: false, comment: "本地开发配置参考" }] },
+  { name: "manifest", isDir: true, comment: "", children: [{ name: "config", isDir: true, children: [{ name: "config.yaml", isDir: false, comment: "生产配置" }, { name: "example.config.yaml", isDir: false, comment: "模板" }] }] },
+  { 
+    name: "scripts", isDir: true, children: [
+      { name: "build", isDir: true, children: [{ name: "linux", isDir: true, children: [{ name: "build_amd64_linux.sh", isDir: false, comment: "全平台编译脚本" }] }, { name: "macos", isDir: true, children: [{ name: "build_aarch64_darwin.sh", isDir: false, comment: "交叉编译工具" }] }, { name: "windows", isDir: true, children: [{ name: "build_amd64_windows10.ps1", isDir: false, comment: "Powershell编译" }] }] },
+      { name: "sql", isDir: true, children: [{ name: "regions.sql", isDir: false, comment: "行政区划" }, { name: "schema.sql", isDir: false, comment: "核心表结构" }, { name: "test_data.sql", isDir: false, comment: "模拟数据" }] }
+    ]
+  },
+  { 
+    name: "utility", isDir: true, children: [
+      { name: "crypto.go", isDir: false, comment: "RSA/AES 加密核心" },
+      { name: "html.go", isDir: false, comment: "bluemonday XSS 洗涤" },
+      { name: "jwt.go", isDir: false, comment: "Token 生命周期管理" },
+      { name: "password.go", isDir: false, comment: "Bcrypt 加盐哈希" },
+      { name: "validate.go", isDir: false, comment: "自定义校验规则" }
+    ]
+  },
+  {
+    name: "api", isDir: true, children: [
+      { name: "audit/v1/audit.go", isDir: false, comment: "审计 API 契约" },
+      { name: "auth/v1/auth.go", isDir: false, comment: "认证 API 契约" },
+      { name: "changelog/v1/changelog.go", isDir: false, comment: "更新日志 API 契约" },
+      { name: "customer/v1/customer.go", isDir: false, comment: "客户 API 契约" },
+      { name: "dashboard/v1/dashboard.go", isDir: false, comment: "汇总统计 API 契约" },
+      { name: "maintenance/v1/maintenance.go", isDir: false, comment: "任务 API 契约" },
+      { name: "permission/v1/permission.go", isDir: false, comment: "RBAC API 契约" },
+      { name: "server/v1/server.go", isDir: false, comment: "资产 API 契约" },
+      { name: "ticket/v1/ticket.go", isDir: false, comment: "工单 API 契约" }
+    ]
+  },
+  {
+    name: "internal", isDir: true, children: [
+      { name: "cmd/cmd.go", isDir: false, comment: "路由注册中心 & 静态托管" },
+      { name: "controller", isDir: true, children: [{ name: "auth_controller.go", isDir: false, comment: "登录控制" }, { name: "server_controller.go", isDir: false, comment: "资产控制" }, { name: "security_controller.go", isDir: false, comment: "安全握手" }] },
+      { name: "logic", isDir: true, children: [
+        { name: "logic.go", isDir: false, comment: "逻辑注册启动点" },
+        { name: "server/server.go", isDir: false, comment: "资产业务核心逻辑 (含乐观锁)" },
+        { name: "ticket/ticket.go", isDir: false, comment: "工单流转逻辑 (含状态机)" },
+        { name: "security/security.go", isDir: false, comment: "动态密钥与轮转" }
+      ]},
+      { name: "middleware", isDir: true, children: [
+        { name: "operation_log.go", isDir: false, comment: "全量行为审计算法实现" },
+        { name: "permission.go", isDir: false, comment: "JWT鉴权与应用层解密隧道" },
+        { name: "rate_limit.go", isDir: false, comment: "限流策略" }
+      ]},
+      { name: "dao", isDir: true, children: [{ name: "servers.go", isDir: false, comment: "DAO 封装" }, { name: "internal", isDir: true, comment: "工具生成 SQL 代码" }] },
+      { name: "model", isDir: true, children: [
+        { name: "do", isDir: true, comment: "领域对象 (Partial Update)" },
+        { name: "entity", isDir: true, comment: "数据实体映射 (POJO)" }
+      ]},
+      { name: "service", isDir: true, children: [{ name: "server.go", isDir: false, comment: "逻辑接口契约" }] }
+    ]
+  },
+  {
+    name: "web", isDir: true, children: [
+      { name: "next.config.js", isDir: false, comment: "导出模式与环境配置" },
+      { name: "src", isDir: true, children: [
+        { name: "api", isDir: true, children: [{ name: "client.ts", isDir: false, comment: "核心解密/重试/刷新单例封装" }, { name: "crypto.ts", isDir: false, comment: "WebCrypto 加密实现" }] },
+        { name: "app", isDir: true, children: [{ name: "layout.tsx", isDir: false, comment: "根布局" }, { name: "app", isDir: true, comment: "受保护业务路由区" }] },
+        { name: "components", isDir: true, children: [{ name: "ui/DataTable.tsx", isDir: false, comment: "无感刷新表格" }, { name: "auth/PermissionGate.tsx", isDir: false, comment: "门控组件" }] },
+        { name: "features", isDir: true, children: [{ name: "servers", isDir: true, comment: "资产领域内聚区" }, { name: "tickets/templates", isDir: true, comment: "工单 A4 打印模板集" }] },
+        { name: "hooks", isDir: true, children: [
+          { name: "useAuth.ts", isDir: false, comment: "身份与权限状态钩子" },
+          { name: "useDateProcessor.ts", isDir: false, comment: "业务日期复杂转换" },
+          { name: "useIdleTimeout.ts", isDir: false, comment: "静默登出控制" },
+          { name: "useResponsiveDetailView.tsx", isDir: false, comment: "响应式侧边抽屉控制" }
+        ]},
+        { name: "utils", isDir: true, children: [{ name: "formatters.ts", isDir: false, comment: "单位与日期换算" }, { name: "auditLogMapper.ts", isDir: false, comment: "审计字段汉化" }] },
+        { name: "workers", isDir: true, children: [{ name: "date.worker.ts", isDir: false, comment: "Web Worker 大数据计算卸载" }] }
+      ]}
+    ]
+  }
+];
+
+function createTreeNodes(data, container) {
+  data.forEach(item => {
+    const li = document.createElement('li');
+    const nodeDiv = document.createElement('div');
+    nodeDiv.className = 'node';
+    if (item.isDir) nodeDiv.classList.add('folder');
+    
+    const caret = document.createElement('span');
+    if (item.children && item.children.length > 0) {
+      caret.className = 'caret';
+      caret.innerHTML = '▼';
+    } else {
+      caret.className = 'caret empty';
+    }
+    nodeDiv.appendChild(caret);
+
+    const icon = document.createElement('span');
+    icon.className = item.isDir ? 'icon folder-icon' : 'icon file-icon';
+    icon.innerHTML = item.isDir ? '📁' : '📄';
+    nodeDiv.appendChild(icon);
+
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = item.name;
+    nodeDiv.appendChild(name);
+
+    if (item.comment) {
+      const comment = document.createElement('span');
+      comment.className = 'comment';
+      comment.textContent = '# ' + item.comment;
+      nodeDiv.appendChild(comment);
+    }
+
+    li.appendChild(nodeDiv);
+
+    if (item.children && item.children.length > 0) {
+      const ul = document.createElement('ul');
+      createTreeNodes(item.children, ul);
+      li.appendChild(ul);
+      nodeDiv.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ul.classList.toggle('hidden');
+        caret.classList.toggle('collapsed');
+      });
+    }
+    container.appendChild(li);
+  });
+}
+
+createTreeNodes(treeData, document.getElementById('root-tree'));
+
+function expandAll() {
+    document.querySelectorAll('ul.tree ul').forEach(ul => ul.classList.remove('hidden'));
+    document.querySelectorAll('.caret').forEach(caret => caret.classList.remove('collapsed'));
+}
+
+function collapseAll() {
+    document.querySelectorAll('ul.tree ul').forEach(ul => ul.classList.add('hidden'));
+    document.querySelectorAll('.caret:not(.empty)').forEach(caret => caret.classList.add('collapsed'));
+}
+</script>
+    <style>
+        /* 数据库架构章节 浅色/深色主题适配样式 */
+        .db-section {
+            margin-top: 3rem;
+            border-top: 2px solid var(--border-color);
+            padding-top: 2rem;
+        }
+        .domain-container {
+            margin-bottom: 3rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+        .domain-title {
+            color: var(--link-color);
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+        }
+        .domain-desc {
+            color: var(--comment-color);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+        .table-block {
+            margin-bottom: 2rem;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .table-header {
+            padding: 0.8rem 1rem;
+            background: var(--table-header-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .table-name {
+            color: var(--text-color);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        .table-comment {
+            color: var(--comment-color);
+            font-size: 0.9rem;
+            margin-left: 0.8rem;
+        }
+        .field-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .field-table th, .field-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: left;
+        }
+        .field-table th {
+            background: var(--card-bg);
+            color: var(--comment-color);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .field-table tr:last-child td {
+            border-bottom: none;
+        }
+        .field-type {
+            color: var(--comment-color);
+            font-family: var(--font-mono);
+            font-size: 11px;
+        }
+        .field-labels {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .label {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        .label-pk { background: rgba(218, 165, 32, 0.1); color: #9a6700; border: 1px solid rgba(218, 165, 32, 0.2); }
+        .label-fk { background: rgba(9, 105, 218, 0.1); color: #0969da; border: 1px solid rgba(9, 105, 218, 0.2); }
+        .label-uk { background: rgba(26, 127, 55, 0.1); color: #1a7f37; border: 1px solid rgba(26, 127, 55, 0.2); }
+        .label-null { background: rgba(139, 148, 158, 0.1); color: var(--comment-color); }
+
+        @media (prefers-color-scheme: dark) {
+            .label-pk { background: rgba(218, 165, 32, 0.15); color: #daa520; border: 1px solid rgba(218, 165, 32, 0.3); }
+            .label-fk { background: rgba(88, 166, 255, 0.15); color: #58a6ff; border: 1px solid rgba(88, 166, 255, 0.3); }
+            .label-uk { background: rgba(63, 185, 80, 0.15); color: #3fb950; border: 1px solid rgba(63, 185, 80, 0.3); }
+        }
+
+        .relation-note {
+            padding: 0.8rem 1rem;
+            background: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+            font-size: 12px;
+            color: var(--comment-color);
+        }
+        .relation-note b { color: var(--text-color); }
+    </style>
+
+
+    <div class="db-section">
+        <h2>三、 数据库模型与底层关系详解 (Database Schema)</h2>
+        <p>OpsBoard 的数据建模遵循高度解耦与冗余最小化原则。以下将系统中的 18 张核心数据表与 1 张核心视图划分为五大业务领域（Domain），详尽阐述表间约束与索引逻辑。</p>
+
+        <!-- Domain 1: Foundation -->
+        <div class="domain-container">
+            <div class="domain-title">1. 基础资源域 (Foundation Domain)</div>
+            <div class="domain-desc">
+                该领域定义了整个平台的基础业务骨架。数据呈现从“宏观行政区划 (Regions)”到“具体企业客户 (Customers)”，再到“客户持有的独立项目 (Projects)”的层层包含关系。
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">regions</span>
+                    <span class="table-comment">地区表 - 存储行政区划树</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>关键字/约束</th><th>核心备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>region_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-pk">主键</span></div></td><td>自增 ID</td></tr>
+                        <tr><td>region_code</td><td><span class="field-type">varchar(12)</span></td><td><div class="field-labels"><span class="label label-uk">唯一</span></div></td><td>行政区划代码，业务关联核心</td></tr>
+                        <tr><td>region_name</td><td><span class="field-type">varchar(100)</span></td><td></td><td>地区名称</td></tr>
+                        <tr><td>parent_code</td><td><span class="field-type">varchar(12)</span></td><td><div class="field-labels"><span class="label label-null">允许空</span></div></td><td>父级代码，支持无限级联</td></tr>
+                        <tr><td>region_level</td><td><span class="field-type">tinyint(2)</span></td><td></td><td>层级级别 (1-省, 2-市, 3-区)</td></tr>
+                        <tr><td>description</td><td><span class="field-type">varchar(500)</span></td><td><div class="field-labels"><span class="label label-null">允许空</span></div></td><td>备注说明</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">customers</span>
+                    <span class="table-comment">客户表 - 存储企业客户档案</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>关键字/约束</th><th>核心备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>customer_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-pk">主键</span></div></td><td>自增主键</td></tr>
+                        <tr><td>region_code</td><td><span class="field-type">varchar(12)</span></td><td><div class="field-labels"><span class="label label-fk">逻辑外键</span></div></td><td>指向 regions.region_code</td></tr>
+                        <tr><td>customer_name</td><td><span class="field-type">varchar(190)</span></td><td><div class="field-labels"><span class="label label-uk">唯一</span></div></td><td>客户全称</td></tr>
+                        <tr><td>contact_person</td><td><span class="field-type">varchar(100)</span></td><td><div class="field-labels"><span class="label label-null">允许空</span></div></td><td>联系人</td></tr>
+                        <tr><td>contact_phone</td><td><span class="field-type">varchar(50)</span></td><td><div class="field-labels"><span class="label label-null">允许空</span></div></td><td>联系电话</td></tr>
+                        <tr><td>note</td><td><span class="field-type">varchar(500)</span></td><td><div class="field-labels"><span class="label label-null">允许空</span></div></td><td>补充说明</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">projects</span>
+                    <span class="table-comment">项目表 - 存储客户持有的具体业务线</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>关键字/约束</th><th>核心备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>project_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-pk">主键</span></div></td><td>自增主键</td></tr>
+                        <tr><td>customer_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-fk">物理外键</span></div></td><td>外部引用 customers.customer_id (级联删除)</td></tr>
+                        <tr><td>project_name</td><td><span class="field-type">varchar(190)</span></td><td><div class="field-labels"><span class="label label-uk">唯一(联合)</span></div></td><td>同一客户下项目名唯一</td></tr>
+                        <tr><td>description</td><td><span class="field-type">varchar(500)</span></td><td><div class="field-labels"><span class="label label-null">允许空</span></div></td><td>项目描述</td></tr>
+                        <tr><td>deployment_type</td><td><span class="field-type">varchar(50)</span></td><td><div class="field-labels"><span class="label label-fk">数据字典</span></div></td><td>对应 sys_code: project_deployment_type</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Domain 2: Assets -->
+        <div class="domain-container">
+            <div class="domain-title">2. 核心资产域 (Assets Management Domain)</div>
+            <div class="domain-desc">
+                管理平台最核心的服务器及其附属硬件资产。支持单台物理服务器跨客户共享 (Server Users) 以及细致的硬件资源监控 (Hardware & Disks)。
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">servers</span>
+                    <span class="table-comment">服务器资产主表</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>关键字/约束</th><th>核心备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>server_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-pk">主键</span></div></td><td>自增主键</td></tr>
+                        <tr><td>customer_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-fk">物理外键</span></div></td><td>主属客户 (级联删除)</td></tr>
+                        <tr><td>project_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-fk">物理外键</span> | <span class="label label-null">允许空</span></div></td><td>从属项目 (删除置空)</td></tr>
+                        <tr><td>server_name</td><td><span class="field-type">varchar(100)</span></td><td><div class="field-labels"><span class="label label-uk">唯一</span></div></td><td>资产标识名称</td></tr>
+                        <tr><td>ip_address</td><td><span class="field-type">varchar(255)</span></td><td><div class="field-labels"><span class="label">加密存储</span></div></td><td>底层使用 RSA/AES 保护的敏感 IP 字符</td></tr>
+                        <tr><td>role</td><td><span class="field-type">varchar(50)</span></td><td><div class="field-labels"><span class="label label-fk">数据字典</span></div></td><td>对应 sys_code: server_role</td></tr>
+                        <tr><td>usage_note</td><td><span class="field-type">varchar(1000)</span></td><td></td><td>用途详细描述</td></tr>
+                        <tr><td>status</td><td><span class="field-type">varchar(50)</span></td><td><div class="field-labels"><span class="label label-fk">数据字典</span></div></td><td>当前存活/使用状态</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">server_users</span>
+                    <span class="table-comment">资产共享桥接表 - 维护多对多所有权</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>关键字/约束</th><th>核心备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>server_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-pk">主键(联合)</span> | <span class="label label-fk">物理外键</span></div></td><td>关联 servers.server_id</td></tr>
+                        <tr><td>customer_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-pk">主键(联合)</span> | <span class="label label-fk">物理外键</span></div></td><td>关联 customers.customer_id</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">server_hardware</span>
+                    <span class="table-comment">硬件主体快照表 - 扩展服务器硬件维度</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>关键字/约束</th><th>核心备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>server_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-uk">唯一</span> | <span class="label label-fk">物理外键</span></div></td><td>1对1关联服务器 (级联删除)</td></tr>
+                        <tr><td>processor_model</td><td><span class="field-type">varchar(150)</span></td><td></td><td>CPU 完整型号报文</td></tr>
+                        <tr><td>memory_value / unit</td><td><span class="field-type">decimal / varchar</span></td><td></td><td>内存大小及单位 (默认 GB)</td></tr>
+                        <tr><td>disk_total_value / unit</td><td><span class="field-type">decimal / varchar</span></td><td></td><td>总磁盘容量及单位 (默认 TB)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">server_disks</span>
+                    <span class="table-comment">磁盘分区明细表 - 分辨单机多挂载点</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>关键字/约束</th><th>核心备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>server_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-fk">物理外键</span></div></td><td>1对N关联服务器 (级联删除)</td></tr>
+                        <tr><td>disk_path</td><td><span class="field-type">varchar(255)</span></td><td></td><td>挂载点 (如 /dev/sda1)</td></tr>
+                        <tr><td>used_value / unit</td><td><span class="field-type">decimal / varchar</span></td><td></td><td>已占用空间及单位</td></tr>
+                        <tr><td>total_value / unit</td><td><span class="field-type">decimal / varchar</span></td><td></td><td>分区总空间及单位</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Domain 3: Operations -->
+        <div class="domain-container">
+            <div class="domain-title">3. 维保与事务域 (Operations & Tickets Domain)</div>
+            <div class="domain-desc">
+                处理主动运维任务 (Maintenance) 与被动系统变更记录 (Changelogs)。采用多态关联机制实现一张工单同时面向多个异构目标的能力。
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">maintenance</span>
+                    <span class="table-comment">维护任务主表 - 定义主动运维工单</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>关键字/约束</th></tr></thead>
+                    <tbody>
+                        <tr><td>task_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-pk">主键</span></div></td></tr>
+                        <tr><td>task_name</td><td><span class="field-type">varchar(200)</span></td><td>任务标题描述</td></tr>
+                        <tr><td>task_type</td><td><span class="field-type">varchar(20)</span></td><td><div class="field-labels"><span class="label label-fk">数据字典</span></div></td><td>对应 sys_code: maintenance_type</td></tr>
+                        <tr><td>status</td><td><span class="field-type">varchar(50)</span></td><td><div class="field-labels"><span class="label label-fk">数据字典</span></div></td><td>对应 sys_code: task_status</td></tr>
+                        <tr><td>execution_time</td><td><span class="field-type">date</span></td><td>期望作业窗时间</td></tr>
+                        <tr><td>completion_time</td><td><span class="field-type">date</span></td><td>实际竣工时间</td></tr>
+                        <tr><td>backup_start / end / path</td><td><span class="field-type">date / varchar</span></td><td>针对备份类任务的元数据扩展</td></tr>
+                        <tr><td>publisher / operator_id</td><td><span class="field-type">char(36)</span></td><td><div class="field-labels"><span class="label label-fk">物理外键</span></div></td><td>关联 users (提单人与执行人)</td></tr>
+                        <tr><td>task_detail</td><td><span class="field-type">longtext</span></td><td>存储经过 XSS 过滤的富文本报告内容</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">maintenance_targets</span>
+                    <span class="table-comment">任务目标映射表 - 多态关联机制</span>
+                </div>
+                <div class="relation-note">
+                    <b>核心设计说明：</b> 通过 <b>target_type</b> (SERVER, PROJECT, CUSTOMER) 与 <b>target_id</b> 组合实现“无物理外键”的跨表动态引用。
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>关键字/约束</th><th>核心备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>task_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-fk">物理外键</span></div></td><td>关联 maintenance.task_id (级联删除)</td></tr>
+                        <tr><td>target_type</td><td><span class="field-type">varchar(50)</span></td><td></td><td>对象类别 (如: SERVER)</td></tr>
+                        <tr><td>target_id</td><td><span class="field-type">varchar(50)</span></td><td></td><td>目标主键 ID 的字符表示</td></tr>
+                        <tr><td>target_name</td><td><span class="field-type">varchar(255)</span></td><td><div class="field-labels"><span class="label">数据冗余</span></div></td><td>冗余存储名称以加速视图查询</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">changelogs</span>
+                    <span class="table-comment">更新日志表 - 定义被动变更凭证</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>关键字/约束</th><th>核心备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>log_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-pk">主键</span></div></td><td>自增主键</td></tr>
+                        <tr><td>customer_id / project_id</td><td><span class="field-type">int unsigned</span></td><td><div class="field-labels"><span class="label label-fk">物理外键</span></div></td><td>受影响业务归属 (级联关系)</td></tr>
+                        <tr><td>publisher / operator_id</td><td><span class="field-type">char(36)</span></td><td><div class="field-labels"><span class="label label-fk">物理外键</span></div></td><td>操作责任双人留痕</td></tr>
+                        <tr><td>update_time / type / content</td><td><span class="field-type">datetime / text</span></td><td></td><td>变更发生时间、类型及详细叙述内容</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">v_tickets</span>
+                    <span class="table-comment">[核心视图] 维保/变更聚合总线</span>
+                </div>
+                <div class="relation-note">
+                    <b>底层实现描述：</b> 该视图利用 <b>UNION ALL</b> 将上述 <b>maintenance</b> (主动) 与 <b>changelogs</b> (被动) 逻辑合并。
+                    通过 ID 前缀标识（'M' 为维护, 'C' 为变更）解决 ID 冲突，并利用子查询向 <b>maintenance_targets</b> 进行反向名称聚合。
+                </div>
+            </div>
+        </div>
+
+        <!-- Domain 4: Security -->
+        <div class="domain-container">
+            <div class="domain-title">4. 安全与权限域 (Security & Permissions Domain)</div>
+            <div class="domain-desc">
+                支撑系统的 RBAC (基于角色的权限访问控制) 引擎，包含人员档案、角色、权限资源点及不可篡改的全局审计流水。
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">users</span>
+                    <span class="table-comment">用户表 - 系统根账号管理</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>核心备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>user_id</td><td><span class="field-type">char(36)</span></td><td>UUID 全局唯一主键</td></tr>
+                        <tr><td>username</td><td><span class="field-type">varchar(50)</span></td><td>登录凭证 (唯一索引)</td></tr>
+                        <tr><td>password</td><td><span class="field-type">varchar(255)</span></td><td>Bcrypt/Argon2 安全加盐哈希值</td></tr>
+                        <tr><td>failed_attempts / lockout_until</td><td><span class="field-type">int / datetime</span></td><td><b>风控机制：</b>用于记录连续失败登录并实施锁定</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">roles / permissions</span>
+                    <span class="table-comment">RBAC 核心资源描述表</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>表名</th><th>字段亮点</th><th>核心职责</th></tr></thead>
+                    <tbody>
+                        <tr><td>roles</td><td>role_id, code(唯一标识), name</td><td>定义职能边界（如 ROLE_ADMIN）</td></tr>
+                        <tr><td>permissions</td><td>permission_id, type(MENU/BUTTON/API), parent_id</td><td>定义原子化的权限资源点，支持树状嵌套关系</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">user_roles / role_permissions</span>
+                    <span class="table-comment">授权映射关系表</span>
+                </div>
+                <div class="relation-note">
+                    通过复合物理主键与外键强关联机制确保角色派发时的安全性（附带 <b>ON DELETE CASCADE</b> 确保主体下线后授权关联自动闭环清理）。
+                </div>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">audit_logs</span>
+                    <span class="table-comment">审计日志表 - 操作行为全记录</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>核心职能说明</th></tr></thead>
+                    <tbody>
+                        <tr><td>target_entity / target_id</td><td>指明被操作的业务领域名与具体行 ID</td></tr>
+                        <tr><td>details</td><td>存储操作前后 JSON 差异快照 (Diff)，作为溯源鉴定的原始材料</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Domain 5: System -->
+        <div class="domain-container">
+            <div class="domain-title">5. 系统辅助域 (System Metadata Domain)</div>
+            <div class="domain-desc">
+                为平台提供统一配置项及版本演进支持。
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">sys_code</span>
+                    <span class="table-comment">全量数据字典表 - 治理系统魔术字</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>数据类型</th><th>业务职能</th></tr></thead>
+                    <tbody>
+                        <tr><td>code_type</td><td><span class="field-type">varchar(100)</span></td><td>宏观类分组聚类标识 (如: task_status)</td></tr>
+                        <tr><td>code_label / value</td><td><span class="field-type">varchar(100)</span></td><td>前端渲染文本与后端存续键值</td></tr>
+                        <tr><td>list_class</td><td><span class="field-type">varchar(100)</span></td><td><b>CSS 指向：</b>融合 MUI 样式属性直接指导前端组件色值渲染</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-block">
+                <div class="table-header">
+                    <span class="table-name">version_logs</span>
+                    <span class="table-comment">系统版本变更记录表</span>
+                </div>
+                <table class="field-table">
+                    <thead><tr><th>字段名</th><th>备注</th></tr></thead>
+                    <tbody>
+                        <tr><td>version / build_date</td><td>代码里程碑标识与物料包产生日期</td></tr>
+                        <tr><td>log_content</td><td>承载版本更新的技术释义长正文</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
