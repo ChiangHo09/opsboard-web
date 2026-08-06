@@ -1,15 +1,16 @@
 > **请结合代码实际**
 
+
 <div align="center">
   <h3>你知道的，懒才是第一生产力</h3>
 </div>
 
-# 运维信息表 (OpsBoard) - Design Prototype
+# 运维信息表 (OpsBoard)
 
 <p align="center">
   <img src="https://img.shields.io/badge/Frontend-Next.js%2015-black?style=flat-square" alt="Next.js 15">
   <img src="https://img.shields.io/badge/Language-TypeScript-blue?style=flat-square" alt="TypeScript">
-  <img src="https://img.shields.io/badge/UI-Material%20Design-blue?style=flat-square" alt="Material Design">
+  <img src="https://img.shields.io/badge/UI-MUI%205.15-blue?style=flat-square" alt="MUI 5.15">
   <img src="https://img.shields.io/badge/Backend-Go%201.25-green?style=flat-square" alt="Go">
   <img src="https://img.shields.io/badge/Framework-GoFrame%202.10-red?style=flat-square" alt="GoFrame 2.10">
   <img src="https://img.shields.io/badge/Database-MySQL-orange?style=flat-square" alt="MySQL">
@@ -17,10 +18,10 @@
 
 ## 项目简介
 
-这个项目的本意是为了能帮我在工作中偷懒`(jie sheng shi jian)`。  
+这个项目的本意是为了能帮我在工作中偷懒`(jie sheng shi jian)`。
 
-OpsBoard 是一个仍在发展中的的运维信息管理平台。    
-它旨在它为运维团队`(主要是我本人)`提供了一个直观、高效的工具来管理运维团队所需要的信息。
+OpsBoard 是一个仍在持续演进的运维信息管理平台。
+它为运维团队`(主要是我本人)`提供了一个直观、高效的工具，来管理日常运维所需的信息。
 
 
 ## 技术架构 
@@ -36,15 +37,16 @@ OpsBoard 是一个仍在发展中的的运维信息管理平台。
 
 ### 后端
 - **框架与语言**：Go `1.25` + GoFrame `v2.10`
-- **分层设计**：`API -> Controller -> Service -> Logic -> DAO`
+- **分层设计**：`api -> Router -> Middleware -> Controller -> Service -> Logic -> DAO`
 - **数据访问**：GoFrame ORM + 自动生成的 `internal/model/{entity,do}` 与 `internal/dao`
 - **核心能力**：
-  - JWT 鉴权与刷新
+  - JWT 鉴权与刷新（Access/Refresh，含会话版本号吊销机制）
   - 权限与资源校验（RBAC + 属主校验）
-  - 审计日志中间件
-  - 统一错误响应与限流中间件
+  - 审计日志中间件与安全操作日志
+  - 统一错误响应、安全头与分级限流中间件
   - Excel 导出（Excelize）
-  - 应用层加解密中间件（RSA + AES）
+  - 应用层加解密中间件（RSA 公钥交换 + AES 加解密）
+  - 登录反自动化：蜜罐字段 + HMAC 时间戳 Challenge + PoW 工作量证明
 
 ### 关键调用链（以列表页为例）
 1. 前端页面通过 `features/*` 发起请求到 `api/*.ts`
@@ -78,8 +80,9 @@ OpsBoard 是一个仍在发展中的的运维信息管理平台。
 - **富文本清洗**：后端使用 `bluemonday` 清洗高风险 HTML 输入
 
 ### 2. 通信与身份安全
-- **应用层加密**：通过请求头协商 `X-AES-Key-Encrypted`，中间件完成请求解密与响应加密
+- **应用层加密**：前端通过 `GET /auth/public-key` 获取 RSA 公钥，协商对称密钥并握手 `X-AES-Key-Encrypted` 头，中间件完成请求解密与响应加密
 - **JWT 鉴权**：Access/Refresh Token 机制，统一在鉴权中间件完成令牌校验与上下文注入
+- **刷新令牌可吊销**：`session_version` 机制使登录/续接后旧 Refresh Token 立即失效，并提供 `/auth/reauth`（密码续接）与 `/auth/lock`（主动锁定）接口
 - **CORS 策略**：默认禁用跨域凭证（`AllowCredentials=false`），减少基于 Cookie 的跨站风险
 
 ### 3. 稳健性与反滥用
@@ -88,26 +91,29 @@ OpsBoard 是一个仍在发展中的的运维信息管理平台。
 - **权限与属主校验**：路由权限 + 业务层资源归属检查双重控制
 
 ### 4. 登录反自动化 (Bot Mitigation)
-本地化的双重机器人验证机制，无需依赖外部验证码服务，对真实用户完全透明：
-- **蜜罐字段 (Honeypot)**：表单中包含一个 CSS 隐藏的输入字段（随机无语义命名 + `autocomplete="off"` + `aria-hidden`），正常用户不可见不会填写，自动化脚本遍历填充后即被拦截
-- **HMAC 时间戳 (Challenge)**：页面加载时由后端签发 `HMAC-SHA256(timestamp:salt)` 令牌，提交时校验签名完整性与最小耗时阈值（800ms），自动化脚本因提交过快或无法伪造签名而被过滤
+本地化的多重机器人验证机制，无需依赖外部验证码服务，对真实用户完全透明：
+- **蜜罐字段 (Honeypot)**：Challenge 下发动态生成的隐藏字段（每次随机无语义命名），正常用户不可见不会填写，自动化脚本遍历填充或篡改后即被拦截
+- **HMAC 时间戳 (Challenge)**：页面加载时由后端签发含时间戳、盐与随机指令集的 `HMAC-SHA256` 令牌，提交时校验签名完整性、最小耗时阈值（300ms）与有效期（10 分钟），自动化脚本因提交过快或无法伪造签名而被过滤
+- **PoW 工作量证明**：后端下发随机种子与难度，客户端需在本地计算满足 SHA-256 前导零条件的 nonce 才能通过，批量脚本成本被抬高
 - **安全设计**：验证失败时返回与正常登录失败相同的错误信息，不暴露检测机制；所有拦截事件写入审计日志
 
 ## 功能模块
 
 ### 已实现模块
 1. **仪表盘 (Dashboard)**: 数据概览与快捷操作入口。
-2. **服务器管理 (Server Management)**: 资产列表、分页搜索、详情查阅与编辑。
-3. **更新日志 (Changelog)**: 记录系统变更，支持富文本录入。
+2. **服务器管理 (Server Management)**: 资产列表、分页搜索、详情查阅与编辑、Excel 导出。
+3. **更新日志 (Changelog)**: 记录系统变更，支持富文本录入与完成状态流转。
 4. **任务管理 (Maintenance)**: 巡检、备份等运维任务的生命周期管理。
 5. **工单系统 (Tickets)**: 故障跟进与流程流转。
 6. **客户管理 (Customer)**: 维保单位与关联联系人信息维护。
-7. **系统字典 (Settings)**: 动态配置系统状态值与字典项。
-8. **权限架构 (Permission)**: 基于角色 (RBAC) 的细粒度访问、属主校验与租户隔离逻辑。
+7. **项目管理 (Project)**: 关联业务项目的基础信息维护。
+8. **系统字典 (SysCode)**: 动态配置系统状态值、字典项与区域数据。
+9. **权限架构 (Permission)**: 基于角色 (RBAC) 的细粒度访问、属主校验与租户隔离逻辑。
+10. **版本日志 (Version Log)**: 系统版本变更记录维护。
+11. **审计日志 (Audit Log)**: 操作行为审计留痕与查询。
+12. **安全运维 (Security)**: 密钥轮转等开发期/运维期安全操作。
 
-### 规划中模块
-1. **统计分析 (Stats)**: 资源监控与性能趋势的可视化。
-2. **实验室 (Labs)**: 实验性功能与交互原型的孵化。
+> 注：`统计分析 (Stats)` 与 `实验室 (Labs)` 已具备独立页面入口，仍在迭代完善中，尚未列为正式交付模块。
 
 ## 技术栈
 
@@ -137,19 +143,26 @@ OpsBoard 是一个仍在发展中的的运维信息管理平台。
 
 ```
 opsboard-web/
-├── api/                       # API 契约定义
+├── api/                       # HTTP 接口请求/响应结构定义（按模块分组，含 g.Meta 路由声明）
 ├── internal/
-│   ├── cmd/                   # 启动入口与路由注册
-│   ├── controller/            # 请求分发与入参校验
-│   ├── service/               # 业务接口契约
-│   ├── logic/                 # 业务逻辑具体实现
-│   ├── dao/                   # 自动生成的数据库访问对象
-│   └── model/                 # 实体定义 (Entity/Do)
+│   ├── cmd/                   # CLI 入口：前台启动 / --silent / --stop / 服务注册卸载
+│   ├── config/                # 应用配置加载
+│   ├── router/                # 路由注册与中间件装配
+│   ├── controller/            # 请求分发与入参解析
+│   ├── service/               # 业务接口契约（含 middleware：鉴权 / 加解密 / 错误处理）
+│   ├── logic/                 # 业务逻辑具体实现（auth / server / ticket / excel ...）
+│   ├── middleware/            # 通用中间件（安全头 / 限流 / 权限 / 操作日志 / CSRF）
+│   ├── dao/                   # 数据库访问对象（含 auto 内部生成层）
+│   ├── model/                 # 实体定义 (entity / do)
+│   ├── response/              # 统一响应封装
+│   └── codes/                 # 业务错误码与错误处理
+├── utility/                   # 通用工具（JWT / 加解密 / 校验 / Challenge 验证）
 ├── scripts/
-│   ├── build/                 # 构建脚本 (sh/ps1)
-│   └── sql/                   # 库表结构与初始数据
-├── web/                       # 前端项目 (Next.js)
-├── manifest/                  # 环境配置文件 (config.yaml)
+│   ├── build/                 # 跨平台构建脚本 (sh / ps1，按 linux / macos / windows)
+│   ├── sql/                   # 库表结构与初始数据
+│   └── tools/                 # 运维小工具（如安全密钥生成 security_tool.go）
+├── web/                       # 前端项目 (Next.js + TypeScript)
+├── manifest/config/           # 后端运行配置模板 (example.config.yaml)
 └── main.go                    # 后端启动主函数
 ```
 
@@ -289,17 +302,18 @@ opsboard-web/
 - 漂流瓶
 
 ## 致谢
-### [Gemini Code Assist 插件](https://plugins.jetbrains.com/plugin/24198-gemini-code-assist) 和 [Gemini 模型](https://deepmind.google/models/gemini/)
-特别感谢 `Gemini Code Assist 插件` 以及 `Gemini 模型`对于本项目的贡献。
-本项目是人机协作的一次深度探索，旨在验证现代大型语言模型在软件工程领域的巨大潜力`(主要还是因为我完全不会写代码)`。
-整个项目的代码库，从最初的架构设计、组件实现，到后期的复杂逻辑重构、错误处理机制的建立、自动化测试的集成。
+### [Gemini](https://deepmind.google/models/gemini/)
+特别感谢 `Gemini 模型` 对于本项目的贡献。  
+本项目是人机协作的一次深度探索，旨在验证现代大语言模型在软件工程领域的巨大潜力`(主要还是因为我完全不会写代码)`。  
+整个项目的代码库，从最初的架构设计、组件实现，到后期的复杂逻辑重构、错误处理机制的建立、自动化测试的集成。  
 Gemini 不仅是代码的生产者，更是整个开发过程中的设计伙伴和问题解决者，其强大的代码理解、生成和迭代能力驱动了本项目的实现。
 
 ### [Clarrycy](https://x.com/Clarrycy)
-感谢 `Clarrycy` 同学在 AI 使用技巧和高级 Prompt 工程方面的无私分享。
-正是他所倡导的、与 AI 进行结构化、上下文感知和迭代式沟通的理念，极大地提升了本项目与 Gemini 模型协作的效率和产出质量。
-他所分享的工作流和思维方式，是将一个模糊的想法转化为精确、高质量代码的关键桥梁。
+感谢 `Clarrycy` 同学在 AI 使用技巧方面的无私分享。  
+正是他所倡导的、与 AI 进行结构化、上下文感知和迭代式沟通的理念，极大地提升了本项目与大语言模型协作的效率和产出质量。  
+他所分享的工作流和思维方式，是将一个模糊的想法转化为精确、高质量代码的关键桥梁。  
 
-### [Lingma](https://lingma.aliyun.com/)
-感谢`通义灵码`，为本项目编辑了所有的提交日志(现已被Gemini Code Assist完全接替)。
-我本想用Qwen进行开发的，但是Gemini实在是太好用了导致Lingma最后只能沦为日志生成器。  
+### Reed Zhen
+感谢 `Reed Zhen` 同学在高级 Prompt 工程方面的无私分享。  
+他所提供的高级 Prompt 方案，帮助我在代码变得复杂后仍能保持代码的质量和可维护性。  
+这使得本项目的开发过程更加高效，同时也为未来的维护和扩展提供了坚实的基础。
