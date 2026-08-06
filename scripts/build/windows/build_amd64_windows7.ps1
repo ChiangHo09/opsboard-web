@@ -49,7 +49,7 @@ $env:CGO_ENABLED="0"
 $env:GOOS="windows"
 $env:GOARCH="amd64"
 
-$Win7GoRoot = "D:\go-for-win7-windows-amd64"
+$Win7GoRoot = "D:\SDKs\Go_Windows7_1.26"
 $WinGoBin = Join-Path $Win7GoRoot "bin"
 $Win7Go = Join-Path $WinGoBin "go.exe"
 
