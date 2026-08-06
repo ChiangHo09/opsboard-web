@@ -13,20 +13,20 @@ $LogsDir = Join-Path $ReleaseDir "logs"
 $WebDir = Join-Path $ProjectRoot "web"
 $WebOutDir = Join-Path $WebDir "out"
 
-Write-Host "🚀 开始构建 OpsBoard (目标: Windows 10/11 amd64)..."
+Write-Host "开始构建 OpsBoard (目标: Windows 10/11 amd64)..."
 
 if (Test-Path $ReleaseDir) {
-    Write-Host "🧹 清理旧发布目录..."
+    Write-Host "清理旧发布目录..."
     Remove-Item -Recurse -Force $ReleaseDir
 }
 
-Write-Host "📂 创建目录结构..."
+Write-Host "创建目录结构..."
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
 New-Item -ItemType Directory -Force -Path $ConfigDir | Out-Null
 New-Item -ItemType Directory -Force -Path $ResourceDir | Out-Null
 New-Item -ItemType Directory -Force -Path $LogsDir | Out-Null
 
-Write-Host "📦 正在构建前端 (Next.js)..."
+Write-Host "正在构建前端 (Next.js)..."
 Push-Location $WebDir
 try {
     if (-not (Test-Path "node_modules")) {
@@ -39,11 +39,11 @@ try {
 }
 
 if (-not (Test-Path "$WebOutDir\index.html")) {
-    Write-Error "❌ 前端构建失败：未找到 index.html"
+    Write-Error "前端构建失败：未找到 index.html"
     exit 1
 }
 
-Write-Host "🔨 正在使用系统默认 Go 进行编译..."
+Write-Host "正在使用系统默认 Go 进行编译..."
 Set-Location $ProjectRoot
 $env:CGO_ENABLED="0"
 $env:GOOS="windows"
@@ -52,11 +52,11 @@ $env:GOARCH="amd64"
 go build -trimpath -o "$BinDir\opsboard.exe" main.go
 
 if (-not (Test-Path "$BinDir\opsboard.exe")) {
-    Write-Error "❌ 编译失败！"
+    Write-Error "编译失败！"
     exit 1
 }
 
-Write-Host "⚙️  正在复制配置文件..."
+Write-Host "正在复制配置文件..."
 $SourceConfig = Join-Path $ProjectRoot "manifest\config\config.yaml"
 $SourceExample = Join-Path $ProjectRoot "manifest\config\example.config.yaml"
 
@@ -65,11 +65,11 @@ if (Test-Path $SourceConfig) {
     Write-Host "   已使用本地配置: manifest\config\config.yaml"
 } elseif (Test-Path $SourceExample) {
     Copy-Item $SourceExample -Destination "$ConfigDir\config.yaml"
-    Write-Warning "⚠️  未找到 config.yaml，已使用示例配置 example.config.yaml"
+    Write-Warning "未找到 config.yaml，已使用示例配置 example.config.yaml"
 }
 
-Write-Host "📦 正在复制静态资源..."
+Write-Host "正在复制静态资源..."
 Copy-Item -Recurse -Force "$WebOutDir\*" $ResourceDir
 
-Write-Host "✅ [Win10] 构建完成！"
+Write-Host "[Win10] 构建完成！"
 Write-Host "发布目录位于: $ReleaseDir"
