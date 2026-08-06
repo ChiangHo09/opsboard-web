@@ -54,6 +54,18 @@ interface LayoutProviderProps {
     // initialIsMobile 属性已移除
 }
 
+// 具备搜索/筛选面板的模块前缀。仅在这些模块之间跳转时保留面板打开状态；
+// 目标模块不具备面板能力时自动收起；源模块未打开时不主动展开。
+const MODULES_WITH_SEARCH_PANEL: string[] = [
+    '/app/changelog',
+    '/app/tickets',
+    '/app/projects',
+    '/app/servers',
+    '/app/maintenance',
+    '/app/customers',
+    '/app/settings',
+];
+
 // 3. 导出 Provider 组件
 export const LayoutProvider = ({ children }: LayoutProviderProps): JSX.Element => {
     const [isPanelOpen, setIsPanelOpen] = useState<boolean>(false);
@@ -78,12 +90,17 @@ export const LayoutProvider = ({ children }: LayoutProviderProps): JSX.Element =
     // 为了避免 hydration mismatch，useMediaQuery 默认在服务端返回 false (或 defaultMatches)
     const isMobile = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
 
-    // [New]: 路由切换时自动关闭搜索面板或清理内容
+    // 路由切换时维护搜索面板状态：
+    // - 跳转到的目标模块具备搜索面板：保留面板打开/关闭状态，仅清空内容交由新页面重新注入。
+    // - 目标模块不具备搜索面板：自动收起面板并清空内容。
     const pathname = usePathname();
     useEffect(() => {
-        setIsPanelOpen(false);
+        const targetHasPanel = MODULES_WITH_SEARCH_PANEL.some(prefix => pathname?.startsWith(prefix));
         setPanelContent(null);
         setPanelTitle('');
+        if (!targetHasPanel) {
+            setIsPanelOpen(false);
+        }
     }, [pathname]);
 
     useEffect(() => {
