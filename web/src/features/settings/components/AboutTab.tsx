@@ -4,129 +4,166 @@
  * @modification
  *   - [Content]: 完善页面内容。
  */
-import { Box, Typography, Card, CardContent, Grid, Divider, Chip, Stack, Avatar } from '@mui/material';
-import {
-    Code as CodeIcon,
-    BugReport as BugReportIcon,
-    Info as InfoIcon
-} from '@mui/icons-material';
+import { Box, Typography, Card, CardContent, Divider, Chip, Stack, Avatar, useTheme, Grid } from '@mui/material';
+import { Code as CodeIcon, Info as InfoIcon } from '@mui/icons-material';
+import { motion } from 'framer-motion';
 import type { JSX } from 'react';
 import logoSrc from '@/assets/logo.svg';
+import { pageVariants, pageTransition } from '@/utils/animations';
 
-/**
- * AboutTab 组件属性接口定义
- */
 interface AboutTabProps {
-    /** 
-     * latestVersion: 最新版本号字符串
-     */
     latestVersion?: string;
 }
 
-/**
- * AboutTab 组件
- */
+const MotionBox = motion(Box);
+
 const AboutTab = ({ latestVersion }: AboutTabProps): JSX.Element => {
+    const theme = useTheme();
     const techStack = [
-        { name: 'React', version: '18' },
-        { name: 'Next.js', version: '14' },
+        { name: 'React', version: '19' },
+        { name: 'Next.js', version: '15' },
         { name: 'TypeScript', version: '5' },
         { name: 'MUI', version: '5' },
+        { name: '@tanstack/react-query', version: '5' },
+        { name: 'Tailwind CSS', version: '4' },
+        { name: 'TipTap', version: '3' },
         { name: 'GoFrame', version: 'v2' },
-        { name: 'Golang', version: '1.21+' },
+        { name: 'Go', version: '1.25+' },
+        { name: 'MySQL', version: '8' },
     ];
 
     return (
-        <Box sx={{ p: 3, maxWidth: 1000, mx: 'auto' }}>
-            {/* 头部信息：Logo 与应用名 */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 4, textAlign: 'center' }}>
+        <MotionBox
+            variants={pageVariants}
+            initial="initial"
+            animate="animate"
+            transition={pageTransition}
+            sx={{ p: 3, maxWidth: 1000, mx: 'auto' }}
+        >
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    mb: 5,
+                    textAlign: 'center',
+                    pt: 2,
+                }}
+            >
                 <Avatar
                     src={logoSrc.src}
                     alt="OpsBoard Logo"
-                    sx={{ width: 80, height: 80, mb: 2, bgcolor: 'transparent' }}
+                    sx={{
+                        width: 88,
+                        height: 88,
+                        mb: 2.5,
+                        bgcolor: 'transparent',
+                        p: 1.5,
+                    }}
                     variant="square"
                 />
-                <Typography variant="h4" component="h1" gutterBottom fontWeight="bold">
+                <Typography
+                    variant="h4"
+                    component="h1"
+                    sx={{ fontWeight: 700, letterSpacing: '-0.02em', mb: 0.5 }}
+                >
                     运维信息表
                 </Typography>
-                <Typography variant="subtitle1" color="text.secondary" sx={{ maxWidth: 600 }}>
+                <Typography
+                    variant="body1"
+                    color="text.secondary"
+                    sx={{ maxWidth: 500, mb: 2.5 }}
+                >
                     你知道的，懒才是第一生产力
                 </Typography>
                 <Chip
                     label={`${latestVersion || 'Dev'}`}
                     color="primary"
                     size="small"
-                    sx={{ mt: 2, fontWeight: 'bold' }}
+                    sx={{ fontWeight: 600, px: 0.5 }}
                 />
             </Box>
 
-            <Grid container spacing={3}>
-                {/* 项目信息卡片 */}
-                <Grid item xs={12}>
-                    <Card variant="outlined">
-                        <CardContent>
-                            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
-                                <InfoIcon color="primary" />
-                                <Typography variant="h6">项目信息</Typography>
-                            </Stack>
-                            <Divider sx={{ mb: 2 }} />
-                            <Grid container spacing={2}>
-                                <Grid item xs={12} sm={4}>
-                                    <Typography variant="subtitle2" color="text.secondary">开发团队</Typography>
-                                    <Typography variant="body1">OpsBoard Dev Team</Typography>
+            <Box
+                sx={{
+                    border: `1px solid ${theme.palette.divider}`,
+                    borderRadius: '16px',
+                    p: 3,
+                    bgcolor: 'background.paper',
+                }}
+            >
+                <Grid container spacing={3}>
+                    <Grid item xs={12}>
+                        <Card variant="outlined" sx={{ borderRadius: '12px' }}>
+                            <CardContent sx={{ p: 3 }}>
+                                <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+                                    <InfoIcon sx={{ color: theme.palette.primary.main, fontSize: 22 }} />
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                                        项目信息
+                                    </Typography>
+                                </Stack>
+                                <Divider sx={{ mb: 2.5 }} />
+                                <Grid container spacing={2}>
+                                    <Grid item xs={12} sm={4}>
+                                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, letterSpacing: '0.05em' }}>
+                                            开发团队
+                                        </Typography>
+                                        <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 500 }}>
+                                            OpsBoard Dev Team
+                                        </Typography>
+                                    </Grid>
+                                    <Grid item xs={12} sm={4}>
+                                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, letterSpacing: '0.05em' }}>
+                                            核心开发者
+                                        </Typography>
+                                        <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 500 }}>
+                                            jianghe
+                                        </Typography>
+                                    </Grid>
+                                    <Grid item xs={12} sm={4}>
+                                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, letterSpacing: '0.05em' }}>
+                                            构建时间
+                                        </Typography>
+                                        <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 500 }}>
+                                            {new Date().toLocaleDateString()}
+                                        </Typography>
+                                    </Grid>
                                 </Grid>
-                                <Grid item xs={12} sm={4}>
-                                    <Typography variant="subtitle2" color="text.secondary">核心开发者</Typography>
-                                    <Typography variant="body1">jianghe, Gemini</Typography>
-                                </Grid>
-                                <Grid item xs={12} sm={4}>
-                                    <Typography variant="subtitle2" color="text.secondary">构建时间</Typography>
-                                    <Typography variant="body1">{new Date().toLocaleDateString()}</Typography>
-                                </Grid>
-                            </Grid>
-                        </CardContent>
-                    </Card>
-                </Grid>
+                            </CardContent>
+                        </Card>
+                    </Grid>
 
-                {/* 技术栈卡片 */}
-                <Grid item xs={12}>
-                    <Card variant="outlined">
-                        <CardContent>
-                            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
-                                <CodeIcon color="secondary" />
-                                <Typography variant="h6">技术栈</Typography>
-                            </Stack>
-                            <Divider sx={{ mb: 2 }} />
-                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                {techStack.map((tech) => (
-                                    <Chip
-                                        key={tech.name}
-                                        label={`${tech.name} ${tech.version}`}
-                                        variant="outlined"
-                                    />
-                                ))}
-                            </Box>
-                        </CardContent>
-                    </Card>
+                    <Grid item xs={12}>
+                        <Card variant="outlined" sx={{ borderRadius: '12px' }}>
+                            <CardContent sx={{ p: 3 }}>
+                                <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+                                    <CodeIcon sx={{ color: theme.palette.secondary.main, fontSize: 22 }} />
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                                        技术栈
+                                    </Typography>
+                                </Stack>
+                                <Divider sx={{ mb: 2.5 }} />
+                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                    {techStack.map((tech) => (
+                                        <Chip
+                                            key={tech.name}
+                                            label={`${tech.name} ${tech.version}`}
+                                            variant="outlined"
+                                            size="small"
+                                            sx={{
+                                                borderRadius: '8px',
+                                                fontWeight: 500,
+                                                height: 28,
+                                            }}
+                                        />
+                                    ))}
+                                </Box>
+                            </CardContent>
+                        </Card>
+                    </Grid>
                 </Grid>
-
-                {/* 联系与反馈 */}
-                <Grid item xs={12}>
-                    <Card variant="outlined">
-                        <CardContent>
-                            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
-                                <BugReportIcon color="error" />
-                                <Typography variant="h6">项目地址与反馈</Typography>
-                            </Stack>
-                            <Divider sx={{ mb: 2 }} />
-                            <Typography variant="body1">
-                                请通过漂流瓶与开发者联系
-                            </Typography>
-                        </CardContent>
-                    </Card>
-                </Grid>
-            </Grid>
-        </Box>
+            </Box>
+        </MotionBox>
     );
 };
 
