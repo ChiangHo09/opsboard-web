@@ -18,6 +18,8 @@ import SessionExpiredOverlay from '@/components/auth/SessionExpiredOverlay';
 
 // 不活动超时时间 (毫秒)。测试时设为 1 分钟 (60 * 1000)，生产环境建议 60 分钟 (60 * 60 * 1000)。
 const INACTIVITY_TIMEOUT = 60 * 60 * 1000;
+// 持久化锁定标记，用于刷新后仍保持锁定，防止通过 F5 绕过安全锁定
+const SESSION_LOCKED_KEY = 'sessionLocked';
 
 interface AuthContextType {
     user: User | null;
@@ -74,9 +76,15 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     const triggerSessionTimeout = useCallback(() => {
         // [Fix]: 不再立即调用 clearSession()。
         // 因为 clearSession 会清除 token，可能导致某些路由守卫或 useEffect 立即重定向到 /login，
-        // 从而让用户看不到“安全锁定”界面就直接跳转了。
+        // 从而让用户看不到"安全锁定"界面就直接跳转了。
         // 我们改为只设置 isSessionExpired 状态，
-        // 真正的清理工作可以在 Overlay 中点击“重新登录”时进行，或者在此处延迟进行。
+        // 真正的清理工作可以在 Overlay 中点击"重新登录"时进行，或者在此处延迟进行。
+        // [Fix]: 写入持久化锁定标记，防止刷新后绕过锁定（Bug 1）
+        try {
+            sessionStorage.setItem(SESSION_LOCKED_KEY, '1');
+        } catch (e) {
+            console.error('Failed to set session locked flag', e);
+        }
         setIsSessionExpired(true);
     }, []);
 
@@ -89,8 +97,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
             lastActivityTime.current = Date.now();
         };
 
-        events.forEach(event => window.addEventListener(event, handleActivity));
-
+        // [Fix: Bug 2] 切回可见/聚焦时立即检查是否已超时，防止后台标签页切回后延迟锁定
         const interval = setInterval(() => {
             const now = Date.now();
             if (now - lastActivityTime.current >= INACTIVITY_TIMEOUT) {
@@ -99,8 +106,24 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
             }
         }, 5000);
 
+        const handleVisibilityOrFocus = () => {
+            if (document.visibilityState === 'visible' || document.hasFocus()) {
+                const now = Date.now();
+                if (now - lastActivityTime.current >= INACTIVITY_TIMEOUT) {
+                    triggerSessionTimeout();
+                    clearInterval(interval);
+                }
+            }
+        };
+
+        events.forEach(event => window.addEventListener(event, handleActivity));
+        document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+        window.addEventListener('focus', handleVisibilityOrFocus);
+
         return () => {
             events.forEach(event => window.removeEventListener(event, handleActivity));
+            document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+            window.removeEventListener('focus', handleVisibilityOrFocus);
             clearInterval(interval);
         };
     }, [accessToken, isSessionExpired, triggerSessionTimeout]);
@@ -108,6 +131,23 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     useEffect(() => {
         setIsMounted(true);
         const token = sessionStorage.getItem('accessToken');
+        // [Fix: Bug 1] 恢复持久化锁定态：刷新后仍保持锁定，防止 F5 绕过安全锁定
+        // 放在挂载时检查，确保锁定标记存在时立即恢复锁定界面
+        if (!token) {
+            try {
+                sessionStorage.removeItem(SESSION_LOCKED_KEY);
+            } catch (e) {
+                console.error('Failed to clear session locked flag', e);
+            }
+        } else {
+            try {
+                if (sessionStorage.getItem(SESSION_LOCKED_KEY)) {
+                    setIsSessionExpired(true);
+                }
+            } catch (e) {
+                console.error('Failed to read session locked flag', e);
+            }
+        }
         // 尝试从 sessionStorage 恢复权限 (可选，防止刷新闪烁，但在 getMe 中也会更新)
         const storedPermissions = sessionStorage.getItem('permissions');
         if (storedPermissions) {
@@ -124,6 +164,12 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     }, []);
 
     const logout = useCallback(() => {
+        // 清除持久化锁定标记（如锁定期间用户主动退出）
+        try {
+            sessionStorage.removeItem(SESSION_LOCKED_KEY);
+        } catch (e) {
+            console.error('Failed to remove session locked flag', e);
+        }
         clearSession();
         setIsSessionExpired(false);
         isLoggingIn.current = false;
@@ -154,8 +200,18 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
                     if (isMountedEffect) {
                         console.error("Failed to fetch user:", err);
                         if (err instanceof ApiError && err.status === 401) {
+                            // [Fix: Bug 1] 锁定态下不触发自动登出，
+                            // 否则刷新恢复锁定后，getMe 的 401 会立即 logout 并把用户踢回登录页。
+                            let locked = false;
+                            try {
+                                locked = sessionStorage.getItem(SESSION_LOCKED_KEY) === '1';
+                            } catch (e) {
+                                console.error('Failed to read session locked flag', e);
+                            }
                             setUser(null);
-                            logout();
+                            if (!locked) {
+                                logout();
+                            }
                         }
                     }
                 } finally {
@@ -216,6 +272,12 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
             setAccessToken(response.accessToken);
             setIsSessionExpired(false);
             lastActivityTime.current = Date.now();
+            // [Fix: Bug 1] 登录成功清除持久化锁定标记，避免残留导致下次误锁定
+            try {
+                sessionStorage.removeItem(SESSION_LOCKED_KEY);
+            } catch (e) {
+                console.error('Failed to remove session locked flag', e);
+            }
 
             router.push('/app/dashboard');
         } catch (err: unknown) {

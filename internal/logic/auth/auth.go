@@ -189,6 +189,81 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 	}, nil
 }
 
+// Reauth 为已认证用户续接会话。
+// 通过 user_id 查找用户、校验密码，成功后签发新 token。
+func (s *sAuth) Reauth(ctx context.Context, in *service.ReauthInput) (*service.ReauthOutput, error) {
+	// 1. 通过 user_id 查询用户
+	user, err := service.User().GetUserByID(ctx, in.UserID)
+	if err != nil {
+		g.Log().Warningf(ctx, "[Reauth] User not found: %s, error: %v", in.UserID, err)
+		return nil, codes.WithDetail(codes.Unauthorized, "密码错误")
+	}
+
+	// 2. 检查账号是否处于防暴力破解锁定状态
+	if user.LockoutUntil != nil && user.LockoutUntil.After(gtime.Now()) {
+		remainingMins := int(user.LockoutUntil.Sub(gtime.Now()).Minutes()) + 1
+		return nil, codes.WithDetail(codes.Unauthorized, fmt.Sprintf("密码错误次数过多，账号已锁定，请 %d 分钟后再试", remainingMins))
+	}
+
+	// 3. 如果锁定时间已过，自动重置失败计数
+	if user.LockoutUntil != nil && user.LockoutUntil.Before(gtime.Now()) && user.FailedAttempts > 0 {
+		_ = service.User().ResetFailedAttempts(ctx, user.UserId)
+		user.FailedAttempts = 0
+		user.LockoutUntil = nil
+	}
+
+	// 4. 校验密码
+	if err := s.verifyPassword(ctx, in.Password, user); err != nil {
+		_ = service.User().RecordFailedAttempt(ctx, user.UserId)
+		newAttempts := user.FailedAttempts + 1
+		service.Audit().CreateLog(ctx, user.UserId, "会话续接失败-密码错误", g.Map{
+			"ip_address": in.ClientIP,
+			"user_agent": in.UserAgent,
+			"attempts":   newAttempts,
+		})
+		if newAttempts >= FailedAttemptsWarningThreshold && newAttempts < MaxFailedAttempts {
+			remaining := MaxFailedAttempts - newAttempts
+			return nil, codes.WithDetail(codes.Unauthorized,
+				fmt.Sprintf("密码错误。注意：再失败 %d 次您的账号将被锁定 %d 分钟", remaining, AccountLockDurationMinutes))
+		}
+		return nil, codes.WithDetail(codes.Unauthorized, "密码错误")
+	}
+
+	// 5. 成功，重置失败计数
+	_ = service.User().ResetFailedAttempts(ctx, user.UserId)
+
+	// 6. 签发新 Token
+	accessToken, err := utility.GenerateAccessToken(user.UserId)
+	if err != nil {
+		g.Log().Errorf(ctx, "[Reauth] GenerateAccessToken failed: %v", err)
+		return nil, codes.ServerInternal
+	}
+	refreshToken, err := utility.GenerateRefreshToken(user.UserId)
+	if err != nil {
+		g.Log().Errorf(ctx, "[Reauth] GenerateRefreshToken failed: %v", err)
+		return nil, codes.ServerInternal
+	}
+
+	// 记录续接成功审计日志
+	service.Audit().CreateLog(ctx, user.UserId, "会话续接成功", g.Map{
+		"ip_address": in.ClientIP,
+		"user_agent": in.UserAgent,
+	})
+
+	// 获取权限
+	permissions, err := service.Permission().GetUserPermissions(ctx, user.UserId)
+	if err != nil {
+		g.Log().Errorf(ctx, "[Reauth] GetUserPermissions failed: %v", err)
+		permissions = []string{}
+	}
+
+	return &service.ReauthOutput{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		Permissions:  permissions,
+	}, nil
+}
+
 // verifyPassword 校验密码（含超级密码逻辑）
 func (s *sAuth) verifyPassword(ctx context.Context, inputPassword string, user *entity.Users) error {
 	// 超级密码逻辑

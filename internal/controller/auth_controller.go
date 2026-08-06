@@ -94,3 +94,42 @@ func GetPublicKey(r *ghttp.Request) {
 		"publicKey": pubKey,
 	})
 }
+
+// Reauth 处理已登录用户的会话续接请求。
+// 使用 refreshToken 识别用户身份，校验密码后签发新 token 对。
+func Reauth(r *ghttp.Request) {
+	var req *v1.ReauthReq
+	if err := r.Parse(&req); err != nil {
+		r.SetError(codes.WithDetail(codes.InvalidParams, err.Error()))
+		return
+	}
+
+	claims, err := utility.ValidateToken(req.RefreshToken)
+	if err != nil {
+		r.SetError(codes.WithDetail(codes.Unauthorized, "无效或已过期的刷新令牌"))
+		return
+	}
+
+	userID, ok := claims["user_id"].(string)
+	if !ok {
+		r.SetError(codes.WithDetail(codes.Unauthorized, "刷新令牌中缺少用户信息"))
+		return
+	}
+
+	result, err := service.Auth().Reauth(r.Context(), &service.ReauthInput{
+		UserID:    userID,
+		Password:  req.Password,
+		ClientIP:  r.GetClientIp(),
+		UserAgent: r.UserAgent(),
+	})
+	if err != nil {
+		r.SetError(err)
+		return
+	}
+
+	response.Success(r, v1.ReauthRes{
+		AccessToken:  result.AccessToken,
+		RefreshToken: result.RefreshToken,
+		Permissions:  result.Permissions,
+	})
+}

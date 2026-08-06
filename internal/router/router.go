@@ -61,6 +61,12 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 				g.Middleware(middleware.RateLimit(AuthRefreshRateLimit, time.Minute)) // [Fix]: 放宽刷新限流
 				g.POST("/refresh", controller.RefreshToken)
 			})
+
+			// [New]: 会话续接接口，使用 refreshToken + 密码验证续接会话
+			auth.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RateLimit(AuthLoginRateLimit, time.Minute))
+				g.POST("/reauth", controller.Reauth)
+			})
 		}
 
 		// 用户管理模块路由

@@ -55,3 +55,17 @@ export const login = (credentials: Credentials): Promise<LoginResponse> => {
     });
 };
 
+/**
+ * 会话续接接口。
+ * 使用 refreshToken 识别用户身份，并通过密码校验后签发新的 token 对。
+ * 用于「安全锁定」界面重新输入密码续接会话。
+ */
+export const reauth = (refreshToken: string, password: string): Promise<LoginResponse> => {
+    return api<LoginResponse>('/auth/reauth', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken, password }),
+        skipTokenRefresh: true,
+        skipErrorHandling: true,
+    });
+};
+

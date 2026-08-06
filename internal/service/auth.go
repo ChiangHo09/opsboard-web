@@ -28,9 +28,26 @@ type (
 		Permissions  []string `json:"permissions"`
 	}
 
+	// ReauthInput 封装会话续接请求参数
+	ReauthInput struct {
+		UserID    string
+		Password  string
+		ClientIP  string
+		UserAgent string
+	}
+
+	// ReauthOutput 封装会话续接成功后的输出
+	ReauthOutput struct {
+		AccessToken  string   `json:"accessToken"`
+		RefreshToken string   `json:"refreshToken"`
+		Permissions  []string `json:"permissions"`
+	}
+
 	IAuth interface {
 		// Login 执行完整的用户登录流程
 		Login(ctx context.Context, in *LoginInput) (*LoginOutput, error)
+		// Reauth 为已认证用户续接会话（验证密码后签发新 token）
+		Reauth(ctx context.Context, in *ReauthInput) (*ReauthOutput, error)
 	}
 )
 

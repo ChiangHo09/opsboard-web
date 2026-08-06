@@ -272,7 +272,8 @@ export async function api<T>(endpoint: string, options: ApiOptions = {}): Promis
         return await rawFetch<T>(endpoint, config);
     } catch (error) {
         if (error instanceof ApiError) {
-            if ((error.status === 401 || error.code === ErrorCode.Unauthorized) && !options.skipTokenRefresh) {
+            const isLocked = typeof window !== 'undefined' && sessionStorage.getItem('sessionLocked') === '1';
+            if ((error.status === 401 || error.code === ErrorCode.Unauthorized) && !options.skipTokenRefresh && !isLocked) {
                 if (!refreshTokenPromise) {
                     refreshTokenPromise = handleRefreshToken();
                 }

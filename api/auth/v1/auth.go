@@ -39,3 +39,15 @@ type RefreshReq struct {
 type RefreshRes struct {
 	AccessToken string `json:"accessToken"`
 }
+
+type ReauthReq struct {
+	g.Meta       `path:"/auth/reauth" method:"post" tags:"Auth" summary:"会话续接"`
+	RefreshToken string `json:"refreshToken" v:"required#刷新令牌不能为空"`
+	Password     string `json:"password" v:"required|length:8,30#密码不能为空|密码长度为8-30位"`
+}
+
+type ReauthRes struct {
+	AccessToken  string   `json:"accessToken"`
+	RefreshToken string   `json:"refreshToken"`
+	Permissions  []string `json:"permissions"`
+}
