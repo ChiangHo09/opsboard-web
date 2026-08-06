@@ -154,6 +154,13 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 	// 成功登录，重置失败计数
 	_ = service.User().ResetFailedAttempts(ctx, user.UserId)
 
+	// [Security] 递增会话版本号，使之前签发的 refresh token 全部失效
+	newSessionVersion, err := service.User().IncrementSessionVersion(ctx, user.UserId)
+	if err != nil {
+		g.Log().Errorf(ctx, "[Auth Error] IncrementSessionVersion failed: %v", err)
+		return nil, codes.ServerInternal
+	}
+
 	// [Security] 8. 签发 Token
 	accessToken, err := utility.GenerateAccessToken(user.UserId)
 	if err != nil {
@@ -161,7 +168,7 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 		return nil, codes.ServerInternal
 	}
 
-	refreshToken, err := utility.GenerateRefreshToken(user.UserId)
+	refreshToken, err := utility.GenerateRefreshToken(user.UserId, newSessionVersion)
 	if err != nil {
 		g.Log().Errorf(ctx, "[Auth Error] GenerateRefreshToken failed: %v", err)
 		return nil, codes.ServerInternal
@@ -232,13 +239,20 @@ func (s *sAuth) Reauth(ctx context.Context, in *service.ReauthInput) (*service.R
 	// 5. 成功，重置失败计数
 	_ = service.User().ResetFailedAttempts(ctx, user.UserId)
 
+	// [Security] 递增会话版本号，使旧 refresh token 失效
+	newSessionVersion, err := service.User().IncrementSessionVersion(ctx, user.UserId)
+	if err != nil {
+		g.Log().Errorf(ctx, "[Reauth] IncrementSessionVersion failed: %v", err)
+		return nil, codes.ServerInternal
+	}
+
 	// 6. 签发新 Token
 	accessToken, err := utility.GenerateAccessToken(user.UserId)
 	if err != nil {
 		g.Log().Errorf(ctx, "[Reauth] GenerateAccessToken failed: %v", err)
 		return nil, codes.ServerInternal
 	}
-	refreshToken, err := utility.GenerateRefreshToken(user.UserId)
+	refreshToken, err := utility.GenerateRefreshToken(user.UserId, newSessionVersion)
 	if err != nil {
 		g.Log().Errorf(ctx, "[Reauth] GenerateRefreshToken failed: %v", err)
 		return nil, codes.ServerInternal

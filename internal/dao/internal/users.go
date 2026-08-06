@@ -30,6 +30,7 @@ type UsersColumns struct {
 	UpdatedAt      string //
 	FailedAttempts string // 登录失败次数
 	LockoutUntil   string // 账号锁死截止时间
+	SessionVersion string // 会话版本号：登录或触发安全锁定时 +1，用于吊销旧 refresh token
 }
 
 // usersColumns holds the columns for the table users.
@@ -43,6 +44,7 @@ var usersColumns = UsersColumns{
 	UpdatedAt:      "updated_at",
 	FailedAttempts: "failed_attempts",
 	LockoutUntil:   "lockout_until",
+	SessionVersion: "session_version",
 }
 
 // NewUsersDao creates and returns a new DAO object for table data access.

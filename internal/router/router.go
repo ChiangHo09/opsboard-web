@@ -67,6 +67,12 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 				g.Middleware(middleware.RateLimit(AuthLoginRateLimit, time.Minute))
 				g.POST("/reauth", controller.Reauth)
 			})
+
+			// [New]: 安全锁定接口，前端会话超时触发，使 refresh token 失效
+			auth.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RateLimit(AuthRefreshRateLimit, time.Minute))
+				g.POST("/lock", controller.Lock)
+			})
 		}
 
 		// 用户管理模块路由

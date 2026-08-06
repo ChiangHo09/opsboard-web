@@ -31,6 +31,8 @@ type (
 		RecordFailedAttempt(ctx context.Context, userID string) error
 		// ResetFailedAttempts 重置登录失败计数
 		ResetFailedAttempts(ctx context.Context, userID string) error
+		// IncrementSessionVersion 递增用户的会话版本号，使旧 refresh token 失效
+		IncrementSessionVersion(ctx context.Context, userID string) (int, error)
 	}
 )
 

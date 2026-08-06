@@ -19,4 +19,5 @@ type Users struct {
 	UpdatedAt      *gtime.Time `json:"updatedAt"      orm:"updated_at"      description:""`
 	FailedAttempts int         `json:"failedAttempts" orm:"failed_attempts" description:"登录失败次数"`
 	LockoutUntil   *gtime.Time `json:"lockoutUntil"   orm:"lockout_until"   description:"账号锁死截止时间"`
+	SessionVersion int         `json:"sessionVersion" orm:"session_version" description:"会话版本号：登录或触发安全锁定时 +1，用于吊销旧 refresh token"`
 }

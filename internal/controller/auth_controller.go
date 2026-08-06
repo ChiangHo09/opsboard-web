@@ -68,6 +68,23 @@ func RefreshToken(r *ghttp.Request) {
 		return
 	}
 
+	// [Security] 校验 refresh token 中的 sv (session_version) 是否与用户当前版本一致。
+	// 若不一致，说明该 token 已被吊销（登录或安全锁定时递增了版本号）。
+	tokenSv, ok := claims["sv"].(float64)
+	if !ok {
+		r.SetError(codes.WithDetail(codes.Unauthorized, "刷新令牌缺少会话版本信息"))
+		return
+	}
+	user, err := service.User().GetUserByID(r.Context(), userID)
+	if err != nil || user == nil {
+		r.SetError(codes.WithDetail(codes.Unauthorized, "用户不存在"))
+		return
+	}
+	if int(tokenSv) != user.SessionVersion {
+		r.SetError(codes.WithDetail(codes.Unauthorized, "会话已失效，请重新登录"))
+		return
+	}
+
 	newAccessToken, err := utility.GenerateAccessToken(userID)
 	if err != nil {
 		r.SetError(codes.ServerInternal)
@@ -116,6 +133,10 @@ func Reauth(r *ghttp.Request) {
 		return
 	}
 
+	// [Security] reauth 不校验 sv：因为 /lock 接口已递增 session_version，
+	// 若此处校验 sv 会导致用户在锁定界面输入正确密码也无法续接。
+	// reauth 以密码作为第二因素，攻击者即使拿到 refresh token 不知道密码也无法续接。
+
 	result, err := service.Auth().Reauth(r.Context(), &service.ReauthInput{
 		UserID:    userID,
 		Password:  req.Password,
@@ -132,4 +153,34 @@ func Reauth(r *ghttp.Request) {
 		RefreshToken: result.RefreshToken,
 		Permissions:  result.Permissions,
 	})
+}
+
+// Lock 安全锁定：前端会话超时时调用，递增用户的 session_version 使 refresh token 失效。
+// 此接口为幂等操作：即使 refresh token 已过期或被吊销，也返回成功（不泄露 token 有效性）。
+func Lock(r *ghttp.Request) {
+	var req *v1.LockReq
+	if err := r.Parse(&req); err != nil {
+		r.SetError(codes.WithDetail(codes.InvalidParams, err.Error()))
+		return
+	}
+
+	claims, err := utility.ValidateToken(req.RefreshToken)
+	if err != nil {
+		// token 无效或已过期，会话已不可续接，直接返回成功（幂等）
+		response.Success(r, v1.LockRes{})
+		return
+	}
+
+	userID, ok := claims["user_id"].(string)
+	if !ok {
+		response.Success(r, v1.LockRes{})
+		return
+	}
+
+	// 递增 session_version，使该用户所有已签发的 refresh token 失效
+	if _, err := service.User().IncrementSessionVersion(r.Context(), userID); err != nil {
+		g.Log().Warningf(r.Context(), "[Lock] IncrementSessionVersion failed for user %s: %v", userID, err)
+	}
+
+	response.Success(r, v1.LockRes{})
 }

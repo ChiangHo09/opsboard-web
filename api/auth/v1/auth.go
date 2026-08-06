@@ -51,3 +51,13 @@ type ReauthRes struct {
 	RefreshToken string   `json:"refreshToken"`
 	Permissions  []string `json:"permissions"`
 }
+
+// LockReq 安全锁定请求：前端会话超时触发，使当前用户的 refresh token 失效
+type LockReq struct {
+	g.Meta       `path:"/auth/lock" method:"post" tags:"Auth" summary:"安全锁定"`
+	RefreshToken string `json:"refreshToken" v:"required#刷新令牌不能为空"`
+}
+
+type LockRes struct {
+	// 空响应，前端只关心请求是否成功
+}

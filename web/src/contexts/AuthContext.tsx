@@ -7,7 +7,7 @@
 'use client';
 
 import { createContext, useState, useEffect, useMemo, useRef, useCallback, type ReactNode, type JSX } from 'react';
-import { login as apiLogin, type Credentials } from '@/api/auth';
+import { login as apiLogin, lock as apiLock, type Credentials } from '@/api/auth';
 import { getMe } from '@/api/user';
 import type { User } from '@/types/user';
 import { Box, CircularProgress } from '@mui/material';
@@ -86,6 +86,16 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
             console.error('Failed to set session locked flag', e);
         }
         setIsSessionExpired(true);
+
+        // [Security]: 通知服务端递增 session_version，使当前 refreshToken 失效。
+        // 这样即使攻击者从 DevTools Console 拿到 refreshToken 也无法刷新 access token。
+        // 异步调用，不阻塞 UI；失败也不影响锁定（access token 过期后 API 本身会返回 401）。
+        const refreshToken = sessionStorage.getItem('refreshToken');
+        if (refreshToken) {
+            apiLock(refreshToken).catch(() => {
+                // 忽略错误：即使通知失败，服务端 access token 过期仍是最终安全边界
+            });
+        }
     }, []);
 
     // 监听用户活动并更新最后活动时间
@@ -339,9 +349,11 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
 
     return (
         <AuthContext.Provider value={value}>
-            {children}
-            {/* [Fix]: 将锁定界面作为覆盖层渲染，而不是替换整个 children */}
-            {isSessionExpired && <SessionExpiredOverlay />}
+            {/* [Security]: 锁定时卸载整个应用树，只渲染锁定界面。
+                避免 DevTools 删除 Overlay DOM 后底层 UI 仍可交互。
+                真正的安全边界是服务端 access token 过期（401），
+                此处仅做 UX 层引导，确保正常用户无法绕过锁定。 */}
+            {isSessionExpired ? <SessionExpiredOverlay /> : children}
         </AuthContext.Provider>
     );
 };

@@ -69,3 +69,17 @@ export const reauth = (refreshToken: string, password: string): Promise<LoginRes
     });
 };
 
+/**
+ * 安全锁定接口。
+ * 前端会话超时触发，通知服务端递增 session_version，使当前 refreshToken 失效。
+ * 此接口为幂等操作，即使 token 已过期也会返回成功。
+ */
+export const lock = (refreshToken: string): Promise<void> => {
+    return api<void>('/auth/lock', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken }),
+        skipTokenRefresh: true,
+        skipErrorHandling: true,
+    });
+};
+

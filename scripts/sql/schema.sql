@@ -53,6 +53,7 @@ CREATE TABLE users
     updated_at      datetime                           null on update current_timestamp,
     failed_attempts int      default 0                 not null comment '登录失败次数',
     lockout_until   datetime                           null comment '账号锁死截止时间',
+    session_version int      default 0                 not null comment '会话版本号：登录或触发安全锁定时 +1，用于吊销旧 refresh token',
     constraint uk_users_username unique (username)
 ) engine = InnoDB
   default charset = utf8mb4 comment = '用户表';

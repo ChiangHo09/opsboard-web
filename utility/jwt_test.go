@@ -65,7 +65,7 @@ func TestGenerateAccessToken_ContainsExpAndIat(t *testing.T) {
 // ─────────── RefreshToken 测试 ───────────
 
 func TestGenerateRefreshToken_Success(t *testing.T) {
-	token, err := GenerateRefreshToken("user-456")
+	token, err := GenerateRefreshToken("user-456", 0)
 	if err != nil {
 		t.Fatalf("生成 RefreshToken 失败: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestGenerateRefreshToken_Success(t *testing.T) {
 }
 
 func TestGenerateRefreshToken_ValidateClaims(t *testing.T) {
-	tokenStr, _ := GenerateRefreshToken("user-refresh-789")
+	tokenStr, _ := GenerateRefreshToken("user-refresh-789", 3)
 	claims, err := ValidateToken(tokenStr)
 	if err != nil {
 		t.Fatalf("验证 RefreshToken 失败: %v", err)
@@ -88,12 +88,21 @@ func TestGenerateRefreshToken_ValidateClaims(t *testing.T) {
 	if userID != "user-refresh-789" {
 		t.Errorf("期望 user_id='user-refresh-789'，实际='%s'", userID)
 	}
+
+	// sv claim 应正确写入
+	sv, ok := claims["sv"].(float64)
+	if !ok {
+		t.Fatal("claims 中应包含 sv 字段")
+	}
+	if int(sv) != 3 {
+		t.Errorf("期望 sv=3，实际='%v'", sv)
+	}
 }
 
 func TestAccessAndRefreshTokens_AreDifferent(t *testing.T) {
 	// 同一用户的 access 和 refresh token 应不同（至少 exp 不同）
 	access, _ := GenerateAccessToken("same-user")
-	refresh, _ := GenerateRefreshToken("same-user")
+	refresh, _ := GenerateRefreshToken("same-user", 0)
 
 	if access == refresh {
 		t.Error("AccessToken 和 RefreshToken 不应相同")

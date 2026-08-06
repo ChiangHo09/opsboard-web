@@ -1,19 +1,20 @@
 /**
  * @file src/components/auth/SessionExpiredOverlay.tsx
- * @description 会话过期全屏锁定界面 UI 组件。支持「重新输入密码续接会话」和「退出登录」两种模式。
+ * @description 会话过期全屏锁定界面。支持「重新输入密码续接会话」和「退出登录」两种操作。
  * @modification
- *   - [Fix]: 修复重新登录跳转问题。使用 window.location.href 强制刷新跳转，确保彻底清除应用状态并重定向到登录页。
- *   - [Fix]: 增加完整 localStorage 凭据清理以及当页面已经在 /login 时免刷新的判断，防止跳转死循环。
- *   - [Fix: Bug 1/3]: 改为内嵌密码验证表单，调用 reauth API 续接会话，
- *     刷新后仍保持锁定（通过持久化标记），锁定期间阻止 API 自动刷新。
+ *   - [Fix]: 错误解析与登录页 (AuthContext.login) 对齐，优先展示后端 WithDetail 附加的具体失败原因。
+ *   - [Refactor]: 改为全屏背景 + 居中卡片布局，按钮统一使用 CommonButton 通用组件。
+ *   - [Design]: 优化视觉层次：主色图标、主操作按钮 full width 突出、次操作文字按钮弱化。
  */
 'use client';
 
 import { useState, type JSX, type FormEvent } from 'react';
-import { Box, Typography, Button, Paper, Divider, Avatar, TextField, Alert, CircularProgress } from '@mui/material';
+import { Box, Typography, Avatar, TextField, Alert } from '@mui/material';
 import LockClockIcon from '@mui/icons-material/LockClock';
+import CommonButton from '@/components/ui/CommonButton';
 import { useAuth } from '@/hooks/useAuth';
 import { reauth } from '@/api/auth';
+import { ApiError } from '@/api/client';
 
 const SessionExpiredOverlay = (): JSX.Element => {
     const { logout } = useAuth();
@@ -21,9 +22,9 @@ const SessionExpiredOverlay = (): JSX.Element => {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const handleReAuthenticate = async (e: FormEvent) => {
-        e.preventDefault();
-        if (!password.trim()) return;
+    const handleReAuthenticate = async (e?: FormEvent) => {
+        e?.preventDefault();
+        if (isLoading || !password.trim()) return;
 
         setIsLoading(true);
         setError(null);
@@ -52,19 +53,19 @@ const SessionExpiredOverlay = (): JSX.Element => {
             // 刷新页面以整个应用状态与新 token 对齐（保留当前路径，原地续接）
             window.location.reload();
         } catch (err) {
-            const message = '验证失败，请重试。';
-            setError(err instanceof Error && err.message ? err.message : message);
+            // 与登录页错误解析规则保持一致：优先展示后端 WithDetail 附加的具体原因
+            let message = '验证失败，请重试。';
+            if (err instanceof ApiError) {
+                if (typeof err.data === 'string' && err.data) {
+                    message = err.data;
+                } else {
+                    message = err.message;
+                }
+            } else if (err instanceof Error && err.message) {
+                message = err.message;
+            }
+            setError(message);
             setIsLoading(false);
-        }
-    };
-
-    const handleLogout = () => {
-        logout();
-    };
-
-    const handleKeyDown = (event: React.KeyboardEvent) => {
-        if (event.key === 'Enter' && !isLoading) {
-            void handleReAuthenticate(event as unknown as FormEvent);
         }
     };
 
@@ -73,123 +74,85 @@ const SessionExpiredOverlay = (): JSX.Element => {
             sx={{
                 position: 'fixed',
                 inset: 0,
-                zIndex: 99999,
+                zIndex: 9999,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: 'rgba(255, 255, 255, 0.98)',
-                backdropFilter: 'blur(20px)',
+                p: 2,
+                backgroundColor: 'background.default',
             }}
         >
-            <Paper
-                elevation={0}
+            <Box
                 sx={{
-                    maxWidth: 600,
-                    width: '90%',
-                    borderRadius: 2,
-                    boxShadow: '0 32px 64px rgba(0,0,0,0.12)',
-                    outline: 'none',
-                    overflow: 'hidden',
-                    minHeight: '450px',
+                    width: '100%',
+                    maxWidth: 380,
+                    px: 5,
+                    py: 6,
                     display: 'flex',
                     flexDirection: 'column',
-                    backgroundColor: '#fff',
-                    border: '1px solid',
-                    borderColor: 'grey.100'
+                    alignItems: 'center',
+                    textAlign: 'center',
                 }}
             >
-                <Box sx={{ p: 6, flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                    <Avatar
-                        sx={{
-                            width: 100,
-                            height: 100,
-                            bgcolor: 'primary.light',
-                            mb: 4,
-                            boxShadow: '0 8px 24px rgba(0,0,0,0.08)'
-                        }}
-                    >
-                        <LockClockIcon sx={{ fontSize: 55, color: 'primary.main' }} />
-                    </Avatar>
+                <Avatar
+                    sx={{
+                        width: 64,
+                        height: 64,
+                        bgcolor: 'primary.main',
+                        mb: 3,
+                    }}
+                >
+                    <LockClockIcon sx={{ fontSize: 36, color: 'common.white' }} />
+                </Avatar>
 
-                    <Typography variant="h5" component="h2" gutterBottom fontWeight="600" color="text.primary">
-                        安全锁定
-                    </Typography>
+                <Typography variant="h5" component="h2" fontWeight={500} gutterBottom>
+                    安全锁定
+                </Typography>
 
-                    <Divider sx={{ width: '40px', height: '3px', bgcolor: 'primary.main', borderRadius: '2px', mb: 3 }} />
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+                    长时间未操作，会话已锁定。
+                    <br />
+                    请输入密码续接会话。
+                </Typography>
 
-                    <Typography variant="body1" color="text.secondary" sx={{ mb: 4, textAlign: 'center', fontWeight: 500 }}>
-                        长时间未操作，会话已锁定。请输入密码续接会话。
-                    </Typography>
+                {error && (
+                    <Alert severity="error" sx={{ mb: 2, width: '100%' }}>
+                        {error}
+                    </Alert>
+                )}
 
-                    {error && (
-                        <Alert severity="error" sx={{ mb: 2, width: '100%' }}>
-                            {error}
-                        </Alert>
-                    )}
+                <Box component="form" onSubmit={handleReAuthenticate} sx={{ width: '100%' }}>
+                    <TextField
+                        fullWidth
+                        type="password"
+                        label="密码"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={isLoading}
+                        autoFocus
+                        sx={{ mb: 3 }}
+                    />
 
-                    <Box component="form" onSubmit={handleReAuthenticate} sx={{ width: '100%' }}>
-                        <TextField
-                            fullWidth
-                            type="password"
-                            label="请输入密码"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            disabled={isLoading}
-                            autoFocus
-                            size="medium"
-                            sx={{ mb: 3 }}
-                        />
+                    <CommonButton
+                        label="续接会话"
+                        onClick={() => void handleReAuthenticate()}
+                        disabled={isLoading || !password.trim()}
+                        loading={isLoading}
+                        loadingText="续接中..."
+                        sx={{ width: '100%' }}
+                    />
 
-                        <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center' }}>
-                            <Button
-                                variant="outlined"
-                                color="inherit"
-                                size="large"
-                                onClick={handleLogout}
-                                disabled={isLoading}
-                                sx={{
-                                    py: 1.8,
-                                    px: 6,
-                                    textTransform: 'none',
-                                    borderRadius: '50px',
-                                    fontSize: '1.1rem',
-                                    fontWeight: 600,
-                                }}
-                            >
-                                退出登录
-                            </Button>
-                            <Button
-                                type="submit"
-                                variant="contained"
-                                color="primary"
-                                size="large"
-                                disabled={isLoading || !password.trim()}
-                                sx={{
-                                    py: 1.8,
-                                    px: 6,
-                                    textTransform: 'none',
-                                    borderRadius: '50px',
-                                    fontSize: '1.1rem',
-                                    fontWeight: 600,
-                                    boxShadow: '0 8px 16px rgba(25, 118, 210, 0.24)',
-                                    position: 'relative',
-                                }}
-                            >
-                                {isLoading ? <CircularProgress size={24} color="inherit" /> : '续接会话'}
-                            </Button>
-                        </Box>
-                    </Box>
+                    <CommonButton
+                        variant="secondary"
+                        label="退出登录"
+                        onClick={logout}
+                        disabled={isLoading}
+                        sx={{ mt: 1, width: '100%' }}
+                    />
                 </Box>
-
-                <Box sx={{ p: 2, bgcolor: 'grey.50', textAlign: 'center', borderTop: '1px solid', borderColor: 'divider' }}>
-                    <Typography variant="caption" color="text.disabled" sx={{ letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700 }}>
-                        OpsBoard Security System
-                    </Typography>
-                </Box>
-            </Paper>
+            </Box>
         </Box>
     );
-}
+};
 
 export default SessionExpiredOverlay;

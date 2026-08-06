@@ -65,8 +65,9 @@ func GenerateAccessToken(userID string) (string, error) {
 	return tokenString, nil
 }
 
-// GenerateRefreshToken 为指定用户 ID (UUID 字符串) 生成一个长生命周期的刷新令牌
-func GenerateRefreshToken(userID string) (string, error) {
+// GenerateRefreshToken 为指定用户 ID (UUID 字符串) 生成一个长生命周期的刷新令牌。
+// sessionVersion 为当前用户的会话版本号，写入 sv claim，用于服务端吊销旧 refresh token。
+func GenerateRefreshToken(userID string, sessionVersion int) (string, error) {
 	// TODO [上线前必检]: Refresh Token 目前与 Access Token 共用同一个密钥 (jwt.secret)。
 	// 正式上线前应在 config.yaml 中配置独立的 jwt.refresh_secret，
 	// 并在此处使用该独立密钥签名，以防止 Access Token 密钥泄露后影响刷新机制的安全性。
@@ -74,6 +75,7 @@ func GenerateRefreshToken(userID string) (string, error) {
 
 	claims := jwt.MapClaims{
 		"user_id": userID,
+		"sv":      sessionVersion,
 		"exp":     time.Now().Add(time.Hour * 24 * 7).Unix(),
 		"iat":     time.Now().Unix(),
 	}
