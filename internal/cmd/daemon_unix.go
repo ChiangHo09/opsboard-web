@@ -1,9 +1,9 @@
 // @file internal/cmd/daemon_unix.go
 // @description Unix 系列平台（Linux / macOS）静默模式后台化（daemonize）的具体实现。
-//   Unix 下通过 os.StartProcess + 新的进程组/会话 启动自身副本：
-//   Setpgid+Setsid 使子进程脱离当前会话，不再持有父进程的终端（不再持有 stdin），
+//   Unix 下通过 os.StartProcess + 独立会话 启动自身副本：
+//   Setsid 使子进程脱离当前会话，不再持有父进程的终端（不再持有 stdin），
 //   stdio 全部重定向到 /dev/null，从而彻底释放调用方终端的输入权。
-//   子进程获得独立进程组，父进程退出后其生命周期完全独立。
+//   子进程获得独立进程组（Setsid 自动完成），父进程退出后其生命周期完全独立。
 
 //go:build !windows
 
@@ -37,8 +37,7 @@ func spawnDetached() error {
 		Env:   env,
 		Files: []*os.File{devNull, devNull, devNull}, // 全部脱离终端
 		Sys: &syscall.SysProcAttr{
-			Setpgid: true, // 独立进程组
-			Setsid:  true, // 独立会话，脱离控制终端
+			Setsid: true, // 独立会话，脱离控制终端（Setsid 自动创建新进程组）
 		},
 	}
 
