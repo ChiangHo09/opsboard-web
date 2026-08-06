@@ -8,6 +8,7 @@
 
 import { useState, type SyntheticEvent, type JSX } from 'react';
 import { Box, Tabs, Tab } from '@mui/material';
+import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import PageLayout from '@/layouts/PageLayout';
 import PageHeader from '@/layouts/PageHeader';
@@ -15,6 +16,7 @@ import { versionLogApi } from '@/api/versionLogApi';
 import { SettingsProvider, useSettingsContext } from './SettingsContext';
 import { useAuth } from '@/hooks/useAuth';
 import { PERMISSIONS } from '@/constants/permissions';
+import { pageVariants, pageTransition } from '@/utils/animations';
 
 // 导入拆分后的 Tab 组件
 import VersionLogTab from './components/VersionLogTab';
@@ -59,7 +61,26 @@ const CustomTabPanel = (props: TabPanelProps) => {
                     flexDirection: 'column',
                     minHeight: 0
                 }}>
-                    {children}
+                    {disableScroll ? (
+                        // 权限管理等特殊页面自行管理布局和滚动，不套用统一的 motion 动画
+                        children
+                    ) : (
+                        <motion.div
+                            key={index}
+                            variants={pageVariants}
+                            initial="initial"
+                            animate="animate"
+                            transition={pageTransition}
+                            style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                flex: 1,
+                                minHeight: 0,
+                            }}
+                        >
+                            {children}
+                        </motion.div>
+                    )}
                 </Box>
             )}
         </div>

@@ -6,16 +6,12 @@
  */
 import { Box, Typography, Card, CardContent, Divider, Chip, Stack, Avatar, useTheme, Grid } from '@mui/material';
 import { Code as CodeIcon, Info as InfoIcon } from '@mui/icons-material';
-import { motion } from 'framer-motion';
 import type { JSX } from 'react';
 import logoSrc from '@/assets/logo.svg';
-import { pageVariants, pageTransition } from '@/utils/animations';
 
 interface AboutTabProps {
     latestVersion?: string;
 }
-
-const MotionBox = motion(Box);
 
 const AboutTab = ({ latestVersion }: AboutTabProps): JSX.Element => {
     const theme = useTheme();
@@ -33,13 +29,7 @@ const AboutTab = ({ latestVersion }: AboutTabProps): JSX.Element => {
     ];
 
     return (
-        <MotionBox
-            variants={pageVariants}
-            initial="initial"
-            animate="animate"
-            transition={pageTransition}
-            sx={{ p: 3, maxWidth: 1000, mx: 'auto' }}
-        >
+        <Box sx={{ p: 3, maxWidth: 1000, mx: 'auto' }}>
             <Box
                 sx={{
                     display: 'flex',
@@ -163,7 +153,7 @@ const AboutTab = ({ latestVersion }: AboutTabProps): JSX.Element => {
                     </Grid>
                 </Grid>
             </Box>
-        </MotionBox>
+        </Box>
     );
 };
 
