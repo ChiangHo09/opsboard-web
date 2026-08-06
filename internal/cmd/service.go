@@ -14,12 +14,10 @@ import (
 	"github.com/kardianos/service"
 )
 
-// 服务标识常量（所有平台服务管理共用）。
-const (
-	ServiceName    = "OpsBoardService"
-	ServiceDisplay = "OpsBoard 服务"
-	ServiceDesc    = "OpsBoard 运维信息管理平台 HTTP 服务"
-)
+// 服务标识常量由平台特定文件提供：
+//   - service_windows.go：Windows 定义为 OpsBoardService
+//   - service_linux.go：Linux 定义为 opsboard-web
+// macOS（service_darwin.go）不支持服务注册，无需引用。
 
 // serverProgram 实现 service.Interface，承载 HTTP 服务的生命周期。
 type serverProgram struct {
