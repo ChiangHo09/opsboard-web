@@ -245,9 +245,33 @@ const MainLayout = ({ children }: MainLayoutProps): JSX.Element => {
                         onClose={() => requireConfirmation(closePanel)}
                         title={panelTitle}
                         width={panelWidth}
-                        contentKey={basePath}
                     >
-                        {panelContent}
+                        <AnimatePresence mode="wait">
+                            {isPanelOpen && !panelContent ? (
+                                <MotionBox key="loading-desktop-panel-content" variants={pageVariants}
+                                    transition={pageTransition} initial="initial" animate="animate"
+                                    exit="exit" sx={{
+                                        width: '100%',
+                                        display: 'flex',
+                                        justifyContent: 'center',
+                                        alignItems: 'center',
+                                        py: 6,
+                                    }}>
+                                    <CircularProgress />
+                                </MotionBox>
+                            ) : isPanelOpen && panelContent ? (
+                                <MotionBox key={basePath} variants={pageVariants}
+                                    transition={pageTransition} initial="initial" animate="animate"
+                                    exit="exit" sx={{
+                                        width: '100%',
+                                        boxSizing: 'border-box',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                    }}>
+                                    {panelContent}
+                                </MotionBox>
+                            ) : null}
+                        </AnimatePresence>
                     </RightSearchPanel>
                 )}
             </Box>

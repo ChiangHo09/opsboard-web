@@ -10,8 +10,7 @@
 import { type JSX, type ReactNode } from 'react';
 import { Box, Typography, IconButton, CircularProgress } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import { motion, AnimatePresence, type Variants } from 'framer-motion';
-import { pageVariants, pageTransition } from '@/utils/animations';
+import { motion, type Variants } from 'framer-motion';
 
 export interface RightSearchPanelProps {
     open: boolean;
@@ -19,7 +18,6 @@ export interface RightSearchPanelProps {
     title?: string;
     width?: number;
     children: ReactNode;
-    contentKey?: string | number;
 }
 
 const MotionBox = motion(Box);
@@ -30,7 +28,6 @@ const RightSearchPanel = ({
     title = '搜索',
     width = 360,
     children,
-    contentKey,
 }: RightSearchPanelProps): JSX.Element => {
 
     const panelVariants: Variants = {
@@ -85,92 +82,42 @@ const RightSearchPanel = ({
                         position: 'relative',
                     }}
                 >
-                    {/* 
-                        使用 AnimatePresence + contentKey 控制内容切换动画（与移动端搜索面板行为一致）：
-                        - contentKey 变化时（跨功能模块跳转），执行淡入上移的页面级过渡动画。
-                        - 同模块内 children 更新（如输入文字）时 key 不变，不触发重挂，避免输入框失焦。
-                    */}
-                    <AnimatePresence mode="wait">
-                        {open && (
-                            contentKey ? (
-                                <MotionBox
-                                    key={contentKey}
-                                    variants={pageVariants}
-                                    initial="initial"
-                                    animate="animate"
-                                    exit="exit"
-                                    transition={pageTransition}
-                                    sx={{
-                                        position: 'absolute',
-                                        inset: 0,
-                                        width: '100%',
-                                        height: '100%',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        overflowY: 'auto',
-                                        overflowX: 'hidden',
-                                        zIndex: 1,
-                                    }}
-                                >
-                                    {children ? (
-                                        <>
-                                            <Typography variant="h6" noWrap sx={{ mb: 4, pr: 4, flexShrink: 0 }}>
-                                                {title}
-                                            </Typography>
-                                            <Box sx={{ flexGrow: 1 }}>
-                                                {children}
-                                            </Box>
-                                        </>
-                                    ) : (
-                                        <Box sx={{
-                                            width: '100%',
-                                            height: '100%',
-                                            display: 'flex',
-                                            justifyContent: 'center',
-                                            alignItems: 'center'
-                                        }}>
-                                            <CircularProgress />
-                                        </Box>
-                                    )}
-                                </MotionBox>
+                    {open && (
+                        <Box
+                            sx={{
+                                position: 'absolute',
+                                inset: 0,
+                                width: '100%',
+                                height: '100%',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                overflowY: 'auto',
+                                overflowX: 'hidden',
+                                zIndex: 1,
+                            }}
+                        >
+                            {children ? (
+                                <>
+                                    <Typography variant="h6" noWrap sx={{ mb: 4, pr: 4, flexShrink: 0 }}>
+                                        {title}
+                                    </Typography>
+                                    <Box sx={{ flexGrow: 1 }}>
+                                        {children}
+                                    </Box>
+                                </>
                             ) : (
-                                <Box
-                                    sx={{
-                                        position: 'absolute',
-                                        inset: 0,
-                                        width: '100%',
-                                        height: '100%',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        overflowY: 'auto',
-                                        overflowX: 'hidden',
-                                        zIndex: 1,
-                                    }}
-                                >
-                                    {children ? (
-                                        <>
-                                            <Typography variant="h6" noWrap sx={{ mb: 4, pr: 4, flexShrink: 0 }}>
-                                                {title}
-                                            </Typography>
-                                            <Box sx={{ flexGrow: 1 }}>
-                                                {children}
-                                            </Box>
-                                        </>
-                                    ) : (
-                                        <Box sx={{
-                                            width: '100%',
-                                            height: '100%',
-                                            display: 'flex',
-                                            justifyContent: 'center',
-                                            alignItems: 'center'
-                                        }}>
-                                            <CircularProgress />
-                                        </Box>
-                                    )}
+                                <Box sx={{
+                                    width: '100%',
+                                    height: '100%',
+                                    display: 'flex',
+                                    justifyContent: 'center',
+                                    alignItems: 'center'
+                                }}>
+                                    <CircularProgress />
                                 </Box>
-                            )
-                        )}
-                    </AnimatePresence>
+                            )}
+                        </Box>
+                    )}
                 </Box>
             </Box>
         </MotionBox>

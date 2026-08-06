@@ -91,13 +91,14 @@ export const LayoutProvider = ({ children }: LayoutProviderProps): JSX.Element =
     const isMobile = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
 
     // 路由切换时维护搜索面板状态：
-    // - 跳转到的目标模块具备搜索面板：保留面板打开/关闭状态，仅清空内容交由新页面重新注入。
-    // - 目标模块不具备搜索面板：自动收起面板并清空内容。
+    // - 跳转到的目标模块具备搜索面板：保留面板打开/关闭状态，内容由新页面通过自身 effect 注入。
+    // - 目标模块不具备搜索面板：自动收起面板。
+    // 注意：不在此处清空 panelContent/panelTitle。旧页面的 cleanup 已经清空，
+    // 新页面的 effect 会重新注入。若父组件在此处再清空，会因 effect 执行顺序（子先父后）
+    // 覆盖新页面刚注入的内容，导致生产环境面板卡在加载态。
     const pathname = usePathname();
     useEffect(() => {
         const targetHasPanel = MODULES_WITH_SEARCH_PANEL.some(prefix => pathname?.startsWith(prefix));
-        setPanelContent(null);
-        setPanelTitle('');
         if (!targetHasPanel) {
             setIsPanelOpen(false);
         }
