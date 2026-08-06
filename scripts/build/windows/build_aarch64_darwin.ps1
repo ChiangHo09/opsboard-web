@@ -1,4 +1,4 @@
-# @file scripts/build/windows/build_aarch64_darwin.ps1
+﻿# @file scripts/build/windows/build_aarch64_darwin.ps1
 # @description 适用于 Windows 运行环境的自动化构建脚本，用于编译目标平台为 macOS (ARM64/Apple Silicon) 的发布包。
 
 $ErrorActionPreference = "Stop"

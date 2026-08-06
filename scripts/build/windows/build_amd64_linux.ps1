@@ -1,4 +1,4 @@
-# @file scripts/build/windows/build_x64_linux.ps1
+﻿# @file scripts/build/windows/build_x64_linux.ps1
 # @description 适用于 Windows 运行环境的自动化构建脚本，用于编译目标平台为 x64_Linux 的发布包。
 
 $ErrorActionPreference = "Stop"

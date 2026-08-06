@@ -209,6 +209,30 @@ opsboard-web/
    - `release/manifest/config/`：运行配置
    - `release/logs/`：日志目录
 
+### 运行参数
+
+构建产物 `opsboard`（或 `opsboard.exe`）支持以下参数：
+
+| 参数 | 说明 | 平台 |
+|------|------|------|
+| _(无参数)_ | 默认前台启动 HTTP 服务 | 全部 |
+| `--silent` | 静默运行：后台守护进程方式，启动后立即释放终端，控制台不再占用输入；日志仍写入文件 | 全部 |
+| `--stop` | 停止当前运行实例（基于 PID 文件） | 全部 |
+| `--install-service` | 注册为系统服务 | Windows / Linux |
+| `--uninstall-service` | 卸载系统服务 | Windows / Linux |
+| `--help` | 显示帮助信息 | 全部 |
+
+> **macOS 注意**：macOS 不提供服务注册/卸载功能。在 macOS 上使用 `--install-service` 或 `--uninstall-service` 会返回明确错误提示（退出码 2）。
+
+**退出码约定**：
+
+| 退出码 | 含义 |
+|--------|------|
+| 0 | 成功 |
+| 1 | 参数错误 |
+| 2 | 当前平台不支持所请求的操作 |
+| 3 | 操作失败 |
+
 ## 设计特色
 
 ### Material Design 3 设计原则

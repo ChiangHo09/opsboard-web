@@ -1,4 +1,4 @@
-# @file scripts/build/windows/build_x64_windows7.ps1
+﻿# @file scripts/build/windows/build_x64_windows7.ps1
 # @description 适用于 Windows 7 的构建脚本，使用专门的兼容版 Go 编译器。
 
 $ErrorActionPreference = "Stop"

@@ -1,4 +1,4 @@
-# @file scripts/build/windows/build_x64_windows10.ps1
+﻿# @file scripts/build/windows/build_x64_windows10.ps1
 # @description 适用于 Windows 10/11 的构建脚本，使用系统默认 Go 编译器。
 
 $ErrorActionPreference = "Stop"
