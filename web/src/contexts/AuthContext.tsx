@@ -286,9 +286,13 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
 
             let errorMessage = '登录失败，请检查您的凭据。';
             if (err instanceof ApiError) {
-                // [Fix] 针对 401 状态码或 10002 业务错误码，显示明确的“用户名或密码错误”提示
-                // [Revert Fix] 暂时移除对前端 10002 的“用户名或密码错误”强制掩盖，暴露出真实的后端校验失败原因
-                errorMessage = err.message;
+                // 优先使用后端通过 WithDetail 附加的具体详情（存在 error.data 中），
+                // 否则回退到通用 message。与 errorHandler.ts 保持一致。
+                if (typeof err.data === 'string' && err.data) {
+                    errorMessage = err.data;
+                } else {
+                    errorMessage = err.message;
+                }
             } else if (err instanceof Error) {
                 errorMessage = err.message;
             }
