@@ -79,10 +79,13 @@ func (s *sPermission) GetUserPermissions(ctx context.Context, userId string) ([]
 		return []string{}, nil
 	}
 
-	// 1.1 Check for Super Admin Role
+	// 1.1 Check for Super Admin Role（仅统计启用状态角色，停用角色不生效）
 	var roles []entity.Roles
-	err = dao.Roles.Ctx(ctx).WhereIn(dao.Roles.Columns().RoleId, roleIds).Scan(&roles)
-	if err == nil {
+	err = dao.Roles.Ctx(ctx).
+		WhereIn(dao.Roles.Columns().RoleId, roleIds).
+		Where(dao.Roles.Columns().Status, "0").
+		Scan(&roles)
+	if err == nil && len(roles) > 0 {
 		for _, r := range roles {
 			if r.Code == "ROLE_ADMIN" || r.Code == "ADMIN" {
 				return []string{"*:*"}, nil // [Super Admin] Grant all permissions
@@ -90,9 +93,18 @@ func (s *sPermission) GetUserPermissions(ctx context.Context, userId string) ([]
 		}
 	}
 
+	// 1.2 仅保留已启用的角色进行权限汇总（停用角色不参与权限计算）
+	enabledRoleIds := make([]string, 0, len(roles))
+	for _, r := range roles {
+		enabledRoleIds = append(enabledRoleIds, r.RoleId)
+	}
+	if len(enabledRoleIds) == 0 {
+		return []string{}, nil
+	}
+
 	// 2. Get Permission IDs for these roles
 	var rolePermissions []entity.RolePermissions
-	err = dao.RolePermissions.Ctx(ctx).WhereIn(dao.RolePermissions.Columns().RoleId, roleIds).Scan(&rolePermissions)
+	err = dao.RolePermissions.Ctx(ctx).WhereIn(dao.RolePermissions.Columns().RoleId, enabledRoleIds).Scan(&rolePermissions)
 	if err != nil {
 		return nil, err
 	}

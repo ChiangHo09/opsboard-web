@@ -174,7 +174,6 @@ const rawFetch = async <T>(endpoint: string, config: RequestInit): Promise<T> =>
     try {
         resBody = text ? JSON.parse(text) : null;
     } catch (_e) {
-        console.error(`[API] Failed to parse JSON for ${url}:`, text);
         throw new ApiError(`响应格式错误`, response.status, ErrorCode.ServerInternal, null);
     }
 

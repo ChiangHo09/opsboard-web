@@ -87,6 +87,9 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			users.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresPermission("user:view"))
 				g.GET("/list", controller.GetUserList)
+			})
+			users.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresAnyPermission("user:view_detail", "user:view"))
 				g.GET("/:id", controller.GetUserByID)
 			})
 
@@ -117,6 +120,9 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			servers.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresPermission("server:view"))
 				g.GET("/list", controller.GetServerList)
+			})
+			servers.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresAnyPermission("server:view_detail", "server:view"))
 				g.GET("/:id", controller.GetServerByID)
 			})
 			// Export with separate RateLimit
@@ -152,6 +158,9 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresPermission("customer:view"))
 				g.GET("/list", controller.GetCustomerList)
 				g.GET("/regions", controller.GetAllRegions)
+			})
+			customers.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresAnyPermission("customer:view_detail", "customer:view"))
 				g.GET("/:id", controller.GetCustomerByID)
 			})
 			// Create
@@ -180,6 +189,9 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			projects.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresPermission("project:view"))
 				g.GET("/list", controller.GetProjectList)
+			})
+			projects.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresAnyPermission("project:view_detail", "project:view"))
 				g.GET("/:id", controller.GetProjectByID)
 			})
 			// Create
@@ -208,6 +220,9 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			changelogs.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresAnyPermission("changelog:view", "menu:dashboard"))
 				g.GET("/list", controller.GetChangelogList)
+			})
+			changelogs.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresAnyPermission("changelog:view_detail", "changelog:view", "menu:dashboard"))
 				g.GET("/:id", controller.GetChangelogByID)
 			})
 			// Export with separate RateLimit
@@ -244,6 +259,9 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			maintenance.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresAnyPermission("maintenance:view", "menu:dashboard"))
 				g.GET("/list", controller.GetMaintenanceTaskList)
+			})
+			maintenance.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresAnyPermission("maintenance:view_detail", "maintenance:view", "menu:dashboard"))
 				g.GET("/:id", controller.GetMaintenanceTaskByID)
 			})
 			// Export with separate RateLimit
@@ -279,6 +297,9 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			tickets.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresPermission("ticket:view"))
 				g.GET("/list", controller.GetTicketList)
+			})
+			tickets.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresAnyPermission("ticket:view_detail", "ticket:view"))
 				g.GET("/:id", controller.GetTicketByID)
 			})
 		}
@@ -303,6 +324,9 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			versionLogs.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresPermission("version_log:view"))
 				g.GET("/list", versionLogController.GetAllVersionLogs)
+			})
+			versionLogs.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresAnyPermission("version_log:view_detail", "version_log:view"))
 				g.GET("/:id", versionLogController.GetVersionLog)
 			})
 			// Create

@@ -101,6 +101,12 @@ func (s *sUser) CreateUser(ctx context.Context, req *v1.CreateUserReq) (*entity.
 		return nil, codes.WithDetail(codes.AlreadyExists, "Username already exists")
 	}
 
+	// [Security]: 仅超级管理员能为新用户分配超级管理员角色，防止普通管理员提权
+	roleCode, roleId, err := s.resolveAndValidateRole(ctx, req.Role, true)
+	if err != nil {
+		return nil, err
+	}
+
 	// [Security]: 校验密码复杂度
 	if err := utility.ValidatePasswordComplexity(req.Password); err != nil {
 		return nil, err
@@ -119,11 +125,14 @@ func (s *sUser) CreateUser(ctx context.Context, req *v1.CreateUserReq) (*entity.
 			Username:  req.Username,
 			Password:  hashedPassword,
 			Nickname:  utility.StripHTML(req.Nickname),
-			Role:      req.Role,
+			Role:      roleCode,
 			CreatedAt: gtime.Now(),
 			UpdatedAt: gtime.Now(),
 		}).Insert()
-		return err
+		if err != nil {
+			return err
+		}
+		return s.setUserRole(ctx, tx, newId, roleId)
 	})
 	if err != nil {
 		return nil, err
@@ -150,7 +159,7 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 	currentUserPermissions, _ := service.Permission().GetUserPermissions(ctx, currentUserId)
 	isSuperAdmin := false
 	for _, p := range currentUserPermissions {
-		if p == "*:*" || p == "system:manage" {
+		if p == "*:*" {
 			isSuperAdmin = true
 			break
 		}
@@ -160,7 +169,7 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 	targetUserPermissions, _ := service.Permission().GetUserPermissions(ctx, req.Id)
 	isTargetSuper := false
 	for _, p := range targetUserPermissions {
-		if p == "*:*" || p == "system:manage" {
+		if p == "*:*" {
 			isTargetSuper = true
 			break
 		}
@@ -179,6 +188,18 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 		updateData.Nickname = req.Nickname
 	}
 
+	// [Security]: 解析并校验新的角色编码（含超级管理员角色二次校验）
+	roleId := ""
+	if req.Role != "" {
+		var err error
+		normalizedRole, resolvedRoleId, err := s.resolveAndValidateRole(ctx, req.Role, isSuperAdmin)
+		if err != nil {
+			return nil, err
+		}
+		updateData.Role = normalizedRole
+		roleId = resolvedRoleId
+	}
+
 	if req.Username != "" && req.Username != user.Username {
 		// 校验账号唯一性
 		count, err := dao.Users.Ctx(ctx).Where(dao.Users.Columns().Username, req.Username).Count()
@@ -189,10 +210,6 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 			return nil, codes.WithDetail(codes.InvalidParams, "账号已存在")
 		}
 		updateData.Username = req.Username
-	}
-
-	if req.Role != "" {
-		updateData.Role = req.Role
 	}
 
 	// [Security]: 校验新密码复杂度，在写库之前完成，确保密码字段被正确写入
@@ -223,6 +240,18 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 			affected, _ := res.RowsAffected()
 			if affected == 0 {
 				return codes.OptimisticLockConflict
+			}
+		}
+
+		// [New]: 若角色被更新，同步 user_roles 关联（先清后插，保持唯一约束稳定）
+		if roleId != "" {
+			if _, err := dao.UserRoles.Ctx(ctx).
+				Where(dao.UserRoles.Columns().UserId, req.Id).
+				Delete(); err != nil {
+				return err
+			}
+			if err := s.setUserRole(ctx, tx, req.Id, roleId); err != nil {
+				return err
 			}
 		}
 
@@ -277,8 +306,12 @@ func (s *sUser) UpdateMe(ctx context.Context, req *v1.UpdateMeReq, userID string
 			return nil, codes.UserNotFound
 		}
 
-		// 恢复为明文比对
-		if user.Password != req.OldPassword {
+		// 校验旧密码（Argon2id 哈希比对）
+		oldPwdMatches, err := utility.VerifyPassword(req.OldPassword, user.Password)
+		if err != nil {
+			return nil, codes.WithDetail(codes.InvalidParams, "旧密码不正确")
+		}
+		if !oldPwdMatches {
 			return nil, codes.WithDetail(codes.InvalidParams, "旧密码不正确")
 		}
 
@@ -318,7 +351,7 @@ func (s *sUser) DeleteUserByID(ctx context.Context, userID string) error {
 
 	targetUserPermissions, _ := service.Permission().GetUserPermissions(ctx, userID)
 	for _, p := range targetUserPermissions {
-		if p == "*:*" || p == "system:manage" {
+		if p == "*:*" {
 			return codes.WithDetail(codes.Forbidden, "禁止删除超级管理员账户")
 		}
 	}
@@ -378,4 +411,51 @@ func (s *sUser) IncrementSessionVersion(ctx context.Context, userID string) (int
 		return 0, err
 	}
 	return newVersion, nil
+}
+
+// resolveAndValidateRole 将用户输入的角色编码归一化，并返回该角色在 roles 表中的编码与 role_id（以 0 值区分）。
+// 安全要点：非超级管理员输入超级管理员角色（ADMIN/ROLE_ADMIN）时将返回拒绝，防止提权。
+// 容错：若角色编码在 roles 表中不存在（如遗留自由文本），不报错，仅返回规范化编码与空 roleId，
+//
+//	由调用方决定是否跳过 user_roles 写入（与该用户拥有的实际权限一致）。
+func (s *sUser) resolveAndValidateRole(ctx context.Context, roleInput string, isSuperAdmin bool) (string, string, error) {
+	roleCode := roleInput
+	switch roleInput {
+	case "ADMIN":
+		roleCode = "ROLE_ADMIN"
+	case "USER":
+		roleCode = "ROLE_USER"
+	}
+
+	if roleCode == "ROLE_ADMIN" && !isSuperAdmin {
+		return "", "", codes.WithDetail(codes.Forbidden, "只有超级管理员才能分配超级管理员角色")
+	}
+
+	var role *entity.Roles
+	err := dao.Roles.Ctx(ctx).
+		WhereIn(dao.Roles.Columns().Code, []interface{}{roleInput, roleCode}).
+		Scan(&role)
+	if err != nil {
+		return "", "", err
+	}
+	if role == nil {
+		// 角色未在 roles 表中定义，保留原编码、无关联 role_id
+		return roleCode, "", nil
+	}
+	return role.Code, role.RoleId, nil
+}
+
+// setUserRole 在事务内为用户写入一条 user_roles 关联记录。
+// 应在 dao 事务回调中调用：传入的 ctx 已携带当前事务上下文。
+// 依赖 uk_user_roles(user_id, role_id) 唯一约束保证幂等；roleId 为空时跳过写入。
+func (s *sUser) setUserRole(ctx context.Context, _ gdb.TX, userID, roleId string) error {
+	if roleId == "" {
+		return nil
+	}
+	_, err := dao.UserRoles.Ctx(ctx).Data(do.UserRoles{
+		UserId:    userID,
+		RoleId:    roleId,
+		CreatedAt: gtime.Now(),
+	}).Insert()
+	return err
 }

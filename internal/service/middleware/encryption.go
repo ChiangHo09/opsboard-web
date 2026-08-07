@@ -80,7 +80,11 @@ func EncryptionMiddleware(r *ghttp.Request) {
 		isJson := gstr.ContainsI(contentType, "application/json")
 		isText := gstr.ContainsI(contentType, "text/")
 
-		if isJson || isText {
+		// [Security Fix]: 只有当响应是合法 JSON 时才加密。
+		// 防止 GoFrame 默认错误输出(形如 "[10002] message" 的纯文本)被加密后，
+		// 前端解密得到非 JSON 文本进而触发 "响应格式错误"。此类非 JSON 响应保持明文，
+		// 由外层 ErrorHandler 统一兜底为合法 JSON 响应。
+		if (isJson || isText) && gjson.Valid(responseBody) {
 			encryptedBody, encErr := utility.AESEncryptRaw(responseBody, aesKeyBytes)
 			if encErr == nil {
 				r.Response.ClearBuffer()

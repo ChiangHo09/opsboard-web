@@ -48,13 +48,16 @@ func startHTTPServer(ctx context.Context) *ghttp.Server {
 	}
 
 	// 1.2 强制锁定日志路径 (必须在任何 g.Cfg() 或 g.Server() 调用之前)
+	// [Fix]: 无论目录是否已存在，都必须调用 SetPath 覆盖配置文件中的 "../logs"，
+	//   否则 GoFrame 会回退到 config.yaml 的 logger.path/server.logPath，
+	//   解析为项目外路径（D:\Projects\logs\），在沙箱/受限环境下被拦截导致进程崩溃。
 	if logPath != "" {
 		absLogPath := gfile.Abs(logPath)
 		if !gfile.Exists(absLogPath) {
 			_ = gfile.Mkdir(absLogPath)
-			_ = os.Setenv("GF_GLOG_PATH", absLogPath)
-			_ = g.Log().SetPath(absLogPath)
 		}
+		_ = os.Setenv("GF_GLOG_PATH", absLogPath)
+		_ = g.Log().SetPath(absLogPath)
 	}
 
 	// 1.3 引导配置适配器
@@ -93,8 +96,10 @@ func startHTTPServer(ctx context.Context) *ghttp.Server {
 	})
 
 	s := g.Server()
-	// [Fix]: 显式设置 Server 的 Logger 路径，确保其行为与全局一致。
+	// [Fix]: 显式设置 Server 的 Logger 路径和访问日志路径，
+	//   确保覆盖配置文件中可能残留的 "../logs"（项目外路径）。
 	_ = s.Logger().SetPath(g.Log().GetPath())
+	s.SetLogPath(g.Log().GetPath())
 
 	// [Silent]: 静默模式下禁止 Server 向控制台输出访问日志与路由表。
 	if SilentMode {

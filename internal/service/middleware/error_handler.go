@@ -6,18 +6,29 @@
 package middleware
 
 import (
-	"github.com/gogf/gf/v2/errors/gerror"
 	"net/http"
 	"opsboard-backend/internal/codes"
 	"opsboard-backend/internal/response"
+	"runtime/debug"
 	"strings"
 
+	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 )
 
 // ErrorHandler 全局错误处理中间件
 func ErrorHandler(r *ghttp.Request) {
+	// [Security Fix]: 顶层 recover，将链路内任何 panic 收敛为 JSON 响应，
+	// 避免 GoFrame 默认恢复成纯文本 "Internal Server Error (500)"，
+	// 导致前端 JSON.parse 失败并报 "响应格式错误"。
+	defer func() {
+		if rec := recover(); rec != nil {
+			g.Log().Errorf(r.Context(), "[Panic Recovered]: %+v\n%s", rec, string(debug.Stack()))
+			writeErrorResponse(r, codes.ServerInternal.Code(), "服务内部异常", nil, http.StatusInternalServerError)
+		}
+	}()
+
 	r.Middleware.Next()
 
 	err := r.GetError()
@@ -53,16 +64,16 @@ func ErrorHandler(r *ghttp.Request) {
 		g.Log().Errorf(r.Context(), "System Error: %+v", err)
 	}
 
-	// 清除原有错误
-	r.SetError(nil)
+	writeErrorResponse(r, code, message, detail, status)
+}
 
-	// [Safety]: 当发生框架底层的 `invalid connection` 及 ORM 解析等未捕获错误时，
-	// 前置内置的 `ghttp.MiddlewareHandlerResponse` 可能会自动先手连带敏感 SQL 写入了一段脏 JSON 进缓冲区；
-	// 为了数据安全屏蔽与防止客户端解析双重串联 JSON (形如 {} {}) 导致崩溃，我们在自行组装错误消息前强制清空它。
+// writeErrorResponse 统一清空错误并写回 JSON 错误响应，
+// 保证任何错误路径（含 panic 收敛）下客户端拿到的都是合法 JSON。
+func writeErrorResponse(r *ghttp.Request, code int, message string, detail interface{}, status int) {
+	// 清除原有错误，并清空框架/先前中间件可能写入的脏缓冲区
+	r.SetError(nil)
 	r.Response.ClearBuffer()
 
-	// [Fix]: 在 GoFrame v2 中，如果请求被中间件提前拦截且未到达 Handler，
-	// 路由器可能已经预设了 404 状态。我们需要显式设置 200 (StatusOK) 来覆盖它。
 	r.Response.Header().Set("Content-Type", "application/json; charset=utf-8")
 	r.Response.WriteHeader(status)
 

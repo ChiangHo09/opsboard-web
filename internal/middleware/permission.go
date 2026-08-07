@@ -52,7 +52,7 @@ func RequiresPermission(permission string) ghttp.HandlerFunc {
 		// 3. 检查是否有权限
 		hasPermission := false
 		for _, p := range permissions {
-			if p == permission || p == "*:*" || p == "system:manage" { // 简单放行超级管理员
+			if p == permission || p == "*:*" { // 仅信任 *:* 作为超级管理员放行标记
 				hasPermission = true
 				break
 			}
@@ -97,8 +97,8 @@ func RequiresAnyPermission(permissionsList ...string) ghttp.HandlerFunc {
 
 		hasPermission := false
 		for _, up := range userPerms {
-			// 如果是超级管理员
-			if up == "*:*" || up == "system:manage" {
+			// 仅信任 *:* 作为超级管理员放行标记
+			if up == "*:*" {
 				hasPermission = true
 				break
 			}

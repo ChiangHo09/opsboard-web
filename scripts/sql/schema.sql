@@ -376,7 +376,8 @@ FROM maintenance m;
 
 -- 1. 角色数据
 INSERT INTO roles (role_id, code, name)
-VALUES ('role-admin-001', 'ROLE_ADMIN', '超级管理员');
+VALUES ('role-admin-001', 'ROLE_ADMIN', '超级管理员'),
+       ('role-user-001', 'ROLE_USER', '普通用户');
 
 -- 2. 权限数据 (树状结构规划: 菜单 -> 页面子项 -> 功能按钮)
 INSERT INTO permissions (permission_id, code, name, type, parent_id, group_id, group_name, path)
@@ -483,6 +484,8 @@ VALUES
 -- [三级] 版本变更操作 (隶属于 版本变更Tab)
 ('perm-ver-001', 'version_log:view', '查看版本日志', 'BUTTON', 'perm-s-005', 'version_log_actions',
  '版本变更 - 操作权', null),
+('perm-ver-0015', 'version_log:view_detail', '查看版本日志详情', 'BUTTON', 'perm-s-005', 'version_log_actions',
+ '版本变更 - 操作权', null),
 ('perm-ver-002', 'version_log:create', '新增版本日志', 'BUTTON', 'perm-s-005', 'version_log_actions',
  '版本变更 - 操作权', null),
 ('perm-ver-003', 'version_log:update', '修改版本日志', 'BUTTON', 'perm-s-005', 'version_log_actions',
@@ -508,6 +511,24 @@ VALUES
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT 'role-admin-001', permission_id
 FROM permissions;
+
+-- 3.1 普通用户 (ROLE_USER) 拥有只读查看权限（菜单导航 + 各模块查看）
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT 'role-user-001', permission_id
+FROM permissions
+WHERE code IN (
+    'menu:dashboard',
+    'menu:servers', 'menu:tickets', 'menu:changelog',
+    'menu:maintenance', 'menu:customers', 'menu:projects',
+    'menu:stats',
+    'server:view', 'server:view_detail',
+    'customer:view', 'customer:view_detail',
+    'project:view', 'project:view_detail',
+    'changelog:view', 'changelog:view_detail',
+    'maintenance:view', 'maintenance:view_detail',
+    'ticket:view', 'ticket:view_detail',
+    'version_log:view', 'version_log:view_detail'
+);
 
 -- ==========================================================
 -- 4. 初始系统数据 (内置由系统运行必需的数据)
