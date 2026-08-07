@@ -55,19 +55,8 @@ if (-not (Test-Path "$BinDir\opsboard")) {
     exit 1
 }
 
-Write-Host "正在复制配置文件..."
-$SourceConfig = Join-Path $ProjectRoot "manifest\config\config.yaml"
-$SourceExample = Join-Path $ProjectRoot "manifest\config\example.config.yaml"
-
-if (Test-Path $SourceConfig) {
-    Copy-Item $SourceConfig -Destination "$ConfigDir\config.yaml"
-    Write-Host "   已使用本地配置: manifest\config\config.yaml"
-} elseif (Test-Path $SourceExample) {
-    Copy-Item $SourceExample -Destination "$ConfigDir\config.yaml"
-    Write-Warning "未找到 config.yaml，已使用示例配置 example.config.yaml"
-} else {
-    Write-Warning "未找到任何配置文件，请在发布后手动配置！"
-}
+Write-Host "组装发布文件..."
+Write-Host "   config 目录已创建，配置文件需在发布后手动放入: $ConfigDir"
 
 Write-Host "正在复制静态资源..."
 Copy-Item -Recurse -Force "$WebOutDir\*" $ResourceDir

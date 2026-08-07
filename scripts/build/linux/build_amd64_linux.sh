@@ -49,16 +49,7 @@ echo "编译后端 (Go, CGO_ENABLED=0 GOOS=linux GOARCH=amd64)..."
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o "$BIN_DIR/opsboard" main.go
 
 echo "组装发布文件..."
-
-if [ -f "manifest/config/config.yaml" ]; then
-    cp "manifest/config/config.yaml" "$CONFIG_DIR/config.yaml"
-    echo "   已复制本地配置 manifest/config/config.yaml"
-elif [ -f "manifest/config/example.config.yaml" ]; then
-    cp "manifest/config/example.config.yaml" "$CONFIG_DIR/config.yaml"
-    echo "警告：未找到 config.yaml，已使用默认模板配置。"
-else
-    echo "警告：未找到任何配置文件！"
-fi
+echo "   config 目录已创建，配置文件需在发布后手动放入: $CONFIG_DIR"
 
 cp -r "$WEB_OUT_DIR/"* "$RESOURCE_DIR/"
 
