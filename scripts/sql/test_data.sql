@@ -1,7 +1,12 @@
 -- 测试数据初始化脚本
--- 适配最新的 schema.sql 结构
+-- ==========================================================
+-- 前置依赖：必须先执行 schema.sql（建表 + 生产必需数据，含 sudo 超管、
+--           role-admin-001 / role-user-001 角色、全部权限、基础字典）。
+-- 本脚本仅追加【可选业务演示数据】与【额外测试账号】，不重建 RBAC 主数据，
+-- 不清理 schema.sql 已初始化的超管账号/角色/权限。
+-- ==========================================================
 
-
+-- 业务表清空（下表的数据均为演示/临时数据，可安全重建；RBAC 表与 users 表保留 schema.sql 的种子数据）
 SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE sys_code;
 TRUNCATE TABLE customers;
@@ -16,10 +21,22 @@ TRUNCATE TABLE audit_logs;
 TRUNCATE TABLE version_logs;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- 1. 系统代码表 (数据字典)
+-- 1. 追加测试专用账号（仅只读账号；sudo 超管已由 schema.sql 初始化，此处不重复创建）
+-- readonly  : 普通用户（只读）, 密码 User@123
+INSERT INTO users (user_id, username, password, nickname, role, failed_attempts, lockout_until, created_at)
+VALUES ('b0b4b3e6-f4e2-4f0b-a1c2-8b9a4f5c6d7f', 'readonly',
+        '$argon2id$v=19$m=65536,t=3,p=2$D0SNrRDN1uFjwqDWRwKWpw$ssKCKVfS2aZInFL9NVxiGV1RDxZMm60bZYnfyofVwnk',
+        '只读用户', 'ROLE_USER', 0, NULL, NOW());
+
+-- 2. 为 readonly 账号赋予普通用户角色（role-user-001 已由 schema.sql 定义）
+INSERT INTO user_roles (user_id, role_id)
+VALUES ('b0b4b3e6-f4e2-4f0b-a1c2-8b9a4f5c6d7f', 'role-user-001');
+
+-- 3. 系统代码表 (数据字典) —— 业务字典补充
+-- 注：sys_status 语义与 schema.sql 保持一致（code_value '0'=启用, '1'=停用）
 INSERT INTO sys_code (code_type, code_type_name, code_label, code_value, sort, list_class)
-VALUES ('sys_status', '系统通用状态', '正常', '0', 1, 'primary'),
-       ('sys_status', '系统通用状态', '禁用', '1', 2, 'danger'),
+VALUES ('sys_status', '系统通用状态', '启用', '0', 1, 'success'),
+       ('sys_status', '系统通用状态', '停用', '1', 2, 'danger'),
        ('maintenance_type', '维护任务类型', '巡检', '巡检', 1, 'info'),
        ('maintenance_type', '维护任务类型', '备份', '备份', 2, 'success'),
        ('task_status', '工单任务状态', '完成', '完成', 1, 'success'),
