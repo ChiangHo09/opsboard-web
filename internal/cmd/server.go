@@ -192,7 +192,62 @@ func startHTTPServer(ctx context.Context) *ghttp.Server {
 			return
 		}
 
-		// 仅在静态资源目录存在时尝试返回 index.html
+		// [Fix Bug A]: Next.js 静态导出 + trailingSlash:false 下，导出文件结构为扁平 .html/.txt
+		// (app/servers.html, app/servers.txt)，而非目录形式 (app/servers/index.html)。
+		// GoFrame 的 SetIndexFiles 只识别 index.html，不识别 servers.html，
+		// 所以 /app/servers 会走 404 兜底。这里对非 API、非 .txt 请求尝试 <path>.html。
+
+		// 1. RSC payload: /app/servers.txt → app/servers/index.txt 或 app/servers.txt
+		if serverRoot != "" {
+			rscPath := uri
+			if idx := strings.Index(rscPath, "?"); idx >= 0 {
+				rscPath = rscPath[:idx]
+			}
+			if strings.HasSuffix(rscPath, ".txt") {
+				dirPath := strings.TrimSuffix(rscPath, ".txt")
+				// 扁平文件: app/servers.txt
+				txtFlat := gfile.Join(serverRoot, rscPath)
+				if gfile.Exists(txtFlat) {
+					r.Response.Header().Set("Content-Type", "text/plain; charset=utf-8")
+					r.Response.ServeFile(txtFlat)
+					return
+				}
+				// 目录形式: app/servers/index.txt
+				txtDir := gfile.Join(serverRoot, dirPath, "index.txt")
+				if gfile.Exists(txtDir) {
+					r.Response.Header().Set("Content-Type", "text/plain; charset=utf-8")
+					r.Response.ServeFile(txtDir)
+					return
+				}
+			}
+		}
+
+		// 2. 页面 HTML: /app/servers → app/servers.html 或 app/servers/index.html
+		if serverRoot != "" {
+			pagePath := uri
+			if idx := strings.Index(pagePath, "?"); idx >= 0 {
+				pagePath = pagePath[:idx]
+			}
+			// 跳过已带后缀的静态资源请求
+			if !strings.Contains(pagePath, ".") {
+				// 扁平文件: app/servers.html
+				htmlFlat := gfile.Join(serverRoot, pagePath+".html")
+				if gfile.Exists(htmlFlat) {
+					r.Response.Header().Set("Content-Type", "text/html; charset=utf-8")
+					r.Response.ServeFile(htmlFlat)
+					return
+				}
+				// 目录形式: app/servers/index.html
+				htmlDir := gfile.Join(serverRoot, pagePath, "index.html")
+				if gfile.Exists(htmlDir) {
+					r.Response.Header().Set("Content-Type", "text/html; charset=utf-8")
+					r.Response.ServeFile(htmlDir)
+					return
+				}
+			}
+		}
+
+		// 3. 最终兜底：返回 index.html
 		if serverRoot != "" && gfile.Exists(gfile.Join(serverRoot, "index.html")) {
 			r.Response.ServeFile(gfile.Join(serverRoot, "index.html"))
 		} else {

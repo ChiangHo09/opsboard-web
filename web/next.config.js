@@ -10,21 +10,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'export',
-  trailingSlash: true,
-  // [Fix]: 禁用 dev server 的自动尾斜杠 308 跳转。
-  //   trailingSlash:true 会让 /api/auth/login 先 308 跳到 /api/auth/login/，
-  //   浏览器 fetch 跟随 308 时丢失 POST body 与加密头 → 后端 500。
-  //   skipTrailingSlashRedirect 仅跳过 dev 的跳转，不影响 next build 导出的目录结构。
-  skipTrailingSlashRedirect: true,
+  // [Fix Bug A]: trailingSlash:true + 静态导出下，router.push 到无尾斜杠 URL 会触发
+  //   URL 规范化（补尾斜杠），导致 Next 中止 RSC fetch 并降级为整页导航（整页刷新）。
+  //   关闭 trailingSlash 后所有 URL 统一无尾斜杠，与 SideNav/openDetail 的 push 路径一致。
+  trailingSlash: false,
   images: {
     unoptimized: true,
   },
   // 注意：rewrites 在 output: 'export' 模式下不生效，仅在 `next dev` 时生效
   // 这对于本地开发非常重要
-  // [Fix]: 使用 beforeFiles 阶段，确保 API 请求在 trailingSlash 跳转之前被代理。
-  //   否则 trailingSlash:true 会先对 /api/auth/login 发 308 跳转到 /api/auth/login/，
-  //   浏览器 fetch 跟随 308 时会丢失 POST body 与自定义加密头 (X-AES-Key-Encrypted)，
-  //   导致后端收到被破坏的请求并返回 500 Internal Server Error。
   async rewrites() {
     return {
       beforeFiles: [

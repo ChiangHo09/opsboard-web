@@ -158,11 +158,11 @@ const MainLayout = ({ children }: MainLayoutProps): JSX.Element => {
                         }
                     >
                         <AnimatePresence mode="wait">
-                            <ErrorBoundary key={basePath} fallback={<LocalErrorFallback />}>
-                                <PageTransition>
+                            <PageTransition key={pathname}>
+                                <ErrorBoundary fallback={<LocalErrorFallback />}>
                                     {children}
-                                </PageTransition>
-                            </ErrorBoundary>
+                                </ErrorBoundary>
+                            </PageTransition>
                         </AnimatePresence>
                         {isMobile && modalJSX}
                         {!isMobile && modalJSX}

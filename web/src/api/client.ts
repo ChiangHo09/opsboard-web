@@ -173,8 +173,16 @@ const rawFetch = async <T>(endpoint: string, config: RequestInit): Promise<T> =>
     let resBody: unknown;
     try {
         resBody = text ? JSON.parse(text) : null;
-    } catch (_e) {
-        throw new ApiError(`响应格式错误`, response.status, ErrorCode.ServerInternal, null);
+    } catch {
+        // [Fix]: 响应不是合法 JSON（例如反代层在服务不可达时返回纯文本 Internal Server Error / HTML 错误页）。
+        //   不再笼统报"响应格式错误"，而是在保留该语义的同时透出原文片段，方便定位是后端未启动还是代理异常。
+        const snippet = (text || '').trim().slice(0, 120);
+        throw new ApiError(
+            snippet ? `响应格式错误: ${snippet}` : '响应格式错误',
+            response.status,
+            ErrorCode.ServerInternal,
+            null
+        );
     }
 
     if (!response.ok) {

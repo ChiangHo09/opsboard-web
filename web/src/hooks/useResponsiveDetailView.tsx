@@ -5,7 +5,7 @@
  * - [Fix]: 移除 Suspense 包裹，采用渲染占位符方式配合内部 useQuery 状态。
  * - [2026-03-10] [Cleanup]: 按照规范补全 JSDoc 头部注释并对齐路径。
  */
-'use-client';
+'use client';
 
 import React, { useEffect, type LazyExoticComponent, type ComponentType, useCallback } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';

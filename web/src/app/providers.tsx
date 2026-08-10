@@ -2,7 +2,10 @@
  * @file src/app/providers.tsx
  * @description 全局 Providers 封装组件。
  * @modification
- *   - [Refactor]: 使用 ClientOnly 包裹所有 Providers，彻底解决静态导出时的 SSR 问题。
+ *   - [Refactor]: 移除 ClientOnly 对整棵 Provider 树的包裹，使 Provider 树可被静态预渲染。
+ *                此前用 ClientOnly 全包裹导致静态导出 HTML 为空壳（页面内容依赖客户端全量挂载），
+ *                这是「URL 变化时整页刷新/加载」的根因之一。Provider 树中各 Context 对浏览器
+ *                API（window/sessionStorage/document）的访问均在 useEffect 事件回调内，SSR 安全。
  *   - [Feature]: 监听全局 API 错误事件，使用 NotificationContext 显示通知。
  */
 'use client';
@@ -17,7 +20,6 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
-import ClientOnly from '@/components/ClientOnly';
 
 dayjs.locale('zh-cn');
 
@@ -90,12 +92,10 @@ const AppProvidersInner = ({ children }: ProvidersProps) => {
 
 export function Providers({ children }: ProvidersProps) {
   return (
-    <ClientOnly>
-      <NotificationProvider>
-        <AppProvidersInner>
-          {children}
-        </AppProvidersInner>
-      </NotificationProvider>
-    </ClientOnly>
+    <NotificationProvider>
+      <AppProvidersInner>
+        {children}
+      </AppProvidersInner>
+    </NotificationProvider>
   );
 }
