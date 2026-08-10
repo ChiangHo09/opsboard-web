@@ -47,11 +47,27 @@ database:
 
 # 安全配置
 jwt:
+  # ------------------------------------------------------------------
+  # 双令牌机制 (Access Token / Refresh Token):
+  #   登录成功后，服务端会同时签发一对令牌：
+  #     - access token (jwt.secret)  : 15 分钟有效期，每次访问受保护接口时携带。
+  #     - refresh token (refresh_secret): 7 天有效期，仅在 access token 过期后
+  #       通过刷新接口换取新的 access token，本身不用于访问接口。
+  #   因此二者必须使用【两个不同的密钥】签名。若共用同一密钥，
+  #   且后端校验未强制区分 type，攻击者可用 7 天有效期的 refresh token
+  #   冒充 15 分钟的 access token 访问接口 (Security C1/H1)。
+  #
+  # 生产环境 (GF_MODE=product) 必须：
+  #   1) 将以下 secret 与 refresh_secret 替换为正式的强随机值；
+  #   2) 两者设置成不同的值（禁止相同）；
+  #   3) 不要使用下面给出的开发占位值，否则启动时会被 ValidateJWTSecrets 拦截 (os.Exit(1))。
+  # ------------------------------------------------------------------
   # [access token] JWT 签名密钥 (Security C1)。
   # 警告: 请务必在生产环境中修改此值，并确保其具有足够的随机性和长度。
   secret: "your-super-secret-key-change-me-in-production"
   # [refresh token] 独立刷新令牌密钥 (Security C1/H1)。
-  # 生产环境必须显式配置与 jwt.secret 不同的值；留空则回退到 jwt.secret 并在日志告警。
+  # 生产环境必须显式配置与 jwt.secret 不同的值（与 secret 不同）；
+  # 留空时回退到 jwt.secret 并在日志告警（登录可用，但纵深减弱，生产启动校验会拦截）。
   refresh_secret: "your-refresh-secret-key-change-me-in-production"
 
 security:

@@ -16,47 +16,66 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// getJWTSecret 获取 access token 签名密钥 (jwt.secret)
-func getJWTSecret() []byte {
-	return getJWTConfiguredSecret("jwt.secret", "JWT_SECRET", "your-super-secret-key-change-me-in-production")
-}
-
 // getRefreshSecret 获取 refresh token 签名密钥 (jwt.refresh_secret)
 // [Security C1/H1]: refresh 与 access 拆分独立密钥。优先使用 jwt.refresh_secret；
-// 未配置时回退到 jwt.secret 并告警。生产环境强制要求显式配置独立密钥。
+// 未配置或无独立值时回退到 jwt.secret 并告警。
 func getRefreshSecret() []byte {
-	return getJWTConfiguredSecret("jwt.refresh_secret", "JWT_REFRESH_SECRET", "your-refresh-secret-key-change-me-in-production")
-}
-
-// getJWTConfiguredSecret 从配置/环境变量读取指定 key 对应的 JWT 密钥，并做生产环境兜底校验。
-func getJWTConfiguredSecret(cfgKey, envKey, devDefault string) []byte {
 	ctx := context.Background()
 
-	// 尝试从配置中获取
-	secretVar, cfgErr := g.Cfg().Get(ctx, cfgKey)
-	if cfgErr == nil && secretVar != nil && !secretVar.IsEmpty() {
-		return []byte(secretVar.String())
+	refreshVal := g.Cfg().MustGet(ctx, "jwt.refresh_secret").String()
+	if refreshVal != "" && refreshVal != devRefreshDefault && refreshVal != accessDevDefault {
+		return []byte(refreshVal)
 	}
 
-	// 尝试读取环境变量 (覆盖同名大写形式)
-	envSecret, envErr := g.Cfg().Get(ctx, envKey)
-	if envErr == nil && envSecret != nil && !envSecret.IsEmpty() {
-		return []byte(envSecret.String())
+	// 独立密钥未配置，回退到 access 密钥并告警（不中断运行，安全基线在启动时由 ValidateJWTSecrets 强制）
+	if refreshVal == "" {
+		g.Log().Warningf(ctx, "[Security] jwt.refresh_secret 未配置，refresh token 将使用 jwt.secret 签名（生产环境应在启动时要求显式配置独立密钥）")
+	} else {
+		g.Log().Warningf(ctx, "[Security] jwt.refresh_secret 仍为开发占位值，refresh token 将使用 jwt.secret 签名（生产环境应在启动时要求显式配置独立密钥）")
+	}
+	return getJWTSecret()
+}
+
+// accessDevDefault / devRefreshDefault 为开发占位密钥，生产环境必须替换。
+const (
+	accessDevDefault  = "your-super-secret-key-change-me-in-production"
+	devRefreshDefault = "your-refresh-secret-key-change-me-in-production"
+)
+
+// getJWTSecret 获取 access token 签名密钥 (jwt.secret)
+func getJWTSecret() []byte {
+	ctx := context.Background()
+	secretVal := g.Cfg().MustGet(ctx, "jwt.secret").String()
+	if secretVal != "" {
+		return []byte(secretVal)
+	}
+	g.Log().Warningf(ctx, "[Security] jwt.secret 未配置，使用开发默认不安全密钥！")
+	return []byte(accessDevDefault)
+}
+
+// ValidateJWTSecrets 在服务启动时校验 JWT 密钥安全性。
+// 生产环境 (GF_MODE=product) 若 access/refresh 密钥缺失或仍为开发占位值，返回明确错误，
+// 由启动流程决定是否拒绝启动——避免运行时在每个登录请求上 panic 导致登录崩溃。
+func ValidateJWTSecrets(ctx context.Context) error {
+	if os.Getenv("GF_MODE") != "product" {
+		return nil
 	}
 
-	// 检查是否为生产环境 (通过环境变量 GF_MODE 判定)
-	if os.Getenv("GF_MODE") == "product" {
-		// 生产环境下，如果密钥是空的或者是开发默认值，则强制中断，防止上线事故
-		if secretVar.IsEmpty() || secretVar.String() == devDefault {
-			panic("CRITICAL SECURITY ERROR: JWT Secret (" + cfgKey + ") must be explicitly configured in production environment!")
-		}
-	}
+	accessVal := g.Cfg().MustGet(ctx, "jwt.secret").String()
+	refreshVal := g.Cfg().MustGet(ctx, "jwt.refresh_secret").String()
 
-	if secretVar == nil || secretVar.IsEmpty() {
-		g.Log().Warningf(ctx, "%s 未配置，使用开发环境默认不安全密钥！", cfgKey)
-		return []byte(devDefault)
+	accessBad := accessVal == "" || accessVal == accessDevDefault
+	refreshBad := refreshVal == "" || refreshVal == devRefreshDefault || refreshVal == accessDevDefault
+
+	switch {
+	case accessBad && refreshBad:
+		return gerror.Newf("CRITICAL SECURITY ERROR: 生产环境 (GF_MODE=product) 必须显式配置 jwt.secret 与独立 jwt.refresh_secret，且不得使用开发占位值")
+	case accessBad:
+		return gerror.Newf("CRITICAL SECURITY ERROR: 生产环境 (GF_MODE=product) 必须显式配置 jwt.secret，且不得使用开发占位值")
+	case refreshBad:
+		return gerror.Newf("CRITICAL SECURITY ERROR: 生产环境 (GF_MODE=product) 必须显式配置独立 jwt.refresh_secret，且不得使用开发占位值")
 	}
-	return []byte(secretVar.String())
+	return nil
 }
 
 // GenerateAccessToken 为指定用户 ID (UUID 字符串) 生成一个短生命周期的访问令牌

@@ -11,15 +11,16 @@ import (
 	"strings"
 	"time"
 
+	baseMiddleware "opsboard-backend/internal/middleware"
+	"opsboard-backend/internal/router"
+	"opsboard-backend/internal/service/middleware"
+	"opsboard-backend/utility"
+
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gcfg"
 	"github.com/gogf/gf/v2/os/gfile"
 	"github.com/gogf/gf/v2/os/glog"
-
-	baseMiddleware "opsboard-backend/internal/middleware"
-	"opsboard-backend/internal/router"
-	"opsboard-backend/internal/service/middleware"
 )
 
 // 全局静默运行标志。true 时抑制所有控制台(标准输出)日志，但文件日志保持不变。
@@ -66,6 +67,14 @@ func startHTTPServer(ctx context.Context) *ghttp.Server {
 		if configPath != "" {
 			_ = adapter.SetPath(configPath)
 		}
+	}
+
+	// 1.4 启动前安全校验（生产环境安全密钥强校验）
+	// [Security 修复]: 生产环境 (GF_MODE=product) 若 JWT 密钥缺失/仍为开发占位值，
+	// 启动时即报错并退出，而不是等到运行时在每个登录请求上 panic 导致登录崩溃。
+	if err := utility.ValidateJWTSecrets(ctx); err != nil {
+		g.Log().Fatalf(ctx, "%v", err)
+		os.Exit(1)
 	}
 
 	// --- 1.4 智能日志分流逻辑 (独立控制台/文件级别) ---
