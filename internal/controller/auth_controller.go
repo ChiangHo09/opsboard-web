@@ -56,7 +56,7 @@ func RefreshToken(r *ghttp.Request) {
 		return
 	}
 
-	claims, err := utility.ValidateToken(req.RefreshToken)
+	claims, err := utility.ValidateRefreshToken(req.RefreshToken)
 	if err != nil {
 		r.SetError(codes.WithDetail(codes.Unauthorized, "无效或已过期的刷新令牌"))
 		return
@@ -121,7 +121,7 @@ func Reauth(r *ghttp.Request) {
 		return
 	}
 
-	claims, err := utility.ValidateToken(req.RefreshToken)
+	claims, err := utility.ValidateRefreshToken(req.RefreshToken)
 	if err != nil {
 		r.SetError(codes.WithDetail(codes.Unauthorized, "无效或已过期的刷新令牌"))
 		return
@@ -164,7 +164,7 @@ func Lock(r *ghttp.Request) {
 		return
 	}
 
-	claims, err := utility.ValidateToken(req.RefreshToken)
+	claims, err := utility.ValidateRefreshToken(req.RefreshToken)
 	if err != nil {
 		// token 无效或已过期，会话已不可续接，直接返回成功（幂等）
 		response.Success(r, v1.LockRes{})

@@ -8,6 +8,7 @@ package cmd
 import (
 	"context"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gogf/gf/v2/frame/g"
@@ -138,8 +139,21 @@ func startHTTPServer(ctx context.Context) *ghttp.Server {
 		// 这能有效切断传统的基于 Cookie 的 CSRF 路径。
 		corsOptions.AllowCredentials = "false"
 
-		// 在此处可以根据配置文件动态设置 AllowOrigin
-		// corsOptions.AllowOrigin = "https://your-domain.com"
+		// [Security C2]: 不再使用默认的通配 `*`，按实际域名白名单收紧允许跨域来源。
+		// 配置键：server.corsAllowOrigins（逗号分隔）。示例:
+		//   corsAllowOrigins: "https://ops.example.com,https://admin.example.com"
+		allowOrigins := strings.TrimSpace(g.Cfg().MustGet(ctx, "server.corsAllowOrigins").String())
+		if allowOrigins != "" {
+			corsOptions.AllowOrigin = allowOrigins
+		} else {
+			// 未显式配置白名单。
+			// 开发模式 (非 product) 保留 `*` 便于本地调试；生产环境强制禁止任意跨域来源。
+			if os.Getenv("GF_MODE") != "product" {
+				corsOptions.AllowOrigin = "*"
+			} else {
+				corsOptions.AllowOrigin = ""
+			}
+		}
 
 		r.Response.CORS(corsOptions)
 		r.Middleware.Next()

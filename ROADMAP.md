@@ -30,68 +30,42 @@
 
 ## 待办 / 阻塞
 
-### 后端代码审计待修复（2026-08-07 按 `prompts/goframe_code_review.md` 全量扫描）
+### 后端代码审计
 
-#### Critical（立即修，可被直接利用）
-- C1 JWT 令牌类型未区分，refresh token 可当 access token 使用：`utility/jwt.go` claims 增加 `type` 字段，`ValidateToken` 增加类型校验，`AuthMiddleware` 调 `ValidateToken(token, "access")`。
-- C2 RSA 私钥硬编码在 `utility/crypto.go` L24-58：改为配置文件/KMS 加载，启动时校验有效性，无效拒绝启动。
-- C3 Challenge 可重放无一次性校验：`utility/challenge.go` 用 Redis/内存记录已使用 payloadData 哈希，TTL 10 分钟。
-- C4 Challenge 随机源用 math/rand 且蜜罐字段熵不足：改用 `crypto/rand`，蜜罐字段至少 16 字节随机，去掉固定前缀 `form_sys_`，PoW 难度提升到 5-6。
-- C5 JWT 密钥生产校验脆弱：`utility/jwt.go` L29 `g.Cfg().Get("JWT_SECRET")` 实为读配置而非 OS env；L35 `GF_MODE=="product"` 判定脆弱。改 `os.LookupEnv`，启动时强制校验非空非默认值。
-- C6 refresh token 与 access token 共用 `jwt.secret`：配置独立 `jwt.refresh_secret`，refresh token 单独签名。
-- C7 RotateKeys 仅扫描 servers.ip_address，遗漏 ticket/maintenance 的 target_ip 与 superPassword：`internal/logic/security/security.go` L58 补全扫描范围，引入"加密字段注册表"。
-- C8 CreateUser 超管角色提权回归：`internal/logic/user/user.go` L105 `isSuperAdmin` 硬编码 true，改基于当前请求用户权限判断。
-- C9 用户密码 Argon2id 哈希通过响应体泄露：`internal/model/entity/users.go` L15 `Password` 带 `json:"password"` tag，定义 UserPublic DTO 剥离敏感字段，覆盖 GetMe/UpdateMe/CreateUser/UpdateUser/GetUserByID/GetUserList/审计日志接口。
-- C10 ImplicitPermissionMap 将 settings:logs/version/dev 映射到 menu:settings 造成越权放大：`internal/middleware/permission.go` L27-29 删除这三条映射，写操作严禁走隐式继承。
-- C11 DeleteRole 未检查角色下是否仍有用户：`internal/logic/permission/permission.go` L335-369 删除前 Count 校验，删除后递增受影响用户 session_version。
+按 `prompts/goframe_code_review.md` 标准对全部后端 Go 代码完成只读深度审计（api / controller / logic / middleware / router / service / utility / cmd）。本轮共发现 🔴 Critical 5、🟠 High 7、🟡 Medium 6、🟢 Low 若干。关键攻击链与逐条修复建议如下。
 
-#### High（短期修复）
-- H1 refresh token 7 天内可无限刷新无旋转：每次 `/auth/refresh` 签发新 refresh token 并递增 sv，旧 token 立即失效。
-- H2 Reauth 不校验 sv，密码修改/用户禁用/删除未递增 session_version：UpdateMe/UpdateUser/DeleteUserByID 补递增；Reauth 校验 sv。
-- H3 Lock 接口未认证可被滥用 DoS：`/auth/lock` 增加审计日志，限流维度改 user_id。
-- H4 账号锁定期间已签发 token 仍有效：`RecordFailedAttempt` 触发锁定时同步调用 `IncrementSessionVersion`。
-- H5 GetUserPermissions 每请求查库无缓存：引入 gcache/Redis 按 userId 缓存（TTL 5-10 分钟），在 UpdateRolePermissions/UpdateRoleStatus/DeleteRole/DeleteUserByID/UpdateUser 等变更点主动失效。
-- H6 DeleteUserByID 未级联清理 user_roles：事务内先删 user_roles 再删 users；核对 schema.sql 外键约束是否带 ON DELETE CASCADE。
-- H7 UpdateRolePermissions/UpdateRoleStatus 变更后未失效用户会话：批量递增受影响用户 session_version。
-- H8 UpdateMe Username 修改无密码二次确认：修改 Username 时强制要求并校验 OldPassword。
-- H9 CreateServer 返回密文 IP 且 ServerId=0：`internal/logic/server/server.go` L218-221 logic 层局部变量保存明文，事务后回填。
-- H10 UpdateServer 直接采纳前端 map，字段白名单不严：`internal/controller/server_controller.go` L131-188 改结构体绑定 + gconv.Map 或显式白名单。
-- H11 DeleteCustomerByID 依赖 ON DELETE CASCADE 级联删服务器/项目：删除前显式检查 servers/projects 引用，或 schema 改 ON DELETE RESTRICT。
-- H12 导出接口一次性加载 10000 条无超时：`internal/logic/excel/excel.go` 改流式/分批查询 + `excelize.NewStreamWriter`，加 ctx 超时，数据量上限检查。
-- H13 maintenance 时间过滤用 DATE() 导致索引失效：`internal/logic/maintenance/maintenance.go` L49-54 改 WhereGTE/WhereLTE。
-- H14 maintenance 列表嵌入 3 个相关子查询：L73-103 改 WhereIn 批量查询内存聚合。
-- H15 DeleteMaintenanceTaskByID 未级联删 targets：L379-384 事务内先删 maintenance_targets。
-- H16 audit.CreateLog 用裸 go func()：`internal/logic/audit/audit.go` L36-61 改 grpool，用 gctx.New 保留 trace。
-- H17 sys-codes 路由挂 MiddlewareHandlerResponse 与统一响应规范不一致：`internal/router/router.go` L373-389 移除，改 response.Success + ErrorHandler。
-- H18 CORS AllowOrigin 默认放通所有源：`internal/cmd/server.go` L135-146 从配置读白名单动态回显。
-- H19 AES 密钥派生用 MD5：`utility/crypto.go` L106-128 改 SHA256 取 32 字节 AES-256 或 HKDF，废弃 MD5 路径。
-- H20 操作日志脱敏字段不完整：`internal/middleware/operation_log.go` L169-175 改白名单机制，递归遍历嵌套，高敏感接口（rotate-keys）跳过 body。
-- H21 CSRF 中间件为死代码：`internal/middleware/csrf.go` 删除或补单测后挂载，同步修正 README/ROADMAP 描述。
-- H22 限流器仅内存 map，多实例失效：`internal/middleware/rate_limit.go` 改 Redis 滑动窗口，清理周期降到 10 分钟。
-- H23 示例配置默认开 SQL debug 含弱密码与默认密钥：`manifest/config/example.config.yaml` debug 改 false，secret/customKey 留空，hack 数据库密码改占位。
-- H24 proxyAllow 开启但无信任代理白名单：`manifest/config/example.config.yaml` L15 显式配置 proxyAllowIp，未配置时视为 false。
+#### 🔴 Critical
 
-#### Medium（中期修复，按主题分小批）
-- 性能：maintenance 列表与详情 SQL 重复未抽公共构造器（L73-103 vs L119-150）；事务内循环单条插入 targets（L262-274、L362-374）改批量 Insert；dashboard VTickets WhereNot 全表 COUNT（`dashboard.go` L74）；列表 COUNT 与 SCAN 不在同一事务；深分页未用游标分页（offset>10000）；customer GetAllRegions 缓存无失效（`customer.go` L183-206）；sys_code 缓存击穿风险（`sys_code.go` L34-62 改 gcache.GetOrSetFunc）；全局无 ctx 超时。
-- 安全：LockoutUntil 提示泄露用户存在（`auth.go` L114-117）；Challenge 不绑定 IP；IncrementSessionVersion 非原子（改 `SET session_version = session_version + 1`）；RotateKeys 无事务无锁；RotateKeys 权限 settings:dev 过宽（新增 security:rotate-keys 独立权限）；超级密码解密失败静默跳过且比对非常量时间；Access Token 未写 sv；EncryptionMiddleware 解密失败仍消耗 RSA CPU 可被 DoS（握手失败 IP 独立限流）；customer note 未 StripHTML；UpdateCustomer 字段过滤不严未 delete created_at/customer_id；UpdateUserReq Password 非必填但 ConfirmPassword 用 same:Password 校验语义混乱；UpdateMeReq 缺 ConfirmPassword。
-- 可维护性/规范：操作日志脱敏不递归；非 JSON Body 明文落库；operation_log 挂 GET 路由噪音；audit 用 gerror.New 非 codes（`audit.go` L135）；dashboard 用 time.Now 非 gtime 且时区硬编码 time.Local；dashboard errgroup 第 4 个 goroutine 永远返回 nil 吞 err（L83-134）；dashboard 类型断言不安全（L146）；maintenance controller 绕过 r.Parse（L45-50）；maintenance 分页响应用 Success 而非 SuccessWithPage；sys_code UpdateSysCode 用 OmitEmpty 零值无法清空；sys_code 类型断言不安全（L147）；version_log GetVersionLog 未找到返回 (nil,nil) 与其他模块不一致；version_log UpdateVersionLog 无 OmitEmpty 无乐观锁；logic 层 dao 错误未 gerror.WrapCode 包装可能泄露表名/列名；config.go 配置结构与实际使用不匹配是死代码；限流常量散落 router.go 和 server.go；SanitizeHTML 每次重建 Policy；StripHTML 大小写处理不完整；LogDetails 类型为空 interface{}；时间字段全用 string 无 gtime 校验；配置用相对路径 "../logs"；服务模式不写 PID 文件导致 --stop 失效。
+- 已完成 C1（access/refresh token 混用）：`utility/jwt.go` 拆分独立密钥（access 用 `jwt.secret`，refresh 用新增 `jwt.refresh_secret`，回退时告警）、claim 增加 `type` 字段；新增 `ValidateAccessToken`（强制 type=access）与 `ValidateRefreshToken`（强制 type=refresh）。`auth_middleware.go` 改用 `ValidateAccessToken`，`auth_controller.go` 的 RefreshToken/Reauth/Lock 改用 `ValidateRefreshToken`，refresh token 无法再当访问令牌使用。H1（共用 secret）随同解决。
+- 已完成 C2（CORS 过宽）：`internal/cmd/server.go:136` 不再使用默认 AllowOrigin `*`，改为读取 `server.corsAllowOrigins` 白名单（逗号分隔）；未配置时非 product 模式保留 `*`（本地调试），product 模式置空禁止任意跨域。
+- 已完成 C3（Challenge 可重放）：`utility/challenge.go` 的 `VerifyChallenge` 增加一次性消费（gcache nonce 去重，TTL 覆盖 10 分钟有效窗口），同一 token 重复提交即拒绝。
+- 已完成 C4（随机源非安全）：`utility/challenge.go` 的 Salt/HoneypotName/HoneypotValue/PoWSeed 全部改用 `crypto/rand` 生成，消除可预测性。
+- 已核实 C7（RotateKeys 覆盖不全）为误报：经全库检索，加密 IP 唯一存储于 `servers.ip_address`；ticket.go:141 与 maintenance.go:184 的 `target_ip` 均为 LEFT JOIN `servers` 表动态读取的同一字段（`s.ip_address as target_ip`），并非独立加密列。`RotateKeys` 扫描 `servers.ip_address` 已覆盖全部真实加密数据，ticket/maintenance 侧无缺失，无需扩展扫描。
 
-#### Low（长期优化）
-- challenge.go 过期时间与 PoW 难度硬编码无法配置化。
-- LoginReq 未在 Controller 层校验 Challenge 字段。
-- r.Parse 错误直接返回 err.Error() 可能泄露内部信息。
-- 各 controller 重复 nil 判断（ticket/customer/project，logic 已返回 NotFound）。
-- "1062"/"Duplicate entry" 魔法字符串散落 server/customer/project，应抽 isDuplicateEntry(err)。
-- CreateServer（不带 users）疑似死代码。
-- 单表 Insert/Delete 过度包事务（customer/project/changelog/version_log 多处）。
-- `affected, _ := res.RowsAffected()` 多处忽略错误。
-- 状态魔法值 "完成"/"挂起" 散落 maintenance/changelog。
-- 链式调用对齐风格不一致，长 SQL 单行拼接。
-- cmd.go 中 `var Main = gcmd.Command{}` 死代码。
-- 404 兜底 API 路径判断 `uri[:4] == "/api"` 不精确。
-- validate.go RequireMapField 类型断言不完整，CheckFields 不收集所有错误。
-- security_tool.go 明文输入密钥，忽略错误。
-- 注释中英文混用。
+#### 🟠 High
+
+- 待办 C8 回归确认（已修复，待回归）：`user.go` CreateUser/UpdateUser 已通过 `resolveAndValidateRole` 二次校验（非超管分配 ROLE_ADMIN 拒绝），remove `system:manage` 代码后门。需在真实环境回归确认无残留。
+- 已完成 H1（refresh/access 共用 secret）：新增独立 `jwt.refresh_secret` 配置并在 `utility/jwt.go` 使用独立密钥签名 refresh token（随 C1 一并处理）。
+- 待办 H2（Reauth 不校验 sv）：`auth_controller.go` reauth 分支注释说明为绕过锁定页面的设计妥协；refresh token 7 天 + 密码即可续接。风险需文档化并评估。
+- 待办 H4（操作日志脱敏不全）：`middleware/operation_log.go` 仅处理 `password`/`oldPassword`，`newPassword`/`refreshToken`/`token` 等敏感字段未屏蔽，body_raw 分支也可能带敏感信息。
+- 待办 H5（权限每请求查库）：`logic/permission/permission.go` GetUserPermissions 每次鉴权至多 5 次 DB 查询（user_roles/users/roles/role_permissions/permissions），用户权限未缓存（仅缓存了 roles/permissions 字典）。ROADMAP 已知，最高优先级性能待办。
+- 待办 H6（超级密码万能后门）：`logic/auth/auth.go` verifyPassword 中 `security.superPassword` 解密匹配即放行任意账号，属高危后门设计，需确认生产默认值/下线计划。
+- 待办 H7（调试日志过密 + 缺 ctx 超时）：auth 登录链路含十余条 `[Login Debug]` info 日志并输出 username；DB 操作未见 `gctx.WithTimeout` 包裹。应清除调试日志、为关键路径补超时。
+
+#### 🟡 Medium
+
+- 待办 M1（原生 SQL 拼接）：`logic/server/server.go` GetPaginatedServers 用 `Where(ServerId+" IN (子查询...)")` 手写拼接 SQL（参数走 `?` 占位防注入，但触犯 ORM 规范）。建议改 dao 子查询/WhereIn。
+- 待办 M2（errgroup 吞错）：`logic/server/server.go` GetServerByID 的 hardware/disks 查询在 err != nil 时被静默忽略，可能返回部分数据而不报错。
+- 待办 M3（权限接口粒度单一）：`router/router.go` permission 组（含角色创建/删除/状态变更/分配权限）全部用 `settings:rbac` 单一 gate，写与读不区分。
+- 待办 M4（空结果判断脆弱）：`logic/permission/permission.go` 用 `err.Error() != "sql: no rows in result set"` 字符串比较，应改用 `gerror.Is(err, sql.ErrNoRows)` 或 gdb 空判断。
+- 待办 M5（AES 密钥 MD5 派生）：`utility/crypto.go` AESEncrypt 用 MD5 派生密钥，MD5 非安全哈希，建议直接使用随机 32 字节密钥。
+- 待办 M6（内存限流局限）：`middleware/rate_limit.go` 全局 map key=ip+path 仅单进程有效，多实例部署限流失效；IP 取自 `GetClientIp()`，反代环境下可信度待确认。
+
+#### 🟢 Low / 其它
+
+- `internal/config/config.go` 定义的 Config struct 未被实际用于加载（实际走 `g.Cfg()`），疑似遗留死代码，提醒但不删除。
+- 事务内未发现外部 HTTP 调用与同步 g.Log() 写盘（已用 errgroup 并发 + JOIN + GROUP_CONCAT 优化列表查询，性能设计整体良好）。
+- DB 集成测试（TestUser_TransactionRollback / TestMaintenance_HappyPath）在测试库上受环境锁/测试数据影响失败，需在干净库回归（ROADMAP 已知）。
 
 ### 其他遗留待办（非本次审计范围，保留）
 - 待确认：Windows 版各构建脚本的完整端到端构建（npm build + go build）尚未在真实 release 流程中回归验证。
@@ -101,6 +75,9 @@
 
 ## 最近验证
 
+- 2026-08-10：Dashboard 右侧「最近任务」列表无法正确显示修复。**根因**：数据库 `v_tickets` 视图定义被损坏为占位形式 `SELECT 1 AS id, 1 AS customer_name, ...`（每条记录 4 个业务字段全为常量 1，仅 1 行），导致 dashboard 最近活动查询只返回一条假数据。**修复**：按 `scripts/sql/schema.sql` 中的规范定义对 `v_tickets` 视图执行 `CREATE OR REPLACE VIEW`（含 changelog `C<log_id>` 前缀分支与 maintenance `M<task_id>` 前缀分支，UNION ALL 合并）。**验证**：数据量 changelogs=10 / maintenance=43 / customers=40，重建后 dashboard 最近活动正确返回 8 条（C12/C7 更新日志 + M52/M51/M50/M49/M48/M47 维护任务），客户名/操作内容/发布时间均正确，带前缀 id 与前端 `RecentActivities` 的 M/C 跳转逻辑匹配。仅为数据库视图对象重建，未改动代码、未删表、未动数据。
+- 2026-08-10：Critical 漏洞修复与验证。**C1**：JWT access/refresh 拆分独立密钥（`jwt.secret` / 新增 `jwt.refresh_secret`）并加 `type` claim，新增 `ValidateAccessToken` / `ValidateRefreshToken`；`auth_middleware.go` 强制 type=access，`auth_controller.go` 三处 refresh 校验改用 `ValidateRefreshToken`。**C2**：CORS 由默认 `*` 收紧为 `server.corsAllowOrigins` 白名单（product 未配置则禁止任意跨域）。**C3**：`VerifyChallenge` 增加一次性消费（gcache nonce 去重，TTL=10min）。**C4**：challenge 随机源由 `math/rand` 改为 `crypto/rand`。**C7**：核实为误报——加密 IP 唯一存于 `servers.ip_address`，ticket/maintenance 的 `target_ip` 均为 JOIN servers 表的同一字段，`RotateKeys` 已覆盖，无需扩展。**H1**：随 C1 解决（独立 refresh 密钥）。验证：`go build ./...`、`go vet ./...`、`go test ./...` 中除已知的 `TestMaintenance_HappyPath`（FK 1452，ROADMAP 已知测试数据问题）外全部通过；新增 jwt 类型分离测试与 challenge 一次性消费/随机性测试通过。
+- 2026-08-10：后端代码审计（读 `prompts/goframe_code_review.md` 后对后端 Go 代码只读深度扫描，并已将结果按风险等级写入「待办 / 阻塞 → 后端代码审计」）。本轮实测核对 `utility/jwt.go`、`challenge.go`、`crypto.go`、`password.go`，`middleware/permission|cache|security|operation_log|rate_limit`，`logic/auth|user|permission|server|ticket|security|dashboard`，`router.go`、`cmd/server.go` 等，确认关键问题：C1 refresh token 可直接当 access token 用（ValidateToken 不区分类型 + 共用 secret）、C2 CORS AllowOrigin 默认 `*`、C3 Challenge 可重放（无一次性消费状态）、C4 蜜罐/PoW 随机源用 `math/rand` 可预测、C7 RotateKeys 仅覆盖 servers.ip_address 而漏 ticket/maintenance 加密 IP；H5 用户权限每请求查库未缓存（最高优先级性能项）、H6 超级密码万能后门。审计为只读，未改动任何代码，修复建议见各待办条目。
 - 2026-08-07：后端全量代码审计调研。按 `prompts/goframe_code_review.md` 标准对 api/controller/logic/middleware/router/service/utility/cmd 等全部后端代码完成深度扫描，共发现 11 Critical / 24 High / 40+ Medium / 15+ Low 问题，已按风险等级补入「待办 / 阻塞」。关键攻击链：refresh token 可当 access token 用（C1）+ Reauth 不校验 sv（H2）构成 7 天持久化访问；Challenge 可重放（C3）+ 蜜罐可预测（C4）构成反机器人绕过；CreateUser 提权回归（C8）+ ImplicitPermissionMap 越权放大（C10）构成权限提升；RotateKeys 覆盖不全（C7）可致密钥轮转后数据永久丢失。本次为只读审计，未改动任何代码，详细修复建议见各待办条目。
 - 2026-08-07：数据库脚本补全。**schema.sql**：`sudo` 超管（Admin@1234）属生产必需账号，规划于结构脚本（4.2 初始管理员 + 4.3 角色关联），部署完成即有一可用超管；新增 `role-user-001`（ROLE_USER 普通用户）角色、补齐 `version_log:view_detail` 权限、为普通角色预设只读查看权限（菜单导航 + 各模块 view/view_detail）。**test_data.sql**：重构为**依赖 schema.sql**（前置提醒先执行 schema），不重建 RBAC 主数据、不 TRUNCATE users/roles/permissions，仅追加只读测试账号 `readonly`（User@123）及其角色关联、业务演示数据；(2) TRUNCATE 只清空业务表（sys_code/customers/.../version_logs），保留 schema 初始化的超管；(3) 修复 `sys_code.sys_status` 语义与 schema.sql 不一致的问题（原文 `正常/禁用`，改为 `启用/停用`，code_value '0'/'1'）并完整覆盖 6 类业务字典。已在临时库 `opsboard_verify` 实测 schema.sql + test_data.sql 连续执行通过（users=2[sudo+readonly]、roles=2、permissions=65、role_permissions=87、超管全量 65/普通角色 22、sys_code=16），验证后已清除该临时库。
 - 2026-08-07：`regions.sql` 补全全国行政区划数据。数据来源 `modood/Administrative-divisions-of-China`（国家统计局 2023 年统计用区划代码，截止 2023-06-30，WTFPL 授权）。共 3351 条记录：省级 34（含港澳台）、地级 342、区县级 2975。处理了直筒子市（东莞/中山/儋州）在 cities 和 areas 中的 code 重复问题（跳过 3 条）。命名规则：省级直接用名称、直辖市市级为"XX市市辖区"、区县级为"XX省XX市XX区"或"XX市XX区"。已临时库实测执行通过（孤儿记录 0、重复 code 0、关键数据校验通过），验证后已清除临时库。

@@ -37,7 +37,8 @@ func AuthMiddleware(r *ghttp.Request) {
 	}
 
 	tokenString := parts[1]
-	claims, err := utility.ValidateToken(tokenString)
+	// [Security C1]: 强制校验 access token（type=access），拒绝 refresh token 直接当访问令牌使用
+	claims, err := utility.ValidateAccessToken(tokenString)
 	if err != nil {
 		message := "无效的访问令牌"
 		if gerror.Is(err, jwt.ErrTokenExpired) {

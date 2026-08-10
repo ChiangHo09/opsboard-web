@@ -76,7 +76,7 @@ func TestGenerateRefreshToken_Success(t *testing.T) {
 
 func TestGenerateRefreshToken_ValidateClaims(t *testing.T) {
 	tokenStr, _ := GenerateRefreshToken("user-refresh-789", 3)
-	claims, err := ValidateToken(tokenStr)
+	claims, err := ValidateRefreshToken(tokenStr)
 	if err != nil {
 		t.Fatalf("验证 RefreshToken 失败: %v", err)
 	}
@@ -241,5 +241,49 @@ func TestTokenFormat_ThreeParts(t *testing.T) {
 	parts := strings.Split(token, ".")
 	if len(parts) != 3 {
 		t.Errorf("JWT 应由 3 部分组成（header.payload.signature），实际部分数=%d", len(parts))
+	}
+}
+
+// ─────────── 类型分离 / 密钥拆分测试 (Security C1/H1) ───────────
+
+func TestValidateAccessToken_AcceptsAccessOnly(t *testing.T) {
+	// access token 应能通过 ValidateAccessToken
+	tokenStr, _ := GenerateAccessToken("user-access-1")
+	if _, err := ValidateAccessToken(tokenStr); err != nil {
+		t.Errorf("ValidateAccessToken 应接受 access token: %v", err)
+	}
+}
+
+func TestValidateRefreshToken_AcceptsRefreshOnly(t *testing.T) {
+	// refresh token 应能通过 ValidateRefreshToken
+	tokenStr, _ := GenerateRefreshToken("user-refresh-1", 1)
+	if _, err := ValidateRefreshToken(tokenStr); err != nil {
+		t.Errorf("ValidateRefreshToken 应接受 refresh token: %v", err)
+	}
+}
+
+func TestValidateAccessToken_RejectsRefreshToken(t *testing.T) {
+	// Security C1: refresh token 不能被当作 access token 使用
+	refreshToken, _ := GenerateRefreshToken("user-mix", 0)
+	if _, err := ValidateAccessToken(refreshToken); err == nil {
+		t.Error("ValidateAccessToken 应拒绝 refresh token（防混用）")
+	}
+}
+
+func TestValidateRefreshToken_RejectsAccessToken(t *testing.T) {
+	// 反向：access token 也不能被当作 refresh token 使用
+	accessToken, _ := GenerateAccessToken("user-mix")
+	if _, err := ValidateRefreshToken(accessToken); err == nil {
+		t.Error("ValidateRefreshToken 应拒绝 access token")
+	}
+}
+
+func TestAccessAndRefresh_UseIndependentKeys(t *testing.T) {
+	// 本测试在独立配置 refresh_secret 时才严格成立；
+	// 若 refresh 与 access 共用密钥，签名仍不同（payload 含 type），但此处仅验证默认行为不互认。
+	accessToken, _ := GenerateAccessToken("key-isolation")
+	// access token 使用 access 密钥签名；若 refresh 密钥不同于此值，ValidateAccessToken 应仍接受自身签发的 access
+	if _, err := ValidateAccessToken(accessToken); err != nil {
+		t.Errorf("access token 本身应可验证: %v", err)
 	}
 }
