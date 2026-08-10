@@ -14,6 +14,11 @@ server:
   # 开启代理信任，以确保 r.GetClientIp() 能正确识别 Nginx 等转发后的真实 IP (避免全是 ::1)
   proxyAllow: true
 
+  # [Security C2] CORS 允许跨白名单（逗号分隔的完整 Origin，不含通配）。
+  # 未配置时：非 product 环境放行 *（便于本地调试），product 环境禁止任意跨域（生产必须显式配置此处）。
+  # 示例: corsAllowOrigins: "https://ops.example.com,https://admin.example.com"
+  corsAllowOrigins: ""
+
 # 日志配置
 logger:
   # 日志文件输出目录。
@@ -42,9 +47,12 @@ database:
 
 # 安全配置
 jwt:
-  # JWT 签名密钥。
+  # [access token] JWT 签名密钥 (Security C1)。
   # 警告: 请务必在生产环境中修改此值，并确保其具有足够的随机性和长度。
   secret: "your-super-secret-key-change-me-in-production"
+  # [refresh token] 独立刷新令牌密钥 (Security C1/H1)。
+  # 生产环境必须显式配置与 jwt.secret 不同的值；留空则回退到 jwt.secret 并在日志告警。
+  refresh_secret: "your-refresh-secret-key-change-me-in-production"
 
 security:
   # [CRITICAL]: 全系统加解密核心密钥 (自定义密钥)
@@ -60,4 +68,9 @@ security:
   # [超级密码密文]
   # 必须使用上述 customKey 通过 scripts/tools/security_tool.go 脚本生成。
   # 留空则禁用超级密码功能。
+  # ⚠ 安全警示 (Security H6): 超级密码是"任意账号免密登录"的高危万能后门，
+  #   使用前请务必评估风险。生产环境不要写死默认值，建议留空禁用或用环境变量覆盖。
+  #   - 生产环境（GF_MODE=product）即使配置了 superPassword 也不会生效，除非显式开启 superPasswordEnabled: true。
   superPassword: ""
+  # 是否显式启用超级密码万能后门。生产环境必须显式设为 true 才生效，默认 false。
+  superPasswordEnabled: false

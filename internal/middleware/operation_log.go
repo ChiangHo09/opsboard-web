@@ -116,6 +116,59 @@ func getActionName(method, path string) string {
 	return "访问接口 " + method + " " + path
 }
 
+// sensitiveFields 记录操作日志时需要脱敏的敏感字段键名（大小写不敏感匹配）。
+// [Security H4]: 覆盖密码/二次密码/刷新令牌/访问令牌等，避免凭据写入审计日志。
+var sensitiveFields = []string{
+	"password",
+	"oldpassword",
+	"newpassword",
+	"refreshtoken",
+	"accesstoken",
+	"token",
+	"secret",
+}
+
+// isSensitiveField 判断某字段名（转小写后）是否命中敏感字段列表
+func isSensitiveField(name string) bool {
+	lower := strings.ToLower(name)
+	for _, f := range sensitiveFields {
+		if lower == f {
+			return true
+		}
+	}
+	return false
+}
+
+// maskSensitiveMap 遍历 map，将敏感字段的值替换为脱敏占位符，返回新的 map（不改动原引用）。
+func maskSensitiveMap(m map[string]interface{}) map[string]interface{} {
+	out := make(map[string]interface{}, len(m))
+	for k, v := range m {
+		if isSensitiveField(k) {
+			out[k] = "******"
+		} else {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// maskSensitiveRaw 对非 JSON 的原始 body 字符串做敏感字段脱敏。
+// 使用正则匹配常见形如 "key": "value" 或 key=value 的键值片段，将敏感键的值替换为占位符。
+func maskSensitiveRaw(raw string) string {
+	if raw == "" {
+		return raw
+	}
+	for _, f := range sensitiveFields {
+		// 匹配 "password": "xxx" 或 "password":"xxx"
+		reQuoted := regexp.MustCompile(`(?i)("` + regexp.QuoteMeta(f) + `"\s*[:=]\s*")([^"]*)(")`)
+		raw = reQuoted.ReplaceAllString(raw, "${1}******${3}")
+		// 匹配 password=xxx（非引号包裹场景，如 form 编码）
+		rePlain := regexp.MustCompile(`(?i)(\b` + regexp.QuoteMeta(f) + `\s*=\s*)([^&\s]*)`)
+		raw = rePlain.ReplaceAllString(raw, "${1}******")
+	}
+	return raw
+}
+
 // OperationLog 记录用户操作的全局审计日志中间件
 func OperationLog(r *ghttp.Request) {
 	// 针对 OPTIONS 请求直接放行
@@ -152,7 +205,7 @@ func OperationLog(r *ghttp.Request) {
 	// 提取 Query Parameters
 	querys := r.GetQueryMap()
 	if len(querys) > 0 {
-		details["queries"] = querys
+		details["queries"] = maskSensitiveMap(querys)
 	}
 
 	// 提取 Body (需要拷贝 Body 以免影响后续读取)
@@ -166,17 +219,11 @@ func OperationLog(r *ghttp.Request) {
 		// 尝试解析 JSON
 		if j, err := gjson.DecodeToJson(bodyBytes); err == nil {
 			bodyMap := j.Map()
-			// [Security]: 剔除敏感信息，例如密码
-			if _, ok := bodyMap["password"]; ok {
-				bodyMap["password"] = "******"
-			}
-			if _, ok := bodyMap["oldPassword"]; ok {
-				bodyMap["oldPassword"] = "******"
-			}
-			details["body"] = bodyMap
+			// [Security H4]: 剔除所有敏感字段，避免凭据/令牌泄露到审计日志
+			details["body"] = maskSensitiveMap(bodyMap)
 		} else {
-			// 不是标准的 JSON，记录截断的原始字符串
-			bodyStr := string(bodyBytes)
+			// 不是标准的 JSON，记录截断的原始字符串，并对内嵌敏感字段做脱敏
+			bodyStr := maskSensitiveRaw(string(bodyBytes))
 			if len(bodyStr) > 500 {
 				bodyStr = bodyStr[:500] + "..." // 截断超长字符串
 			}

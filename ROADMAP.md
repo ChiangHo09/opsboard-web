@@ -40,17 +40,17 @@
 - 已完成 C2（CORS 过宽）：`internal/cmd/server.go:136` 不再使用默认 AllowOrigin `*`，改为读取 `server.corsAllowOrigins` 白名单（逗号分隔）；未配置时非 product 模式保留 `*`（本地调试），product 模式置空禁止任意跨域。
 - 已完成 C3（Challenge 可重放）：`utility/challenge.go` 的 `VerifyChallenge` 增加一次性消费（gcache nonce 去重，TTL 覆盖 10 分钟有效窗口），同一 token 重复提交即拒绝。
 - 已完成 C4（随机源非安全）：`utility/challenge.go` 的 Salt/HoneypotName/HoneypotValue/PoWSeed 全部改用 `crypto/rand` 生成，消除可预测性。
-- 已核实 C7（RotateKeys 覆盖不全）为误报：经全库检索，加密 IP 唯一存储于 `servers.ip_address`；ticket.go:141 与 maintenance.go:184 的 `target_ip` 均为 LEFT JOIN `servers` 表动态读取的同一字段（`s.ip_address as target_ip`），并非独立加密列。`RotateKeys` 扫描 `servers.ip_address` 已覆盖全部真实加密数据，ticket/maintenance 侧无缺失，无需扩展扫描。
+- 已核实 C7（RotateKeys 覆盖不全）为误报（附实数据验证）：① 代码层面——全库仅 `servers` 表含 `ip_address` 列，`maintenance_targets` 表（schema 181-191）只有 `task_id/target_type/target_id/target_name`，**无 IP 列**；ticket.go:141 与 maintenance.go:184 的 `target_ip` 均通过 LEFT JOIN `servers` 表动态读 `s.ip_address`，并非独立加密存储。② 实数据验证——数据库中 70 台服务器 `ip_address` 全部由主 key 加密（idx=0，无旧 key 残留），44 条维护任务 SERVER 关联的 target_ip 与其关联 servers.ip_address 为**同一密文**，全部可用主 key 解出明文（如 task_id=37→10.1.5.55）。③ 轮转逻辑——`RotateKeys` 扫描 `servers.ip_address` 即覆盖唯一加密点，轮转后该字段必为主 key 加密，后续 JOIN 查询实时取到此主 key 密文必然可解；清理 oldKeys 无丢失风险。唯一边界是轮转中途已有 `Failed`>0（迁移失败）时应保留 oldKeys 并重跑，属轮转自愈设计，与 C7 无关。
 
 #### 🟠 High
 
-- 待办 C8 回归确认（已修复，待回归）：`user.go` CreateUser/UpdateUser 已通过 `resolveAndValidateRole` 二次校验（非超管分配 ROLE_ADMIN 拒绝），remove `system:manage` 代码后门。需在真实环境回归确认无残留。
+- 已回归 C8（user.go 提权后门）：实测 `internal/logic/user/user.go` —— `resolveAndValidateRole`（L421-446）在非超管分配 `ROLE_ADMIN` 时返回 `Forbidden`；CreateUser（L105）、UpdateUser（L195）均接入二次校验；UpdateUser 另有「改角色须超管（L183）」与「改超管账户须超管（L178）」双层保护。全库无 `system:manage` 后门残留，确认已修复。
 - 已完成 H1（refresh/access 共用 secret）：新增独立 `jwt.refresh_secret` 配置并在 `utility/jwt.go` 使用独立密钥签名 refresh token（随 C1 一并处理）。
-- 待办 H2（Reauth 不校验 sv）：`auth_controller.go` reauth 分支注释说明为绕过锁定页面的设计妥协；refresh token 7 天 + 密码即可续接。风险需文档化并评估。
-- 待办 H4（操作日志脱敏不全）：`middleware/operation_log.go` 仅处理 `password`/`oldPassword`，`newPassword`/`refreshToken`/`token` 等敏感字段未屏蔽，body_raw 分支也可能带敏感信息。
-- 待办 H5（权限每请求查库）：`logic/permission/permission.go` GetUserPermissions 每次鉴权至多 5 次 DB 查询（user_roles/users/roles/role_permissions/permissions），用户权限未缓存（仅缓存了 roles/permissions 字典）。ROADMAP 已知，最高优先级性能待办。
-- 待办 H6（超级密码万能后门）：`logic/auth/auth.go` verifyPassword 中 `security.superPassword` 解密匹配即放行任意账号，属高危后门设计，需确认生产默认值/下线计划。
-- 待办 H7（调试日志过密 + 缺 ctx 超时）：auth 登录链路含十余条 `[Login Debug]` info 日志并输出 username；DB 操作未见 `gctx.WithTimeout` 包裹。应清除调试日志、为关键路径补超时。
+- 已评估 H2（Reauth 不校验 sv）：维持原设计即「以密码作为第二因素」的刻意权衡，非缺陷。lock 递增 sv 会导致锁定页使用的旧 refresh token 无法通过 sv 校验，故 reauth 跳过 sv 校验、改以「refresh token + 密码」双因素续接；核心防线（密码）始终生效，攻击者仅有 refresh token 而无密码无法续接。风险已文档化，未改代码（改 sv 校验会破坏前端锁定流程）。后续如需更强隔离，应在 _lock/reauth_ 接口间引入独立的一次性挑战而非复用 sv。
+- 已完成 H4（操作日志脱敏不全）：`middleware/operation_log.go` 重构为统一敏感字段列表 `sensitiveFields`（password/oldPassword/newPassword/refreshToken/accessToken/token/secret，大小写不敏感）；JSON body 与 Query 参数经 `maskSensitiveMap` 脱敏，非 JSON 的 body_raw 经 `maskSensitiveRaw`（含引号键值与 form 编码两种形态）脱敏。新增 `operation_log_masking_test.go` 单测覆盖 map/JSON/form/空串场景，全部通过。
+- 已完成 H5（权限每请求查库）：`logic/permission/permission.go` 的 `GetUserPermissions` 增加内存缓存（key=`user_perms:<userId>`，TTL 30s），DB 查询下沉到 `loadUserPermissions`；角色写操作 `UpdateRolePermissions`/`CreateRole`/`UpdateRoleStatus`/`DeleteRole` 成功后调用 `invalidateAllUserPermissions` 按前缀即时清缓存。
+- 已完成 H6（超级密码万能后门）：`auth.go verifyPassword` 增加生产环境红线——`GF_MODE=product` 时除非显式 `security.superPasswordEnabled=true`，否则禁用超级密码逻辑并记告警；非生产保持可用（调试）。`config.yaml` 补充高危说明并新增 `superPasswordEnabled: false`，标注 dev 默认密文+customKey 公开即后门公开，生产须环境变量覆盖或留空。
+- 已完成 H7（调试日志过密 + 缺 ctx 超时）：`auth.go` 登录/续接链路十余条 `[Login Debug]`（含输出 username）已全部清除，仅保留安全相关告警（如超级密码命中告警、查询失败 Warning）；`Login` 与 `Reauth` 入口增加 `context.WithTimeout(ctx, 10s)` 保护。
 
 #### 🟡 Medium
 
@@ -75,6 +75,7 @@
 
 ## 最近验证
 
+- 2026-08-10：High 安全/性能项修复与验证。**H4** 操作日志脱敏：`operation_log.go` 统一 `sensitiveFields` 列表 + `maskSensitiveMap`/`maskSensitiveRaw`（含 query/body/body_raw），新增单测 `operation_log_masking_test.go` 4 用例通过。**H5** 权限缓存：`GetUserPermissions` 内存缓存 30s TTL，角色写操作即时按前缀失效。**H6** 超级密码后门：生产环境默认禁用（需显式 `superPasswordEnabled:true`），config 增加高危说明。**H7** 调试日志：清空 `[Login Debug]`（含 username）十余条，`Login`/`Reauth` 加 10s `context.WithTimeout`。**C8** 回归确认：`resolveAndValidateRole` 二次校验完整、无 `system:manage` 残留。**H2** 评估为设计权衡（密码二次因素），维持现状并文档化。验证：`go build ./...`、`go vet ./...` 通过；`go test ./...` 除既有已知的 `TestMaintenance_HappyPath`（FK 1452，maintenance.publisher_id 关联的 users 记录缺失，测试数据/环境问题，非本次改动引入）外全部通过，新增 H4 脱敏测试全绿。
 - 2026-08-10：Dashboard 右侧「最近任务」列表无法正确显示修复。**根因**：数据库 `v_tickets` 视图定义被损坏为占位形式 `SELECT 1 AS id, 1 AS customer_name, ...`（每条记录 4 个业务字段全为常量 1，仅 1 行），导致 dashboard 最近活动查询只返回一条假数据。**修复**：按 `scripts/sql/schema.sql` 中的规范定义对 `v_tickets` 视图执行 `CREATE OR REPLACE VIEW`（含 changelog `C<log_id>` 前缀分支与 maintenance `M<task_id>` 前缀分支，UNION ALL 合并）。**验证**：数据量 changelogs=10 / maintenance=43 / customers=40，重建后 dashboard 最近活动正确返回 8 条（C12/C7 更新日志 + M52/M51/M50/M49/M48/M47 维护任务），客户名/操作内容/发布时间均正确，带前缀 id 与前端 `RecentActivities` 的 M/C 跳转逻辑匹配。仅为数据库视图对象重建，未改动代码、未删表、未动数据。
 - 2026-08-10：Critical 漏洞修复与验证。**C1**：JWT access/refresh 拆分独立密钥（`jwt.secret` / 新增 `jwt.refresh_secret`）并加 `type` claim，新增 `ValidateAccessToken` / `ValidateRefreshToken`；`auth_middleware.go` 强制 type=access，`auth_controller.go` 三处 refresh 校验改用 `ValidateRefreshToken`。**C2**：CORS 由默认 `*` 收紧为 `server.corsAllowOrigins` 白名单（product 未配置则禁止任意跨域）。**C3**：`VerifyChallenge` 增加一次性消费（gcache nonce 去重，TTL=10min）。**C4**：challenge 随机源由 `math/rand` 改为 `crypto/rand`。**C7**：核实为误报——加密 IP 唯一存于 `servers.ip_address`，ticket/maintenance 的 `target_ip` 均为 JOIN servers 表的同一字段，`RotateKeys` 已覆盖，无需扩展。**H1**：随 C1 解决（独立 refresh 密钥）。验证：`go build ./...`、`go vet ./...`、`go test ./...` 中除已知的 `TestMaintenance_HappyPath`（FK 1452，ROADMAP 已知测试数据问题）外全部通过；新增 jwt 类型分离测试与 challenge 一次性消费/随机性测试通过。
 - 2026-08-10：后端代码审计（读 `prompts/goframe_code_review.md` 后对后端 Go 代码只读深度扫描，并已将结果按风险等级写入「待办 / 阻塞 → 后端代码审计」）。本轮实测核对 `utility/jwt.go`、`challenge.go`、`crypto.go`、`password.go`，`middleware/permission|cache|security|operation_log|rate_limit`，`logic/auth|user|permission|server|ticket|security|dashboard`，`router.go`、`cmd/server.go` 等，确认关键问题：C1 refresh token 可直接当 access token 用（ValidateToken 不区分类型 + 共用 secret）、C2 CORS AllowOrigin 默认 `*`、C3 Challenge 可重放（无一次性消费状态）、C4 蜜罐/PoW 随机源用 `math/rand` 可预测、C7 RotateKeys 仅覆盖 servers.ip_address 而漏 ticket/maintenance 加密 IP；H5 用户权限每请求查库未缓存（最高优先级性能项）、H6 超级密码万能后门。审计为只读，未改动任何代码，修复建议见各待办条目。

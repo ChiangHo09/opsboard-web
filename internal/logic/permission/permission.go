@@ -10,6 +10,8 @@ import (
 	"opsboard-backend/internal/dao"
 	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/service"
+	"strings"
+	"time"
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/errors/gerror"
@@ -34,7 +36,29 @@ func New() service.IPermission {
 }
 
 // GetUserPermissions retrieves all distinct permission codes for a user based on their roles
+// [Performance H5]: 该函数在鉴权中间件中每请求执行，原来每次查询 DB 达 4~5 次。
+// 增加 30s 内存缓存（用户权限变更的生效时延可接受），大幅降低 DB 负载。
+// 失效策略：短 TTL(30s) + 角色/角色权限写操作时按前缀清除。
 func (s *sPermission) GetUserPermissions(ctx context.Context, userId string) ([]string, error) {
+	cacheKey := "user_perms:" + userId
+
+	if v, err := s.cache.Get(ctx, cacheKey); err == nil && !v.IsNil() {
+		if cached := v.Strings(); cached != nil {
+			return cached, nil
+		}
+	}
+
+	perms, err := s.loadUserPermissions(ctx, userId)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = s.cache.Set(ctx, cacheKey, perms, time.Second*30)
+	return perms, nil
+}
+
+// loadUserPermissions 原 GetUserPermissions 的 DB 查询逻辑（不被缓存扰动）
+func (s *sPermission) loadUserPermissions(ctx context.Context, userId string) ([]string, error) {
 	// 1. Get Role IDs for the user
 	var userRoles []entity.UserRoles
 	err := dao.UserRoles.Ctx(ctx).Where(dao.UserRoles.Columns().UserId, userId).Scan(&userRoles)
@@ -191,6 +215,21 @@ func (s *sPermission) GetUserRoles(ctx context.Context, userId string) ([]string
 	return roleCodes, nil
 }
 
+// invalidateAllUserPermissions 清除所有用户的权限缓存。
+// 在角色/角色权限等写操作成功后调用，使权限变更即时对用户生效（配合 30s TTL）。
+func (s *sPermission) invalidateAllUserPermissions(ctx context.Context) {
+	keys, err := s.cache.Keys(ctx)
+	if err != nil {
+		return
+	}
+	for _, k := range keys {
+		keyStr, ok := k.(string)
+		if ok && strings.HasPrefix(keyStr, "user_perms:") {
+			_, _ = s.cache.Remove(ctx, keyStr)
+		}
+	}
+}
+
 // GetAllRoles retrieves all roles from the database
 func (s *sPermission) GetAllRoles(ctx context.Context) ([]entity.Roles, error) {
 	cacheKey := "all_roles"
@@ -235,7 +274,7 @@ func (s *sPermission) GetAllPermissions(ctx context.Context) ([]entity.Permissio
 
 // UpdateRolePermissions updates the permissions for a specific role in a transaction
 func (s *sPermission) UpdateRolePermissions(ctx context.Context, roleId string, permissionIds []string) error {
-	return dao.RolePermissions.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+	err := dao.RolePermissions.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		// 1. Delete existing associations
 		_, err := dao.RolePermissions.Ctx(ctx).Where(dao.RolePermissions.Columns().RoleId, roleId).Delete()
 		if err != nil {
@@ -259,6 +298,13 @@ func (s *sPermission) UpdateRolePermissions(ctx context.Context, roleId string, 
 
 		return nil
 	})
+
+	// [H5] 权限码变更即时生效：清除所有用户权限缓存
+	if err == nil {
+		s.invalidateAllUserPermissions(ctx)
+	}
+
+	return err
 }
 
 // GetRolePermissions retrieves all permission IDs assigned to a specific role
@@ -300,6 +346,7 @@ func (s *sPermission) CreateRole(ctx context.Context, code, name string) error {
 
 	if err == nil {
 		_, _ = s.cache.Remove(ctx, "all_roles")
+		s.invalidateAllUserPermissions(ctx) // [H5] 角色集合变更影响用户权限，即时失效
 	}
 
 	return err
@@ -326,6 +373,7 @@ func (s *sPermission) UpdateRoleStatus(ctx context.Context, roleId string, statu
 
 	if err == nil {
 		_, _ = s.cache.Remove(ctx, "all_roles")
+		s.invalidateAllUserPermissions(ctx) // [H5] 角色状态变更影响用户权限，即时失效
 	}
 
 	return err
@@ -364,6 +412,7 @@ func (s *sPermission) DeleteRole(ctx context.Context, roleId string) error {
 
 	if err == nil {
 		_, _ = s.cache.Remove(ctx, "all_roles")
+		s.invalidateAllUserPermissions(ctx) // [H5] 角色删除影响用户权限，即时失效
 	}
 
 	return err

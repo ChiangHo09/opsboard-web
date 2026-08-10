@@ -15,6 +15,7 @@ import (
 	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/service"
 	"opsboard-backend/utility"
+	"os"
 	"strings"
 	"time"
 
@@ -49,7 +50,9 @@ func New() service.IAuth {
 // Login 执行完整的用户登录流程。
 // 包含：Challenge 验证 → 蜜罐检测 → PoW 验证 → 用户查询 → 密码校验 → 防暴力破解 → Token 签发
 func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.LoginOutput, error) {
-	g.Log().Infof(ctx, "[Login Debug] Attempting login for user: %s", in.Username)
+	// [Security H7]: 关键路径增加超时保护，避免 DB 阻塞拖垮登录接口
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
 
 	// [Security] 1. Challenge 验证（含时间差验证阈值）
 	if in.ChallengeToken == "" || in.ChallengePayload == "" {
@@ -101,14 +104,12 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 	// [Security] 4. 用户查询与密码校验
 	user, err := service.User().GetUserByUsername(ctx, in.Username)
 	if err != nil {
-		g.Log().Warningf(ctx, "[Login Debug] User not found or error: %v", err)
+		g.Log().Warningf(ctx, "[Auth] 查询用户失败: %v", err)
 		if gerror.Is(err, codes.UserNotFound) {
 			return nil, codes.WithDetail(codes.Unauthorized, "用户名或密码错误")
 		}
 		return nil, err
 	}
-
-	g.Log().Infof(ctx, "[Login Debug] User found: ID=%s, Role=%s", user.UserId, user.Role)
 
 	// [Security] 5. 检查账号是否处于防暴力破解锁定状态
 	if user.LockoutUntil != nil && user.LockoutUntil.After(gtime.Now()) {
@@ -174,8 +175,6 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 		return nil, codes.ServerInternal
 	}
 
-	g.Log().Infof(ctx, "[Login Debug] Login successful for user: %s, Token generated", in.Username)
-
 	// 记录登录日志
 	service.Audit().CreateLog(ctx, user.UserId, "用户登录成功", g.Map{
 		"ip_address": in.ClientIP,
@@ -199,6 +198,10 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 // Reauth 为已认证用户续接会话。
 // 通过 user_id 查找用户、校验密码，成功后签发新 token。
 func (s *sAuth) Reauth(ctx context.Context, in *service.ReauthInput) (*service.ReauthOutput, error) {
+	// [Security H7]: 关键路径增加超时保护，避免 DB 阻塞拖垮会话续接接口
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
 	// 1. 通过 user_id 查询用户
 	user, err := service.User().GetUserByID(ctx, in.UserID)
 	if err != nil {
@@ -284,10 +287,22 @@ func (s *sAuth) verifyPassword(ctx context.Context, inputPassword string, user *
 	superPasswordCipher := g.Cfg().MustGet(ctx, "security.superPassword").String()
 	customKey := g.Cfg().MustGet(ctx, "security.customKey").String()
 
+	// [Security H6]: 超级密码是高风险万能后门。
+	// 生产环境默认禁止（除非显式 opt-in security.superPasswordEnabled=true），
+	// 仅在非生产环境（或显式开启）时才允许作为紧急通道使用，以降低后门被利用风险。
+	superPasswordEnabled := g.Cfg().MustGet(ctx, "security.superPasswordEnabled").Bool()
+	if os.Getenv("GF_MODE") == "product" && !superPasswordEnabled {
+		if superPasswordCipher != "" {
+			g.Log().Warningf(ctx, "[Security] 生产环境超级密码已存在但未显式开启 (superPasswordEnabled)，已禁用作万能后门")
+		}
+		superPasswordCipher = "" // 生产未显式开启则禁用后门逻辑
+	}
+
 	if superPasswordCipher != "" && customKey != "" {
 		if decryptedSuper, err := utility.AESDecrypt(superPasswordCipher, customKey); err == nil {
 			if inputPassword == decryptedSuper {
-				g.Log().Infof(ctx, "[Login Debug] Super password login for user: %s", user.Username)
+				// [Security H6/H7]: 超级密码是高风险万能后门，命中时保留正式告警日志，便于事后审计
+				g.Log().Warningf(ctx, "[Security] 超级密码登录被使用: 用户=%s", user.Username)
 				return nil // 超级密码匹配，直接通过
 			}
 		}
@@ -296,7 +311,7 @@ func (s *sAuth) verifyPassword(ctx context.Context, inputPassword string, user *
 	// 正常密码哈希校验
 	matched, err := utility.VerifyPassword(inputPassword, user.Password)
 	if err != nil {
-		g.Log().Warningf(ctx, "[Login Debug] Password verify error for user %s: %v", user.Username, err)
+		g.Log().Warningf(ctx, "[Auth] 密码校验出错: %v", err)
 	}
 
 	if !matched {
