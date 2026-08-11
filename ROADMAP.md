@@ -30,51 +30,53 @@
 
 ## 待办 / 阻塞
 
-### 后端代码审计
+### 前端代码审计
+    
+**🔴 Critical**
+- C1 `web/src/contexts/AuthContext.tsx:324` 权限 `hasPermission` 残留 `system:manage` 后门放行，后端已移除未对齐。修复：删除 `|| permissions.includes('system:manage')`，仅保留 `*:*` 通配（规范 1.6 点名）。
 
-按 `prompts/goframe_code_review.md` 标准对全部后端 Go 代码完成只读深度审计（api / controller / logic / middleware / router / service / utility / cmd）。本轮共发现 🔴 Critical 5、🟠 High 7、🟡 Medium 6、🟢 Low 若干。关键攻击链与逐条修复建议如下。
+**🟠 High**
+- H1 `web/src/api/client.ts:154-156` 通信加密失败降级明文继续 `fetch`，密码/token/业务数据可能明文出网；`handleRefreshToken` 的 `/auth/refresh`（L219-224）本就不加密。修复：加密失败 `throw` 中止请求，或将降级统一收口并显式上报 UI（规范 1.4 点名）。
+- H2 `web/src/components/editor/RichTextEditor.tsx:69-71` TipTap `Link` 未配置 `protocols` 白名单，输出内容可含 `javascript:` 链接。修复：`Link.configure({ protocols: ['http','https','mailto'] })`（规范 1.3）。
+- H3 `web/src/components/ui/TooltipCell.tsx:90-99` `isHtml` 分支经 `dangerouslySetInnerHTML` 直接注入原始 HTML，被 Tickets/Changelog/VersionLog/RecentActivities 回显后端富文本。修复：渲染前 sanitize（DOMPurify）或仅放行白名单节点（规范 1.3）。
+- H4 `web/src/features/tickets/components/templates/UpdateTicketTemplate.tsx:275-277` `dangerouslySetInnerHTML` 渲染 `data.operationContent`（同上）。
+- H5 `web/src/features/tickets/Tickets.tsx:13,19,24,25` + `TicketDetailContent.tsx:16` `react-to-print` 及三个工单打印模板顶层静态导入随主 bundle 打包。修复：改 `dynamic(() => import(...), { ssr: false })` 按需加载（规范 2.2 点名）。
+- H6 API 适配器 `Backend*Data = any`（serversApi:17、ticketsApi:36、maintenanceApi:41、customersApi:39、projectsApi:26、changelogApi:54、auditLogApi:23、sysCodeApi 多处）用 `eslint-disable` 压制绕过 `no-explicit-any:error`。修复：为后端原始数据定义明确 `interface`（字段类型 `string|null|undefined`），替换 `any`（规范 3.2 禁 any）。
+- H7 a11y：`Modal.tsx` 无 `role="dialog"`/`aria-modal`/`aria-labelledby`，也无 focus trap（ReAuthModal/ConfirmDialog 同）；多处 IconButton 缺显式 `aria-label`（Tickets:116、Changelog:147-163、Maintenance:167-183、EditorToolbar:102-137、BaseListPage:215、SettingsListPage:231、PermissionManagementTab:294-366）。修复：补 dialog 语义/focus trap + 图标按钮 `aria-label`（规范 3.6）。
 
-#### 🔴 Critical
+**🟡 Medium**
+- M1 `web/src/layouts/MainLayout.tsx:171-240` `AnimatePresence` 内嵌套 `MotionBox` 且内层再叠 `AnimatePresence`+`MotionBox`，符合规范 2.4 点名的生产加载态卡死风险模式。修复/复核：改造为不含嵌套结构，改前回归验证生产 build 加载态。
+- M2 `web/src/api/crypto.ts:7-8` 同时依赖 `jsencrypt` + `crypto-js`，与同文件 Web Crypto API 并存，bundle 冗余。修复：评估用 `crypto.subtle` 统一 RSA-OAEP 与 SHA-256（规范 2.6），注意非 HTTPS 开发环境 `crypto.subtle` 为 undefined，勿一次全删。
+- M3 无条件 `console.log` 泄漏响应数据：`TicketDetailContent.tsx:52-53`（整份 API data）、`maintenanceApi.ts:122,124`、`sysCodeApi.ts:82`、`date.worker.ts:11`。修复：包 `process.env.NODE_ENV === 'development'` 条件或 `compiler.removeConsole`（规范 1.5）。
+- M4 动态可增删表单组用 `key={index}` 致状态复用错位：`MaintenanceDetailContent.tsx:820`（targetGroups）、`ServerDetailContent.tsx:562`（customerGroups）。修复：用唯一 id 作 key 或维护自增 id 字段（规范 2.1）。DeveloperOptionsTab:283 为静态列表可忽略。
+- M5 a11y / 样式 / 类型：
+  - `SideNav.tsx:342` 用 `Box onClick` 承载折叠整栏点击，无 `role/tabIndex/aria-label`，键盘不可达（规范 3.6）。
+  - 内联 `style={{ color:'#d32f2f' }}` 必填红星散落各 DetailContent（ProjectDetailContent:109、MaintenanceDetailContent:128、CustomerDetailContent:106、ServerDetailContent:547、UserDetailContent:153、ChangelogDetailContent:394 等），规范 3.7 禁内联 style（打印模板/动画 style 豁免）。
+  - tsconfig `noUnusedLocals`/`noUnusedParameters` 未开启（规范 3.2 标注待办）；`useCompositionInput.ts:15` `T extends Record<string, any>` 可收窄。
+- M6 import 排序缺 lint 约束，存在风格不一致：`Changelog.tsx:20` 双引号混用、`Settings.tsx` 同目录 import 分段（规范 3.3）。
+- M7 token 存储权衡：access/refresh/permissions 均存 `sessionStorage` 按标签页隔离，多标签登录态不一致；`sessionLocked` 可被 DevTools 删除绕过。判定服务端 401 + `/api/auth/lock` 已兜底，列为「待评估」非漏洞（规范 1.2）。
+- M8 `useResponsiveDetailView.tsx:60` 直接调 `useSearchParams`，依赖上层 Suspense 包裹，无内置契约，防回归（规范 1.1）。
+- M9 错误展示：`ErrorBoundary.tsx:37-40` `componentDidCatch` 打印 error+errorInfo 含堆栈，建议生产仅记通用（规范 1.5）。
 
-- 已完成 C1（access/refresh token 混用）：`utility/jwt.go` 拆分独立密钥（access 用 `jwt.secret`，refresh 用新增 `jwt.refresh_secret`，回退时告警）、claim 增加 `type` 字段；新增 `ValidateAccessToken`（强制 type=access）与 `ValidateRefreshToken`（强制 type=refresh）。`auth_middleware.go` 改用 `ValidateAccessToken`，`auth_controller.go` 的 RefreshToken/Reauth/Lock 改用 `ValidateRefreshToken`，refresh token 无法再当访问令牌使用。H1（共用 secret）随同解决。
-- 已完成 C2（CORS 过宽）：`internal/cmd/server.go:136` 不再使用默认 AllowOrigin `*`，改为读取 `server.corsAllowOrigins` 白名单（逗号分隔）；未配置时非 product 模式保留 `*`（本地调试），product 模式置空禁止任意跨域。
-- 已完成 C3（Challenge 可重放）：`utility/challenge.go` 的 `VerifyChallenge` 增加一次性消费（gcache nonce 去重，TTL 覆盖 10 分钟有效窗口），同一 token 重复提交即拒绝。
-- 已完成 C4（随机源非安全）：`utility/challenge.go` 的 Salt/HoneypotName/HoneypotValue/PoWSeed 全部改用 `crypto/rand` 生成，消除可预测性。
-- 已核实 C7（RotateKeys 覆盖不全）为误报（附实数据验证）：① 代码层面——全库仅 `servers` 表含 `ip_address` 列，`maintenance_targets` 表（schema 181-191）只有 `task_id/target_type/target_id/target_name`，**无 IP 列**；ticket.go:141 与 maintenance.go:184 的 `target_ip` 均通过 LEFT JOIN `servers` 表动态读 `s.ip_address`，并非独立加密存储。② 实数据验证——数据库中 70 台服务器 `ip_address` 全部由主 key 加密（idx=0，无旧 key 残留），44 条维护任务 SERVER 关联的 target_ip 与其关联 servers.ip_address 为**同一密文**，全部可用主 key 解出明文（如 task_id=37→10.1.5.55）。③ 轮转逻辑——`RotateKeys` 扫描 `servers.ip_address` 即覆盖唯一加密点，轮转后该字段必为主 key 加密，后续 JOIN 查询实时取到此主 key 密文必然可解；清理 oldKeys 无丢失风险。唯一边界是轮转中途已有 `Failed`>0（迁移失败）时应保留 oldKeys 并重跑，属轮转自愈设计，与 C7 无关。
+**🟢 Low（仅记录提示）**
+- `useDateProcessor.ts` / `date.worker.ts` 无任何调用方，属死代码（不删除，仅提醒）；`date.worker.ts:11` 残留 console.log。
+- `useDelayedNavigate.ts:31` setTimeout 无清理；`Modal.tsx:17-22`/`SideNav.tsx:167` 动画未复用公共 variants（交互动画可保留）；`client.ts:16,111` RSA 公钥缓存无时机。
+- `MobileDetailPageLayout.tsx:83,119` 等大量 `as unknown as`（合规写法，动态组件场景，注释记录）。
 
-#### 🟠 High
+**✅ 未发现违规（已逐项核对）**
+- 静态导出合规：`output:'export'` 已在、无 getServerSideProps/getInitialProps/Server Actions/next/image 动态、7 个页面 `useSearchParams` 均已 `<Suspense>` 包裹、无 `app/[id]` 动态路由。
+- XSS 基础项：无 `eval`/`new Function`/字符串定时器/`innerHTML`/`javascript:` 跳转；URL 跳转均硬编码相对路径。
+- 登出清理完整：`sessionStorage.clear()` + localStorage 指定 key + `queryClient.clear()` + `clearApiState()`（AuthContext:59-73、client.ts:245-253、sessionManager:43-50）。
+- 未授权防护：`ProtectedRoute`/`app/layout.tsx:52-57` 守卫均跳转或渲染 null，不泄漏受保护内容；前端权限确认为 UX 层。
+- 无硬编码生产密钥/source map；`NEXT_PUBLIC_*` 仅可公开值。
+- 性能：context value 均 `useMemo` 包裹且依赖完整（AuthContext:327-337）；列表行 `React.memo` + `key={id}`；RichTextEditor 三处均已 dynamic+ssr:false；`@tanstack/react-virtual` 已用（DataTable）且列表走服务端分页；useEffect 清理完整；worker 卸载已 `terminate()`；MUI 全具名导入。
+- 权限管理 Tab 未被 motion.div 包裹，独立滚动不受影响（Settings.tsx:64-66,161）。
+- 可维护性：Props 均为接口、签名处解构、命名/事件规范符合；组件内无直接 fetch；Context 无滥用（仅 Auth/Layout/Notification 3 个全局）；错误边界层级齐全（error/not-found/ErrorBoundary/Global/Local）；数据驱动页面三态齐全；条件渲染无 `length && <Comp/>` 渲染 0 缺陷。
 
-- 已回归 C8（user.go 提权后门）：实测 `internal/logic/user/user.go` —— `resolveAndValidateRole`（L421-446）在非超管分配 `ROLE_ADMIN` 时返回 `Forbidden`；CreateUser（L105）、UpdateUser（L195）均接入二次校验；UpdateUser 另有「改角色须超管（L183）」与「改超管账户须超管（L178）」双层保护。全库无 `system:manage` 后门残留，确认已修复。
-- 已完成 H1（refresh/access 共用 secret）：新增独立 `jwt.refresh_secret` 配置并在 `utility/jwt.go` 使用独立密钥签名 refresh token（随 C1 一并处理）。
-- 已评估 H2（Reauth 不校验 sv）：维持原设计即「以密码作为第二因素」的刻意权衡，非缺陷。lock 递增 sv 会导致锁定页使用的旧 refresh token 无法通过 sv 校验，故 reauth 跳过 sv 校验、改以「refresh token + 密码」双因素续接；核心防线（密码）始终生效，攻击者仅有 refresh token 而无密码无法续接。风险已文档化，未改代码（改 sv 校验会破坏前端锁定流程）。后续如需更强隔离，应在 _lock/reauth_ 接口间引入独立的一次性挑战而非复用 sv。
-- 已完成 H4（操作日志脱敏不全）：`middleware/operation_log.go` 重构为统一敏感字段列表 `sensitiveFields`（password/oldPassword/newPassword/refreshToken/accessToken/token/secret，大小写不敏感）；JSON body 与 Query 参数经 `maskSensitiveMap` 脱敏，非 JSON 的 body_raw 经 `maskSensitiveRaw`（含引号键值与 form 编码两种形态）脱敏。新增 `operation_log_masking_test.go` 单测覆盖 map/JSON/form/空串场景，全部通过。
-- 已完成 H5（权限每请求查库）：`logic/permission/permission.go` 的 `GetUserPermissions` 增加内存缓存（key=`user_perms:<userId>`，TTL 30s），DB 查询下沉到 `loadUserPermissions`；角色写操作 `UpdateRolePermissions`/`CreateRole`/`UpdateRoleStatus`/`DeleteRole` 成功后调用 `invalidateAllUserPermissions` 按前缀即时清缓存。
-- 已完成 H6（超级密码万能后门）：`auth.go verifyPassword` 增加生产环境红线——`GF_MODE=product` 时除非显式 `security.superPasswordEnabled=true`，否则禁用超级密码逻辑并记告警；非生产保持可用（调试）。`config.yaml` 补充高危说明并新增 `superPasswordEnabled: false`，标注 dev 默认密文+customKey 公开即后门公开，生产须环境变量覆盖或留空。
-- 已完成 H7（调试日志过密 + 缺 ctx 超时）：`auth.go` 登录/续接链路十余条 `[Login Debug]`（含输出 username）已全部清除，仅保留安全相关告警（如超级密码命中告警、查询失败 Warning）；`Login` 与 `Reauth` 入口增加 `context.WithTimeout(ctx, 10s)` 保护。
-
-#### 🟡 Medium
-
-- 已完成 M1（原生 SQL 拼接）：`logic/server/server.go` GetPaginatedServers 的 CustomerName 过滤由 `ServerId IN (SELECT ...)` 手写拼接改为 `WhereIn` + gdb 子查询（`ServerUsers.Ctx().As("su").InnerJoin(customers c)` + `WhereLike(c.customer_name)` + `Fields(su.server_id)`），消除 ORM 规范违规，参数仍走占位符。`go build ./...`、`go vet ./...` 通过，`logic/server` 包测试通过。
-- 已完成 M4（空结果判断脆弱）：`logic/permission/permission.go` 的 `loadUserPermissions` 与 `GetUserRoles` 两处 `err.Error() != "sql: no rows in result set"` 字符串比较改为 `!gerror.Is(err, sql.ErrNoRows)`（补 `database/sql` import），消除对驱动错误文案的脆弱依赖。`go build ./...`、`go vet ./...` 通过。
-- 已完成 M2（errgroup 吞错）：经确认「存在未录入硬件/磁盘的服务器」属正常态，按**方案 B（前端 toast 提示 + 保留就地占位）**处理，不视为后端错误。后端 `logic/server/server.go` GetServerByID 不改动（无记录本就正确降级为 null/空，不构成吞错）。前端：`types/server.ts` 的 `ServerDetail` 新增 `hasHardware`/`hasDisks`；`web/src/api/serversApi.ts` 的 `adaptServerDetail` 基于后端原始 `data.hardware`/`data.disks` 透传存在性；`ServerDetailContent.tsx` 详情加载完成后 effect 检测缺失，用 `showNotification(..., 'warning')` 弹 toast（组件内 path B 方式，符合项目 warning 规范），并用 `missingHintRef` 记录 serverId 防止同服务器重复弹、跨服务器切换可重新评估；缺硬件/磁盘各一条提示。就地占位（`processorModel||'未录入'`、memory/diskCapacity 默认值）保持不动。`tsc --noEmit`、`next lint --dir src` 通过，`serversApi.test.ts` 7/7 通过。
-- 已完成 M3（权限接口粒度单一）：`router/router.go` `/permission` 组由单一 `settings:rbac` gate 拆分为读/写细粒度（进取档 + 启停分开）。读：`GET /roles`、`GET /list` → `role:view`；`GET /role-permissions/:roleId` → `role:view_detail`。写：`POST /roles` → `role:create`；`PUT /roles/:roleId/status`（启停）→ 新增 `role:enabled`；`POST /role-permissions` → `role:update`；`DELETE /roles/:roleId` → `role:delete`。`middleware/permission.go` 补 `role:view_detail` 隐式继承 `settings:rbac`（`role:view` 已有），写权限不设隐式映射以切断「能看就能改」越权。`schema.sql` permission 树新增 `role:enabled`（perm-role-006）。前端 `PermissionManagementTab.tsx` 启停按钮权限由 `role:update` 改为 `role:enabled` 对齐。验证：`go build`/`go vet` 通过、`middleware` 包测试通过，前台 `tsc`/`next lint`/`jest`（14 suites 83 tests）全绿。
-- 已完成 M5（AES 密钥 MD5 派生）：`utility/crypto.go` 的 `AESEncrypt`/`AESDecrypt`/`AESDecryptWithKeys` 由 MD5 派生成 16 字节(AES-128) 升级为 SHA-256 派生成 32 字节(AES-256)，消除非安全哈希。新增 `utility/crypto_test.go` 回归基座。新增独立迁移工具 `scripts/tools/migr-m5/main.go`（内嵌 MD5+SHA256 两套 KDF，dry-run 默认不写库，`-commit` 才更新），用于把存量 `servers.ip_address` 旧 MD5 密文重加密为新 SHA-256 密文。superPassword 用 `security_tool.go` 重新生成即可（已更新提示语与 config 注释）。验证：`go build`/`go vet` 全通、`utility` 测试通过、互通验证（工具SHA-256密文→`utility.AESDecrypt` 还原）通过、RotateKeys 集成测试通过（测试库 70 条存量 MD5 密文在新算法下 Failed，正是需先跑 migr-m5 迁移的证据）。
-- 已完成 M6（内存限流局限 → 真滑动窗口 + 防伪造 XFF + 分片锁）：`middleware/rate_limit.go` 全面改造。① **安全 IP 解析**：新增 `ip_resolver.go`，`resolveClientIP`/`resolveIP` 仅当直连对端命中 `security.trustedProxies` 网段时才信任 `X-Forwarded-For` 取真实客户端 IP（取链上首个非可信代理 IP），否则忽略 XFF 返回真实 TCP 对端 IP——修复 GoFrame `GetClientIp()` 无条件信任 XFF 首项、攻击者可伪造 XFF 绕过限流的漏洞；② **真滑动窗口**：用按 key 升序时间戳队列替代原固定窗口，消除窗口边界双倍突发；③ **分片锁**：`shardCount=64` 分片降低单一全局 `mu` 的锁竞争；④ **内存治理**：后台每分钟清理 idle 超 10 分钟 的 key；⑤ **双层计数隔离**：新增 `RateLimitStatic`（跳过 /api 前缀），`cmd/server.go` 静态 300/min 限流改用之，避免与 router 内 API 100/min 对同一 key 双层计数。新增 `security.trustedProxies` 配置（直连留空=忽略 XFF 最安全；NGINX 反代填代理出网 IP/网段）。验证：`go build ./...`、`go vet ./...` 通过；新增 12 个单测（CIDR 解析、伪造 XFF 防护、可信代理 XFF 链、IPv6、滑动窗口限制/恢复/独立 key/清理）+ HTTP 集成限流测试全部通过。
-
-#### 🟢 Low / 其它
-
-- 已完成 L1（`internal/config` 遗留死代码）：`internal/config/config.go` 定义的 `Config` struct 从未被任何代码引用（grep `opsboard-backend/internal/config` 全库零命中），且字段已过时（`ServerRoot` 名不对实、`JWT.Secret` 已被 `jwt.secret`/`jwt.refresh_secret` 双密钥取代）。已删除该包目录与文件，并同步清理 goframe_code_review.md 扫描清单与 README 目录树中的引用。`go build` 通过。
-- ✅ 已复核 L2（事务内无外部 HTTP 调用 / 同步日志写盘）：确认本项为审计通过的正面结论，无需改动。以 server 模块为代表：`GetPaginatedServers` 用 `GROUP_CONCAT`+JOIN 子查询（单 SQL 避免 N+1）；`GetServerByID` 用 `errgroup.WithContext` 并发执行两个纯 DB 查询（ServerHardware、ServerDisks），`eg.Wait()` 汇合，无外部 HTTP 调用；事务路径（CreateServerWithUsers/UpdateServerWithUsers）体内仅 DB 增删改 + CPU 级 AES 加密，无 g.Log() 同步写盘。
-- DB 集成测试（TestUser_TransactionRollback / TestMaintenance_HappyPath）在测试库上受环境锁/测试数据影响失败，需在干净库回归（ROADMAP 已知）。
-
-### 其他遗留待办（非本次审计范围，保留）
-- 待确认：Windows 版各构建脚本的完整端到端构建（npm build + go build）尚未在真实 release 流程中回归验证。
-- 待确认：其他平台（linux / macos）shell 脚本的端到端可运行性。
-- 数据脚本 `scripts/sql/`（schema、regions、test_data、version_test_data）与后端模型的同步完整性待回归。
-- 待确认：DB 集成测试（`TestUser_TransactionRollback`、`TestMaintenance_HappyPath`）在测试库上失败——前者 `users` 表 INSERT 报 MySQL 1205 锁等待超时（环境外部锁，非代码逻辑），后者 `maintenance` 表报 FK 1452（测试数据 `publisher_id` 为空/不存在所致，与本次 RBAC 改动无关）。此两个用例需先在干净的测试库/修复测试数据后回归。
 
 ## 最近验证
 
+- 2026-08-11：前端代码只读深度审计（读 `prompts/nextjs_code_review.md` 后对 `web/src` 全目录逐项扫描，含 next.config.js / tsconfig / eslint，未改动任何代码），已按风险等级将待修复项写入「待办 / 阻塞 → 前端代码审计」。核心发现：🔴 AuthContext `hasPermission` 残留 `system:manage` 后门（后端已移除未对齐）；🟠 client.ts 加密失败降级明文、TipTap Link 无协议白名单 + TooltipCell/UpdateTicketTemplate 富文本 `dangerouslySetInnerHTML` 未 sanitize、react-to-print 及打印模板未懒加载、API 适配器 `Backend*Data=any`、Modal 缺 dialog 语义/focus trap；🟡 AnimatePresence 嵌套 MotionBox、jsencrypt+crypto-js 双加密库、动态组 key={index}、console.log 泄漏、tsconfig noUnusedLocals 未开。合规面：静态导出/登出清理/useMemo/虚拟化/framer 动画复用/错误边界层级均达标。修复未实施，按规范 Phase 3 再分批执行。
 - 2026-08-11：后端 Medium 项 M6（内存限流局限）修复与验证（进程内改造，不含 Redis/多实例共享）。**背景**：原 `rate_limit.go` 单一全局 `mutex` map（key=ip:path）固定窗口，且 `r.GetClientIp()` 在 GoFrame v2.10 下**无条件信任 `X-Forwarded-For` 首项**（见 ghttp_request.go L192-196，不看 proxyAllow），攻击者直连伪造 XFF 即可随意换 IP 绕过限流——这是比"多实例限流失效"更严重的实际漏洞。**改动**：① 新增 `middleware/ip_resolver.go`——`parseTrustedProxyCIDRs`/`resolveIP`/`resolveClientIP`，仅当直连对端命中 `security.trustedProxies` 网段才信任 XFF（取链上首个非可信代理 IP），否则忽略 XFF 返回真实 TCP 对端 IP；② 重写 `middleware/rate_limit.go`——真滑动窗口（升序时间戳队列）、`shardCount=64` 分片锁、后台每分钟清理 idle>10min 的 key 防内存无界增长；③ `cmd/server.go` 静态限流改用新 `RateLimitStatic`（跳过 `/api` 前缀），消除与 router 内 API 限流对同一 key 双层计数；④ config.yaml 新增 `security.trustedProxies`（直连留空=忽略 XFF 最安全；NGINX 反代填入代理出网 IP/网段）。**验证**：`go build ./...`、`go vet ./...` 通过；新增 `rate_limit_test.go` 12 个单测（CIDR 解析、无信任代理忽略 XFF、直连伪造 XFF、可信代理解析 XFF、XFF 链取首个非可信代理、XFF 全代理/缺失退化为对端、IPv6、滑动窗口限内/越界/恢复/独立 key/清理）+ HTTP 集成限流测试（3 请求第 3 个返回 10006，`RateLimit` 在无 config 下不 panic）全部通过。**遗留限制（如实记录）**：跨进程/多实例共享限流仍不支持（需 Redis 分布式限流，属扩展项，非本次 Medium 范围）。
 - 2026-08-11：后端 Medium 项 M5（AES 密钥 MD5 派生）修复与验证（直接割接 SHA-256）。**背景**：`utility/crypto.go` `AESEncrypt`/`AESDecrypt`/`AESDecryptWithKeys` 用 `MD5(key)` 派生成 16 字节做 AES-128-GCM，MD5 非安全哈希。影响面仅为 `servers.ip_address`（唯一持久化加密点，ticket/maintenance 均 JOIN servers 共享）与 config 里 `security.superPassword`（经 `auth.go:302` 用同函数解密）。`AESEncryptRaw`/`AESDecryptRaw`（32 字节 AES-256，前端 WebCrypto 通信链路）本就安全，未改。**改动**：① 三函数 MD5 → `sha256.Sum256` 派生 32 字节(AES-256)；② 新增 `utility/crypto_test.go` 测试基座（round-trip/错密钥/多密钥索引/Raw 变体，不断言 KDF，迁移后仍为回归基线）；③ 新增迁移工具 `scripts/tools/migr-m5/main.go`，内嵌 MD5(旧)+SHA256(新) 两套 KDF，默认 dry-run，`-commit` 才把旧 MD5 密文重加密为新 SHA-256；④ `security_tool.go` 提示语与 `config.yaml` superPassword 注释更新（需用脚本按新算法重新生成 superPassword）。**验证**：`go build ./...`、`go vet ./...` 通过；`go test ./utility/` 通过；互通验证——迁移工具内嵌 SHA-256 生成的密文能被 `utility.AESDecrypt`(SHA-256) 完美还原；`TestRotateKeys_MigrateServerIP` 通过（测试库 70 条存量 MD5 旧密文在新算法下 Failed=70、测试自建 SHA-256 行 Migrated=1，实证了「必须先跑 migr-m5 迁移」的必要性）；全量 `go test ./internal/... ./utility/...` 仅既有 `TestMaintenance_HappyPath` FK 1452（ROADMAP 已知，与 M5 无关）。**用户务必按序执行**：① 生产库跑 `cd scripts/tools/migr-m5 && go run . -config <config路径> [--commit]` 迁移存量 IP；② 用 `security_tool.go` 重新生成 superPassword 替换 config；③ 或让部署脚本在回滚前保留旧二进制/备份 DB。
 - 2026-08-11：前端 `public-key` Fetch 失败二次加固（浏览器缓存残留 308 防护）。**现象**：开发环境 console 再次报多条 `Failed to fetch`，栈均指向 `client.ts:113` `fetchPublicKey` 的 `fetch('/api/auth/public-key')`（维护日历/changelog/dashboard 并发触发）。**排查**：① `next.config.js` LastWriteTime == next dev 进程 StartTime（均为 2026-08-11 10:41:19），证明 `skipTrailingSlashRedirect:true` **已被加载**；② `curl :8080/api/auth/public-key` 与 `curl :3000/api/auth/public-key` 均 200，无 308；③ Node `fetch('http://localhost:3000/api/auth/public-key')` 200 且返回公钥 JSON；④ 响应头**无 `Cache-Control`/`ETag`/`Expires`/`Last-Modified`**，浏览器启用启发式缓存，可把旧 308 响应残留进缓存的。**判定**：服务端与代理链路完全正常，`Failed to fetch` 为浏览器端 `fetch`（默认 `cache:'default'` + `redirect:'follow'`）命中 disk cache 里**残留的旧 308 响应**并跟随，陷入循环被浏览器终止所致。curl/Node 不共享浏览器缓存故均正常。**修复**：`web/src/api/client.ts` ① `fetchPublicKey` 的 `fetch` 显式加 `cache:'no-store'`；② `handleRefreshToken` 的 refresh `fetch` 同样加 `cache:'no-store'`（加密链路关键请求，杜绝命中坏缓存）。**验证**：`tsc --noEmit`、`next lint --dir src`（No warnings/errors）通过，`jest client.test.ts` 8/8 通过。**用户侧**：浏览器仍有历史 308 缓存，需强刷 `Ctrl+Shift+R`（或 DevTools Network 勾选 Disable cache）彻底清除后再观察。
