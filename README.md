@@ -40,13 +40,14 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 - **分层设计**：`api -> Router -> Middleware -> Controller -> Service -> Logic -> DAO`
 - **数据访问**：GoFrame ORM + 自动生成的 `internal/model/{entity,do}` 与 `internal/dao`
 - **核心能力**：
-  - JWT 鉴权与刷新（Access/Refresh，含会话版本号吊销机制）
-  - 权限与资源校验（RBAC + 属主校验）
-  - 审计日志中间件与安全操作日志
-  - 统一错误响应、安全头与分级限流中间件
+  - JWT 鉴权与刷新（Access/Refresh 独立密钥，含 type claim 与会话版本号 `session_version` 吊销机制）
+  - 权限校验（RBAC 细粒度权限码，读/写/启停独立；用户权限 30s 内存缓存，角色写操作即时失效）
+  - 审计日志中间件（写入前统一脱敏敏感字段）
+  - 统一错误响应、安全头与真滑动窗口分级限流中间件（含可信代理 CIDR 校验，防 XFF 伪造绕过限流）
   - Excel 导出（Excelize）
-  - 应用层加解密中间件（RSA 公钥交换 + AES 加解密）
-  - 登录反自动化：蜜罐字段 + HMAC 时间戳 Challenge + PoW 工作量证明
+  - 应用层加解密中间件（RSA 公钥交换 + AES-256 加解密；持久化加密密钥由 SHA-256 派生）
+  - 登录反自动化：蜜罐字段 + HMAC 时间戳 Challenge（一次性消费防重放）+ PoW 工作量证明
+  - 超级密码生产红线：`GF_MODE=product` 时除非显式开启 `security.superPasswordEnabled`，否则禁用万能后门
 
 ### 关键调用链（以列表页为例）
 1. 前端页面通过 `features/*` 发起请求到 `api/*.ts`
@@ -78,17 +79,21 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 ### 1. 数据安全与一致性
 - **并发写保护**：关键更新流程使用 `updated_at` 做并发冲突检测
 - **富文本清洗**：后端使用 `bluemonday` 清洗高风险 HTML 输入
+- **持久化加密**：`servers.ip_address` 等敏感字段可逆加密存储，密钥由 SHA-256 派生到 32 字节（AES-256，替代原 MD5/AES-128）；涉及存量旧密文时需在变更密钥派生前完成重加密
 
 ### 2. 通信与身份安全
 - **应用层加密**：前端通过 `GET /auth/public-key` 获取 RSA 公钥，协商对称密钥并握手 `X-AES-Key-Encrypted` 头，中间件完成请求解密与响应加密
-- **JWT 鉴权**：Access/Refresh Token 机制，统一在鉴权中间件完成令牌校验与上下文注入
-- **刷新令牌可吊销**：`session_version` 机制使登录/续接后旧 Refresh Token 立即失效，并提供 `/auth/reauth`（密码续接）与 `/auth/lock`（主动锁定）接口
-- **CORS 策略**：默认禁用跨域凭证（`AllowCredentials=false`），减少基于 Cookie 的跨站风险
+- **JWT 鉴权**：Access/Refresh 使用独立密钥签名并携带 `type` claim（access/refresh 不可混用），统一在鉴权中间件完成令牌校验与上下文注入
+- **刷新令牌可吊销**：`session_version` 机制使登录/续接后旧 Refresh Token 立即失效，并提供 `/auth/reauth`（密码+限流续接）与 `/auth/lock`（主动锁定）接口
+- **CORS 策略**：默认禁用跨域凭证（`AllowCredentials=false`），生产按 `server.corsAllowOrigins` 白名单收紧来源，减少基于 Cookie 的跨站风险
+- **CSRF**：采用纯 JWT Header 认证 + CORS 禁用 Cookie 凭据，天然免疫传统跨站请求伪造，故基于 Origin hostname 的 CSRF 中间件当前停用（代码保留），实现详见 `internal/middleware/csrf.go`
+- **审计脱敏**：操作日志写入前对 password / token / secret 等敏感字段统一脱敏
 
 ### 3. 稳健性与反滥用
 - **账号锁定**：登录失败计数与锁定窗口防暴力尝试
-- **分级限流**：全局、登录、刷新、导出接口使用不同限流阈值
-- **权限与属主校验**：路由权限 + 业务层资源归属检查双重控制
+- **分级限流**：静态资源、全局 API、登录、刷新、导出接口使用不同阈值；基于即时滑动窗口（`middleware/rate_limit.go`），并按配置的 `security.trustedProxies` 网段校验 `X-Forwarded-For`，防伪造 XFF 绕过限流
+- **权限校验**：路由级细粒度 RBAC 权限（读 / 写 / 启停独立权限码），由 `middleware/RequiresPermission` 统一拦截
+- **超级密码红线**：`GF_MODE=product` 时万能后门默认禁用，需显式开启 `security.superPasswordEnabled` 且使用非占位密钥，否则不可用
 
 ### 4. 登录反自动化 (Bot Mitigation)
 本地化的多重机器人验证机制，无需依赖外部验证码服务，对真实用户完全透明：
@@ -108,7 +113,7 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 6. **客户管理 (Customer)**: 维保单位与关联联系人信息维护。
 7. **项目管理 (Project)**: 关联业务项目的基础信息维护。
 8. **系统字典 (SysCode)**: 动态配置系统状态值、字典项与区域数据。
-9. **权限架构 (Permission)**: 基于角色 (RBAC) 的细粒度访问、属主校验与租户隔离逻辑。
+9. **权限管理 (Permission)**: 基于角色 (RBAC) 的细粒度访问控制（读 / 写 / 启停独立权限码），支持角色分配与权限树管理。
 10. **版本日志 (Version Log)**: 系统版本变更记录维护。
 11. **审计日志 (Audit Log)**: 操作行为审计留痕与查询。
 12. **安全运维 (Security)**: 密钥轮转等开发期/运维期安全操作。
@@ -150,7 +155,7 @@ opsboard-web/
 │   ├── controller/            # 请求分发与入参解析
 │   ├── service/               # 业务接口契约（含 middleware：鉴权 / 加解密 / 错误处理）
 │   ├── logic/                 # 业务逻辑具体实现（auth / server / ticket / excel ...）
-│   ├── middleware/            # 通用中间件（安全头 / 限流 / 权限 / 操作日志 / CSRF）
+│   ├── middleware/            # 通用中间件（安全头 / 限流 / 权限 / 操作日志；CSRF 已实现但当前停用）
 │   ├── dao/                   # 数据库访问对象（含 auto 内部生成层）
 │   ├── model/                 # 实体定义 (entity / do)
 │   ├── response/              # 统一响应封装
@@ -181,7 +186,13 @@ opsboard-web/
    ```
 
 2. **数据库初始化**:
-   导入 `scripts/sql/schema.sql` 构建基础表结构（可按需导入 `scripts/sql/test_data.sql`）。
+   ```bash
+   # 按顺序执行：
+   # 1) schema.sql      建表 + 超级管理员 + RBAC 角色/权限主数据
+   # 2) regions.sql     全国行政区划数据（省级/地级/区县）
+   # 3) test_data.sql   （可选）仅追加只读演示账号与业务演示数据，依赖 schema
+   ```
+   即依次导入 `scripts/sql/` 下的 `schema.sql`、`regions.sql`（`test_data.sql` 可选）。
 
 3. **配置文件准备**:
    ```bash
