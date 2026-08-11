@@ -321,7 +321,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
         // 这里简单实现：只要 permissions 数组包含该 permission 即可
         // 也可以实现通配符，如 'user:*'
         if (!permissions) return false;
-        return permissions.includes(permission) || permissions.includes('*:*') || permissions.includes('system:manage'); // 简单放行 system:manage
+        return permissions.includes(permission) || permissions.includes('*:*');
     }, [permissions]);
 
     const value = useMemo(() => ({
