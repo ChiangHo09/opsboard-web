@@ -53,6 +53,8 @@ const adaptServerDetail = (data: BackendServerData): ServerDetail => {
                 totalSpace: { value: d.totalValue, unit: d.totalUnit as 'GB' | 'TB' }
             }))
         },
+        hasHardware: data.hardware != null, // [New]: 后端是否存在硬件记录
+        hasDisks: Array.isArray(data.disks) && data.disks.length > 0, // [New]: 后端是否存在磁盘分区记录
         createdAt: data.createdAt || '',
         updatedAt: data.updatedAt || '',
     };

@@ -14,6 +14,12 @@ const nextConfig = {
   //   URL 规范化（补尾斜杠），导致 Next 中止 RSC fetch 并降级为整页导航（整页刷新）。
   //   关闭 trailingSlash 后所有 URL 统一无尾斜杠，与 SideNav/openDetail 的 push 路径一致。
   trailingSlash: false,
+  // [Fix]: 禁用 Next.js dev server 的 trailing slash 308 重定向。
+  //   默认情况下 Next.js 会对带尾斜杠的请求（包括 rewrite 的 API）发 308，
+  //   而 /api/auth/public-key/ 被 308 回 /api/auth/public-key 后，
+  //   若 GoFrame 后端对去尾斜杠的路径又 308 补尾斜杠，会形成无限重定向循环
+  //   → 浏览器 net::ERR_TOO_MANY_REDIRECTS → 前端 Failed to fetch。
+  skipTrailingSlashRedirect: true,
   images: {
     unoptimized: true,
   },

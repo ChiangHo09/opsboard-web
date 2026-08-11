@@ -106,6 +106,8 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
     const searchParams = useSearchParams();
     const isNew = serverId === 'new';
     const initializedRef = useRef(false);
+    // [New]: 防止「硬件/磁盘缺失」提示 toast 在同一台服务器内重复弹出；切到另一台服务器时重新评估
+    const missingHintRef = useRef<string | null>(null);
 
     const { hasPermission } = useAuth();
     const canEdit = hasPermission('server:update');
@@ -260,6 +262,21 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
             initializedRef.current = true;
         }
     }, [data, isNew, allCustomers, regions, generateInitialFormData]);
+
+    // [New] 详情加载完成后，若该服务器未录入硬件/磁盘信息，以 warning toast 提示（就地占位展示仍保留）
+    useEffect(() => {
+        if (isNew || !data) return;
+        // 切换了服务器：重置提示记录，避免新服务器不评估
+        if (missingHintRef.current !== serverId) {
+            missingHintRef.current = serverId;
+            if (data.hasHardware === false) {
+                showNotification('该服务器尚未录入硬件信息', 'warning');
+            }
+            if (data.hasDisks === false) {
+                showNotification('该服务器尚未录入磁盘分区信息', 'warning');
+            }
+        }
+    }, [serverId, data, isNew, showNotification]);
 
     const handleAddGroup = () => {
         setFormData(prev => prev ? {

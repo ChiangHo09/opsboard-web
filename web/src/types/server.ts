@@ -51,6 +51,8 @@ export interface ServerDetail {
         total: UnitValue;
         partitions: Partition[];
     };
+    hasHardware?: boolean;   // [New]: 后端是否存在硬件记录（用于缺失提示，不影响就地占位）
+    hasDisks?: boolean;      // [New]: 后端是否存在磁盘分区记录（用于缺失提示）
     createdAt: string; // ISO 8601 date string
     updatedAt: string; // ISO 8601 date string or empty
 }

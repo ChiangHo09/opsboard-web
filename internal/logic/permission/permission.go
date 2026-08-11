@@ -7,6 +7,7 @@ package permission
 
 import (
 	"context"
+	"database/sql"
 	"opsboard-backend/internal/dao"
 	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/service"
@@ -62,7 +63,7 @@ func (s *sPermission) loadUserPermissions(ctx context.Context, userId string) ([
 	// 1. Get Role IDs for the user
 	var userRoles []entity.UserRoles
 	err := dao.UserRoles.Ctx(ctx).Where(dao.UserRoles.Columns().UserId, userId).Scan(&userRoles)
-	if err != nil && err.Error() != "sql: no rows in result set" {
+	if err != nil && !gerror.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
 
@@ -161,7 +162,7 @@ func (s *sPermission) loadUserPermissions(ctx context.Context, userId string) ([
 func (s *sPermission) GetUserRoles(ctx context.Context, userId string) ([]string, error) {
 	var userRoles []entity.UserRoles
 	err := dao.UserRoles.Ctx(ctx).Where(dao.UserRoles.Columns().UserId, userId).Scan(&userRoles)
-	if err != nil && err.Error() != "sql: no rows in result set" {
+	if err != nil && !gerror.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
 
