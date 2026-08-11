@@ -133,7 +133,7 @@
 ## Scope（扫描范围）
 
 **扫描**：
-- `../api`、`../internal/controller`、`../internal/logic`、`../internal/middleware`、`../internal/router`、`../internal/service`、`../internal/model`（`service_types.go` 及非自动生成的部分）、`../internal/codes`、`../internal/response`、`../internal/config`、`../utility`、`../main.go`、`../internal/cmd`。
+- `../api`、`../internal/controller`、`../internal/logic`、`../internal/middleware`、`../internal/router`、`../internal/service`、`../internal/model`（`service_types.go` 及非自动生成的部分）、`../internal/codes`、`../internal/response`、`../utility`、`../main.go`、`../internal/cmd`。
 - `*_test.go`：仅扫描测试是否覆盖关键路径与是否存在断言空泛问题，不强制重构测试风格。
 
 **跳过**（自动生成或外部）：

@@ -63,8 +63,8 @@
 
 #### 🟢 Low / 其它
 
-- `internal/config/config.go` 定义的 Config struct 未被实际用于加载（实际走 `g.Cfg()`），疑似遗留死代码，提醒但不删除。
-- 事务内未发现外部 HTTP 调用与同步 g.Log() 写盘（已用 errgroup 并发 + JOIN + GROUP_CONCAT 优化列表查询，性能设计整体良好）。
+- 已完成 L1（`internal/config` 遗留死代码）：`internal/config/config.go` 定义的 `Config` struct 从未被任何代码引用（grep `opsboard-backend/internal/config` 全库零命中），且字段已过时（`ServerRoot` 名不对实、`JWT.Secret` 已被 `jwt.secret`/`jwt.refresh_secret` 双密钥取代）。已删除该包目录与文件，并同步清理 goframe_code_review.md 扫描清单与 README 目录树中的引用。`go build` 通过。
+- ✅ 已复核 L2（事务内无外部 HTTP 调用 / 同步日志写盘）：确认本项为审计通过的正面结论，无需改动。以 server 模块为代表：`GetPaginatedServers` 用 `GROUP_CONCAT`+JOIN 子查询（单 SQL 避免 N+1）；`GetServerByID` 用 `errgroup.WithContext` 并发执行两个纯 DB 查询（ServerHardware、ServerDisks），`eg.Wait()` 汇合，无外部 HTTP 调用；事务路径（CreateServerWithUsers/UpdateServerWithUsers）体内仅 DB 增删改 + CPU 级 AES 加密，无 g.Log() 同步写盘。
 - DB 集成测试（TestUser_TransactionRollback / TestMaintenance_HappyPath）在测试库上受环境锁/测试数据影响失败，需在干净库回归（ROADMAP 已知）。
 
 ### 其他遗留待办（非本次审计范围，保留）

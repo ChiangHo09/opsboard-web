@@ -146,7 +146,6 @@ opsboard-web/
 ├── api/                       # HTTP 接口请求/响应结构定义（按模块分组，含 g.Meta 路由声明）
 ├── internal/
 │   ├── cmd/                   # CLI 入口：前台启动 / --silent / --stop / 服务注册卸载
-│   ├── config/                # 应用配置加载
 │   ├── router/                # 路由注册与中间件装配
 │   ├── controller/            # 请求分发与入参解析
 │   ├── service/               # 业务接口契约（含 middleware：鉴权 / 加解密 / 错误处理）
