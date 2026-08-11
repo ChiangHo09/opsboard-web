@@ -15,7 +15,7 @@
 ## 已完成
 
 - 后端分层架构：controller → service → logic → dao → model，含 auth / ticket / customer / server / project / maintenance / audit / permission / sys_code / version_log / changelog / dashboard 等模块。
-- 安全相关：JWT 授权、密码加密、CSRF、限流、操作日志、权限校验中间件，及对应测试。
+- 安全相关：JWT 授权、密码加密、限流、操作日志、权限校验中间件，及对应测试。（CSRF 中间件已实现但当前停用：系统纯 JWT Header 认证 + CORS 禁用 Cookie 凭据，天然免疫传统 CSRF；`server.debug` 开关随之不再影响任何安全防护，仅作兼容保留。）
 - 前端核心页面：登录、仪表盘、工单、客户、服务器、项目、维保、变更日志、设置（用户 / 权限 / 系统代码 / 版本日志 / 审计日志）等，含响应式详情视图与移动端布局。
 - 前端测试：jest 单测覆盖 API client、部分业务 hook 与工单模板组件。
 - 后端测试：codes、response、jwt、validate、以及 maintenance / server / user 事务相关测试。

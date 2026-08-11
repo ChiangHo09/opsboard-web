@@ -41,8 +41,11 @@ server:
   #   例: corsAllowOrigins: "https://ops.example.com,https://admin.example.com"
   corsAllowOrigins: ""
 
-  # debug 模式：为 true 时完全跳过 CSRF 校验（便于本地接口调试）。
-  #   【必改】生产环境必须为 false，否则 CSRF 防护失效。
+  # debug 调试开关（兼容保留项）。
+  # 说明：本系统采用纯 JWT Header 认证 + CORS 禁用 Cookie 凭据（AllowCredentials=false），
+  #   天然免疫传统 CSRF。原先基于 Origin hostname 的 CSRF 中间件已按此取消挂载，
+  #   故本开关不再影响任何安全防护，仅为向后兼容保留，生产环境与否均无安全影响。
+  #   【可选】保持 false 即可。
   debug: false
 
 # =============================================================================

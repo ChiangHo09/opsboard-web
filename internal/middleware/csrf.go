@@ -2,7 +2,12 @@
 //
 // @package middleware
 // @file internal/middleware/csrf.go
-// @description CSRF 防御中间件，通过校验 Origin/Referer 防止非法的跨站请求。
+// @description CSRF 防御中间件（通过校验 Origin/Referer 防止非法跨站请求）。
+//
+// 注意：本中间件【当前未启用】。系统采用纯 JWT Header 认证 + CORS 禁用 Cookie 凭据
+// （AllowCredentials=false），天然免疫传统基于 Cookie 的 CSRF，故该中间件已在
+// internal/router/router.go 中取消挂载。本文件仅为完整性/恢复预留保留，
+// 供将来若切换回 Cookie 认证或甲方评审强制要求时重新挂载使用。
 package middleware
 
 import (
@@ -16,6 +21,8 @@ import (
 )
 
 // CSRF 校验中间件，通过校验 Origin/Referer 防止非法的跨站请求。
+// 注意：当前已在路由中取消挂载（见文件头说明），重新启用时将其挂到需要写操作权限
+// 的路由分组即可，例如：g.Middleware(middleware.CSRF)。
 func CSRF(r *ghttp.Request) {
 	// 1. 对于幂等操作（GET/HEAD/OPTIONS/TRACE），不执行强制校验
 	if r.Method == "GET" || r.Method == "HEAD" || r.Method == "OPTIONS" || r.Method == "TRACE" {
