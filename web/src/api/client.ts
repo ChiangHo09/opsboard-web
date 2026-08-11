@@ -110,7 +110,11 @@ const isObject = (val: unknown): val is Record<string, unknown> =>
 const fetchPublicKey = async (): Promise<string> => {
     if (cachedPublicKey) return cachedPublicKey;
     const baseUrl = API_BASE_URL.replace(/\/+$/, '');
-    const res = await fetch(`${baseUrl}/auth/public-key`);
+    // [Fix]: 显式禁用 HTTP 缓存，避免 fetch 命中浏览器缓存的旧 308 重定向响应
+    //   导致默认 redirect:'follow' 陷入重定向循环而被浏览器终止，表现为 Failed to fetch。
+    const res = await fetch(`${baseUrl}/auth/public-key`, {
+        cache: 'no-store',
+    });
     const data = await res.json() as ApiResponse<{ publicKey: string }>;
     if (data.code === 0 && data.data?.publicKey) {
         cachedPublicKey = data.data.publicKey;
@@ -216,6 +220,7 @@ const handleRefreshToken = async (): Promise<string> => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ refreshToken }),
+            cache: 'no-store',
         });
 
         if (!response.ok) throw new Error('Refresh failed');

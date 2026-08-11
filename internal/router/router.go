@@ -33,17 +33,41 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 	api.Middleware(serviceMiddleware.EncryptionMiddleware)                // [Security]: 全局开启通信解密
 	{
 		// 权限管理 (前置注册，确保优先级)
+		// [Fix M3]: 读/写权限按细粒度拆分，替换原来的单一 settings:rbac gate
 		api.Group("/permission", func(g *ghttp.RouterGroup) {
 			g.Middleware(serviceMiddleware.AuthMiddleware)
 			g.Middleware(middleware.OperationLog)
-			g.Middleware(middleware.RequiresPermission("settings:rbac"))
-			g.GET("/roles", controller.GetRoles)
-			g.POST("/roles", controller.CreateRole)
-			g.PUT("/roles/:roleId/status", controller.UpdateRoleStatus)
-			g.DELETE("/roles/:roleId", controller.DeleteRole)
-			g.GET("/list", controller.GetPermissions)
-			g.GET("/role-permissions/:roleId", controller.GetRolePermissions)
-			g.POST("/role-permissions", controller.UpdateRolePermissions)
+			// Read: 角色列表 & 权限树列表
+			g.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("role:view"))
+				g.GET("/roles", controller.GetRoles)
+				g.GET("/list", controller.GetPermissions)
+			})
+			// Read: 角色详情权限分配
+			g.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("role:view_detail"))
+				g.GET("/role-permissions/:roleId", controller.GetRolePermissions)
+			})
+			// Write: 创建角色
+			g.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("role:create"))
+				g.POST("/roles", controller.CreateRole)
+			})
+			// Write: 角色状态启停
+			g.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("role:enabled"))
+				g.PUT("/roles/:roleId/status", controller.UpdateRoleStatus)
+			})
+			// Write: 更新角色权限分配
+			g.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("role:update"))
+				g.POST("/role-permissions", controller.UpdateRolePermissions)
+			})
+			// Write: 删除角色
+			g.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("role:delete"))
+				g.DELETE("/roles/:roleId", controller.DeleteRole)
+			})
 		})
 
 		// 登录

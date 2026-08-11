@@ -23,6 +23,7 @@ var ImplicitPermissionMap = map[string][]string{
 	"project:view":     {"menu:projects", "menu:maintenance"},
 	"user:view":        {"settings:user"},
 	"role:view":        {"settings:rbac"},
+	"role:view_detail": {"settings:rbac"},
 	"version_log:view": {"settings:version"},
 	"settings:logs":    {"menu:settings"},
 	"settings:version": {"menu:settings"},

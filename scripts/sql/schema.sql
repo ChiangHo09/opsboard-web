@@ -417,6 +417,7 @@ VALUES
  null),
 ('perm-role-003', 'role:create', '创建角色', 'BUTTON', 'perm-s-002', 'role_actions', '权限设置 - 操作权', null),
 ('perm-role-004', 'role:update', '修改角色权限', 'BUTTON', 'perm-s-002', 'role_actions', '权限设置 - 操作权', null),
+('perm-role-006', 'role:enabled', '启用/停用角色', 'BUTTON', 'perm-s-002', 'role_actions', '权限设置 - 操作权', null),
 ('perm-role-005', 'role:delete', '删除角色', 'BUTTON', 'perm-s-002', 'role_actions', '权限设置 - 操作权', null),
 
 -- [二级] 服务器操作 (隶属于 服务器管理)

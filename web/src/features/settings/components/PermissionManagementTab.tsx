@@ -289,7 +289,7 @@ const PermissionManagementTab = (): JSX.Element => {
                                                         boxShadow: 'none',
                                                     }}
                                                 >
-                                                    {hasPermission('role:update') && (
+                                                    {hasPermission('role:enabled') && (
                                                         <Tooltip title={role.status === 1 ? '停用角色' : '启用角色'}>
                                                             <IconButton
                                                                 size="small"
