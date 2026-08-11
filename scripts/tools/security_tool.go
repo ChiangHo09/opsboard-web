@@ -43,6 +43,7 @@ func main() {
 		} else {
 			fmt.Printf("\n[密文生成成功]\n%s\n", cipher)
 			fmt.Println("\n请将上方密文复制到 config.yaml 的 security.super_password 字段。")
+			fmt.Println("(注: 现在使用 SHA-256 派生密钥，与 runtime AESDecrypt 一致)")
 		}
 
 	case "2":

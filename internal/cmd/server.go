@@ -171,8 +171,8 @@ func startHTTPServer(ctx context.Context) *ghttp.Server {
 	// 全局静态资源及非 API 限流常量
 	const GlobalStaticRateLimit = 300
 
-	group.Middleware(middleware.ErrorHandler)                                      // 注册错误处理中间件
-	group.Middleware(baseMiddleware.RateLimit(GlobalStaticRateLimit, time.Minute)) // [Security]: 注册全局防刷限流器 (300次/分钟)
+	group.Middleware(middleware.ErrorHandler)                                            // 注册错误处理中间件
+	group.Middleware(baseMiddleware.RateLimitStatic(GlobalStaticRateLimit, time.Minute)) // [Security]: 注册全局防刷限流器 (300次/分钟)，跳过 /api 避免与 API 限流双层计数
 
 	// 注册业务路由
 	router.RegisterRoutes(group)

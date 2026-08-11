@@ -8,9 +8,9 @@ package utility
 import (
 	"crypto/aes"
 	"crypto/cipher"
-	"crypto/md5"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
@@ -102,11 +102,11 @@ func RSADecrypt(cipherTextB64 string, privKeyPEM string) (string, error) {
 }
 
 // AESEncrypt 使用 AES-GCM 模式加密数据
-// key 可以是任意长度，内部会通过 MD5 处理为 16 字节
+// key 为任意长度文本，内部通过 SHA-256 派生成 32 字节密钥(AES-256)。
+// [Fix M5]: 原实现用 MD5 派生 16 字节(AES-128)，MD5 非安全哈希，现升级为 SHA-256。
 func AESEncrypt(plainText, key string) (string, error) {
-	hasher := md5.New()
-	hasher.Write([]byte(key))
-	actualKey := hasher.Sum(nil)
+	sum := sha256.Sum256([]byte(key))
+	actualKey := sum[:]
 
 	block, err := aes.NewCipher(actualKey)
 	if err != nil {
@@ -142,14 +142,14 @@ func AESDecryptWithKeys(cipherTextB64 string, keys []string) (string, int, error
 		return "", -1, err
 	}
 
+	// [Fix M5]: 与 AESEncrypt 对齐，改用 SHA-256 派生成 32 字节密钥(AES-256)。
 	for i, key := range keys {
 		if key == "" {
 			continue
 		}
 
-		hasher := md5.New()
-		hasher.Write([]byte(key))
-		actualKey := hasher.Sum(nil)
+		sum := sha256.Sum256([]byte(key))
+		actualKey := sum[:]
 
 		block, err := aes.NewCipher(actualKey)
 		if err != nil {
