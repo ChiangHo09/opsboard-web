@@ -8,6 +8,7 @@
 
 import { useState, useRef, type ReactNode, type JSX, useLayoutEffect, memo, useMemo } from 'react';
 import { Tooltip, Box } from '@mui/material';
+import DOMPurify from 'dompurify';
 
 interface TooltipCellProps {
     children: ReactNode;
@@ -90,7 +91,7 @@ const TooltipCell = memo(({ children, isHtml = false, showFullContent = false }:
     if (showFullContent && isRich) {
         return (
             <Box
-                dangerouslySetInnerHTML={{ __html: displayText as string }}
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(displayText as string) }}
                 sx={{
                     '& p': { margin: 0, marginBottom: '0.35em' },
                     '& p:last-child': { marginBottom: 0 }

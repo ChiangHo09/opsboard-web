@@ -32,8 +32,36 @@ export interface TicketRow {
 // 详情类型复用列表行类型
 export type TicketDetail = TicketRow;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type BackendTicketData = any;
+interface BackendTicketTarget {
+  targetName?: string;
+  target_name?: string;
+  TargetName?: string;
+  targetIp?: string;
+  target_ip?: string;
+  TargetIp?: string;
+  TargetIP?: string;
+  targetIpAddress?: string;
+}
+
+interface BackendTicketData {
+  id: number;
+  customerName: string;
+  regionName?: string;
+  projectName?: string;
+  ticketType?: string;
+  status?: string;
+  operationType?: string;
+  operationTypeName?: string;
+  operation_type_name?: string;
+  operationContent?: string;
+  publicationTime?: string | null;
+  completionTime?: { Time?: string; Valid?: boolean };
+  backupStartDate?: string;
+  backupEndDate?: string;
+  backupPath?: string;
+  targets?: BackendTicketTarget[];
+  Targets?: BackendTicketTarget[];
+}
 
 const adaptTicketRow = (data: BackendTicketData): TicketRow => {
     return {
@@ -42,19 +70,19 @@ const adaptTicketRow = (data: BackendTicketData): TicketRow => {
         regionName: data.regionName || '', // [New] 适配后端新字段
         projectName: data.projectName || '', // 新增
         ticketType: data.ticketType || '更新',
-        status: data.status || '挂起',
+        status: (data.status === '完成' || data.status === '挂起') ? data.status : '挂起',
         operationType: data.operationType || '',
         operationTypeName: data.operationTypeName || data.operation_type_name || '',
         operationContent: data.operationContent || '',
         publicationTime: data.publicationTime || '',
         completionTime: {
-            Time: data.completionTime || '',
-            Valid: !!data.completionTime
+            Time: data.completionTime?.Time || '',
+            Valid: data.completionTime?.Valid ?? false,
         },
         backupStartDate: data.backupStartDate || undefined,
         backupEndDate: data.backupEndDate || undefined,
         backupPath: data.backupPath || '',
-        maintenanceTargets: (Array.isArray(data.targets || data.Targets) ? (data.targets || data.Targets) : []).map((t: BackendTicketData) => ({
+        maintenanceTargets: (data.targets ?? data.Targets ?? []).map((t: BackendTicketTarget) => ({
             targetName: t.targetName || t.target_name || t.TargetName || '',
             targetIp: t.targetIp || t.target_ip || t.TargetIp || t.TargetIP || t.targetIpAddress || '',
         })),

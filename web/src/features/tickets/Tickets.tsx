@@ -16,13 +16,15 @@ import TooltipCell from '@/components/ui/TooltipCell';
 import { type ColumnConfig } from '@/components/ui/ClickableTableRow';
 import BaseListPage from '@/components/ui/BaseListPage';
 import { useAuth } from '@/hooks/useAuth';
-import UpdateTicketPrint from './components/templates/UpdateTicketTemplate';
+import dynamic from 'next/dynamic';
+
+const UpdateTicketPrint = dynamic(() => import('./components/templates/UpdateTicketTemplate'), { ssr: false });
 
 // 引用特征模块内部组件
 import TicketSearchForm, { type TicketSearchValues } from './components/TicketSearchForm';
 import TicketDetailContent, { type TicketDetailContentProps } from './components/TicketDetailContent';
-import BackupTicketPrint from './components/templates/BackupTicketTemplate';
-import InspectionTicketPrint from './components/templates/InspectionTicketTemplate';
+const BackupTicketPrint = dynamic(() => import('./components/templates/BackupTicketTemplate'), { ssr: false });
+const InspectionTicketPrint = dynamic(() => import('./components/templates/InspectionTicketTemplate'), { ssr: false });
 
 /**
  * 状态样式配置
@@ -113,7 +115,7 @@ const Tickets = (): JSX.Element => {
     // 自定义行操作
     const renderRowActions = (row: TicketRow) => (
         <Tooltip title="打印工单">
-            <IconButton size="small" onClick={(e) => { e.stopPropagation(); void handlePrintClick(row); }}>
+            <IconButton size="small" aria-label="打印工单" onClick={(e) => { e.stopPropagation(); void handlePrintClick(row); }}>
                 <PrintIcon fontSize="small" />
             </IconButton>
         </Tooltip>

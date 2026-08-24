@@ -132,10 +132,10 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
         </Select>
 
         <Tooltip title="增大字号" arrow>
-          <IconButton size="small" onClick={() => handleAdjustFontSize(2)} sx={{ borderRadius: 0, p: 0.5 }}>
-            <AddIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
+            <IconButton size="small" aria-label="增大字号" onClick={() => handleAdjustFontSize(2)} sx={{ borderRadius: 0, p: 0.5 }}>
+              <AddIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
       </Box>
 
       <Divider flexItem orientation="vertical" sx={{ mx: 0.5, my: 1 }} />

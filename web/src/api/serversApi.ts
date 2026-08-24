@@ -13,8 +13,37 @@ import type { ServerRow, ServerDetail } from '@/types/server';
 
 export type { ServerRow, ServerDetail };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type BackendServerData = any;
+interface BackendServerData {
+  serverId: number;
+  id?: number;
+  customerId: number;
+  customerIds?: number[];
+  customerName: string;
+  serverName: string;
+  ipAddress?: string;
+  ip?: string;
+  role?: string;
+  usageNote?: string;
+  note?: string;
+  status: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  hardware: {
+    processorModel?: string;
+    memoryValue?: number;
+    memoryUnit?: string;
+    diskTotalValue?: number;
+    diskTotalUnit?: string;
+  } | null;
+  disks?: Array<{
+    id?: number;
+    diskPath?: string;
+    usedValue?: number;
+    usedUnit?: string;
+    totalValue?: number;
+    totalUnit?: string;
+  }>;
+}
 
 const adaptServerRow = (data: BackendServerData): ServerRow => {
     return {
@@ -43,14 +72,14 @@ const adaptServerDetail = (data: BackendServerData): ServerDetail => {
         usageNote: data.usageNote || data.note || '',
         status: data.status || '0',
         processorModel: data.hardware?.processorModel || '未录入',
-        memory: data.hardware ? { value: data.hardware.memoryValue, unit: data.hardware.memoryUnit as 'GB' | 'TB' } : { value: '', unit: 'GB' },
+        memory: data.hardware ? { value: data.hardware.memoryValue ?? '', unit: data.hardware.memoryUnit as 'GB' | 'TB' } : { value: '', unit: 'GB' },
         diskCapacity: {
-            total: data.hardware ? { value: data.hardware.diskTotalValue, unit: data.hardware.diskTotalUnit as 'GB' | 'TB' } : { value: '', unit: 'TB' },
-            partitions: (data.disks || []).map((d: { id: number, diskPath: string, usedValue: number | string, usedUnit: string, totalValue: number | string, totalUnit: string }) => ({
-                id: d.id,
-                path: d.diskPath,
-                usedSpace: { value: d.usedValue, unit: d.usedUnit as 'GB' | 'TB' },
-                totalSpace: { value: d.totalValue, unit: d.totalUnit as 'GB' | 'TB' }
+            total: data.hardware ? { value: data.hardware.diskTotalValue ?? '', unit: data.hardware.diskTotalUnit as 'GB' | 'TB' } : { value: '', unit: 'TB' },
+            partitions: (data.disks || []).map((d) => ({
+                id: d.id ?? 0,
+                path: d.diskPath ?? '',
+                usedSpace: { value: d.usedValue ?? 0, unit: d.usedUnit as 'GB' | 'TB' },
+                totalSpace: { value: d.totalValue ?? 0, unit: d.totalUnit as 'GB' | 'TB' }
             }))
         },
         hasHardware: data.hardware != null, // [New]: 后端是否存在硬件记录

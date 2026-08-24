@@ -20,7 +20,7 @@ beforeEach(() => mockApi.mockReset());
 describe('ticketsApi.fetchAll', () => {
     it('正常数据：应正确适配字段', async () => {
         mockApi.mockResolvedValueOnce({
-            data: [{ id: 1, customerName: '客户A', ticketType: '更新', status: '完成', operationType: '升级', operationContent: '升级系统', publicationTime: '2024-01-01', completionTime: '2024-01-02' }],
+            data: [{ id: 1, customerName: '客户A', ticketType: '更新', status: '完成', operationType: '升级', operationContent: '升级系统', publicationTime: '2024-01-01', completionTime: { Time: '2024-01-02', Valid: true } }],
             total: 1,
         });
         const result = await ticketsApi.fetchAll(1, 15);
@@ -36,7 +36,7 @@ describe('ticketsApi.fetchAll', () => {
 
     it('completionTime 为空时应标记 Valid=false', async () => {
         mockApi.mockResolvedValueOnce({
-            data: [{ id: 1, completionTime: '' }],
+            data: [{ id: 1, completionTime: { Time: '', Valid: false } }],
             total: 1,
         });
         const result = await ticketsApi.fetchAll(1, 15);

@@ -35,8 +35,18 @@ export interface Region {
     regionLevel: number;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type BackendCustomerData = any;
+interface BackendCustomerData {
+  customerId: number;
+  id?: number;
+  customerName: string;
+  contactPerson?: string;
+  contactPhone?: string;
+  note?: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  regionCode?: string;
+  regionName?: string;
+}
 
 const adaptCustomerRow = (data: BackendCustomerData): CustomerRow => {
     return {

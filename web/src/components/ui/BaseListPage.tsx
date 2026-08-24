@@ -212,7 +212,7 @@ const BaseListPage = <
 
             {canDelete && deleteItem && (
                 <Tooltip title="删除">
-                    <IconButton size="small" color="error" onClick={(e) => { e.stopPropagation(); handleDeleteClick(row); }}>
+                    <IconButton size="small" aria-label="删除" color="error" onClick={(e) => { e.stopPropagation(); handleDeleteClick(row); }}>
                         <DeleteIcon fontSize="small" />
                     </IconButton>
                 </Tooltip>

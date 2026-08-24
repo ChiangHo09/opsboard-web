@@ -19,14 +19,21 @@ export interface AuditLog {
     user?: User; // 关联的用户信息
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type BackendAuditLogData = any;
+interface BackendAuditLogData {
+    logId?: number;
+    id?: number;
+    userId?: number;
+    action?: string;
+    details?: string;
+    createdAt?: string | null;
+    user?: User;
+}
 
 const adaptAuditLog = (data: BackendAuditLogData): AuditLog => {
     return {
         // 后端 entity.AuditLogs 使用 logId 作为主键
         id: Number(data.logId || data.id || 0),
-        userId: data.userId || '',
+        userId: String(data.userId || ''),
         action: data.action || '',
         details: data.details || '',
         createdAt: data.createdAt || '',

@@ -68,6 +68,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
       }),
       Link.configure({
         openOnClick: false,
+        protocols: ['http', 'https', 'mailto'],
       }),
     ],
     content, // 设置初始内容

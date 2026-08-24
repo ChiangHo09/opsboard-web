@@ -38,6 +38,29 @@ const Modal = ({ onClose, children }: ModalProps): JSX.Element => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [onClose]);
 
+    useEffect(() => {
+        const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+        const modalBox = document.querySelector('[role="dialog"]') as HTMLElement | null;
+        if (!modalBox) return;
+        const focusable = Array.from(modalBox.querySelectorAll<HTMLElement>(focusableSelector)).filter(el => !el.closest('[aria-hidden="true"]') && el.offsetParent !== null);
+        if (focusable.length > 0) focusable[0].focus();
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key !== 'Tab' || focusable.length === 0) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        };
+        modalBox.addEventListener('keydown', handleKeyDown);
+        return () => modalBox.removeEventListener('keydown', handleKeyDown);
+    }, []);
+
     return (
         <Box sx={{ position: 'absolute', inset: 0, zIndex: 1200 }}>
             <motion.div
@@ -71,7 +94,10 @@ const Modal = ({ onClose, children }: ModalProps): JSX.Element => {
                         // 移除已不需要的 minWidth/minHeight hack
                     }}
                 >
-                    <Box sx={{
+                    <Box
+                        role="dialog"
+                        aria-modal="true"
+                        sx={{
                         width: '100%',
                         height: '100%',
                         // [MD3]: 使用纯白底色
@@ -84,7 +110,8 @@ const Modal = ({ onClose, children }: ModalProps): JSX.Element => {
                         flexDirection: 'column',
                         overflow: 'hidden',
                         position: 'relative'
-                    }}>
+                    }}
+                    >
                         <IconButton
                             onClick={onClose}
                             sx={{

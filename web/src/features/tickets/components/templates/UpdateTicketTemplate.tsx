@@ -9,6 +9,7 @@
  */
 
 import React from 'react';
+import DOMPurify from 'dompurify';
 
 // ==========================================
 // 1. 类型定义 (Interface Definition)
@@ -274,7 +275,7 @@ const UpdateTicketPrint: React.FC<UpdateTicketPrintProps> = ({ data }) => {
                 <div className="content-scroll-container">
                   <div
                     className="rich-text-content"
-                    dangerouslySetInnerHTML={{ __html: data.operationContent }}
+                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(data.operationContent) }}
                   />
                 </div>
               </td>

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file src/api/changelogApi.ts
  * @description 提供了与更新日志相关的 API 函数和类型定义。
  * @modification
@@ -50,8 +50,27 @@ export interface ChangelogDetail {
     operatorName: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type BackendChangelogData = any;
+interface BackendChangelogData {
+    logId?: number;
+    id?: number;
+    customerId?: number;
+    userId?: number;
+    updateTime?: string;
+    updateType?: string | number;
+    updateTypeName?: string;
+    updateContent?: string;
+    status?: string;
+    completionTime?: string | null;
+    createdAt?: string | null;
+    updatedAt?: string | null;
+    customerName?: string;
+    publisherId?: number;
+    publisherName?: string;
+    operatorId?: number;
+    operatorName?: string;
+    projectId?: number;
+    projectName?: string;
+}
 
 const adaptChangelogRow = (data: BackendChangelogData): ChangelogRow => {
     return {
@@ -59,16 +78,16 @@ const adaptChangelogRow = (data: BackendChangelogData): ChangelogRow => {
         customerId: String(data.customerId || ''),
         userId: String(data.userId || ''),
         updateTime: data.updateTime || '',
-        updateType: data.updateType || '',
-        updateTypeName: data.updateTypeName || data.updateType || '',
+        updateType: String(data.updateType || ''),
+        updateTypeName: String(data.updateTypeName || data.updateType || ''),
         updateContent: data.updateContent || '',
-        status: data.status || '挂起',
+        status: (data.status || '挂起') as '完成' | '挂起',
         completionTime: {
             Time: data.completionTime || '',
             Valid: !!data.completionTime
         },
         createdAt: data.createdAt || '',
-        updatedAt: data.updatedAt,
+        updatedAt: data.updatedAt ?? undefined,
         customerName: data.customerName || '',
         publisherId: String(data.publisherId || ''),
         publisherName: data.publisherName || '',
@@ -84,14 +103,14 @@ const adaptChangelogDetail = (data: BackendChangelogData): ChangelogDetail => {
         customerName: data.customerName || '',
         projectId: data.projectId ? Number(data.projectId) : undefined,
         projectName: data.projectName || '',
-        updateType: data.updateType || '',
-        updateTypeName: data.updateTypeName || data.updateType || '',
+        updateType: String(data.updateType || ''),
+        updateTypeName: String(data.updateTypeName || data.updateType || ''),
         updateContent: data.updateContent || '',
         updateTime: data.updateTime || '',
-        status: data.status || '挂起',
+        status: (data.status || '挂起') as '完成' | '挂起',
         completionTime: data.completionTime || null,
         createdAt: data.createdAt || '',
-        updatedAt: data.updatedAt,
+        updatedAt: data.updatedAt ?? undefined,
         publisherId: String(data.publisherId || ''),
         publisherName: data.publisherName || '',
         operatorId: String(data.operatorId || ''),

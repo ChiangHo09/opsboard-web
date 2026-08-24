@@ -37,8 +37,40 @@ export interface MaintenanceTaskRow {
     operatorName: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type BackendMaintenanceData = any;
+interface BackendMaintenanceTarget {
+  targetType?: string;
+  target_type?: string;
+  targetId?: number | string;
+  target_id?: number | string;
+  targetName?: string;
+  target_name?: string;
+}
+
+interface BackendMaintenanceData {
+  taskId: number;
+  id?: number;
+  regionName?: string;
+  customerName?: string;
+  taskName?: string;
+  taskType?: string;
+  type?: string;
+  status?: string;
+  createdAt?: string | null;
+  publicationTime?: string | null;
+  completionTime?: { Time?: string; Valid?: boolean };
+  targetNames?: string[];
+  targetServerName?: string;
+  target?: { String?: string; Valid?: boolean } | string;
+  targets?: BackendMaintenanceTarget[];
+  taskDetail?: string;
+  backupStartDate?: string;
+  backupEndDate?: string;
+  backupPath?: string;
+  publisherId?: number;
+  publisherName?: string;
+  operatorId?: number;
+  operatorName?: string;
+}
 
 const adaptMaintenanceRow = (data: BackendMaintenanceData): MaintenanceTaskRow => {
     if (!data) {
@@ -62,7 +94,7 @@ const adaptMaintenanceRow = (data: BackendMaintenanceData): MaintenanceTaskRow =
     }
 
     // 将后端返回的 targets 数组（如果存在）转换为前端格式
-    const targets: MaintenanceTarget[] = (data.targets || []).map((t: BackendMaintenanceData) => ({
+    const targets: MaintenanceTarget[] = (data.targets || []).map((t: BackendMaintenanceTarget) => ({
         targetType: t.targetType || t.target_type || '',
         targetId: String(t.targetId || t.target_id || ''),
         targetName: t.targetName || t.target_name || '',
@@ -77,13 +109,12 @@ const adaptMaintenanceRow = (data: BackendMaintenanceData): MaintenanceTaskRow =
         status: (data.status === '完成' || data.status === '挂起') ? data.status : '挂起',
         publicationTime: data.createdAt || data.publicationTime || '',
         completionTime: {
-            Time: data.completionTime || '',
-            Valid: !!data.completionTime
+            Time: data.completionTime?.Time || '',
+            Valid: data.completionTime?.Valid ?? false,
         },
-        // 列表页中使用 targetNames（后端 GROUP_CONCAT 拼接字符串）展示所有涉及对象名称
         target: {
-            String: data.targetNames || data.targetServerName || data.target || '',
-            Valid: !!(data.targetNames || data.targetServerName || data.target)
+            String: data.targetNames?.join(', ') || data.targetServerName || (typeof data.target === 'object' ? data.target?.String : data.target) || '',
+            Valid: !!(data.targetNames?.length || data.targetServerName || data.target)
         },
         targets,
         taskDetail: data.taskDetail || '',

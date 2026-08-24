@@ -8,12 +8,8 @@
 'use client';
 
 import { ApiResponse, ErrorCode } from '@/types/api';
-import { rsaEncrypt, aesEncrypt, aesDecrypt } from './crypto';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '/api';
-
-// 缓存 RSA 公钥，避免重复请求
-let cachedPublicKey: string | null = null;
 
 let refreshTokenPromise: Promise<string> | null = null;
 
@@ -105,25 +101,6 @@ const isObject = (val: unknown): val is Record<string, unknown> =>
     typeof val === 'object' && val !== null;
 
 /**
- * 获取服务端的 RSA 公钥
- */
-const fetchPublicKey = async (): Promise<string> => {
-    if (cachedPublicKey) return cachedPublicKey;
-    const baseUrl = API_BASE_URL.replace(/\/+$/, '');
-    // [Fix]: 显式禁用 HTTP 缓存，避免 fetch 命中浏览器缓存的旧 308 重定向响应
-    //   导致默认 redirect:'follow' 陷入重定向循环而被浏览器终止，表现为 Failed to fetch。
-    const res = await fetch(`${baseUrl}/auth/public-key`, {
-        cache: 'no-store',
-    });
-    const data = await res.json() as ApiResponse<{ publicKey: string }>;
-    if (data.code === 0 && data.data?.publicKey) {
-        cachedPublicKey = data.data.publicKey;
-        return cachedPublicKey;
-    }
-    throw new Error('无法获取服务端安全密钥');
-};
-
-/**
  * 基础请求方法
  */
 const rawFetch = async <T>(endpoint: string, config: RequestInit): Promise<T> => {
@@ -131,48 +108,12 @@ const rawFetch = async <T>(endpoint: string, config: RequestInit): Promise<T> =>
     const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${baseUrl}${path}`;
 
-    // 1. 密钥交换与数据加密 (跳过公钥接口本身)
-    let aesKeyBuffer: ArrayBuffer | null = null;
-    if (!endpoint.includes('/auth/public-key')) {
-        try {
-            const pubKey = await fetchPublicKey();
-            // 生成 256-bit 随机 AES 密钥
-            aesKeyBuffer = window.crypto.getRandomValues(new Uint8Array(32)).buffer;
-            const aesKeyRaw = Array.from(new Uint8Array(aesKeyBuffer), c => String.fromCharCode(c)).join('');
-
-            // 使用 RSA 加密 AES 密钥
-            const encryptedKey = rsaEncrypt(btoa(aesKeyRaw), pubKey);
-            if (encryptedKey) {
-                config.headers = new Headers(config.headers);
-                (config.headers as Headers).set('X-AES-Key-Encrypted', encryptedKey);
-
-                // 如果有 Body，进行加密
-                if (config.body && typeof config.body === 'string') {
-                    config.body = await aesEncrypt(config.body, aesKeyBuffer);
-                }
-            }
-        } catch (e) {
-            console.error('[Crypto] Encryption failed, falling back to plain text:', e);
-        }
-    }
-
     const response = await fetch(url, {
         ...config,
         cache: 'no-store',
     });
 
-    let text = await response.text();
-
-    // 2. 响应解密
-    const isEncrypted = response.headers.get('X-Response-Encrypted') === 'true';
-    if (isEncrypted && aesKeyBuffer && text) {
-        try {
-            text = await aesDecrypt(text, aesKeyBuffer);
-        } catch (e) {
-            console.error('[Crypto] Decryption failed:', e);
-            throw new ApiError(`数据解密失败`, response.status, ErrorCode.ServerInternal, null);
-        }
-    }
+    const text = await response.text();
 
     let resBody: unknown;
     try {

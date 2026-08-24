@@ -164,13 +164,13 @@ const Maintenance = (): JSX.Element => {
             {hasPermission('maintenance:complete') && (
                 row.status === '完成' ? (
                     <Tooltip title="取消完成">
-                        <IconButton size="small" color="warning" onClick={(e) => { e.stopPropagation(); updateStatusMutation.mutate({ id: row.id, status: row.status }); }}>
+                        <IconButton size="small" aria-label="取消完成" color="warning" onClick={(e) => { e.stopPropagation(); updateStatusMutation.mutate({ id: row.id, status: row.status }); }}>
                             <CancelIcon fontSize="small" />
                         </IconButton>
                     </Tooltip>
                 ) : (
                     <Tooltip title="完成">
-                        <IconButton size="small" color="success" onClick={(e) => { e.stopPropagation(); updateStatusMutation.mutate({ id: row.id, status: row.status }); }}>
+                        <IconButton size="small" aria-label="标记为完成" color="success" onClick={(e) => { e.stopPropagation(); updateStatusMutation.mutate({ id: row.id, status: row.status }); }}>
                             <CheckCircleIcon fontSize="small" />
                         </IconButton>
                     </Tooltip>
@@ -178,7 +178,7 @@ const Maintenance = (): JSX.Element => {
             )}
             {hasPermission('maintenance:delete') && (
                 <Tooltip title="删除">
-                    <IconButton size="small" color="error" onClick={(e) => { e.stopPropagation(); onDelete(row); }}>
+                    <IconButton size="small" aria-label="删除" color="error" onClick={(e) => { e.stopPropagation(); onDelete(row); }}>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" /></svg>
                     </IconButton>
                 </Tooltip>

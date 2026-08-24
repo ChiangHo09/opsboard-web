@@ -293,6 +293,7 @@ const PermissionManagementTab = (): JSX.Element => {
                                                         <Tooltip title={role.status === 1 ? '停用角色' : '启用角色'}>
                                                             <IconButton
                                                                 size="small"
+                                                                aria-label={role.status === 1 ? '停用角色' : '启用角色'}
                                                                 color={role.status === 1 ? "warning" : "success"}
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
@@ -311,6 +312,7 @@ const PermissionManagementTab = (): JSX.Element => {
                                                         <Tooltip title="删除角色">
                                                             <IconButton
                                                                 size="small"
+                                                                aria-label="删除角色"
                                                                 color="error"
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
@@ -351,12 +353,13 @@ const PermissionManagementTab = (): JSX.Element => {
                                     {!isAdmin && (
                                         <Stack direction="row" spacing={1}>
                                             <Tooltip title="刷新数据">
-                                                <IconButton size="small" onClick={fetchData}><RefreshIcon fontSize="small" /></IconButton>
+                                                <IconButton size="small" aria-label="刷新数据" onClick={fetchData}><RefreshIcon fontSize="small" /></IconButton>
                                             </Tooltip>
                                             {hasPermission('role:update') && (
                                                 <Tooltip title="保存更改">
                                                     <Box sx={{ position: 'relative' }}>
                                                         <IconButton
+                                                            aria-label="保存更改"
                                                             color="primary"
                                                             onClick={handleSave}
                                                             disabled={saving || selectedRole.status === 0}

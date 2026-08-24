@@ -22,8 +22,18 @@ export interface ProjectRow {
 
 export type ProjectDetail = ProjectRow;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type BackendProjectData = any;
+interface BackendProjectData {
+  projectId: number;
+  id?: number;
+  customerId: number;
+  customerName: string;
+  projectName: string;
+  description?: string;
+  deploymentType?: string;
+  status?: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
 
 const adaptProjectRow = (data: BackendProjectData): ProjectRow => {
     return {
