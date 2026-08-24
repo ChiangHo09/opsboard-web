@@ -18,7 +18,7 @@ import { getChallenge, type ChallengeResponse } from '@/api/auth';
 import { sha256Hex } from '@/api/crypto';
 import DetailLoading from '@/components/ui/DetailLoading';
 import logoSrc from '@/assets/logo.svg';
-import loginBg from '@/assets/login_background.jpg';
+import DotBackground from '@/components/ui/DotBackground';
 
 interface ChallengeData {
     ps: string;
@@ -199,31 +199,7 @@ const LoginContent = (): React.JSX.Element => {
                     overflow: 'hidden',
                 }}
             >
-                <Box
-                    sx={{
-                        position: 'absolute',
-                        top: -10,
-                        left: -10,
-                        right: -10,
-                        bottom: -10,
-                        zIndex: 0,
-                    }}
-                >
-                    <Box
-                        component="img"
-                        src={loginBg.src}
-                        alt="background"
-                        sx={{
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover',
-                            filter: 'blur(6px)',
-                        }}
-                    />
-                </Box>
+                <DotBackground />
 
                 <Box
                     sx={{
@@ -246,7 +222,6 @@ const LoginContent = (): React.JSX.Element => {
                             sx={{
                                 height: { xs: '6rem', sm: '7.5rem', md: 180 },
                                 width: 'auto',
-                                filter: 'brightness(0) invert(1)'
                             }}
                         />
                         <Typography
@@ -254,7 +229,7 @@ const LoginContent = (): React.JSX.Element => {
                             sx={{
                                 fontSize: { xs: '1.8rem', sm: '2.2rem', md: '2.5rem' },
                                 fontWeight: 500,
-                                color: '#ffffff'
+                                color: theme.palette.neutral.dark
                             }}
                         >
                             运维信息表
@@ -263,7 +238,7 @@ const LoginContent = (): React.JSX.Element => {
                 </Box>
 
                 <Box sx={{ flex: { xs: 'none', md: '0 0 40%' }, width: { xs: '100%', md: '40%' }, height: { xs: 'auto', md: '100%' }, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1, position: 'relative' }}>
-                    <Card ref={cardRef} tabIndex={-1} elevation={0} sx={{ width: '100%', maxWidth: 360, outline: 'none', backgroundColor: '#ffffff' }}>
+                    <Card ref={cardRef} tabIndex={-1} elevation={0} sx={{ width: '100%', maxWidth: 360, outline: 'none', backgroundColor: '#ffffff', borderRadius: 1.5 }}>
                         <CardContent>
                             <Typography variant="h6" gutterBottom>用户登录</Typography>
                             <Box component="form" onSubmit={handleSubmit} noValidate>
