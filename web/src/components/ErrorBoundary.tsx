@@ -35,8 +35,9 @@ class ErrorBoundary extends Component<Props, State> {
 
     // 当后代组件抛出错误后，此生命周期方法也会被调用
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-        // 在这里，你可以将错误信息记录到外部服务，例如 Sentry, LogRocket 等
-        console.error("ErrorBoundary 捕获到错误:", error, errorInfo);
+        if (process.env.NODE_ENV === 'development') {
+            console.error("ErrorBoundary 捕获到错误:", error, errorInfo);
+        }
     }
 
     public render() {

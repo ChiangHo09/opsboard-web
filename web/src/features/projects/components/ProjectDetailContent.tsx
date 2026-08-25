@@ -383,7 +383,7 @@ const ProjectDetailContent = ({ projectId, onClose }: ProjectDetailContentProps)
                         } : {}}>
                             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                 部署类型
-                                {isEditing && <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>}
+                                {isEditing && <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>}
                             </Typography>
                             {isEditing ? (
                                 <FormControl fullWidth size="small" error={formErrors.deploymentType}>
@@ -393,7 +393,7 @@ const ProjectDetailContent = ({ projectId, onClose }: ProjectDetailContentProps)
                                             setFormData(prev => prev ? { ...prev, deploymentType: e.target.value as string } : null);
                                             clearError('deploymentType');
                                         }}
-                                        sx={formErrors.deploymentType ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: '#d32f2f' } } : {}}
+                                        sx={formErrors.deploymentType ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: theme.palette.error.main } } : {}}
                                     >
                                         {projectDeploymentTypes.map(status => (
                                             <MenuItem key={status.codeValue} value={status.codeValue}>{status.codeLabel}</MenuItem>

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file MaintenanceDetailContent.tsx
  * @description 维护任务详情内容组件，支持查看、编辑和创建功能，使用行政区划代码 (regionCode) 进行关联。
  * @modification
@@ -65,6 +65,7 @@ export interface MaintenanceDetailContentProps {
 }
 
 interface TargetRowGroup {
+    _key: number;
     provinceId: string;
     cityId: string;
     districtId: string;
@@ -121,11 +122,13 @@ const DetailField = ({ label, value, isEditing, isMultiline = false, name, onCha
     error?: boolean;
     shakeKey?: number;
     onChange?: (_event: React.ChangeEvent<HTMLInputElement>) => void;
-}) => (
+}) => {
+    const detailTheme = useTheme();
+    return (
     <Box>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
             {label}
-            {isEditing && required && <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>}
+            {isEditing && required && <span style={{ color: detailTheme.palette.error.main, marginLeft: '4px' }}>*</span>}
         </Typography>
         <TextField
             fullWidth
@@ -153,7 +156,8 @@ const DetailField = ({ label, value, isEditing, isMultiline = false, name, onCha
             })}
         />
     </Box>
-);
+    );
+};
 
 type MaintenanceFormErrors = {
     taskName: boolean;
@@ -255,7 +259,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                 taskDetail: '',
                 publicationTime: dayjs(),
                 completionTime: '-',
-                targetGroups: [{ provinceId: '', cityId: '', districtId: '', regionCode: '', customerId: '', serverIds: [], projectIds: [] }],
+                targetGroups: [{ _key: Date.now(), provinceId: '', cityId: '', districtId: '', regionCode: '', customerId: '', serverIds: [], projectIds: [] }],
                 backupStartDate: null,
                 backupEndDate: null,
                 backupPath: '',
@@ -280,16 +284,6 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
     const isRefDataLoading = isRegionsLoading || isAllCustomersLoading || isAllServersLoading || isAllProjectsLoading || isTaskTypesLoading || isTaskStatusesLoading;
 
     useEffect(() => {
-        // [Debug] Log key data states
-        console.log('[MaintenanceDetailContent] Status Check:', {
-            isNew,
-            id,
-            hasTask: !!task,
-            taskTypesCount: taskTypes.length,
-            initialized: initializedRef.current,
-            isRefDataLoading,
-        });
-
         if (isEditing && initializedRef.current) {
             return;
         }
@@ -313,6 +307,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
 
             // 将扁平化的 targets 重新聚合为 UI 分组 (按 customerId 分组)
             const groups: TargetRowGroup[] = [];
+            let groupKeyCounter = 0;
             const selectedServerIds = existingTargets
                 .filter(t => t.targetType === 'SERVER')
                 .map(t => Number(t.targetId));
@@ -356,6 +351,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                     }
 
                     groups.push({
+                        _key: groupKeyCounter++,
                         provinceId,
                         cityId,
                         districtId,
@@ -380,6 +376,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                     if (customer) {
                         const current = regions.find(r => r.regionCode === customer.regionCode);
                         groups.push({
+                            _key: groupKeyCounter++,
                             provinceId: '', cityId: '', districtId: '',
                             regionCode: customer.regionCode || '',
                             regionName: current?.regionName || '未知地区',
@@ -392,7 +389,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                 });
 
             if (groups.length === 0) {
-                groups.push({ provinceId: '', cityId: '', districtId: '', regionCode: '', customerId: '', serverIds: [], projectIds: [] });
+                groups.push({ _key: groupKeyCounter++, provinceId: '', cityId: '', districtId: '', regionCode: '', customerId: '', serverIds: [], projectIds: [] });
             }
 
             setFormData({ ...initial, targetGroups: groups });
@@ -405,7 +402,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
             if (!prev) return null;
             return {
                 ...prev,
-                targetGroups: [...prev.targetGroups, { provinceId: '', cityId: '', districtId: '', regionCode: '', customerId: '', serverIds: [], projectIds: [] }]
+                targetGroups: [...prev.targetGroups, { _key: Date.now(), provinceId: '', cityId: '', districtId: '', regionCode: '', customerId: '', serverIds: [], projectIds: [] }]
             };
         });
         clearError('targetGroups');
@@ -709,7 +706,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                             } : {}}>
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                     类型
-                                    <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                    <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                 </Typography>
                                 <Select
                                     value={formData.type}
@@ -752,7 +749,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                             <Box>
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                     发布时间
-                                    <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                    <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                 </Typography>
                                 <DatePicker
                                     value={formData.publicationTime}
@@ -805,7 +802,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                     <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
                         <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
                             涉及对象
-                            {isEditing && <span style={{ color: '#d32f2f', marginLeft: '4px', fontSize: '12px' }}>*</span>}
+                            {isEditing && <span style={{ color: theme.palette.error.main, marginLeft: '4px', fontSize: '12px' }}>*</span>}
                         </Typography>
                         {isEditing && (
                             <Button startIcon={<AddIcon />} size="small" onClick={handleAddGroup}>
@@ -817,11 +814,11 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                     <Stack spacing={2}>
                         {formData.targetGroups.map((group, index) => (
                             <Box
-                                key={index}
+                                key={group._key}
                                 sx={{
                                     p: isEditing ? 2 : 0,
-                                    border: isEditing ? (formErrors.targetGroups ? '1px dashed #d32f2f' : '1px dashed') : 'none',
-                                    borderColor: isEditing ? (formErrors.targetGroups ? '#d32f2f' : theme.palette.divider) : 'transparent',
+                                    border: isEditing ? (formErrors.targetGroups ? `1px dashed ${theme.palette.error.main}` : '1px dashed') : 'none',
+                                    borderColor: isEditing ? (formErrors.targetGroups ? theme.palette.error.main : theme.palette.divider) : 'transparent',
                                     borderRadius: 1,
                                     transition: theme.transitions.create(['padding', 'border-color', 'margin'], {
                                         duration: theme.transitions.duration.short,
@@ -891,7 +888,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                                             }}>
                                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                                     客户
-                                                    <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                                    <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                                 </Typography>
                                                 <Autocomplete
                                                     size="small"
@@ -943,7 +940,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                                                 }}>
                                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                                         服务器
-                                                        <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                                        <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                                     </Typography>
                                                     <Autocomplete
                                                         multiple
@@ -995,7 +992,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                                                 }}>
                                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                                         项目
-                                                        <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                                        <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                                     </Typography>
                                                     <Autocomplete
                                                         multiple
@@ -1062,7 +1059,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                                         <Box>
                                             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                                 备份起始日期
-                                                <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                                <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                             </Typography>
                                             <DatePicker
                                                 value={formData.backupStartDate}
@@ -1097,7 +1094,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                                         <Box>
                                             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                                 备份截止日期
-                                                <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                                <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                             </Typography>
                                             <DatePicker
                                                 value={formData.backupEndDate}

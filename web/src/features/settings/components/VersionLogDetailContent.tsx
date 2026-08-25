@@ -317,7 +317,7 @@ const VersionLogDetailContent = ({ versionLogId: id, onClose, embedMode = false 
                         readOnly={!isEditing}
                         hideToolbar={!isEditing}
                         sx={isEditing ? {
-                            border: `1px solid ${formErrors.logContent ? '#d32f2f' : theme.palette.divider}`,
+                            border: `1px solid ${formErrors.logContent ? theme.palette.error.main : theme.palette.divider}`,
                             borderRadius: '8px',
                             overflow: 'hidden'
                         } : {}}

@@ -391,7 +391,7 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
                             <Box>
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                     客户名称
-                                    <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                    <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                 </Typography>
                                 <SearchableSelect<CustomerRow>
                                     label=""
@@ -431,7 +431,7 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
                             <Box>
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                     项目名称
-                                    <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                    <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                 </Typography>
                                 <SearchableSelect<ProjectRow>
                                     label=""
@@ -482,7 +482,7 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
                                 } : {}}>
                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                         更新类型
-                                        <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                        <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                     </Typography>
                                     <Select
                                         name="updateType"
@@ -510,7 +510,7 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
                             <Box>
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                     发布时间
-                                    <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                    <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                 </Typography>
                                 <DatePicker
                                     value={formData.updateTime}
@@ -577,7 +577,7 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
                 <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                         更新内容
-                        {isEditing && <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>}
+                        {isEditing && <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>}
                     </Typography>
                     <Box
                         sx={[
@@ -602,15 +602,15 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
                             readOnly={!isEditing}
                             hideToolbar={!isEditing}
                             sx={isEditing ? {
-                                border: `1px solid ${formErrors.updateContent ? '#d32f2f' : theme.palette.divider}`,
+                                border: `1px solid ${formErrors.updateContent ? theme.palette.error.main : theme.palette.divider}`,
                                 borderRadius: '8px',
                                 overflow: 'hidden',
                                 bgcolor: 'transparent',
                                 '&:hover': {
-                                    borderColor: formErrors.updateContent ? '#d32f2f' : theme.palette.text.primary,
+                                    borderColor: formErrors.updateContent ? theme.palette.error.main : theme.palette.text.primary,
                                 },
                                 '&:focus-within': {
-                                    borderColor: formErrors.updateContent ? '#d32f2f' : theme.palette.primary.main,
+                                    borderColor: formErrors.updateContent ? theme.palette.error.main : theme.palette.primary.main,
                                     borderWidth: '2px',
                                     m: '-1px'
                                 }

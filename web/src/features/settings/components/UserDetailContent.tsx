@@ -464,7 +464,7 @@ const UserDetailContent = ({ userId: id, onClose }: UserDetailContentProps): JSX
                                                 setFormData(prev => ({ ...prev, role: e.target.value as string }));
                                                 clearError('role');
                                             }}
-                                            sx={formErrors.role ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: '#d32f2f' } } : {}}
+                                            sx={formErrors.role ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: theme.palette.error.main } } : {}}
                                         >
                                             {roles.map((r) => (
                                                 <MenuItem key={r.code} value={r.code}>

@@ -71,6 +71,7 @@ interface Partition {
 }
 
 interface CustomerGroup {
+    _key: number;
     provinceId: string;
     cityId: string;
     districtId: string;
@@ -173,7 +174,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
             return {
                 serverName: '',
                 ipAddress: '',
-                customerGroups: [{ provinceId: '', cityId: '', districtId: '', customerId: '', customerName: '' }],
+                customerGroups: [{ _key: Date.now(), provinceId: '', cityId: '', districtId: '', customerId: '', customerName: '' }],
                 role: '',
                 status: '0',
                 usageNote: '',
@@ -213,6 +214,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
             const initial = generateInitialFormData(data);
             const customerIds = data.customerIds || [];
 
+            let groupKeyCounter = 0;
             const groups: CustomerGroup[] = customerIds.map(cId => {
                 const customer = allCustomers.find(c => Number(c.id) === Number(cId));
                 if (customer) {
@@ -239,6 +241,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
                     }
 
                     return {
+                        _key: groupKeyCounter++,
                         provinceId,
                         cityId,
                         districtId,
@@ -252,7 +255,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
             }).filter(Boolean) as CustomerGroup[];
 
             if (groups.length === 0) {
-                groups.push({ provinceId: '', cityId: '', districtId: '', customerId: '', customerName: '' });
+                groups.push({ _key: groupKeyCounter++, provinceId: '', cityId: '', districtId: '', customerId: '', customerName: '' });
             }
 
             setFormData({
@@ -281,7 +284,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
     const handleAddGroup = () => {
         setFormData(prev => prev ? {
             ...prev,
-            customerGroups: [...prev.customerGroups, { provinceId: '', cityId: '', districtId: '', customerId: '', customerName: '' }]
+            customerGroups: [...prev.customerGroups, { _key: Date.now(), provinceId: '', cityId: '', districtId: '', customerId: '', customerName: '' }]
         } : null);
     };
 
@@ -544,7 +547,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
                     <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
                         <Typography variant="subtitle2" sx={{ fontWeight: 'bold', color: 'text.primary' }}>
                             所属客户
-                            {isEditing && <span style={{ color: '#d32f2f', marginLeft: '4px', fontSize: '12px' }}>*</span>}
+                            {isEditing && <span style={{ color: theme.palette.error.main, marginLeft: '4px', fontSize: '12px' }}>*</span>}
                         </Typography>
                         {isEditing && (
                             <Button startIcon={<AddIcon />} size="small" onClick={() => {
@@ -559,11 +562,11 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
                     <Stack spacing={2}>
                         {formData.customerGroups.map((group, index) => (
                             <Box
-                                key={index}
+                                key={group._key}
                                 sx={{
                                     p: isEditing ? 2 : 0,
-                                    border: isEditing ? (formErrors.customerGroups ? '1px dashed #d32f2f' : '1px dashed') : 'none',
-                                    borderColor: isEditing ? (formErrors.customerGroups ? '#d32f2f' : theme.palette.divider) : 'transparent',
+                                    border: isEditing ? (formErrors.customerGroups ? `1px dashed ${theme.palette.error.main}` : '1px dashed') : 'none',
+                                    borderColor: isEditing ? (formErrors.customerGroups ? theme.palette.error.main : theme.palette.divider) : 'transparent',
                                     borderRadius: 1,
                                     transition: theme.transitions.create(['padding', 'border-color', 'margin'], {
                                         duration: theme.transitions.duration.short,
@@ -649,7 +652,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
                                                         <Box sx={{ flexGrow: 1 }}>
                                                             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                                                 关联客户
-                                                                <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                                                <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                                             </Typography>
                                                             <Autocomplete
                                                                 size="small"
@@ -731,7 +734,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
                                 }}>
                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                                         服务器角色
-                                        <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>
+                                        <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>
                                     </Typography>
                                     <Autocomplete
                                         size="small"
@@ -746,8 +749,8 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
                                         renderInput={(params) => <TextField {...params} variant="outlined" placeholder="选择服务器角色"
                                             error={formErrors.role}
                                             sx={formErrors.role ? {
-                                                '& .MuiOutlinedInput-notchedOutline': { borderColor: '#d32f2f !important' },
-                                                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#d32f2f !important' },
+                                                '& .MuiOutlinedInput-notchedOutline': { borderColor: `${theme.palette.error.main} !important` },
+                                                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: `${theme.palette.error.main} !important` },
                                             } : {}}
                                         />}
                                     />

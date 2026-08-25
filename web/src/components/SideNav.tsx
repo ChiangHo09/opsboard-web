@@ -339,7 +339,7 @@ const SideNav = ({ open, onToggle, onLogout }: SideNavProps): JSX.Element => {
                         }
                     }}
                 >
-                    <Box onClick={onToggle} sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                    <Box onClick={onToggle} role="button" tabIndex={0} aria-label={open ? '收起侧边栏' : '展开侧边栏'} onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(); } }} sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                         <Box sx={{ py: `${GAP}px` }}>
                             <ListItem disablePadding sx={{ position: 'relative', height: BTN_SIZE }}>
                                 <MotionButtonBase

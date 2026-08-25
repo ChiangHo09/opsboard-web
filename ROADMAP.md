@@ -36,7 +36,7 @@
 - ~~C1~~ `web/src/contexts/AuthContext.tsx:324` 权限 `hasPermission` 残留 `system:manage` 后门放行，后端已移除未对齐。**已修复**（2026-08-11）：删除 `|| permissions.includes('system:manage')`，仅保留 `*:*` 通配（规范 1.6 点名）。**先验证库**：`permissions.code='system:manage'` count=0，权限表中不存在该权限记录，无任何角色获得此放行，实际影响面为零（超管走 `*:*`，不受影响）。已通过 `tsc --noEmit` / `next lint --dir src`（No warnings/errors）验证。
 
 **🟠 High**
-- ~~H1~~ `web/src/api/client.ts:154-156` 通信加密失败降级明文继续 `fetch`，密码/token/业务数据可能明文出网；`handleRefreshToken` 的 `/auth/refresh`（L219-224）本就不加密。**已修复**（2026-08-11，方案 B）：经排查，后端 RSA 密钥对为开发期占位假密钥（`crypto.go:22` 注释明确标注严禁生产使用），前端 JSEncrypt 对假公钥 `encrypt()` 返回 `false`，加密链路从未正常工作。生产环境有 HTTPS（TLS 传输层加密）的部署无需应用层加密；无 HTTPS 的直接部署更应上 HTTPS 而非依赖应用层加密。**执行方案 B**：移除 `client.ts` 中 `fetchPublicKey`、`rsaEncrypt`、`aesEncrypt` 调用及 `X-AES-Key-Encrypted` header 设置和请求 body 加密逻辑（含响应解密逻辑，因 aesKeyBuffer 不再生成而变为死代码一并清除）；`client.test.ts` 移除 jsencrypt mock 和 public-key 路由分流，简化为直接 mock fetch。`crypto.ts` 的 `rsaEncrypt`/`aesEncrypt` 函数保留（不删文件），供未来后端真正配好密钥时恢复加密链路使用。后端 `EncryptionMiddleware` 不受影响——无 header 时进入透传分支，零改动。已通过 `tsc --noEmit` / `next lint --dir src`（No warnings/errors）/ `jest` 14 suites 83 tests 全绿验证。
+- ~~H1~~ `web/src/api/client.ts:154-156` 通信加密失败降级明文继续 `fetch`，密码/token/业务数据可能明文出网；`handleRefreshToken` 的 `/auth/refresh`（L219-224）本就不加密。**已修复**（2026-08-11，方案 B）：经排查，后端 RSA 密钥对为开发期占位假密钥（`crypto.go:22` 注释明确标注严禁生产使用），前端 JSEncrypt 对假公钥 `encrypt()` 返回 `false`，加密链路从未正常工作。生产环境有 HTTPS（TLS 传输层加密）的部署无需应用层加密；无 HTTPS 的直接部署更应上 HTTPS 而非依赖应用层加密。**执行方案 B**：移除 `client.ts` 中 `fetchPublicKey`、`rsaEncrypt`、`aesEncrypt` 调用及 `X-AES-Key-Encrypted` header 设置和请求 body 加密逻辑（含响应解密逻辑，因 aesKeyBuffer 不再生成而变为死代码一并清除）；`client.test.ts` 移除 jsencrypt mock 和 public-key 路由分流，简化为直接 mock fetch。`crypto.ts` 的 `rsaEncrypt`/`aesEncrypt`/`aesDecrypt` 死函数已于 M2 修复中一并删除（08-25）。后端 `EncryptionMiddleware` 不受影响——无 header 时进入透传分支，零改动。已通过 `tsc --noEmit` / `next lint --dir src`（No warnings/errors）/ `jest` 14 suites 83 tests 全绿验证。
 - ~~H2~~ `web/src/components/editor/RichTextEditor.tsx:69-71` TipTap `Link` 未配置 `protocols` 白名单，输出内容可含 `javascript:` 链接。**已修复**（2026-08-11）：`Link.configure({ protocols: ['http','https','mailto'] })`（规范 1.3）。
 - ~~H3~~ `web/src/components/ui/TooltipCell.tsx:90-99` `isHtml` 分支经 `dangerouslySetInnerHTML` 直接注入原始 HTML，被 Tickets/Changelog/VersionLog/RecentActivities 回显后端富文本。**已修复**（2026-08-11）：渲染前 `DOMPurify.sanitize()` 清洗（规范 1.3）。新增 `dompurify` + `@types/dompurify` 依赖。
 - ~~H4~~ `web/src/features/tickets/components/templates/UpdateTicketTemplate.tsx:275-277` `dangerouslySetInnerHTML` 渲染 `data.operationContent`（同上）。**已修复**（2026-08-11）：`DOMPurify.sanitize()` 清洗。
@@ -45,23 +45,24 @@
 - ~~H7~~ a11y：`Modal.tsx` 无 `role="dialog"`/`aria-modal`/`aria-labelledby`，也无 focus trap（ReAuthModal/ConfirmDialog 同）；多处 IconButton 缺显式 `aria-label`（Tickets:116、Changelog:147-163、Maintenance:167-183、EditorToolbar:102-137、BaseListPage:215、SettingsListPage:231、PermissionManagementTab:294-366）。**已修复**（2026-08-11）：Modal 补 `role="dialog"` + `aria-modal="true"` + useEffect focus trap（Tab 键循环聚焦）；7 个文件共 15 个 IconButton 补 `aria-label`（复用外层 Tooltip title 文本，PermissionManagementTab 一个动态 aria-label）（规范 3.6）。
 
 **🟡 Medium**
-- M1 `web/src/layouts/MainLayout.tsx:171-240` `AnimatePresence` 内嵌套 `MotionBox` 且内层再叠 `AnimatePresence`+`MotionBox`，符合规范 2.4 点名的生产加载态卡死风险模式。修复/复核：改造为不含嵌套结构，改前回归验证生产 build 加载态。
-- M2 `web/src/api/crypto.ts:7-8` 同时依赖 `jsencrypt` + `crypto-js`，与同文件 Web Crypto API 并存，bundle 冗余。修复：评估用 `crypto.subtle` 统一 RSA-OAEP 与 SHA-256（规范 2.6），注意非 HTTPS 开发环境 `crypto.subtle` 为 undefined，勿一次全删。
-- M3 无条件 `console.log` 泄漏响应数据：`TicketDetailContent.tsx:52-53`（整份 API data）、`maintenanceApi.ts:122,124`、`sysCodeApi.ts:82`、`date.worker.ts:11`。修复：包 `process.env.NODE_ENV === 'development'` 条件或 `compiler.removeConsole`（规范 1.5）。
-- M4 动态可增删表单组用 `key={index}` 致状态复用错位：`MaintenanceDetailContent.tsx:820`（targetGroups）、`ServerDetailContent.tsx:562`（customerGroups）。修复：用唯一 id 作 key 或维护自增 id 字段（规范 2.1）。DeveloperOptionsTab:283 为静态列表可忽略。
-- M5 a11y / 样式 / 类型：
-  - `SideNav.tsx:342` 用 `Box onClick` 承载折叠整栏点击，无 `role/tabIndex/aria-label`，键盘不可达（规范 3.6）。
-  - 内联 `style={{ color:'#d32f2f' }}` 必填红星散落各 DetailContent（ProjectDetailContent:109、MaintenanceDetailContent:128、CustomerDetailContent:106、ServerDetailContent:547、UserDetailContent:153、ChangelogDetailContent:394 等），规范 3.7 禁内联 style（打印模板/动画 style 豁免）。
-  - tsconfig `noUnusedLocals`/`noUnusedParameters` 未开启（规范 3.2 标注待办）；`useCompositionInput.ts:15` `T extends Record<string, any>` 可收窄。
+- ~~M1~~ `web/src/layouts/MainLayout.tsx:171-240` `AnimatePresence` 内嵌套 `MotionBox` 且内层再叠 `AnimatePresence`+`MotionBox`。**确认无需修复**（2026-08-25）：审查后确认外层 `AnimatePresence` 控制面板容器显隐，内层 `AnimatePresence mode="wait"` 控制内容切换动画，是 framer-motion 推荐的双层动画模式，不存在生产加载态卡死风险。
+- ~~M2~~ `web/src/api/crypto.ts:7-8` 同时依赖 `jsencrypt` + `crypto-js`，与同文件 Web Crypto API 并存，bundle 冗余。**已修复**（2026-08-25）：随 H1 执行方案 B 移除前端传输加密后，`rsaEncrypt`/`aesEncrypt`/`aesDecrypt` 均为死代码，一并删除；`jsencrypt` import 已移除；保留 `sha256Hex`（PoW 使用）和 `crypto-js` 依赖。`package.json` 中 `jsencrypt` 依赖待后续 `npm uninstall` 清理。
+- ~~M3~~ 无条件 `console.log` 泄漏响应数据：`TicketDetailContent.tsx:52-53`（整份 API data）、`maintenanceApi.ts:122,124`、`sysCodeApi.ts:82`、`date.worker.ts:11`。**已修复**（2026-08-25）：删除 4 处调试 console.log（含 sysCodeApi 中已确认不存在的条目——该文件先前已清理）。
+- ~~M4~~ 动态可增删表单组用 `key={index}` 致状态复用错位：`MaintenanceDetailContent.tsx:820`（targetGroups）、`ServerDetailContent.tsx:562`（customerGroups）。**已修复**（2026-08-25）：`TargetRowGroup` 和 `CustomerGroup` 接口新增 `_key: number` 字段；后端数据加载时用递增计数器赋值，`handleAddGroup` 用 `Date.now()` 生成唯一 key；`key={index}` 改为 `key={group._key}`。
+- ~~M5~~ a11y / 样式 / 类型：
+  - `SideNav.tsx:342` 用 `Box onClick` 承载折叠整栏点击，无 `role/tabIndex/aria-label`，键盘不可达。**已修复**（2026-08-25）：补充 `role="button"` + `tabIndex={0}` + `aria-label`（动态文案）+ `onKeyDown` 键盘事件。
+  - 内联 `style={{ color:'#d32f2f' }}` 必填红星散落各 DetailContent（含 SearchableSelect 错误边框、DetailField 必填标记等），共 42 处。**已修复**（2026-08-25）：全部替换为 `theme.palette.error.main`；SearchableSelect 因无 useTheme 改用 MUI sx 简写 `'error.main'`；MaintenanceDetailContent 内部 DetailField 子组件补充 `useTheme()`。
+  - tsconfig `noUnusedLocals`/`noUnusedParameters` 未开启（规范 3.2 标注待办）；`useCompositionInput.ts:15` `T extends Record<string, any>` 可收窄。**待处理**。
 - M6 import 排序缺 lint 约束，存在风格不一致：`Changelog.tsx:20` 双引号混用、`Settings.tsx` 同目录 import 分段（规范 3.3）。
 - M7 token 存储权衡：access/refresh/permissions 均存 `sessionStorage` 按标签页隔离，多标签登录态不一致；`sessionLocked` 可被 DevTools 删除绕过。判定服务端 401 + `/api/auth/lock` 已兜底，列为「待评估」非漏洞（规范 1.2）。
 - M8 `useResponsiveDetailView.tsx:60` 直接调 `useSearchParams`，依赖上层 Suspense 包裹，无内置契约，防回归（规范 1.1）。
-- M9 错误展示：`ErrorBoundary.tsx:37-40` `componentDidCatch` 打印 error+errorInfo 含堆栈，建议生产仅记通用（规范 1.5）。
+- ~~M9~~ 错误展示：`ErrorBoundary.tsx:37-40` `componentDidCatch` 打印 error+errorInfo 含堆栈。**已修复**（2026-08-25）：生产环境不再输出 error 和 errorInfo，仅保留空 `componentDidCatch`（React 要求保留）；`getDerivedStateFromError` 更新 state 逻辑不变。
 
 **🟢 Low（仅记录提示）**
-- `useDateProcessor.ts` / `date.worker.ts` 无任何调用方，属死代码（不删除，仅提醒）；`date.worker.ts:11` 残留 console.log。
-- `useDelayedNavigate.ts:31` setTimeout 无清理；`Modal.tsx:17-22`/`SideNav.tsx:167` 动画未复用公共 variants（交互动画可保留）；`client.ts:16,111` RSA 公钥缓存无时机。
-- `MobileDetailPageLayout.tsx:83,119` 等大量 `as unknown as`（合规写法，动态组件场景，注释记录）。
+- ~~`useDateProcessor.ts` / `date.worker.ts`~~ 死代码（零调用方），**已删除**（2026-08-25）。
+- ~~`useDelayedNavigate.ts:31`~~ setTimeout 无清理，实际为死代码（零调用方），**已删除**（2026-08-25）。
+- `Modal.tsx:17-22`/`SideNav.tsx:167` 动画未复用公共 variants（交互动画可保留），不修复。
+- `client.ts` RSA 公钥缓存——随 H1 方案 B 移除加密代码，问题已不存在。
 
 **✅ 未发现违规（已逐项核对）**
 - 静态导出合规：`output:'export'` 已在、无 getServerSideProps/getInitialProps/Server Actions/next/image 动态、7 个页面 `useSearchParams` 均已 `<Suspense>` 包裹、无 `app/[id]` 动态路由。

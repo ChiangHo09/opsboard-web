@@ -49,13 +49,6 @@ const TicketDetailContent = ({ ticketId }: TicketDetailContentProps): JSX.Elemen
         enabled: !!ticketId,
     });
 
-    React.useEffect(() => {
-        if (data) {
-            console.log('[TicketDetailContent] API Data Loaded:', data);
-            console.log('[TicketDetailContent] MaintenanceTargets:', data.maintenanceTargets);
-        }
-    }, [data]);
-
     // [修复]: 优化打印触发逻辑适配 v3 API
     const handlePrint = useReactToPrint({
         contentRef: printComponentRef,

@@ -71,9 +71,9 @@ export const SearchableSelect = <T extends object>({
                     error={error}
                     sx={error ? {
                         '& .MuiOutlinedInput-root': {
-                            '& fieldset': { borderColor: '#d32f2f !important' },
-                            '&:hover fieldset': { borderColor: '#d32f2f !important' },
-                            '&.Mui-focused fieldset': { borderColor: '#d32f2f !important' },
+                            '& fieldset': { borderColor: 'error.main !important' },
+                            '&:hover fieldset': { borderColor: 'error.main !important' },
+                            '&.Mui-focused fieldset': { borderColor: 'error.main !important' },
                         }
                     } : undefined}
                     InputProps={{

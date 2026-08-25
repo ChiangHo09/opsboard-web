@@ -150,9 +150,7 @@ export const maintenanceApi = {
 
     fetchById: async (id: string): Promise<MaintenanceTaskRow> => {
         const response = await api<BackendMaintenanceData>(`/maintenance/${id}`);
-        console.log(`[API Debug] Maintenance detail raw response for id ${id}:`, response);
         const adapted = adaptMaintenanceRow(response);
-        console.log(`[API Debug] Maintenance adapted row:`, adapted);
         return adapted;
     },
 

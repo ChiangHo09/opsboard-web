@@ -33,7 +33,6 @@
     "dayjs": "^1.11.10",
     "dompurify": "^3.4.14",
     "framer-motion": "^11.1.7",
-    "jsencrypt": "^3.5.4",
     "next": "^15.1.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
