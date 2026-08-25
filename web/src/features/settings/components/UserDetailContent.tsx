@@ -150,7 +150,7 @@ const DetailField = ({
         }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                 {label}
-                {required && isEditing && <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>}
+                {required && isEditing && <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>}
             </Typography>
             <TextField
                 fullWidth

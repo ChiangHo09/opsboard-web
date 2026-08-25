@@ -103,7 +103,7 @@ const DetailField = ({ label, value, isEditing, isMultiline = false, name, onCha
         }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, pl: '14px' }}>
                 {label}
-                {isEditing && required && <span style={{ color: '#d32f2f', marginLeft: '4px' }}>*</span>}
+                {isEditing && required && <span style={{ color: theme.palette.error.main, marginLeft: '4px' }}>*</span>}
             </Typography>
             <TextField
                 fullWidth
@@ -120,7 +120,7 @@ const DetailField = ({ label, value, isEditing, isMultiline = false, name, onCha
                     ...getCommonTextFieldStyles(isEditing, theme),
                     ...(isEditing && error && {
                         '& .MuiOutlinedInput-root': {
-                            '& fieldset': { borderColor: '#d32f2f' },
+                            '& fieldset': { borderColor: theme.palette.error.main },
                         }
                     }),
                     ...(isMultiline && {
