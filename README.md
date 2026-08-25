@@ -30,10 +30,11 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 
 ### 前端
 - **框架与语言**：Next.js `15.1.7` + React `19` + TypeScript `5.7`
-- **UI 与样式**：MUI `5.15`（含 X 组件）+ Emotion；TailwindCSS `4` 用于补充工具类样式
+- **UI 与样式**：MUI `5.15`（含 X 组件）+ Emotion；TailwindCSS `4` 用于补充工具类样式；全局主题通过 `createTheme` 统一管理颜色、排版与组件覆写，业务代码一律通过 `theme.palette.*` 引用颜色，禁止硬编码色值
 - **数据层**：TanStack Query `5` 负责异步缓存与请求状态；`api/*.ts` 统一做后端字段适配
-- **表单与编辑**：React Hook Form + Tiptap 富文本编辑
-- **构建形态**：`next.config.js` 启用 `output: 'export'`，生产环境输出静态文件到 `web/out`
+- **表单与编辑**：React Hook Form + Tiptap 富文本编辑；富文本渲染使用 `DOMPurify` 清洗后再注入
+- **构建形态**：`next.config.js` 启用 `output: 'export'`，生产环境输出静态文件到 `web/out`，由 Go 后端统一托管并处理 SPA 404 回退
+- **前端安全实践**：所有 `dangerouslySetInnerHTML` 渲染前经 `DOMPurify.sanitize()` 清洗；Link 扩展配置 `protocols` 白名单禁止 `javascript:` 协议；打印模板按需动态加载（`next/dynamic` + `ssr: false`）；表单动态增删组使用唯一 `_key` 作 React key，避免状态复用错位；错误边界仅在开发环境输出 error 详情
 
 ### 后端
 - **框架与语言**：Go `1.25` + GoFrame `v2.10`
@@ -45,7 +46,8 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
   - 审计日志中间件（写入前统一脱敏敏感字段）
   - 统一错误响应、安全头与真滑动窗口分级限流中间件（含可信代理 CIDR 校验，防 XFF 伪造绕过限流）
   - Excel 导出（Excelize）
-  - 应用层加解密中间件（RSA 公钥交换 + AES-256 加解密；持久化加密密钥由 SHA-256 派生）
+  - 持久化加密：`servers.ip_address` 等敏感字段 AES-256-GCM 可逆加密存储，密钥由 `security.customKey` 通过 SHA-256 派生
+  - 应用层加密中间件：后端保留 RSA+AES-GCM 传输加密中间件，当前无前端协商时透传（方案 B，详见安全体系）
   - 登录反自动化：蜜罐字段 + HMAC 时间戳 Challenge（一次性消费防重放）+ PoW 工作量证明
   - 超级密码生产红线：`GF_MODE=product` 时除非显式开启 `security.superPasswordEnabled`，否则禁用万能后门
 
@@ -61,15 +63,16 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 
 ### 前端特性
 - **响应式业务界面**：桌面/移动端分别定义列模型与详情交互（再议）
-- **打印模板体系**：更新、备份、巡检三类工单独立模板，支持 A4 打印
+- **打印模板体系**：更新、备份、巡检三类工单独立模板，支持 A4 打印；模板通过 `next/dynamic` 按需加载，不随主 bundle 打包
 - **路由驱动状态**：筛选与详情状态同步 URL，便于分享和回溯
-- **富文本工作流**：编辑、展示、打印链路统一使用 HTML 内容
+- **富文本工作流**：编辑、展示、打印链路统一使用 HTML 内容，渲染前经 DOMPurify 清洗
+- **主题一致性**：全局 MUI 主题 `createTheme` 统一管理颜色、排版与组件覆写，业务代码一律通过 `theme.palette.*` 引用颜色
 - **可测试性**：Jest + Testing Library 覆盖 API 适配层与关键组件
 
 ### 后端特性
 - **规范化分层**：API、控制器、业务、数据访问职责清晰
 - **统一中间件链**：安全头、全局限流、鉴权、权限、审计、错误处理
-- **可运维发布**：跨平台构建脚本自动产出 `release` 目录
+- **可运维发布**：跨平台构建脚本（shell + PowerShell）自动产出 `release` 目录，支持前台/静默/服务三种运行模式
 - **资源路由兼容**：后端可同时服务 API 与前端静态资源，并处理 SPA 404 回退
 
 ## 安全体系 (Security Hardening)
@@ -82,20 +85,28 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 - **持久化加密**：`servers.ip_address` 等敏感字段可逆加密存储，密钥由 SHA-256 派生到 32 字节（AES-256，替代原 MD5/AES-128）；涉及存量旧密文时需在变更密钥派生前完成重加密
 
 ### 2. 通信与身份安全
-- **应用层加密**：前端通过 `GET /auth/public-key` 获取 RSA 公钥，协商对称密钥并握手 `X-AES-Key-Encrypted` 头，中间件完成请求解密与响应加密
+- **传输加密策略（方案 B）**：经审计确认，后端 RSA 密钥对为开发期占位假密钥（`utility/crypto.go:22`），前端 JSEncrypt 无法正常加密，应用层加密链路从未实际工作。生产环境依赖 TLS（HTTPS）提供传输层加密，直接部署的内网环境更应部署 HTTPS 而非依赖应用层加密。因此前端已移除全部传输加密逻辑（`fetchPublicKey`、`rsaEncrypt`、`aesEncrypt` 调用及请求/响应加解密），后端加密中间件保留——无前端协商时进入透传分支，零影响。如未来后端配好正式 RSA 密钥对，可按需恢复前端加密链路。
 - **JWT 鉴权**：Access/Refresh 使用独立密钥签名并携带 `type` claim（access/refresh 不可混用），统一在鉴权中间件完成令牌校验与上下文注入
 - **刷新令牌可吊销**：`session_version` 机制使登录/续接后旧 Refresh Token 立即失效，并提供 `/auth/reauth`（密码+限流续接）与 `/auth/lock`（主动锁定）接口
 - **CORS 策略**：默认禁用跨域凭证（`AllowCredentials=false`），生产按 `server.corsAllowOrigins` 白名单收紧来源，减少基于 Cookie 的跨站风险
 - **CSRF**：采用纯 JWT Header 认证 + CORS 禁用 Cookie 凭据，天然免疫传统跨站请求伪造，故基于 Origin hostname 的 CSRF 中间件当前停用（代码保留），实现详见 `internal/middleware/csrf.go`
 - **审计脱敏**：操作日志写入前对 password / token / secret 等敏感字段统一脱敏
 
-### 3. 稳健性与反滥用
+### 3. 前端安全实践
+- **XSS 防御**：所有 `dangerouslySetInnerHTML` 渲染前经 `DOMPurify.sanitize()` 清洗（`TooltipCell`、`UpdateTicketTemplate`）；TipTap Link 扩展配置 `protocols` 白名单，禁止 `javascript:` 协议注入
+- **主题规范**：全局 MUI 主题统一管理语义色（`theme.palette.error.main` 等），业务代码禁止硬编码色值（如 `#d32f2f`），确保深色模式切换与视觉一致性
+- **组件状态正确性**：表单动态增删组使用唯一 `_key: number`（`Date.now()` 或递增计数器）作 React key，避免 `key={index}` 导致的状态复用错位
+- **错误边界**：`ErrorBoundary.componentDidCatch` 仅在开发环境输出 error 详情，生产环境静默更新 state，避免堆栈信息泄露
+- **无障碍**：Modal 补充 `role="dialog"` + `aria-modal="true"` + Tab 键 focus trap；SideNav 折叠按钮补充 `role="button"` + `tabIndex={0}` + 动态 `aria-label` + 键盘事件；关键 IconButton 补充 `aria-label`
+- **按需加载**：工单打印模板通过 `next/dynamic(() => import(...), { ssr: false })` 按需加载，不随主 bundle 打包，减小首屏体积
+
+### 4. 稳健性与反滥用
 - **账号锁定**：登录失败计数与锁定窗口防暴力尝试
 - **分级限流**：静态资源、全局 API、登录、刷新、导出接口使用不同阈值；基于即时滑动窗口（`middleware/rate_limit.go`），并按配置的 `security.trustedProxies` 网段校验 `X-Forwarded-For`，防伪造 XFF 绕过限流
 - **权限校验**：路由级细粒度 RBAC 权限（读 / 写 / 启停独立权限码），由 `middleware/RequiresPermission` 统一拦截
 - **超级密码红线**：`GF_MODE=product` 时万能后门默认禁用，需显式开启 `security.superPasswordEnabled` 且使用非占位密钥，否则不可用
 
-### 4. 登录反自动化 (Bot Mitigation)
+### 5. 登录反自动化 (Bot Mitigation)
 本地化的多重机器人验证机制，无需依赖外部验证码服务，对真实用户完全透明：
 - **蜜罐字段 (Honeypot)**：Challenge 下发动态生成的隐藏字段（每次随机无语义命名），正常用户不可见不会填写，自动化脚本遍历填充或篡改后即被拦截
 - **HMAC 时间戳 (Challenge)**：页面加载时由后端签发含时间戳、盐与随机指令集的 `HMAC-SHA256` 令牌，提交时校验签名完整性、最小耗时阈值（300ms）与有效期（10 分钟），自动化脚本因提交过快或无法伪造签名而被过滤
@@ -124,23 +135,31 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 
 ### 前端
 ```
-├── Next.js 15.1          # 核心框架
+├── Next.js 15.1          # 核心框架（静态导出）
 ├── React 19.0            # UI 引擎
-├── MUI 5.15              # 组件库
+├── MUI 5.15              # 组件库（含 X DatePicker / TreeView）
 ├── TailwindCSS 4.0       # 样式工具
-├── TanStack Query 5.x    # 状态管理
+├── TanStack Query 5.x    # 异步状态管理与缓存
+├── TanStack Virtual 3.x  # 大列表虚拟滚动
 ├── Tiptap 3.18           # 富文本引擎
 ├── Framer Motion 11.x    # 动画引擎
+├── DOMPurify 3.x         # HTML 清洗（XSS 防御）
+├── CryptoJS 4.x          # SHA-256（PoW 工作量证明）
+├── react-to-print 3.x    # 打印模板输出
+├── react-hook-form 7.x   # 表单状态管理
+├── dayjs 1.x             # 日期处理
 └── TypeScript 5.7        # 开发语言
 ```
 
 ### 后端
 ```
 ├── Go 1.25               # 编程语言
-├── GoFrame v2.10.x       # 核心框架
+├── GoFrame v2.10.x       # 核心框架（ORM / CLI / 服务管理）
 ├── Excelize v2.10.x      # Excel 处理
-├── JWT v5                # 安全认证
-├── Bluemonday v1.0       # XSS 防御
+├── JWT v5                # 安全认证（Access/Refresh 双密钥）
+├── Bluemonday v1.0       # 富文本 XSS 防御
+├── golang.org/x/crypto   # 密码哈希 / AES-GCM 加密
+├── kardianos/service     # 系统服务注册与管理
 └── MySQL 8.0             # 数据存储
 ```
 
@@ -275,10 +294,11 @@ opsboard-web/
 ## 开发规范
 
 ### 代码规范
-- **TypeScript**: 严格类型检查，尽量避免使用 `any`
-- **组件设计**: 遵循单一职责原则，优先使用 Server Components
-- **命名约定**: 使用语义化的变量和函数名
-- **代码格式**: 使用 ESLint 和 Prettier 统一代码风格
+- **TypeScript**：严格类型检查，禁止使用 `any`（`no-explicit-any: error`）；API 适配层使用明确接口定义
+- **组件设计**：遵循单一职责原则；客户端交互组件标记 `'use client'`
+- **命名约定**：使用语义化的变量和函数名；文件名与组件名保持一致
+- **代码格式**：使用 ESLint（`no-explicit-any:error` + `next/core-web-vitals`）统一代码风格
+- **颜色规范**：业务组件一律通过 `theme.palette.*` 引用颜色，禁止硬编码 hex/rgb 值（打印模板和 Canvas 绘制除外）
 
 ### Git提交规范
 - **feat**: 新功能
