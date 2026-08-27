@@ -34,3 +34,7 @@ INSERT INTO version_logs (id, version, build_date, log_content, created_at)
 VALUES (9, 'Build 10038', '2026-08-25',
         '<p><strong>此版本修复了以下问题，这些问题曾导致：</strong></p><ol><li><p>功能模块切换或打开详情页时整页刷新，页面状态和数据丢失；</p></li><li><p>退出详情页时弹出浏览器原生alert，影响操作体验；</p></li><li><p>获取公钥时陷入308重定向循环，导致多个模块并发报错；</p></li><li><p>hasPermission与后端RBAC权限模型不对齐；</p></li><li><p>富文本内容（工单、变更日志、版本日志等）存在 XSS 注入风险；</p></li><li><p>富文本编辑器可插入javascript: 协议链接，存在点击劫持风险；</p></li><li><p>动态表单增删时状态复用错位，编辑内容可能串到其他行；</p></li><li><p>模态框缺少无障碍语义，键盘用户无法正常交互；</p></li><li><p>侧边栏折叠按钮键盘不可达，Tab 键无法聚焦；</p></li><li><p>服务器详情页无硬件/磁盘数据时无任何提示，用户无法感知数据缺失。</p></li></ol><p></p><p><strong>此版本优化了以下功能表现：</strong></p><ol><li><p>移除从未正常工作的前端通信加密链路（生产依赖 HTTPS 传输层加密），减少无效开销；</p></li><li><p>三个工单打印模板改为按需加载；</p></li><li><p>ErrorBoundary不再输出错误堆栈到控制台；</p></li><li><p>公钥获取和刷新令牌请求增加no-store缓存策略，避免浏览器缓存残留。</p></li></ol><p></p><p><strong>此版本新增了以下功能：</strong></p><ol><li><p>登录页动态点阵动画背景，替代原来的静态背景；</p></li><li><p>富文本渲染增加DOMPurify清洗层，所有dangerouslySetInnerHTML处在渲染前自动过滤不安全内容。</p></li></ol><p></p>',
         '2026-08-25 11:26:07');
+INSERT INTO version_logs (id, version, build_date, log_content, created_at)
+VALUES (10, 'Build 10039', '2026-08-27',
+        '<p><strong>此版本修复了一些问题，这些问题曾导致：</strong></p><ol><li><p>进入维护任务模块出现预期外的错误；</p></li><li><p>部分功能模块的详情页在保存后无法正确回显。</p></li></ol><p></p>',
+        '2026-08-27 23:17:20');
