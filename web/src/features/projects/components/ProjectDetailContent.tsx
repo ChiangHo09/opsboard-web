@@ -240,9 +240,16 @@ const ProjectDetailContent = ({ projectId, onClose }: ProjectDetailContentProps)
         onSuccess: (_data, variables) => {
             showNotification('项目信息修改成功', 'success');
 
-            // [Optimization]: 立即同步更新详情缓存，消除切回只读模式时的“旧数据闪现”
             if (data && variables) {
-                const updatedCache = { ...data, ...variables } as ProjectDetail;
+                const newCustomerId = (variables as Record<string, unknown>).customerId;
+                const matchedCustomer = newCustomerId
+                    ? customers.find(c => String(c.id) === String(newCustomerId))
+                    : undefined;
+                const updatedCache = {
+                    ...data,
+                    ...variables,
+                    customerName: matchedCustomer?.customerName || data.customerName,
+                } as ProjectDetail;
                 queryClient.setQueryData(['project', projectId], updatedCache);
             }
 

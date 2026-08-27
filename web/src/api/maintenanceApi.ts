@@ -58,7 +58,7 @@ interface BackendMaintenanceData {
   createdAt?: string | null;
   publicationTime?: string | null;
   completionTime?: { Time?: string; Valid?: boolean };
-  targetNames?: string[];
+  targetNames?: string;
   targetServerName?: string;
   target?: { String?: string; Valid?: boolean } | string;
   targets?: BackendMaintenanceTarget[];
@@ -113,8 +113,8 @@ const adaptMaintenanceRow = (data: BackendMaintenanceData): MaintenanceTaskRow =
             Valid: data.completionTime?.Valid ?? false,
         },
         target: {
-            String: data.targetNames?.join(', ') || data.targetServerName || (typeof data.target === 'object' ? data.target?.String : data.target) || '',
-            Valid: !!(data.targetNames?.length || data.targetServerName || data.target)
+            String: data.targetNames || data.targetServerName || (typeof data.target === 'object' ? data.target?.String : data.target) || '',
+            Valid: !!(data.targetNames || data.targetServerName || data.target)
         },
         targets,
         taskDetail: data.taskDetail || '',

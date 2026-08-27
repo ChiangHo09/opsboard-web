@@ -221,13 +221,24 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
         onSuccess: (_data, variables) => {
             showNotification('更新日志修改成功', 'success');
 
-            // [Optimization]: 立即同步更新详情缓存，防止视觉回退
             if (data && variables) {
+                const vars = variables as Record<string, unknown>;
+                const matchedCustomer = vars.customerId
+                    ? customers.find(c => String(c.id) === String(vars.customerId))
+                    : undefined;
+                const matchedProject = vars.projectId
+                    ? projects.find(p => String(p.id) === String(vars.projectId))
+                    : undefined;
+                const matchedType = vars.updateType
+                    ? updateTypes.find(t => t.codeValue === String(vars.updateType))
+                    : undefined;
                 const updatedCache = {
                     ...data,
                     ...variables,
-                    // 确保日期格式匹配
-                    updateTime: variables.updateTime || data.updateTime
+                    customerName: matchedCustomer?.customerName || data.customerName,
+                    projectName: matchedProject?.projectName || data.projectName,
+                    updateTypeName: matchedType?.codeLabel || data.updateTypeName,
+                    updateTime: variables.updateTime || data.updateTime,
                 } as ChangelogDetail;
                 queryClient.setQueryData(['changelog', logId], updatedCache);
             }

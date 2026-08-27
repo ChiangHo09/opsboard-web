@@ -241,10 +241,14 @@ const CustomerDetailContent: React.FC<CustomerDetailContentProps> = ({ customerI
         onSuccess: (_data, variables) => {
             showNotification('客户信息修改成功', 'success');
 
-            // [Optimization]: 立即同步更新详情缓存，防止因 refetch 延迟导致的“旧数据回退”闪烁
             if (data && variables) {
-                // 注意：payload 中只有可编辑字段，需保持原始 data 中的 regionName 等字段
-                const updatedCache = { ...data, ...variables } as CustomerDetail;
+                const newRegionCode = (variables as Record<string, unknown>).regionCode as string | undefined;
+                const matchedRegion = newRegionCode ? regions.find(r => r.regionCode === newRegionCode) : undefined;
+                const updatedCache = {
+                    ...data,
+                    ...variables,
+                    regionName: matchedRegion?.regionName || data.regionName,
+                } as CustomerDetail;
                 queryClient.setQueryData(['customer', id], updatedCache);
             }
 
