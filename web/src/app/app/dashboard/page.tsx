@@ -176,7 +176,7 @@ const Dashboard = (): React.JSX.Element => {
                     pb: { xs: 4, md: 0 }
                 }}>
                     <Box sx={{
-                        height: { xs: 'auto', md: '97%' },
+                        height: { xs: 'auto', md: '100%' },
                         minHeight: 0,
                         display: 'flex',
                         flexDirection: 'column',
@@ -207,7 +207,7 @@ const Dashboard = (): React.JSX.Element => {
                     pb: { xs: 4, md: 0 }
                 }}>
                     <Box sx={{
-                        height: { xs: 'auto', md: '96%' },
+                        height: { xs: 'auto', md: '100%' },
                         minHeight: 0,
                         display: 'flex',
                         flexDirection: 'column',
