@@ -21,8 +21,7 @@ const StatCard = React.memo(({ icon, title, value, loading, onClick }: StatCardP
             onClick={loading ? undefined : onClick}
             elevation={0}
             sx={{
-                minHeight: 80,
-                height: 80,
+                flex: 1,
                 width: '100%',
                 display: 'flex',
                 alignItems: 'center',
@@ -101,10 +100,10 @@ const StatsOverview = React.memo(({ stats, loading, onNavigate }: StatsOverviewP
     ];
 
     return (
-        <Box>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+        <Box sx={{ height: '100%' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, height: '100%' }}>
                 {statCards.map(card => (
-                    <Box key={card.key} sx={{ flex: '1 1 160px' }}>
+                    <Box key={card.key} sx={{ flex: '1 1 160px', display: 'flex' }}>
                         <StatCard
                             onClick={card.onClick}
                             icon={card.icon}

@@ -173,18 +173,29 @@ const Dashboard = (): React.JSX.Element => {
                     flex: { xs: 'none', md: 4 },
                     minWidth: 0,
                     height: { xs: 'auto', md: '100%' },
-                    overflowY: { xs: 'visible', md: 'auto' },
-                    pr: { xs: 0, md: 1 }, // 为滚动条预留微量间距
+                    pb: { xs: 4, md: 0 }
                 }}>
-                    <Box style={{ display: 'flex', flexDirection: 'column', gap: '32px', paddingBottom: '32px' }}>
-                        <StatsOverview
-                            stats={stats}
-                            loading={isLoadingStats}
-                            onNavigate={handleNavigation}
-                        />
+                    <Box sx={{
+                        height: { xs: 'auto', md: '97%' },
+                        minHeight: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        overflowY: { xs: 'visible', md: 'hidden' }
+                    }}>
+                        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '32px', pb: 4, height: '100%' }}>
+                                <Box style={{ width: '100%' }}>
+                                    <MaintenanceCalendar />
+                                </Box>
 
-                        <Box style={{ width: '100%' }}>
-                            <MaintenanceCalendar />
+                                <Box sx={{ flex: 1, minHeight: 0 }}>
+                                    <StatsOverview
+                                        stats={stats}
+                                        loading={isLoadingStats}
+                                        onNavigate={handleNavigation}
+                                    />
+                                </Box>
+                            </Box>
                         </Box>
                     </Box>
                 </Box>
@@ -196,7 +207,7 @@ const Dashboard = (): React.JSX.Element => {
                     pb: { xs: 4, md: 0 }
                 }}>
                     <Box sx={{
-                        height: { xs: 'auto', md: '97%' },
+                        height: { xs: 'auto', md: '96%' },
                         minHeight: 0,
                         display: 'flex',
                         flexDirection: 'column',
