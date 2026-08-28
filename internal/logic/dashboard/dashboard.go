@@ -80,6 +80,7 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 		})
 
 		// 4. 获取最近的操作记录
+		const recentActivitiesLimit = 20
 		eg.Go(func() error {
 			var activities []struct {
 				LogId           string      `orm:"log_id"`
@@ -96,7 +97,7 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 					dao.VTickets.Columns().OperationContent + " as update_content, " +
 					dao.VTickets.Columns().PublicationTime + " as publication_time").
 				Order(dao.VTickets.Columns().PublicationTime + " desc").
-				Limit(8).
+				Limit(recentActivitiesLimit).
 				Scan(&activities)
 
 			if err != nil || len(activities) == 0 {
@@ -108,7 +109,7 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 						"cl." + dao.Changelogs.Columns().UpdateContent + " as update_content, " +
 						"cl." + dao.Changelogs.Columns().UpdateTime + " as update_time").
 					Order("cl." + dao.Changelogs.Columns().UpdateTime + " desc").
-					Limit(8).
+					Limit(recentActivitiesLimit).
 					Scan(&activities)
 			}
 

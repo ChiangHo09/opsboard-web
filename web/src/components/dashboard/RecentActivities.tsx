@@ -18,7 +18,7 @@ const RecentActivities = React.memo(({ stats, loading, onNavigate }: RecentActiv
             <Card elevation={0} sx={{ borderRadius: '24px', overflow: 'hidden', bgcolor: 'transparent' }}>
                 <List sx={{ padding: 0 }}>
                     {loading && !stats ? (
-                        [...Array(8)].map((_, i) => (
+                        [...Array(20)].map((_, i) => (
                             <ListItem key={i} disablePadding sx={{ mb: 1 }}>
                                 <ListItemButton sx={{ borderRadius: '24px', cursor: 'default' }}>
                                     <ListItemText
@@ -80,9 +80,9 @@ const RecentActivities = React.memo(({ stats, loading, onNavigate }: RecentActiv
                                             primary={
                                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                                                     <Typography component="span" variant="body1">{activity.customerName}</Typography>
-                                                    <Typography component="span" variant="caption" color="text.secondary">
-                                                        {new Date(activity.updateTime).toLocaleString()}
-                                                    </Typography>
+                                                <Typography component="span" variant="caption" color="text.secondary">
+                                                    {new Date(activity.updateTime).toLocaleDateString()}
+                                                </Typography>
                                                 </Box>
                                             }
                                             secondary={

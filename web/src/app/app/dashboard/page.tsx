@@ -193,14 +193,23 @@ const Dashboard = (): React.JSX.Element => {
                     flex: { xs: 'none', md: 6 },
                     minWidth: 0,
                     height: { xs: 'auto', md: '100%' },
-                    overflowY: { xs: 'visible', md: 'auto' },
                     pb: { xs: 4, md: 0 }
                 }}>
-                    <RecentActivities
-                        stats={stats}
-                        loading={isLoadingStats}
-                        onNavigate={handleNavigation}
-                    />
+                    <Box sx={{
+                        height: { xs: 'auto', md: '97%' },
+                        minHeight: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        overflowY: { xs: 'visible', md: 'hidden' }
+                    }}>
+                        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+                            <RecentActivities
+                                stats={stats}
+                                loading={isLoadingStats}
+                                onNavigate={handleNavigation}
+                            />
+                        </Box>
+                    </Box>
                 </Box>
             </Stack>
         </PageLayout>
