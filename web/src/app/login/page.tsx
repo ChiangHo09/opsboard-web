@@ -6,7 +6,7 @@
  */
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
     Box, Card, CardContent, TextField, Button,
     Typography, CircularProgress, Alert, GlobalStyles
@@ -65,6 +65,20 @@ const LoginContent = (): React.JSX.Element => {
 
     const { login, isLoading, error } = useAuth();
 
+    const loadChallenge = useCallback(async () => {
+        setChallenge(null);
+        setChallengeData(null);
+
+        try {
+            const res = await getChallenge();
+            setChallenge(res);
+            const decoded = atob(res.payload);
+            setChallengeData(JSON.parse(decoded));
+        } catch (err) {
+            console.warn('[Challenge] 获取或解析失败，将跳过时间戳验证:', err);
+        }
+    }, []);
+
     useEffect(() => {
         cardRef.current?.focus();
         
@@ -76,24 +90,13 @@ const LoginContent = (): React.JSX.Element => {
         window.addEventListener('keydown', onKeyDown);
 
         // 页面加载时自动获取 Challenge（服务端签发的高级防护指令集）
-        getChallenge()
-            .then((res) => {
-                setChallenge(res);
-                try {
-                    // 解码 Base64 Payload
-                    const decoded = atob(res.payload);
-                    setChallengeData(JSON.parse(decoded));
-                } catch (e) {
-                    console.error('[Challenge] Payload parse error', e);
-                }
-            })
-            .catch((err) => console.warn('[Challenge] 获取失败，将跳过时间戳验证:', err));
+        void loadChallenge();
 
         return () => {
             window.removeEventListener('mousemove', onMouseMove);
             window.removeEventListener('keydown', onKeyDown);
         };
-    }, []);
+    }, [loadChallenge]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -150,7 +153,8 @@ const LoginContent = (): React.JSX.Element => {
                 } : {}),
             });
         } catch (_err) {
-            // Error handled by AuthProvider
+            // Challenge 已被一次性消费，失败后必须重新获取，否则下次登录仍会使用已消费的 challenge
+            void loadChallenge();
         }
     };
 

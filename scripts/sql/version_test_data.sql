@@ -38,3 +38,7 @@ INSERT INTO version_logs (id, version, build_date, log_content, created_at)
 VALUES (10, 'Build 10039', '2026-08-27',
         '<p><strong>此版本修复了一些问题，这些问题曾导致：</strong></p><ol><li><p>进入维护任务模块出现预期外的错误；</p></li><li><p>部分功能模块的详情页在保存后无法正确回显。</p></li></ol><p></p>',
         '2026-08-27 23:17:20');
+INSERT INTO version_logs (id, version, build_date, log_content, created_at)
+VALUES (11, 'Build 10041', '2026-08-28',
+        '<p><strong>此版本修复了以下问题，曾导致：</strong></p><ol><li><p>使用错误的用户名密码登录后再次输入正确的信息无法登录。</p></li></ol><p></p>',
+        '2026-08-28 09:24:55');
