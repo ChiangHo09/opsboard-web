@@ -42,3 +42,11 @@ INSERT INTO version_logs (id, version, build_date, log_content, created_at)
 VALUES (11, 'Build 10041', '2026-08-28',
         '<p><strong>此版本修复了以下问题，曾导致：</strong></p><ol><li><p>使用错误的用户名密码登录后再次输入正确的信息无法登录。</p></li></ol><p></p>',
         '2026-08-28 09:24:55');
+INSERT INTO version_logs (id, version, build_date, log_content, created_at)
+VALUES (12, 'Build 10044', '2026-08-29',
+        '<p><strong>此版本优化了以下问题：</strong></p><ol><li><p>重构概览页面。</p></li></ol><p></p>',
+        '2026-08-29 19:18:14');
+INSERT INTO version_logs (id, version, build_date, log_content, created_at)
+VALUES (13, 'Build 10045', '2026-08-29',
+        '<p><strong>此版本修复了一下问题，曾导致：</strong></p><ol><li><p>工单打印中无法正确显示打印预览。</p></li></ol><p></p>',
+        null);

@@ -16,15 +16,13 @@ import TooltipCell from '@/components/ui/TooltipCell';
 import { type ColumnConfig } from '@/components/ui/ClickableTableRow';
 import BaseListPage from '@/components/ui/BaseListPage';
 import { useAuth } from '@/hooks/useAuth';
-import dynamic from 'next/dynamic';
-
-const UpdateTicketPrint = dynamic(() => import('./components/templates/UpdateTicketTemplate'), { ssr: false });
 
 // 引用特征模块内部组件
 import TicketSearchForm, { type TicketSearchValues } from './components/TicketSearchForm';
 import TicketDetailContent, { type TicketDetailContentProps } from './components/TicketDetailContent';
-const BackupTicketPrint = dynamic(() => import('./components/templates/BackupTicketTemplate'), { ssr: false });
-const InspectionTicketPrint = dynamic(() => import('./components/templates/InspectionTicketTemplate'), { ssr: false });
+import UpdateTicketPrint from './components/templates/UpdateTicketTemplate';
+import BackupTicketPrint from './components/templates/BackupTicketTemplate';
+import InspectionTicketPrint from './components/templates/InspectionTicketTemplate';
 
 /**
  * 状态样式配置

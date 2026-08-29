@@ -20,11 +20,9 @@ import { useRouter } from 'next/navigation';
 import { ticketsApi, type TicketDetail } from '@/api/ticketsApi';
 import DetailLoading from '@/components/ui/DetailLoading';
 /* TooltipCell removed as unused */
-import dynamic from 'next/dynamic';
-
-const UpdateTicketPrint = dynamic(() => import('./templates/UpdateTicketTemplate'), { ssr: false });
-const BackupTicketPrint = dynamic(() => import('./templates/BackupTicketTemplate'), { ssr: false });
-const InspectionTicketPrint = dynamic(() => import('./templates/InspectionTicketTemplate'), { ssr: false });
+import UpdateTicketPrint from './templates/UpdateTicketTemplate';
+import BackupTicketPrint from './templates/BackupTicketTemplate';
+import InspectionTicketPrint from './templates/InspectionTicketTemplate';
 import ChangelogDetailContent from '@/features/changelog/components/ChangelogDetailContent';
 import MaintenanceDetailContent from '@/features/maintenance/components/MaintenanceDetailContent';
 
