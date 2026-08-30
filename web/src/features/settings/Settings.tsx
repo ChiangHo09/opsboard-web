@@ -96,7 +96,7 @@ const a11yProps = (index: number) => {
 
 
 
-const SettingsContent = ({ latestVersion, value, handleChange }: { latestVersion?: string, value: number, handleChange: (_: SyntheticEvent, newValue: number) => void }) => {
+const SettingsContent = ({ latestVersion, latestBuildDate, value, handleChange }: { latestVersion?: string, latestBuildDate?: string, value: number, handleChange: (_: SyntheticEvent, newValue: number) => void }) => {
     const { actions } = useSettingsContext();
     const { hasPermission } = useAuth();
     // 记录已访问过的标签页索引，用于实现按需挂载（懒加载效果）
@@ -162,7 +162,7 @@ const SettingsContent = ({ latestVersion, value, handleChange }: { latestVersion
                         >
                             {/* 只有访问过该标签页，才挂载组件（实现懒加载数据请求） */}
                             {isVisited ? (
-                                <TabComponent latestVersion={tab.label === '关于' ? latestVersion : undefined} />
+                                <TabComponent latestVersion={tab.label === '关于' ? latestVersion : undefined} latestBuildDate={tab.label === '关于' ? latestBuildDate : undefined} />
                             ) : null}
                         </CustomTabPanel>
                     );
@@ -185,10 +185,11 @@ const Settings = (): JSX.Element => {
     };
 
     const latestVersion = versionLogs?.data?.[0]?.version;
+    const latestBuildDate = versionLogs?.data?.[0]?.buildDate;
 
     return (
         <SettingsProvider>
-            <SettingsContent latestVersion={latestVersion} value={value} handleChange={handleChange} />
+            <SettingsContent latestVersion={latestVersion} latestBuildDate={latestBuildDate} value={value} handleChange={handleChange} />
         </SettingsProvider>
     );
 };

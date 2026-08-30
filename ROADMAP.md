@@ -77,6 +77,8 @@
 
 ## 最近验证
 
+- 2026-08-30：「设置 → 关于」标签页「构建时间」改为读取「版本变更」标签页最新一条记录的构建日期（`buildDate`），不再用运行时 `new Date()`。后端 `version_log.go` 列表默认 `Order(id DESC)`，「最新一条」即 `fetchPaginated({page:1,pageSize:1})` 的 `data[0]`。改动：`AboutTab.tsx` 接收 `latestBuildDate` 并用 `formatDate` 展示；`Settings.tsx` 从已有 `versionLogs` 查询取 `buildDate` 透传。验证：`npx tsc --noEmit` 无输出、`npx next lint --dir src` No warnings/errors 通过。
+
 - 2026-08-28：修复「输入错误用户名密码后再用正确密码登录提示密码错误或安全校验失败」。**根因**：后端 Challenge 采用一次性消费机制（`challengeConsumedCache` 用 token 去重，`challenge.go:135`），`VerifyChallenge` 在签名与时间校验**全部通过后、调用目标接口前**即消费 token（`challenge.go:133-135`）。前端 `login/page.tsx` 在页面挂载时获取 Challenge 并缓存为 `challenge`/`challengeData` state，但登录失败（无论密码错误还是任意安全校验失败）后 **未重新获取 Challenge**，复用已消费的旧 token 提交→后端一次性消费命中→`"密码错误或安全校验失败"`。**修复**：`web/src/app/login/page.tsx` 将 Challenge 获取逻辑抽取为 `loadChallenge` useCallback，页面挂载时调用；`handleSubmit` 的 catch 块中调用 `loadChallenge()` 重新获取 Challenge，确保下次登录使用未消费的新 token。**验证**：`tsc --noEmit` 无输出、`next lint --dir src` No warnings/errors 通过、`jest` 14 suites / 83 tests 全绿。
 
 - 2026-08-11：前端 Critical 项 C1（前端 `hasPermission` 残留 `system:manage` 后门）修复与验证。**先查库确认无影响**：用 GoFrame 直连配置库执行只读查询，`permissions.code='system:manage'` count=0——权限表中不存在该权限记录，超级密码/超管登录走 `*:*` 通配，不受影响；数据库亦无任何角色/用户持此标记，删除该分支实际影响面为零。**改动**：`web/src/contexts/AuthContext.tsx:324` 删除 `|| permissions.includes('system:manage')`，仅保留 `*:*` 通配，与后端 RBAC（仅信任 `*:*`）对齐。**验证**：`npx tsc --noEmit` 无输出、`next lint --dir src`（No warnings/errors）通过；无覆盖 hasPermission 的单测，不涉回归。临时查询脚本已删除，未留冗余文件。

@@ -8,12 +8,14 @@ import { Box, Typography, Card, CardContent, Divider, Chip, Stack, Avatar, useTh
 import { Code as CodeIcon, Info as InfoIcon } from '@mui/icons-material';
 import type { JSX } from 'react';
 import logoSrc from '@/assets/logo.svg';
+import { formatDate } from '@/utils/formatters';
 
 interface AboutTabProps {
     latestVersion?: string;
+    latestBuildDate?: string;
 }
 
-const AboutTab = ({ latestVersion }: AboutTabProps): JSX.Element => {
+const AboutTab = ({ latestVersion, latestBuildDate }: AboutTabProps): JSX.Element => {
     const theme = useTheme();
     const techStack = [
         { name: 'React', version: '19' },
@@ -115,7 +117,7 @@ const AboutTab = ({ latestVersion }: AboutTabProps): JSX.Element => {
                                             构建时间
                                         </Typography>
                                         <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 500 }}>
-                                            {new Date().toLocaleDateString()}
+                                            {formatDate(latestBuildDate)}
                                         </Typography>
                                     </Grid>
                                 </Grid>
