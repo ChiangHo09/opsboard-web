@@ -48,5 +48,13 @@ VALUES (12, 'Build 10044', '2026-08-29',
         '2026-08-29 19:18:14');
 INSERT INTO version_logs (id, version, build_date, log_content, created_at)
 VALUES (13, 'Build 10045', '2026-08-29',
-        '<p><strong>此版本修复了一下问题，曾导致：</strong></p><ol><li><p>工单打印中无法正确显示打印预览。</p></li></ol><p></p>',
+        '<p><strong>此版本修复了以下问题，曾导致：</strong></p><ol><li><p>工单打印中无法正确显示打印预览。</p></li></ol><p></p>',
         null);
+INSERT INTO version_logs (id, version, build_date, log_content, created_at)
+VALUES (14, 'Build 10047', '2026-08-30',
+        '<p><strong>此版本修复了一些问题，这些问题曾导致：</strong></p><ol><li><p>“概览”页的快速新建按钮无法正确打开对应功能模块；</p></li><li><p>某些情况下无法正确解除更新日志和运维任务的筛选。</p></li></ol><p></p>',
+        null);
+INSERT INTO version_logs (id, version, build_date, log_content, created_at)
+VALUES (15, 'Build 10048', '2026-08-30',
+        '<p>此版本优化了以下问题：</p><ol><li><p>修改“关于”中的构建时间来源</p></li></ol><p></p>',
+        '2026-08-30 16:40:54');
