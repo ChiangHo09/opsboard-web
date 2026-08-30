@@ -197,7 +197,7 @@ const Maintenance = (): JSX.Element => {
                 />
             }
             title="维护任务"
-            queryKeyBase={[...MAINTENANCE_QUERY_KEY_BASE, jumpId]}
+            queryKeyBase={[...MAINTENANCE_QUERY_KEY_BASE, jumpId, dateFilter.start, dateFilter.end]}
             paramName="taskId"
             desktopColumns={columns}
             mobileColumns={columns}

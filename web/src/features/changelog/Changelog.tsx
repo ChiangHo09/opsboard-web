@@ -178,7 +178,7 @@ const Changelog = (): JSX.Element => {
                 />
             }
             title="更新日志"
-            queryKeyBase={[...CHANGELOGS_QUERY_KEY_BASE, jumpId]}
+            queryKeyBase={[...CHANGELOGS_QUERY_KEY_BASE, jumpId, dateFilter.start, dateFilter.end]}
             paramName="logId"
             desktopColumns={desktopColumns}
             mobileColumns={mobileColumns}

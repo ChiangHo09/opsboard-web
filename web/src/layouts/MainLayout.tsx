@@ -7,7 +7,7 @@
 'use client';
 
 import { useState, type JSX, Suspense, useEffect, type ReactNode, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Box,
@@ -38,6 +38,7 @@ interface MainLayoutProps {
 const MainLayout = ({ children }: MainLayoutProps): JSX.Element => {
     const { logout } = useAuth();
     const pathname = usePathname();
+    const searchParams = useSearchParams();
 
     const basePath = pathname ? `/${pathname.split('/').filter(Boolean).slice(0, 2).join('/')}` : '';
 
@@ -59,11 +60,16 @@ const MainLayout = ({ children }: MainLayoutProps): JSX.Element => {
         // 仅当 basePath 发生变化（跨功能模块跳转）时，才清理全局详情状态。
         // [修复]: 避免初次挂载或在同一功能页刷新（ID 变化）时意外关闭详情面板。
         if (prevBasePathRef.current !== basePath) {
-            setIsModalOpen(false);
-            setModalConfig({ content: null, onClose: null });
+            // 检查 URL 是否包含详情参数（如 logId、taskId 等），如果有则不关闭模态框
+            const detailParamNames = ['logId', 'taskId', 'serverId', 'customerId', 'projectId'];
+            const hasDetailParam = detailParamNames.some(name => searchParams.has(name));
+            if (!hasDetailParam) {
+                setIsModalOpen(false);
+                setModalConfig({ content: null, onClose: null });
+            }
         }
         prevBasePathRef.current = basePath;
-    }, [basePath, setIsModalOpen, setModalConfig]);
+    }, [basePath, setIsModalOpen, setModalConfig, searchParams]);
 
     // 检查是否触发疯狂星期四彩蛋
     useEffect(() => {
