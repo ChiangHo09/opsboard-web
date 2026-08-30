@@ -7,7 +7,7 @@
 'use client';
 
 import { useState, type JSX, Suspense, useEffect, type ReactNode, useRef } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Box,
@@ -31,6 +31,19 @@ import CrazyThursdayEgg from '@/components/CrazyThursdayEgg';
 const MotionBox = motion(Box);
 const MOBILE_TOP_BAR_HEIGHT = 56;
 
+// 具备详情页能力的模块（通过 URL 参数打开详情/新建弹窗，内部由 useResponsiveDetailView 管理 modal）。
+// 跨模块跳转到这些模块时，不在此处提前清理 modal，交由目标模块自行处理，
+// 避免 effect 执行时序（子组件先于父组件）导致的“打开后又被父组件清理关闭”。
+const MODULES_WITH_DETAIL: string[] = [
+    '/app/changelog',
+    '/app/tickets',
+    '/app/projects',
+    '/app/servers',
+    '/app/maintenance',
+    '/app/customers',
+    '/app/settings',
+];
+
 interface MainLayoutProps {
     children: ReactNode;
 }
@@ -38,7 +51,6 @@ interface MainLayoutProps {
 const MainLayout = ({ children }: MainLayoutProps): JSX.Element => {
     const { logout } = useAuth();
     const pathname = usePathname();
-    const searchParams = useSearchParams();
 
     const basePath = pathname ? `/${pathname.split('/').filter(Boolean).slice(0, 2).join('/')}` : '';
 
@@ -58,18 +70,17 @@ const MainLayout = ({ children }: MainLayoutProps): JSX.Element => {
 
     useEffect(() => {
         // 仅当 basePath 发生变化（跨功能模块跳转）时，才清理全局详情状态。
-        // [修复]: 避免初次挂载或在同一功能页刷新（ID 变化）时意外关闭详情面板。
+        // 目标模块具备详情能力时（可能通过 URL 参数打开详情/新建窗口），不在此处清理，
+        // 交由目标模块自身的 useResponsiveDetailView 处理，避免 effect 时序（子先父后）覆盖打开操作。
         if (prevBasePathRef.current !== basePath) {
-            // 检查 URL 是否包含详情参数（如 logId、taskId 等），如果有则不关闭模态框
-            const detailParamNames = ['logId', 'taskId', 'serverId', 'customerId', 'projectId'];
-            const hasDetailParam = detailParamNames.some(name => searchParams.has(name));
-            if (!hasDetailParam) {
+            const targetHasDetail = MODULES_WITH_DETAIL.some(prefix => basePath.startsWith(prefix));
+            if (!targetHasDetail) {
                 setIsModalOpen(false);
                 setModalConfig({ content: null, onClose: null });
             }
         }
         prevBasePathRef.current = basePath;
-    }, [basePath, setIsModalOpen, setModalConfig, searchParams]);
+    }, [basePath, setIsModalOpen, setModalConfig]);
 
     // 检查是否触发疯狂星期四彩蛋
     useEffect(() => {
