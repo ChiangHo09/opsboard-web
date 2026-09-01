@@ -151,11 +151,12 @@ export const changelogsApi = {
         return adaptChangelogDetail(response);
     },
 
-    updateById: async (id: string, updates: Partial<ChangelogDetail>): Promise<void> => {
-        await api(`/changelogs/${id}`, {
+    updateById: async (id: string, updates: Partial<ChangelogDetail>): Promise<{ updatedAt?: string | null }> => {
+        const response = await api<{ updatedAt?: string | null }>(`/changelogs/${id}`, {
             method: 'PUT',
             body: JSON.stringify(updates),
         });
+        return response;
     },
 
     deleteById: (id: string): Promise<void> => {

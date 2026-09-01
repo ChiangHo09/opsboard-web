@@ -67,7 +67,10 @@ type UpdateChangelogReq struct {
 	UpdatedAt     *gtime.Time `json:"updatedAt"`
 }
 
-type UpdateChangelogRes struct{}
+type UpdateChangelogRes struct {
+	// 保存后的新版本号（updated_at），前端需用它覆盖本地版本，否则下次保存会误报乐观锁冲突
+	UpdatedAt *gtime.Time `json:"updatedAt"`
+}
 
 type DeleteChangelogReq struct {
 	g.Meta `path:"/changelogs/:id" method:"delete" tags:"Changelog" summary:"删除变更日志"`

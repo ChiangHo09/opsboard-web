@@ -144,13 +144,16 @@ func (s *sChangelog) CreateChangelog(ctx context.Context, changelog *entity.Chan
 	})
 }
 
-func (s *sChangelog) UpdateChangelog(ctx context.Context, id string, updates map[string]interface{}, clientVersion *gtime.Time) error {
-	updates["updated_at"] = gtime.Now()
+func (s *sChangelog) UpdateChangelog(ctx context.Context, id string, updates map[string]interface{}, clientVersion *gtime.Time) (*gtime.Time, error) {
+	// 截断到秒，与 MySQL DATETIME 精度一致，避免返回给前端的新版本号与库中存储值失配
+	newVersion := gtime.New(gtime.Now().Format("Y-m-d H:i:s"))
+	updates["updated_at"] = newVersion
 	if content, ok := updates["update_content"].(string); ok {
 		updates["update_content"] = utility.SanitizeHTML(content)
 	}
 
-	return dao.Changelogs.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+	var result *gtime.Time
+	err := dao.Changelogs.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		query := dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id)
 		if clientVersion != nil {
 			query = query.Where(dao.Changelogs.Columns().UpdatedAt, clientVersion)
@@ -167,8 +170,10 @@ func (s *sChangelog) UpdateChangelog(ctx context.Context, id string, updates map
 				return codes.OptimisticLockConflict
 			}
 		}
+		result = newVersion
 		return nil
 	})
+	return result, err
 }
 
 func (s *sChangelog) DeleteChangelogByID(ctx context.Context, id string) error {

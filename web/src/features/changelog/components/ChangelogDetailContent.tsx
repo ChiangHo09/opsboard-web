@@ -218,7 +218,7 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
 
     const updateMutation = useMutation({
         mutationFn: (updates: Partial<ChangelogDetail>) => changelogsApi.updateById(logId, updates),
-        onSuccess: (_data, variables) => {
+        onSuccess: (res, variables) => {
             showNotification('更新日志修改成功', 'success');
 
             if (data && variables) {
@@ -239,8 +239,12 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
                     projectName: matchedProject?.projectName || data.projectName,
                     updateTypeName: matchedType?.codeLabel || data.updateTypeName,
                     updateTime: variables.updateTime || data.updateTime,
+                    // 用后端返回的新版本号覆盖本地旧值，否则再次保存会误报数据被他人修改
+                    updatedAt: res.updatedAt ?? data.updatedAt,
                 } as ChangelogDetail;
                 queryClient.setQueryData(['changelog', logId], updatedCache);
+                // formData 不会因 data 变化重新初始化（initializedRef），需手动同步新版本号
+                setFormData(prev => prev ? { ...prev, updatedAt: updatedCache.updatedAt } : prev);
             }
 
             void queryClient.invalidateQueries({ queryKey: ['changelogs'] });
