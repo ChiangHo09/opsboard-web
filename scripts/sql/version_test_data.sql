@@ -58,3 +58,7 @@ INSERT INTO version_logs (id, version, build_date, log_content, created_at)
 VALUES (15, 'Build 10048', '2026-08-30',
         '<p>此版本优化了以下问题：</p><ol><li><p>修改“关于”中的构建时间来源</p></li></ol><p></p>',
         '2026-08-30 16:40:54');
+INSERT INTO version_logs (id, version, build_date, log_content, created_at)
+VALUES (16, 'Build 10057', '2026-09-01',
+        '<p><strong>此版本修复了以下问题，这些问题曾导致：</strong></p><ol><li><p>重复编辑内容会错误的提示“数据已被其他用户修改”；</p></li><li><p>日期选择器无法选择月份；</p></li></ol><p></p><p><strong>此版本优化了以下问题：</strong></p><ol><li><p>现在通过分页器翻页能够自动回到第一行；</p></li><li><p>现在概览页面的最近任务列表能够通过日期的颜色标签展示完成状态；</p></li></ol><p></p><p><strong>此版本移除了以下内容：</strong></p><ol><li><p>更新日志、维护任务模块移除发布人、操作人、完成时间。</p></li></ol><p></p>',
+        '2026-09-01 17:49:33');
