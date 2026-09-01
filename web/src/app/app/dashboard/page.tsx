@@ -15,10 +15,13 @@
  * - [Refactor]: 调整快速统计卡片样式，增加高度、居中图标并优化文本间距。
  * - [Optimize]: 提取静态配置与样式到组件外部，减少渲染开销。
  * - [Feature]: 引入简单的前端 SWR 缓存机制，提升页面切换速度。
+ * - [Refactor]: 响应式布局重构——lg 及以上左右分栏且日历/卡片弹性高度完整显示；
+ *   lg 以下改为横向 scroll-snap 分页（面板1=日历+统计卡片，面板2=最近任务），底部指示点可点击切换。
+ * - [Optimize]: 窄屏下隐藏页头按钮文字只留图标，欢迎语字号缩小。
  */
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
     Box,
     Stack,
@@ -83,6 +86,21 @@ const Dashboard = (): React.JSX.Element => {
         router.push(path);
     }, [router]);
 
+    // --- 窄屏横向分页（scroll-snap）---
+    const panelsRef = useRef<HTMLDivElement>(null);
+    const [activePanel, setActivePanel] = useState(0);
+
+    const handlePanelsScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+        setActivePanel(e.currentTarget.scrollLeft > e.currentTarget.clientWidth / 2 ? 1 : 0);
+    }, []);
+
+    const scrollToPanel = useCallback((index: number) => {
+        const el = panelsRef.current;
+        if (el) {
+            el.scrollTo({ left: index * el.clientWidth, behavior: 'smooth' });
+        }
+    }, []);
+
     return (
         <PageLayout sx={{ height: '100%', overflow: 'hidden' }}>
             <PageHeader
@@ -112,7 +130,7 @@ const Dashboard = (): React.JSX.Element => {
                             sx={{
                                 height: 42,
                                 textTransform: 'none',
-                                px: 3,
+                                px: { xs: 1.5, sm: 3 },
                                 bgcolor: 'app.button.background',
                                 color: 'neutral.main',
                                 borderColor: 'transparent',
@@ -124,7 +142,7 @@ const Dashboard = (): React.JSX.Element => {
                                 },
                             }}
                         >
-                            <Typography component="span" sx={{ transform: 'translateY(1px)' }}>
+                            <Typography component="span" sx={{ display: { xs: 'none', sm: 'inline' }, transform: 'translateY(1px)' }}>
                                 新建更新记录
                             </Typography>
                         </Button>
@@ -134,7 +152,7 @@ const Dashboard = (): React.JSX.Element => {
                             sx={{
                                 height: 42,
                                 textTransform: 'none',
-                                px: 3,
+                                px: { xs: 1.5, sm: 3 },
                                 bgcolor: 'app.button.background',
                                 color: 'neutral.main',
                                 borderColor: 'transparent',
@@ -146,7 +164,7 @@ const Dashboard = (): React.JSX.Element => {
                                 },
                             }}
                         >
-                            <Typography component="span" sx={{ transform: 'translateY(1px)' }}>
+                            <Typography component="span" sx={{ display: { xs: 'none', sm: 'inline' }, transform: 'translateY(1px)' }}>
                                 新建维护任务
                             </Typography>
                         </Button>
@@ -154,74 +172,95 @@ const Dashboard = (): React.JSX.Element => {
                 }
             />
 
-            <Box sx={{ mb: 4, flexShrink: 0 }}>
-                <Typography variant="h6" color="text.secondary" sx={{ fontSize: '1.5rem' }}>
+            <Box sx={{ mb: { xs: 2, md: 4 }, flexShrink: 0 }}>
+                <Typography variant="h6" color="text.secondary" sx={{ fontSize: { xs: '1.15rem', md: '1.5rem' } }}>
                     欢迎回来，{user?.nickname || '用户'}。接下来想做些什么？
                 </Typography>
             </Box>
 
-            <Stack
-                direction={{ xs: 'column', md: 'row' }}
-                spacing={{ xs: 4, md: 6 }}
+            {/* 窄屏（< lg）：横向 scroll-snap 分页，两块面板各占一屏；宽屏（>= lg）：左右分栏 */}
+            <Box
+                ref={panelsRef}
+                onScroll={handlePanelsScroll}
                 sx={{
                     flex: 1,
-                    minHeight: 0, // 关键：允许 flex 子项收缩，从而触发内部滚动
-                    overflow: { xs: 'visible', md: 'hidden' }
+                    minHeight: 0, // 关键：允许 flex 子项收缩
+                    display: 'flex',
+                    gap: { xs: 0, lg: 6 },
+                    overflowX: { xs: 'auto', lg: 'hidden' },
+                    overflowY: 'hidden',
+                    scrollSnapType: { xs: 'x mandatory', lg: 'none' },
+                    scrollbarWidth: 'none',
+                    '&::-webkit-scrollbar': { display: 'none' }
                 }}
             >
+                {/* 面板 1：运维日历 + 统计卡片（视为一个整体） */}
                 <Box sx={{
-                    flex: { xs: 'none', md: 4 },
+                    flex: { xs: '0 0 100%', lg: '45 1 0' },
                     minWidth: 0,
-                    height: { xs: 'auto', md: '100%' },
-                    pb: { xs: 4, md: 0 }
+                    height: '100%',
+                    scrollSnapAlign: 'start',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: { xs: 3, lg: 4 },
+                    // 窄屏高度不足时面板内纵向滚动兜底
+                    overflowY: { xs: 'auto', lg: 'visible' },
+                    pb: { xs: 2, lg: 0 }
                 }}>
-                    <Box sx={{
-                        height: { xs: 'auto', md: '100%' },
-                        minHeight: 0,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflowY: { xs: 'visible', md: 'hidden' }
-                    }}>
-                        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '32px', pb: 4, height: '100%' }}>
-                                <Box style={{ width: '100%' }}>
-                                    <MaintenanceCalendar />
-                                </Box>
+                    <Box sx={{ flex: { xs: 'none', lg: '1 1 0' }, minHeight: 0 }}>
+                        <MaintenanceCalendar />
+                    </Box>
 
-                                <Box sx={{ flex: 1, minHeight: 0 }}>
-                                    <StatsOverview
-                                        stats={stats}
-                                        loading={isLoadingStats}
-                                        onNavigate={handleNavigation}
-                                    />
-                                </Box>
-                            </Box>
-                        </Box>
+                    <Box sx={{
+                        flexShrink: 0,
+                        height: { xs: 84, lg: 'clamp(72px, 13vh, 116px)' }
+                    }}>
+                        <StatsOverview
+                            stats={stats}
+                            loading={isLoadingStats}
+                            onNavigate={handleNavigation}
+                        />
                     </Box>
                 </Box>
 
+                {/* 面板 2：最近任务列表（视为一个整体） */}
                 <Box sx={{
-                    flex: { xs: 'none', md: 6 },
+                    flex: { xs: '0 0 100%', lg: '55 1 0' },
                     minWidth: 0,
-                    height: { xs: 'auto', md: '100%' },
-                    pb: { xs: 4, md: 0 }
+                    height: '100%',
+                    scrollSnapAlign: 'start',
+                    overflowY: 'auto',
+                    pb: { xs: 2, lg: 0 }
                 }}>
-                    <Box sx={{
-                        height: { xs: 'auto', md: '100%' },
-                        minHeight: 0,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflowY: { xs: 'visible', md: 'hidden' }
-                    }}>
-                        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-                            <RecentActivities
-                                stats={stats}
-                                loading={isLoadingStats}
-                                onNavigate={handleNavigation}
-                            />
-                        </Box>
-                    </Box>
+                    <RecentActivities
+                        stats={stats}
+                        loading={isLoadingStats}
+                        onNavigate={handleNavigation}
+                    />
                 </Box>
+            </Box>
+
+            {/* 窄屏分页指示点 */}
+            <Stack
+                direction="row"
+                spacing={1}
+                justifyContent="center"
+                sx={{ display: { xs: 'flex', lg: 'none' }, pt: 1, flexShrink: 0 }}
+            >
+                {[0, 1].map(index => (
+                    <Box
+                        key={index}
+                        onClick={() => scrollToPanel(index)}
+                        sx={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            cursor: 'pointer',
+                            bgcolor: activePanel === index ? 'primary.main' : 'action.disabled',
+                            transition: 'background-color 0.2s'
+                        }}
+                    />
+                ))}
             </Stack>
         </PageLayout>
     );

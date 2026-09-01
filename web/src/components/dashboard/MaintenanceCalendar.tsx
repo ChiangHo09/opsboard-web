@@ -3,6 +3,9 @@
  * @description 运维日历组件，用于在直观展示维护任务排期。
  * @modification
  * - 移除未使用的导入并修复 useMemo 的依赖问题以通过 ESLint 检查。
+ * - [Refactor]: 布局改为弹性 CSS Grid（auto 表头 + 6 行 minmax(48px, 1fr)），
+ *   去除固定 72px 格子高度，使日历随可用高度伸缩，适配各种分辨率一屏完整显示。
+ * - [Optimize]: 日期数字字号改为 clamp() 随视口宽度自适应。
  */
 'use client';
 
@@ -12,7 +15,6 @@ import {
     Typography,
     Paper,
     IconButton,
-    Grid,
     Tooltip,
     alpha,
     Skeleton,
@@ -34,6 +36,18 @@ import RestorePageIcon from '@mui/icons-material/RestorePage';
 import PlaylistAddCheckCircleIcon from '@mui/icons-material/PlaylistAddCheckCircle';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+
+// 弹性日历网格：7 列，表头一行 + 固定 6 周行；行高随可用高度伸缩，48px 为可用性下限
+const calendarGridSx = {
+    flex: 1,
+    minHeight: 0,
+    display: 'grid',
+    gridTemplateColumns: 'repeat(7, 1fr)',
+    gridTemplateRows: 'auto repeat(6, minmax(48px, 1fr))',
+    gap: 1
+} as const;
+
+const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
 
 export const MaintenanceCalendar = React.memo(() => {
     const theme = useTheme();
@@ -105,8 +119,8 @@ export const MaintenanceCalendar = React.memo(() => {
     };
 
     return (
-        <Paper sx={{ p: 0, height: '100%', borderRadius: '24px', bgcolor: 'transparent' }} elevation={0}>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', mb: 3 }}>
+        <Paper sx={{ p: 0, height: '100%', borderRadius: '24px', bgcolor: 'transparent', display: 'flex', flexDirection: 'column' }} elevation={0}>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', mb: { xs: 2, md: 3 }, flexShrink: 0 }}>
                 <Stack direction="row" spacing={1} alignItems="center">
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
                         <Box sx={{ position: 'relative' }}>
@@ -226,39 +240,37 @@ export const MaintenanceCalendar = React.memo(() => {
             </Box>
 
             {loading ? (
-                <Grid container spacing={1}>
+                <Box sx={calendarGridSx}>
                     {/* 模拟表头 */}
-                    {['日', '一', '二', '三', '四', '五', '六'].map(day => (
-                        <Grid item xs={1.7} key={day} sx={{ textAlign: 'center' }}>
+                    {WEEKDAY_LABELS.map(day => (
+                        <Box key={day} sx={{ textAlign: 'center', pb: 0.5 }}>
                             <Typography variant="caption" color="text.secondary">{day}</Typography>
-                        </Grid>
+                        </Box>
                     ))}
-                    {/* 模拟 42 个单元格 */}
+                    {/* 模拟 42 个单元格（随行高自动拉伸） */}
                     {[...Array(42)].map((_, i) => (
-                        <Grid item xs={1.7} key={i}>
-                            <Skeleton
-                                variant="rounded"
-                                height={72}
-                                sx={{
-                                    borderRadius: '12px',
-                                    bgcolor: 'grey.200',
-                                    transform: 'none'
-                                }}
-                            />
-                        </Grid>
+                        <Skeleton
+                            key={i}
+                            variant="rounded"
+                            sx={{
+                                borderRadius: '12px',
+                                bgcolor: 'grey.200',
+                                transform: 'none',
+                                height: '100%',
+                                minHeight: 48
+                            }}
+                        />
                     ))}
-                </Grid>
+                </Box>
             ) : (
-                <Grid container spacing={1}>
-                    {['日', '一', '二', '三', '四', '五', '六'].map(day => (
-                        <Grid item xs={1.7} key={day} sx={{ textAlign: 'center' }}>
+                <Box sx={calendarGridSx}>
+                    {WEEKDAY_LABELS.map(day => (
+                        <Box key={day} sx={{ textAlign: 'center', pb: 0.5 }}>
                             <Typography variant="caption" color="text.secondary">{day}</Typography>
-                        </Grid>
+                        </Box>
                     ))}
                     {prevMonthDays.map(i => (
-                        <Grid item xs={1.7} key={`prev-${i}`}>
-                            <Box sx={{ height: 72, bgcolor: alpha(theme.palette.primary.main, 0.05), borderRadius: '12px' }} />
-                        </Grid>
+                        <Box key={`prev-${i}`} sx={{ bgcolor: alpha(theme.palette.primary.main, 0.05), borderRadius: '12px', minHeight: 0 }} />
                     ))}
                     {monthDays.map(day => {
                         const { taskCount, logCount } = getDayData(day);
@@ -267,95 +279,93 @@ export const MaintenanceCalendar = React.memo(() => {
                         const hasRecords = logCount > 0 || taskCount > 0;
 
                         return (
-                            <Grid item xs={1.7} key={day}>
-                                <Box
-                                    sx={{
-                                        height: 72,
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        borderRadius: '12px',
-                                        position: 'relative',
-                                        overflow: 'hidden',
-                                        bgcolor: isToday ? alpha(theme.palette.primary.main, 0.15) : alpha(theme.palette.primary.main, 0.05),
-                                        border: isToday ? `1px solid ${alpha(theme.palette.primary.main, 0.3)}` : '1px solid transparent',
-                                        '&:hover': {
-                                            bgcolor: alpha(theme.palette.primary.main, isToday ? 0.2 : 0.08)
-                                        }
-                                    }}
-                                >
-                                    {/* 上方 2/3: 日期文字 */}
-                                    <Box sx={{
-                                        flex: 2,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        pt: hasRecords ? 1.5 : 0 // 如果有任务，将日期文字下移一点，优化视觉重心
-                                    }}>
-                                        <Typography
-                                            variant="h6"
-                                            sx={{
-                                                fontWeight: isToday ? 'bold' : 'normal',
-                                                color: isToday ? 'primary.main' : 'text.primary',
-                                                lineHeight: 1
-                                            }}
-                                        >
-                                            {day}
-                                        </Typography>
-                                    </Box>
-
-                                    {/* 下方 1/3: 任务跳转区域 */}
-                                    {hasRecords && (
-                                        <Box sx={{ flex: 1, display: 'flex', height: '100%', borderTop: `1px solid ${alpha(theme.palette.divider, 0.1)}` }}>
-                                            {logCount > 0 && (
-                                                <Tooltip title={`更新记录: ${logCount}条`}>
-                                                    <ButtonBase
-                                                        onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleJump('changelog', dateStr); }}
-                                                        sx={{
-                                                            flex: 1,
-                                                            height: '100%',
-                                                            bgcolor: alpha(theme.palette.primary.main, 0.1),
-                                                            color: theme.palette.primary.main,
-                                                            transition: 'all 0.2s',
-                                                            '&:hover': {
-                                                                bgcolor: alpha(theme.palette.primary.main, 0.2)
-                                                            }
-                                                        }}
-                                                    >
-                                                        <RestorePageIcon sx={{ fontSize: 16 }} />
-                                                    </ButtonBase>
-                                                </Tooltip>
-                                            )}
-                                            {taskCount > 0 && (
-                                                <Tooltip title={`运维任务: ${taskCount}条`}>
-                                                    <ButtonBase
-                                                        onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleJump('maintenance', dateStr); }}
-                                                        sx={{
-                                                            flex: 1,
-                                                            height: '100%',
-                                                            bgcolor: alpha(theme.palette.secondary.main, 0.1),
-                                                            color: theme.palette.secondary.main,
-                                                            transition: 'all 0.2s',
-                                                            '&:hover': {
-                                                                bgcolor: alpha(theme.palette.secondary.main, 0.2)
-                                                            }
-                                                        }}
-                                                    >
-                                                        <PlaylistAddCheckCircleIcon sx={{ fontSize: 16 }} />
-                                                    </ButtonBase>
-                                                </Tooltip>
-                                            )}
-                                        </Box>
-                                    )}
+                            <Box
+                                key={day}
+                                sx={{
+                                    minHeight: 0,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    borderRadius: '12px',
+                                    position: 'relative',
+                                    overflow: 'hidden',
+                                    bgcolor: isToday ? alpha(theme.palette.primary.main, 0.15) : alpha(theme.palette.primary.main, 0.05),
+                                    border: isToday ? `1px solid ${alpha(theme.palette.primary.main, 0.3)}` : '1px solid transparent',
+                                    '&:hover': {
+                                        bgcolor: alpha(theme.palette.primary.main, isToday ? 0.2 : 0.08)
+                                    }
+                                }}
+                            >
+                                {/* 上方 2/3: 日期文字 */}
+                                <Box sx={{
+                                    flex: 2,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    pt: hasRecords ? 1.5 : 0 // 如果有任务，将日期文字下移一点，优化视觉重心
+                                }}>
+                                    <Typography
+                                        variant="h6"
+                                        sx={{
+                                            fontSize: 'clamp(0.85rem, 1.2vw, 1.25rem)',
+                                            fontWeight: isToday ? 'bold' : 'normal',
+                                            color: isToday ? 'primary.main' : 'text.primary',
+                                            lineHeight: 1
+                                        }}
+                                    >
+                                        {day}
+                                    </Typography>
                                 </Box>
-                            </Grid>
+
+                                {/* 下方 1/3: 任务跳转区域 */}
+                                {hasRecords && (
+                                    <Box sx={{ flex: 1, display: 'flex', minHeight: 0, borderTop: `1px solid ${alpha(theme.palette.divider, 0.1)}` }}>
+                                        {logCount > 0 && (
+                                            <Tooltip title={`更新记录: ${logCount}条`}>
+                                                <ButtonBase
+                                                    onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleJump('changelog', dateStr); }}
+                                                    sx={{
+                                                        flex: 1,
+                                                        height: '100%',
+                                                        bgcolor: alpha(theme.palette.primary.main, 0.1),
+                                                        color: theme.palette.primary.main,
+                                                        transition: 'all 0.2s',
+                                                        '&:hover': {
+                                                            bgcolor: alpha(theme.palette.primary.main, 0.2)
+                                                        }
+                                                    }}
+                                                >
+                                                    <RestorePageIcon sx={{ fontSize: 16 }} />
+                                                </ButtonBase>
+                                            </Tooltip>
+                                        )}
+                                        {taskCount > 0 && (
+                                            <Tooltip title={`运维任务: ${taskCount}条`}>
+                                                <ButtonBase
+                                                    onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleJump('maintenance', dateStr); }}
+                                                    sx={{
+                                                        flex: 1,
+                                                        height: '100%',
+                                                        bgcolor: alpha(theme.palette.secondary.main, 0.1),
+                                                        color: theme.palette.secondary.main,
+                                                        transition: 'all 0.2s',
+                                                        '&:hover': {
+                                                            bgcolor: alpha(theme.palette.secondary.main, 0.2)
+                                                        }
+                                                    }}
+                                                >
+                                                    <PlaylistAddCheckCircleIcon sx={{ fontSize: 16 }} />
+                                                </ButtonBase>
+                                            </Tooltip>
+                                        )}
+                                    </Box>
+                                )}
+                            </Box>
                         );
                     })}
                     {nextMonthDays.map(i => (
-                        <Grid item xs={1.7} key={`next-${i}`}>
-                            <Box sx={{ height: 72, bgcolor: alpha(theme.palette.primary.main, 0.05), borderRadius: '12px' }} />
-                        </Grid>
+                        <Box key={`next-${i}`} sx={{ bgcolor: alpha(theme.palette.primary.main, 0.05), borderRadius: '12px', minHeight: 0 }} />
                     ))}
-                </Grid>
+                </Box>
             )}
         </Paper>
     );

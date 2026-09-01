@@ -118,6 +118,8 @@
 
 ## 最近验证
 
+* 2026-09-01：首页（仪表盘）响应式布局重构，适配各种尺寸/分辨率。**改动**：① `web/src/app/app/dashboard/page.tsx`——断点从 md 提至 lg：lg 及以上左右分栏（左 4 = 日历+统计卡片弹性高度、右 6 = 最近任务内滚）；lg 以下改为横向 scroll-snap 分页（面板 1 = 日历+统计卡片整体，面板 2 = 最近任务整体，各占一屏、默认停在面板 1），底部两个指示点可点击切换（onScroll 监听 scrollLeft 判定当前页）；窄屏隐藏页头按钮文字只留图标、欢迎语字号缩小。② `MaintenanceCalendar.tsx`——MUI Grid（`xs={1.7}` 拼 7 列）改为弹性 CSS Grid（`repeat(7, 1fr)` 列 + `auto` 表头 + 6 行 `minmax(48px, 1fr)`），去除固定 72px 格子高度，日历随可用高度伸缩；骨架屏同步改造；日期数字字号 `clamp()` 自适应。③ `StatsOverview.tsx`——移除「服务器总数」卡片（保留本周更新/待处理工单）；卡片自适应基准字号从 `min(22, max(12, w*0.1))` 收敛为 `min(16, max(11, w*0.05))`，数值/图标从 2em/2.5em 降至 1.7em/1.9em，解决宽屏下偏大问题。**验证**：`npx tsc --noEmit` 无输出、`npm run build` 16 个静态页全部成功；各断点（手机竖屏/平板/窄窗口/lg+）实际视觉效果待用户复测确认。
+
 * 2026-09-01：修复「更新日志保存后再编辑同一条记录提示数据被其他人修改，需刷新才能恢复」。**根因**：更新日志用 `updated_at` 作乐观锁版本号，后端 `UpdateChangelog` 保存时写入新 `updated_at` 但响应体为空（`UpdateChangelogRes{}`），新版本号不回传前端；前端 `onSuccess` 把保存前的旧 `updatedAt` 写回缓存，且 `formData` 因 `initializedRef` 不会随 data 重新初始化——再次保存携带旧版本号，`WHERE updated_at = 旧值` 命中 0 行触发 409。**改动**：① 后端 `UpdateChangelog` 返回新版本号（`gtime.Now()` 格式化到秒，与 MySQL DATETIME 精度一致，避免回传值与库中存储值失配），`UpdateChangelogRes` 新增 `updatedAt` 字段，controller 透传；② 前端 `changelogsApi.updateById` 返回响应中的 `updatedAt`，`ChangelogDetailContent` 的 `onSuccess` 用它同步 query 缓存与 `formData.updatedAt`。**验证**：`go build ./...`、`npx tsc --noEmit` 通过；「保存后不刷新再次编辑保存」的端到端行为待用户在运行环境复测确认。
 
 * 2026-08-30：「设置 → 关于」标签页「构建时间」改为读取「版本变更」标签页最新一条记录的构建日期（`buildDate`），不再用运行时 `new Date()`。后端 `version_log.go` 列表默认 `Order(id DESC)`，「最新一条」即 `fetchPaginated({page:1,pageSize:1})` 的 `data[0]`。改动：`AboutTab.tsx` 接收 `latestBuildDate` 并用 `formatDate` 展示；`Settings.tsx` 从已有 `versionLogs` 查询取 `buildDate` 透传。验证：`npx tsc --noEmit` 无输出、`npx next lint --dir src` No warnings/errors 通过。
@@ -186,3 +188,4 @@
 
 * 变更规律：本文件遵循项目 AGENTS.md，完成开发 / 修复 / 文档补齐或重要调研后同步。
 
+<br />

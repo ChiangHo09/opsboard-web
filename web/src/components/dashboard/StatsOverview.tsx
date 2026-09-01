@@ -1,6 +1,5 @@
 import React, { type ReactNode, useRef, useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, Box, Skeleton, Stack, Typography, ButtonBase } from '@mui/material';
-import DnsIcon from '@mui/icons-material/Dns';
 import UpdateIcon from '@mui/icons-material/Update';
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
 import { type DashboardStats } from '@/api/dashboardApi';
@@ -20,7 +19,10 @@ const StatCard = React.memo(({ icon, title, value, loading, onClick }: StatCardP
     const updateFontSize = useCallback(() => {
         if (!cardRef.current) return;
         const width = cardRef.current.offsetWidth;
-        const size = Math.min(22, Math.max(12, Math.round(width * 0.1)));
+        const height = cardRef.current.offsetHeight;
+        // 基准字号按宽高几何平均（面积平方根）综合缩放；系数调大使窄卡片（接近移动断点）时
+        // 字号不触底，宽卡片仍被 16px 上限封顶，两端表现均合适
+        const size = Math.min(16, Math.max(11, Math.round(Math.sqrt(width * height) * 0.11)));
         setFontSize(size);
     }, []);
 
@@ -66,12 +68,12 @@ const StatCard = React.memo(({ icon, title, value, loading, onClick }: StatCardP
                     }}
                 />
             ) : (
-                <CardContent sx={{ width: '100%', p: '1em !important', height: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', overflow: 'hidden', gap: '1em' }}>
-                    <Stack spacing="0.15em" sx={{ minWidth: 0 }}>
+                <CardContent sx={{ width: '100%', p: '0.9em !important', height: '100%', display: 'flex', justifyContent: 'flex-start', alignItems: 'center', overflow: 'hidden', gap: '0.75em' }}>
+                    <Box sx={{ fontSize: '1.9em', flexShrink: 0, lineHeight: 1, display: 'flex', alignItems: 'center' }}>{icon}</Box>
+                    <Stack spacing="0.35em" sx={{ minWidth: 0 }}>
                         <Typography color="text.secondary" sx={{ whiteSpace: 'nowrap', fontSize: '0.85em' }}>{title}</Typography>
-                        <Typography component="div" sx={{ fontSize: '2em', fontWeight: 600, lineHeight: 1.1 }}>{value}</Typography>
+                        <Typography component="div" sx={{ fontSize: '1.7em', fontWeight: 600, lineHeight: 1.1 }}>{value}</Typography>
                     </Stack>
-                    <Box sx={{ fontSize: '2.5em', flexShrink: 0, lineHeight: 1, display: 'flex', alignItems: 'center' }}>{icon}</Box>
                 </CardContent>
             )}
         </Card>
@@ -91,13 +93,6 @@ interface StatsOverviewProps {
  */
 const StatsOverview = React.memo(({ stats, loading, onNavigate }: StatsOverviewProps) => {
     const statCards = [
-        {
-            key: 'servers',
-            onClick: () => onNavigate('/app/servers'),
-            icon: <DnsIcon color="primary" sx={{ fontSize: '1em' }} />,
-            title: "服务器总数",
-            value: stats?.serverCount.toString() || "0"
-        },
         {
             key: 'changelog',
             onClick: () => onNavigate('/app/changelog'),
