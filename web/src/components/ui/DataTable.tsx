@@ -291,6 +291,11 @@ const DataTable = ({
         setJumpPage((paginationProps.page + 1).toString());
     }, [paginationProps.page]);
 
+    // 翻页或调整每页行数后回到第一行
+    useEffect(() => {
+        scrollContainerRef.current?.scrollTo({ top: 0 });
+    }, [paginationProps.page, paginationProps.rowsPerPage]);
+
     useEffect(() => {
         const scrollContainer = scrollContainerRef.current;
         if (!scrollContainer) return;

@@ -32,6 +32,8 @@
 
 ## 进行中
 
+* 分页器翻页回顶：`DataTable` 组件（web/src/components/ui/DataTable.tsx）新增 useEffect，监听 `page` / `rowsPerPage` 变化后将内部滚动容器 `scrollTo({ top: 0 })`，修复翻页后视口停留在原滚动位置、看不到第一行的问题；BaseListPage / SettingsListPage 所有列表模块统一生效。已通过 `tsc --noEmit` 验证（浏览器实测待确认）。
+
 * 跨平台构建脚本的 Windows PowerShell 版本：已为 5 个 `.ps1` 文件补充 UTF-8 BOM 头，修复 Windows PowerShell 5.1 下中文乱码导致的「语句块缺少右 }」解析错误；语法已通过 AST 校验。
 
 * 安全锁定（会话超时）功能修复：加固前存在「刷新绕过锁定」「锁定后 API 仍可静默续命」「后台标签页切回延迟锁定」「F12 删除 Overlay DOM 绕过锁定」等问题，已修复并通过前后端编译 / lint / go vet 验证。锁定界面（SessionExpiredOverlay）进一步对齐项目规范：错误解析与登录页一致（优先取 err.data 展示后端 WithDetail 具体原因），样式移除硬编码 boxShadow / 50px 圆角 / 装饰性英文 banner，复用 theme 默认值；状态码不新增（reauth 场景失败原因有限，Unauthorized + WithDetail 已覆盖）。锁定渲染改为卸载整个应用树（`isSessionExpired ? <Overlay/> : children`），删除 Overlay DOM 后仅剩空白页，无任何可交互 UI；服务端 access token 过期（401）作为最终安全边界。
