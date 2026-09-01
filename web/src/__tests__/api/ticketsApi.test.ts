@@ -20,27 +20,17 @@ beforeEach(() => mockApi.mockReset());
 describe('ticketsApi.fetchAll', () => {
     it('正常数据：应正确适配字段', async () => {
         mockApi.mockResolvedValueOnce({
-            data: [{ id: 1, customerName: '客户A', ticketType: '更新', status: '完成', operationType: '升级', operationContent: '升级系统', publicationTime: '2024-01-01', completionTime: { Time: '2024-01-02', Valid: true } }],
+            data: [{ id: 1, customerName: '客户A', ticketType: '更新', status: '完成', operationType: '升级', operationContent: '升级系统', publicationTime: '2024-01-01' }],
             total: 1,
         });
         const result = await ticketsApi.fetchAll(1, 15);
         expect(result.data[0]).toMatchObject({ id: '1', customerName: '客户A', status: '完成' });
-        expect(result.data[0].completionTime).toEqual({ Time: '2024-01-02', Valid: true });
     });
 
     it('空列表防御：data 为 null 时不崩溃', async () => {
         mockApi.mockResolvedValueOnce({ data: null, total: 0 });
         const result = await ticketsApi.fetchAll(1, 15);
         expect(result.data).toEqual([]);
-    });
-
-    it('completionTime 为空时应标记 Valid=false', async () => {
-        mockApi.mockResolvedValueOnce({
-            data: [{ id: 1, completionTime: { Time: '', Valid: false } }],
-            total: 1,
-        });
-        const result = await ticketsApi.fetchAll(1, 15);
-        expect(result.data[0].completionTime).toEqual({ Time: '', Valid: false });
     });
 
     it('应正确适配 operationTypeName 标签字段', async () => {

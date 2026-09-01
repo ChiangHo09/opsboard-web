@@ -20,7 +20,6 @@ type VTickets struct {
 	OperationType    any         //
 	OperationContent any         //
 	PublicationTime  *gtime.Time //
-	CompletionTime   *gtime.Time //
 	BackupStartDate  *gtime.Time //
 	BackupEndDate    *gtime.Time //
 	BackupPath       any         //

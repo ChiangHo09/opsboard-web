@@ -6,7 +6,7 @@
  */
 'use client';
 
-import api, { type PaginatedResponse, type GoNullTime } from './index';
+import api, { type PaginatedResponse } from './index';
 
 export interface TicketRow {
     id: string;
@@ -19,7 +19,6 @@ export interface TicketRow {
     operationTypeName?: string;
     operationContent: string;
     publicationTime: string;
-    completionTime: GoNullTime;
     backupStartDate?: string;
     backupEndDate?: string;
     backupPath?: string;
@@ -55,7 +54,6 @@ interface BackendTicketData {
   operation_type_name?: string;
   operationContent?: string;
   publicationTime?: string | null;
-  completionTime?: { Time?: string; Valid?: boolean };
   backupStartDate?: string;
   backupEndDate?: string;
   backupPath?: string;
@@ -75,10 +73,6 @@ const adaptTicketRow = (data: BackendTicketData): TicketRow => {
         operationTypeName: data.operationTypeName || data.operation_type_name || '',
         operationContent: data.operationContent || '',
         publicationTime: data.publicationTime || '',
-        completionTime: {
-            Time: data.completionTime?.Time || '',
-            Valid: data.completionTime?.Valid ?? false,
-        },
         backupStartDate: data.backupStartDate || undefined,
         backupEndDate: data.backupEndDate || undefined,
         backupPath: data.backupPath || '',

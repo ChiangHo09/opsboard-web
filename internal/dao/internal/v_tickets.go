@@ -29,7 +29,6 @@ type VTicketsColumns struct {
 	OperationType    string //
 	OperationContent string //
 	PublicationTime  string //
-	CompletionTime   string //
 	BackupStartDate  string //
 	BackupEndDate    string //
 	BackupPath       string //
@@ -45,7 +44,6 @@ var vTicketsColumns = VTicketsColumns{
 	OperationType:    "operation_type",
 	OperationContent: "operation_content",
 	PublicationTime:  "publication_time",
-	CompletionTime:   "completion_time",
 	BackupStartDate:  "backup_start_date",
 	BackupEndDate:    "backup_end_date",
 	BackupPath:       "backup_path",

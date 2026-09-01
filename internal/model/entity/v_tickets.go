@@ -18,7 +18,6 @@ type VTickets struct {
 	OperationType    string      `json:"operationType"    orm:"operation_type"    description:""`
 	OperationContent string      `json:"operationContent" orm:"operation_content" description:""`
 	PublicationTime  *gtime.Time `json:"publicationTime"  orm:"publication_time"  description:""`
-	CompletionTime   *gtime.Time `json:"completionTime"   orm:"completion_time"   description:""`
 	BackupStartDate  *gtime.Time `json:"backupStartDate"  orm:"backup_start_date" description:""`
 	BackupEndDate    *gtime.Time `json:"backupEndDate"    orm:"backup_end_date"   description:""`
 	BackupPath       string      `json:"backupPath"       orm:"backup_path"       description:""`

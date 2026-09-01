@@ -48,16 +48,6 @@ const desktopColumns: ColumnConfig<TicketRow>[] = [
         sx: { width: '150px' },
         renderCell: (row: TicketRow) => <TooltipCell>{new Date(row.publicationTime).toLocaleDateString()}</TooltipCell>
     },
-    {
-        id: 'completionTime',
-        label: '完成时间',
-        sx: { width: '150px' },
-        renderCell: (row: TicketRow) => (
-            <TooltipCell>
-                {row.completionTime?.Valid ? new Date(row.completionTime.Time).toLocaleDateString() : '-'}
-            </TooltipCell>
-        )
-    },
 ];
 
 /**
