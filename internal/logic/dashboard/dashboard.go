@@ -88,6 +88,7 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 				UpdateContent   string      `orm:"update_content"`
 				PublicationTime *gtime.Time `orm:"publication_time"`
 				UpdateTime      *gtime.Time `orm:"update_time"`
+				Status          string      `orm:"status"`
 			}
 
 			// 优先查询工单视图 (VTickets) 获取最近活动
@@ -95,7 +96,8 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 				Fields(dao.VTickets.Columns().Id + " as log_id, " +
 					dao.VTickets.Columns().CustomerName + " as customer_name, " +
 					dao.VTickets.Columns().OperationContent + " as update_content, " +
-					dao.VTickets.Columns().PublicationTime + " as publication_time").
+					dao.VTickets.Columns().PublicationTime + " as publication_time, " +
+					dao.VTickets.Columns().Status + " as status").
 				Order(dao.VTickets.Columns().PublicationTime + " desc").
 				Limit(recentActivitiesLimit).
 				Scan(&activities)
@@ -107,7 +109,8 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 					Fields("cl." + dao.Changelogs.Columns().LogId + " as log_id, " +
 						"c." + dao.Customers.Columns().CustomerName + " as customer_name, " +
 						"cl." + dao.Changelogs.Columns().UpdateContent + " as update_content, " +
-						"cl." + dao.Changelogs.Columns().UpdateTime + " as update_time").
+						"cl." + dao.Changelogs.Columns().UpdateTime + " as update_time, " +
+						"cl." + dao.Changelogs.Columns().Status + " as status").
 					Order("cl." + dao.Changelogs.Columns().UpdateTime + " desc").
 					Limit(recentActivitiesLimit).
 					Scan(&activities)
@@ -127,6 +130,7 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 					CustomerName:  item.CustomerName,
 					UpdateContent: item.UpdateContent,
 					UpdateTime:    timeStr,
+					Status:        item.Status,
 				})
 			}
 

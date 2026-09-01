@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Card, List, ListItem, ListItemButton, ListItemText, Typography, Skeleton } from '@mui/material';
+import { Box, Card, Chip, List, ListItem, ListItemButton, ListItemText, Typography, Skeleton } from '@mui/material';
 import TooltipCell from '@/components/ui/TooltipCell';
 import { type DashboardStats } from '@/api/dashboardApi';
 
@@ -78,11 +78,24 @@ const RecentActivities = React.memo(({ stats, loading, onNavigate }: RecentActiv
                                     >
                                         <ListItemText
                                             primary={
-                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                                     <Typography component="span" variant="body1">{activity.customerName}</Typography>
-                                                <Typography component="span" variant="caption" color="text.secondary">
-                                                    {new Date(activity.updateTime).toLocaleDateString()}
-                                                </Typography>
+                                                <Chip
+                                                    label={(() => {
+                                                        const d = new Date(activity.updateTime);
+                                                        const mm = String(d.getMonth() + 1).padStart(2, '0');
+                                                        const dd = String(d.getDate()).padStart(2, '0');
+                                                        return `${d.getFullYear()}/${mm}/${dd}`;
+                                                    })()}
+                                                    size="small"
+                                                    color={activity.status === '完成' ? 'success' : 'warning'}
+                                                    sx={{
+                                                        height: 20,
+                                                        bgcolor: activity.status ? undefined : 'action.disabledBackground',
+                                                        color: activity.status ? undefined : 'text.secondary',
+                                                        '& .MuiChip-label': { px: 1, fontFamily: "'Roboto Mono', monospace", fontSize: '0.75rem', lineHeight: 1, fontWeight: 400, transform: 'translateY(-1px)' }
+                                                    }}
+                                                />
                                                 </Box>
                                             }
                                             secondary={

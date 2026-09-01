@@ -21,6 +21,7 @@ export interface DashboardStats {
         customerName: string;
         updateContent: string;
         updateTime: string;
+        status: string;
     }[];
 }
 
@@ -33,6 +34,7 @@ export interface DashboardActivityLog {
     update_content?: string;
     updateTime?: string;
     update_time?: string;
+    status?: string;
 }
 
 export interface BackendDashboardData {
@@ -59,6 +61,7 @@ const adaptDashboardStats = (data: BackendDashboardData): DashboardStats => {
             customerName: activity.customerName || activity.customer_name || '',
             updateContent: activity.updateContent || activity.update_content || '',
             updateTime: activity.updateTime || activity.update_time || '',
+            status: activity.status || '',
         })),
     };
 };

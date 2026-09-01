@@ -162,6 +162,7 @@ type RecentActivity struct {
 	CustomerName  string `json:"customerName"`
 	UpdateContent string `json:"updateContent"`
 	UpdateTime    string `json:"updateTime"`
+	Status        string `json:"status"`
 }
 
 // DashboardStats 封装了首页仪表盘的核心统计数据看板表现层对象
