@@ -26,13 +26,10 @@ type MaintenanceColumns struct {
 	TaskType        string // 任务类型 (对应 sys_code: maintenance_type)
 	Status          string // 状态 (对应 sys_code: task_status)
 	ExecutionTime   string //
-	CompletionTime  string //
 	BackupStartDate string // 备份内容起始日期
 	BackupEndDate   string // 备份内容截止日期
 	BackupPath      string // 电子档案目录
 	TaskDetail      string // 任务详情 (富文本)
-	PublisherId     string // 发布人ID
-	OperatorId      string // 操作人ID
 	CreatedAt       string //
 	UpdatedAt       string //
 	Version         string // 乐观锁版本号
@@ -45,13 +42,10 @@ var maintenanceColumns = MaintenanceColumns{
 	TaskType:        "task_type",
 	Status:          "status",
 	ExecutionTime:   "execution_time",
-	CompletionTime:  "completion_time",
 	BackupStartDate: "backup_start_date",
 	BackupEndDate:   "backup_end_date",
 	BackupPath:      "backup_path",
 	TaskDetail:      "task_detail",
-	PublisherId:     "publisher_id",
-	OperatorId:      "operator_id",
 	CreatedAt:       "created_at",
 	UpdatedAt:       "updated_at",
 	Version:         "version",

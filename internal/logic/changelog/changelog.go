@@ -16,7 +16,6 @@ import (
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/os/gtime"
 )
 
 type sChangelog struct{}
@@ -73,18 +72,14 @@ func (s *sChangelog) GetPaginatedChangelogs(ctx context.Context, page, pageSize 
 	// Always join projects table to get project name
 	modelDao = modelDao.LeftJoin(dao.Projects.Table()+" p", dao.Changelogs.Table()+"."+dao.Changelogs.Columns().ProjectId+" = p."+dao.Projects.Columns().ProjectId)
 
-	// 关联 users 表获取发布人和操作人名称，关联 sys_code 表获取更新类型的中文标签
-	modelDao = modelDao.LeftJoin(dao.Users.Table()+" u_pub", dao.Changelogs.Table()+"."+dao.Changelogs.Columns().PublisherId+" = u_pub."+dao.Users.Columns().UserId).
-		LeftJoin(dao.Users.Table()+" u_op", dao.Changelogs.Table()+"."+dao.Changelogs.Columns().OperatorId+" = u_op."+dao.Users.Columns().UserId).
-		LeftJoin(dao.SysCode.Table()+" sc_type", "sc_type.code_type = 'changelog_type' AND sc_type.code_value = "+dao.Changelogs.Table()+"."+dao.Changelogs.Columns().UpdateType).
+	// 关联 sys_code 表获取更新类型的中文标签
+	modelDao = modelDao.LeftJoin(dao.SysCode.Table()+" sc_type", "sc_type.code_type = 'changelog_type' AND sc_type.code_value = "+dao.Changelogs.Table()+"."+dao.Changelogs.Columns().UpdateType).
 		LeftJoin(dao.SysCode.Table()+" sc_status", "sc_status.code_type = 'task_status' AND sc_status.code_value = "+dao.Changelogs.Table()+"."+dao.Changelogs.Columns().Status)
 
 	err = modelDao.Fields(
 		dao.Changelogs.Table()+".*",
 		"c."+dao.Customers.Columns().CustomerName,
 		"p."+dao.Projects.Columns().ProjectName,
-		"u_pub."+dao.Users.Columns().Nickname+" as publisher_name",
-		"u_op."+dao.Users.Columns().Nickname+" as operator_name",
 		"sc_type.code_label as update_type_name",
 		"sc_status.code_label as status_name",
 	).Page(page, pageSize).
@@ -110,16 +105,12 @@ func (s *sChangelog) GetChangelogByID(ctx context.Context, id string) (*entity.C
 	err := dao.Changelogs.Ctx(ctx).
 		LeftJoin(dao.Customers.Table()+" c", dao.Changelogs.Table()+"."+dao.Changelogs.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId).
 		LeftJoin(dao.Projects.Table()+" p", dao.Changelogs.Table()+"."+dao.Changelogs.Columns().ProjectId+" = p."+dao.Projects.Columns().ProjectId).
-		LeftJoin(dao.Users.Table()+" u_pub", dao.Changelogs.Table()+"."+dao.Changelogs.Columns().PublisherId+" = u_pub."+dao.Users.Columns().UserId).
-		LeftJoin(dao.Users.Table()+" u_op", dao.Changelogs.Table()+"."+dao.Changelogs.Columns().OperatorId+" = u_op."+dao.Users.Columns().UserId).
 		LeftJoin(dao.SysCode.Table()+" sc_type", "sc_type.code_type = 'changelog_type' AND sc_type.code_value = "+dao.Changelogs.Table()+"."+dao.Changelogs.Columns().UpdateType).
 		LeftJoin(dao.SysCode.Table()+" sc_status", "sc_status.code_type = 'task_status' AND sc_status.code_value = "+dao.Changelogs.Table()+"."+dao.Changelogs.Columns().Status).
 		Fields(
 			dao.Changelogs.Table()+".*",
 			"c."+dao.Customers.Columns().CustomerName,
 			"p."+dao.Projects.Columns().ProjectName,
-			"u_pub."+dao.Users.Columns().Nickname+" as publisher_name",
-			"u_op."+dao.Users.Columns().Nickname+" as operator_name",
 			"sc_type.code_label as update_type_name",
 			"sc_status.code_label as status_name",
 		).
@@ -181,15 +172,8 @@ func (s *sChangelog) DeleteChangelogByID(ctx context.Context, id string) error {
 }
 
 func (s *sChangelog) MarkChangelogAsCompleted(ctx context.Context, id string) error {
-	// 从 GoFrame 请求上下文中获取当前操作人的 ID。
-	// 注意：必须使用 g.RequestFromCtx(ctx).GetCtxVar 而非标准 ctx.Value，
-	// 因为 auth 中间件使用 r.SetCtxVar 注入，两者的 key 类型不同，直接 ctx.Value 读不到值。
-	operatorId := g.RequestFromCtx(ctx).GetCtxVar("user_id").String()
-
 	_, err := dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id).Data(g.Map{
-		"status":          "完成",
-		"completion_time": gtime.Now(),
-		"operator_id":     operatorId,
+		"status": "完成",
 		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
 		utility.VersionColumn: gdb.Raw("version + 1"),
 	}).Update()
@@ -197,11 +181,8 @@ func (s *sChangelog) MarkChangelogAsCompleted(ctx context.Context, id string) er
 }
 
 func (s *sChangelog) MarkChangelogAsPending(ctx context.Context, id string) error {
-	// 挂起时重置操作人
 	_, err := dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id).Data(g.Map{
-		"status":          "挂起",
-		"completion_time": nil,
-		"operator_id":     nil,
+		"status": "挂起",
 		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
 		utility.VersionColumn: gdb.Raw("version + 1"),
 	}).Update()

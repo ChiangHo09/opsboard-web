@@ -132,7 +132,7 @@ func (s *sExcel) ExportChangelogs(ctx context.Context, searchParams *model.Chang
 		return nil, gerror.Wrap(err, "删除默认工作表失败")
 	}
 
-	headers := []string{"客户名称", "更新类型", "状态", "发布时间", "完成时间", "更新内容"}
+	headers := []string{"客户名称", "更新类型", "状态", "发布时间", "更新内容"}
 	for i, header := range headers {
 		cell, err := excelize.CoordinatesToCellName(i+1, 1)
 		if err != nil {
@@ -151,13 +151,13 @@ func (s *sExcel) ExportChangelogs(ctx context.Context, searchParams *model.Chang
 		},
 	})
 	if err == nil {
-		_ = f.SetColStyle(sheetName, "F", wrapStyle) // 更新内容列
+		_ = f.SetColStyle(sheetName, "E", wrapStyle) // 更新内容列
 		// [优化]: 设置列宽
-		_ = f.SetColWidth(sheetName, "A", "A", 30) // 客户名称
-		_ = f.SetColWidth(sheetName, "B", "B", 15) // 更新类型
-		_ = f.SetColWidth(sheetName, "C", "C", 12) // 状态
-		_ = f.SetColWidth(sheetName, "D", "E", 22) // 发布/完成时间
-		_ = f.SetColWidth(sheetName, "F", "F", 80) // 更新内容
+		_ = f.SetColWidth(sheetName, "A", "A", 30)  // 客户名称
+		_ = f.SetColWidth(sheetName, "B", "B", 15)  // 更新类型
+		_ = f.SetColWidth(sheetName, "C", "C", 12)  // 状态
+		_ = f.SetColWidth(sheetName, "D", "D", 22)  // 发布时间
+		_ = f.SetColWidth(sheetName, "E", "E", 100) // 更新内容
 	}
 
 	for i, row := range result.Data {
@@ -171,13 +171,7 @@ func (s *sExcel) ExportChangelogs(ctx context.Context, searchParams *model.Chang
 			updateTime = row.UpdateTime.String()
 		}
 		_ = f.SetCellValue(sheetName, fmt.Sprintf("D%d", rowNum), updateTime)
-
-		completionTime := ""
-		if row.CompletionTime != nil {
-			completionTime = row.CompletionTime.String()
-		}
-		_ = f.SetCellValue(sheetName, fmt.Sprintf("E%d", rowNum), completionTime)
-		_ = f.SetCellValue(sheetName, fmt.Sprintf("F%d", rowNum), utility.StripHTML(row.UpdateContent))
+		_ = f.SetCellValue(sheetName, fmt.Sprintf("E%d", rowNum), utility.StripHTML(row.UpdateContent))
 	}
 
 	buffer := new(bytes.Buffer)
@@ -214,7 +208,7 @@ func (s *sExcel) ExportMaintenanceTasks(ctx context.Context, params model.Mainte
 		return nil, gerror.Wrap(err, "删除默认工作表失败")
 	}
 
-	headers := []string{"任务名称", "类型", "状态", "发布时间", "完成时间", "目标对象"}
+	headers := []string{"任务名称", "类型", "状态", "发布时间", "目标对象"}
 	for i, header := range headers {
 		cell, err := excelize.CoordinatesToCellName(i+1, 1)
 		if err != nil {
@@ -238,8 +232,8 @@ func (s *sExcel) ExportMaintenanceTasks(ctx context.Context, params model.Mainte
 		_ = f.SetColWidth(sheetName, "A", "A", 80) // 任务名称
 		_ = f.SetColWidth(sheetName, "B", "B", 15) // 类型
 		_ = f.SetColWidth(sheetName, "C", "C", 12) // 状态
-		_ = f.SetColWidth(sheetName, "D", "E", 22) // 发布/完成时间
-		_ = f.SetColWidth(sheetName, "F", "F", 50) // 目标对象
+		_ = f.SetColWidth(sheetName, "D", "D", 22) // 发布时间
+		_ = f.SetColWidth(sheetName, "E", "E", 60) // 目标对象
 	}
 
 	for i, row := range result.Data {
@@ -253,13 +247,7 @@ func (s *sExcel) ExportMaintenanceTasks(ctx context.Context, params model.Mainte
 			createdAt = row.CreatedAt.String()
 		}
 		_ = f.SetCellValue(sheetName, fmt.Sprintf("D%d", rowNum), createdAt)
-
-		completionTime := ""
-		if row.CompletionTime != nil {
-			completionTime = row.CompletionTime.String()
-		}
-		_ = f.SetCellValue(sheetName, fmt.Sprintf("E%d", rowNum), completionTime)
-		_ = f.SetCellValue(sheetName, fmt.Sprintf("F%d", rowNum), row.TargetNames)
+		_ = f.SetCellValue(sheetName, fmt.Sprintf("E%d", rowNum), row.TargetNames)
 	}
 
 	buffer := new(bytes.Buffer)

@@ -88,13 +88,6 @@ func CreateChangelog(r *ghttp.Request) {
 		Status:        req.Status,
 	}
 
-	// 从 JWT 上下文中获取当前用户 ID，作为发布人 (PublisherId)
-	userIDVar := r.GetCtxVar("user_id")
-	if !userIDVar.IsEmpty() {
-		changelog.PublisherId = userIDVar.String()
-		// 注意：OperatorId 不在创建时设置，仅在执行「标记为完成」操作时写入
-	}
-
 	if err := service.Changelog().CreateChangelog(r.Context(), changelog); err != nil {
 		r.SetError(err)
 		return

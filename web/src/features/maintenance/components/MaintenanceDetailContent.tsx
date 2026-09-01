@@ -84,7 +84,6 @@ interface MaintenanceFormData {
     status: '完成' | '挂起';
     taskDetail: string;
     publicationTime: Dayjs | null;
-    completionTime: string;
     targetGroups: TargetRowGroup[];
     backupStartDate: Dayjs | null;
     backupEndDate: Dayjs | null;
@@ -258,7 +257,6 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                 status: '挂起',
                 taskDetail: '',
                 publicationTime: dayjs(),
-                completionTime: '-',
                 targetGroups: [{ _key: Date.now(), provinceId: '', cityId: '', districtId: '', regionCode: '', customerId: '', serverIds: [], projectIds: [] }],
                 backupStartDate: null,
                 backupEndDate: null,
@@ -272,7 +270,6 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
             status: sourceData.status,
             taskDetail: sourceData.taskDetail || '',
             publicationTime: sourceData.publicationTime ? dayjs(sourceData.publicationTime) : null,
-            completionTime: sourceData.completionTime?.Valid ? dayjs(sourceData.completionTime.Time).format('YYYY-MM-DD') : '-',
             targetGroups: [],
             backupStartDate: sourceData.backupStartDate ? dayjs(sourceData.backupStartDate) : null,
             backupEndDate: sourceData.backupEndDate ? dayjs(sourceData.backupEndDate) : null,
@@ -779,9 +776,6 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                             <DetailField label="发布时间" value={formData.publicationTime ? formData.publicationTime.format('YYYY-MM-DD') : '-'} isEditing={false} />
                         )}
                     </Grid>
-                    <Grid item xs={12} md={6}>
-                        <DetailField label="完成时间" value={formData.completionTime} isEditing={false} />
-                    </Grid>
 
                 </Grid>
 
@@ -1173,27 +1167,9 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                     mt: 3,
                     flexShrink: 0,
                     display: 'flex',
-                    justifyContent: 'space-between',
+                    justifyContent: 'flex-end',
                     alignItems: 'center', // 改为 center 以与按钮对齐
                 }}>
-                    {/* 左侧：发布信息 (更轻量化的展示样式) */}
-                    <Stack direction="row" spacing={3} sx={{ opacity: 0.8 }}>
-                        {!isNew && task && (
-                            <>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 400 }}>发布人:</Typography>
-                                    <Typography variant="caption" sx={{ color: 'text.primary', mt: '1px' }}>{task.publisherName || '-'}</Typography>
-                                </Box>
-                                {task.status === '完成' && (
-                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 400 }}>操作人:</Typography>
-                                        <Typography variant="caption" sx={{ color: 'text.primary', mt: '1px' }}>{task.operatorName || '-'}</Typography>
-                                    </Box>
-                                )}
-                            </>
-                        )}
-                    </Stack>
-
                     {/* 右侧：操作按钮 */}
                     <Stack direction="row" spacing={2}>
                         {!isEditing ? (

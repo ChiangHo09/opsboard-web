@@ -7,7 +7,7 @@
  */
 'use client';
 
-import api, { type PaginatedResponse, type GoNullTime } from './index';
+import api, { type PaginatedResponse } from './index';
 
 // 列表行类型
 export interface ChangelogRow {
@@ -19,14 +19,9 @@ export interface ChangelogRow {
     updateTypeName: string;
     updateContent: string;
     status: '完成' | '挂起';
-    completionTime: GoNullTime;
     createdAt: string;
     updatedAt?: string;
     customerName: string;
-    publisherId: string;
-    publisherName: string;
-    operatorId: string;
-    operatorName: string;
 }
 
 // 详情类型
@@ -41,14 +36,9 @@ export interface ChangelogDetail {
     updateContent: string;
     updateTime: string;
     status: '完成' | '挂起';
-    completionTime: string | null;
     createdAt: string;
     updatedAt?: string;
     version?: number;
-    publisherId: string;
-    publisherName: string;
-    operatorId: string;
-    operatorName: string;
 }
 
 interface BackendChangelogData {
@@ -61,15 +51,10 @@ interface BackendChangelogData {
     updateTypeName?: string;
     updateContent?: string;
     status?: string;
-    completionTime?: string | null;
     createdAt?: string | null;
     updatedAt?: string | null;
     version?: number;
     customerName?: string;
-    publisherId?: number;
-    publisherName?: string;
-    operatorId?: number;
-    operatorName?: string;
     projectId?: number;
     projectName?: string;
 }
@@ -84,17 +69,9 @@ const adaptChangelogRow = (data: BackendChangelogData): ChangelogRow => {
         updateTypeName: String(data.updateTypeName || data.updateType || ''),
         updateContent: data.updateContent || '',
         status: (data.status || '挂起') as '完成' | '挂起',
-        completionTime: {
-            Time: data.completionTime || '',
-            Valid: !!data.completionTime
-        },
         createdAt: data.createdAt || '',
         updatedAt: data.updatedAt ?? undefined,
         customerName: data.customerName || '',
-        publisherId: String(data.publisherId || ''),
-        publisherName: data.publisherName || '',
-        operatorId: String(data.operatorId || ''),
-        operatorName: data.operatorName || '',
     };
 };
 
@@ -110,14 +87,9 @@ const adaptChangelogDetail = (data: BackendChangelogData): ChangelogDetail => {
         updateContent: data.updateContent || '',
         updateTime: data.updateTime || '',
         status: (data.status || '挂起') as '完成' | '挂起',
-        completionTime: data.completionTime || null,
         createdAt: data.createdAt || '',
         updatedAt: data.updatedAt ?? undefined,
         version: data.version,
-        publisherId: String(data.publisherId || ''),
-        publisherName: data.publisherName || '',
-        operatorId: String(data.operatorId || ''),
-        operatorName: data.operatorName || '',
     };
 };
 

@@ -39,18 +39,6 @@ const desktopColumns: ColumnConfig<ChangelogRow>[] = [
         sx: { width: '120px' },
         renderCell: (r: ChangelogRow) => <TooltipCell>{new Date(r.updateTime).toLocaleDateString()}</TooltipCell>
     },
-    { id: 'publisherName', label: '发布人', sx: { width: '100px' }, renderCell: (r: ChangelogRow) => <TooltipCell>{r.publisherName}</TooltipCell> },
-    { id: 'operatorName', label: '操作人', sx: { width: '100px' }, renderCell: (r: ChangelogRow) => <TooltipCell>{r.operatorName}</TooltipCell> },
-    {
-        id: 'completionTime',
-        label: '完成时间',
-        sx: { width: '150px' },
-        renderCell: (r: ChangelogRow) => (
-            <TooltipCell>
-                {r.completionTime?.Valid ? new Date(r.completionTime.Time).toLocaleDateString() : '-'}
-            </TooltipCell>
-        )
-    },
     { id: 'updateContent', label: '更新内容', renderCell: (r: ChangelogRow) => <TooltipCell isHtml={true}>{r.updateContent}</TooltipCell> },
 ];
 

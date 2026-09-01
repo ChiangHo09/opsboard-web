@@ -21,36 +21,30 @@ type ChangelogsDao struct {
 
 // ChangelogsColumns defines and stores column names for the table changelogs.
 type ChangelogsColumns struct {
-	LogId          string //
-	CustomerId     string //
-	ProjectId      string // 所属项目ID
-	PublisherId    string // 发布人ID
-	OperatorId     string // 操作人ID (点击完成的人)
-	UpdateTime     string //
-	UpdateType     string // 更新类型 (对应 sys_code: changelog_type)
-	UpdateContent  string //
-	Status         string // 状态 (对应 sys_code: task_status)
-	CompletionTime string //
-	CreatedAt      string //
-	UpdatedAt      string //
-	Version        string // 乐观锁版本号
+	LogId         string //
+	CustomerId    string //
+	ProjectId     string // 所属项目ID
+	UpdateTime    string //
+	UpdateType    string // 更新类型 (对应 sys_code: changelog_type)
+	UpdateContent string //
+	Status        string // 状态 (对应 sys_code: task_status)
+	CreatedAt     string //
+	UpdatedAt     string //
+	Version       string // 乐观锁版本号
 }
 
 // changelogsColumns holds the columns for the table changelogs.
 var changelogsColumns = ChangelogsColumns{
-	LogId:          "log_id",
-	CustomerId:     "customer_id",
-	ProjectId:      "project_id",
-	PublisherId:    "publisher_id",
-	OperatorId:     "operator_id",
-	UpdateTime:     "update_time",
-	UpdateType:     "update_type",
-	UpdateContent:  "update_content",
-	Status:         "status",
-	CompletionTime: "completion_time",
-	CreatedAt:      "created_at",
-	UpdatedAt:      "updated_at",
-	Version:        "version",
+	LogId:         "log_id",
+	CustomerId:    "customer_id",
+	ProjectId:     "project_id",
+	UpdateTime:    "update_time",
+	UpdateType:    "update_type",
+	UpdateContent: "update_content",
+	Status:        "status",
+	CreatedAt:     "created_at",
+	UpdatedAt:     "updated_at",
+	Version:       "version",
 }
 
 // NewChangelogsDao creates and returns a new DAO object for table data access.

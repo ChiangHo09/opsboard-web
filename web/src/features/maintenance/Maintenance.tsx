@@ -71,16 +71,6 @@ const columns: ColumnConfig<MaintenanceTaskRow>[] = [
         sx: { width: '100px' },
         renderCell: (r: MaintenanceTaskRow) => <TooltipCell>{new Date(r.publicationTime).toLocaleDateString()}</TooltipCell>
     },
-    {
-        id: 'completionTime',
-        label: '完成时间',
-        sx: { width: '100px' },
-        renderCell: (r: MaintenanceTaskRow) => (
-            <TooltipCell>
-                {r.completionTime?.Valid ? new Date(r.completionTime.Time).toLocaleDateString() : '-'}
-            </TooltipCell>
-        )
-    },
     { id: 'taskName', label: '详情', renderCell: (r: MaintenanceTaskRow) => <TooltipCell>{r.taskName}</TooltipCell> },
 ];
 

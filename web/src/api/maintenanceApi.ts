@@ -7,7 +7,7 @@
  */
 'use client';
 
-import api, { type PaginatedResponse, type GoNullString, type GoNullTime } from './index';
+import api, { type PaginatedResponse, type GoNullString } from './index';
 
 export interface MaintenanceTarget {
     targetType: string;
@@ -23,7 +23,6 @@ export interface MaintenanceTaskRow {
     type: string;
     status: '完成' | '挂起';
     publicationTime: string;
-    completionTime: GoNullTime;
     target: GoNullString; // 列表展示用拼接字符串（targetNames）
     targets?: MaintenanceTarget[]; // 详情页编辑用结构化数据
     taskDetail?: string;
@@ -32,10 +31,6 @@ export interface MaintenanceTaskRow {
     backupPath?: string;
     updatedAt?: string;
     version?: number;
-    publisherId: string;
-    publisherName: string;
-    operatorId: string;
-    operatorName: string;
 }
 
 interface BackendMaintenanceTarget {
@@ -58,7 +53,6 @@ interface BackendMaintenanceData {
   status?: string;
   createdAt?: string | null;
   publicationTime?: string | null;
-  completionTime?: { Time?: string; Valid?: boolean };
   targetNames?: string;
   targetServerName?: string;
   target?: { String?: string; Valid?: boolean } | string;
@@ -68,10 +62,6 @@ interface BackendMaintenanceData {
   backupEndDate?: string;
   backupPath?: string;
   version?: number;
-  publisherId?: number;
-  publisherName?: string;
-  operatorId?: number;
-  operatorName?: string;
 }
 
 const adaptMaintenanceRow = (data: BackendMaintenanceData): MaintenanceTaskRow => {
@@ -85,13 +75,8 @@ const adaptMaintenanceRow = (data: BackendMaintenanceData): MaintenanceTaskRow =
             type: '',
             status: '挂起',
             publicationTime: '',
-            completionTime: { Time: '', Valid: false },
             target: { String: '', Valid: false },
             targets: [],
-            publisherId: '',
-            publisherName: '',
-            operatorId: '',
-            operatorName: '',
         };
     }
 
@@ -110,10 +95,6 @@ const adaptMaintenanceRow = (data: BackendMaintenanceData): MaintenanceTaskRow =
         type: data.taskType || data.type || '',
         status: (data.status === '完成' || data.status === '挂起') ? data.status : '挂起',
         publicationTime: data.createdAt || data.publicationTime || '',
-        completionTime: {
-            Time: data.completionTime?.Time || '',
-            Valid: data.completionTime?.Valid ?? false,
-        },
         target: {
             String: data.targetNames || data.targetServerName || (typeof data.target === 'object' ? data.target?.String : data.target) || '',
             Valid: !!(data.targetNames || data.targetServerName || data.target)
@@ -123,10 +104,6 @@ const adaptMaintenanceRow = (data: BackendMaintenanceData): MaintenanceTaskRow =
         backupStartDate: data.backupStartDate || '',
         backupEndDate: data.backupEndDate || '',
         backupPath: data.backupPath || '',
-        publisherId: String(data.publisherId || ''),
-        publisherName: data.publisherName || '',
-        operatorId: String(data.operatorId || ''),
-        operatorName: data.operatorName || '',
         version: data.version,
     };
 };

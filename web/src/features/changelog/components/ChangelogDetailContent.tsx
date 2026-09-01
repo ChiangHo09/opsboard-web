@@ -640,27 +640,9 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
                     mt: 2, // 减小 mt 以匹配参考页面的紧凑感
                     flexShrink: 0,
                     display: 'flex',
-                    justifyContent: 'space-between',
+                    justifyContent: 'flex-end',
                     alignItems: 'center', // 垂直居中对齐
                 }}>
-                    {/* 左侧：发布信息 (轻量化) */}
-                    <Stack direction="row" spacing={3} sx={{ opacity: 0.8 }}>
-                        {!isNew && (
-                            <>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 400 }}>发布人:</Typography>
-                                    <Typography variant="caption" sx={{ color: 'text.primary', mt: '1px' }}>{data?.publisherName || '-'}</Typography>
-                                </Box>
-                                {data?.status === '完成' && (
-                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 400 }}>操作人:</Typography>
-                                        <Typography variant="caption" sx={{ color: 'text.primary', mt: '1px' }}>{data?.operatorName || '-'}</Typography>
-                                    </Box>
-                                )}
-                            </>
-                        )}
-                    </Stack>
-
                     {/* 右侧：操作按钮 */}
                     <Stack direction="row" spacing={2}>
                         {!isEditing ? (

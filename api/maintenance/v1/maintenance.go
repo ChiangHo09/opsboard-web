@@ -49,8 +49,6 @@ type CreateMaintenanceTaskReq struct {
 	BackupEndDate   *gtime.Time              `json:"backupEndDate"`
 	BackupPath      string                   `json:"backupPath"`
 	TaskDetail      string                   `json:"taskDetail"`
-	PublisherId     string                   `json:"publisherId"`
-	OperatorId      string                   `json:"operatorId"`
 	CreatedAt       *gtime.Time              `json:"createdAt"`
 }
 
@@ -65,8 +63,6 @@ type UpdateMaintenanceTaskReq struct {
 	BackupEndDate   *gtime.Time              `json:"backupEndDate"`
 	BackupPath      string                   `json:"backupPath"`
 	TaskDetail      string                   `json:"taskDetail"`
-	PublisherId     string                   `json:"publisherId"`
-	OperatorId      string                   `json:"operatorId"`
 	CreatedAt       *gtime.Time              `json:"createdAt"`
 	Version         *int                     `json:"version"`
 }

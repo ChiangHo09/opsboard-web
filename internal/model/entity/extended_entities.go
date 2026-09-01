@@ -12,13 +12,11 @@ type ServerWithDetails struct {
 	StatusName   string          `json:"statusName" orm:"status_name"`
 }
 
-// ChangelogWithDetails 扩展 Changelogs 实体，包含关联的客户名称、项目名称、发布人和操作人名称。
+// ChangelogWithDetails 扩展 Changelogs 实体，包含关联的客户名称和项目名称。
 type ChangelogWithDetails struct {
 	Changelogs
 	CustomerName   string `json:"customerName"   orm:"customer_name"`
 	ProjectName    string `json:"projectName"    orm:"project_name"`
-	PublisherName  string `json:"publisherName"  orm:"publisher_name"`
-	OperatorName   string `json:"operatorName"   orm:"operator_name"`
 	UpdateTypeName string `json:"updateTypeName" orm:"update_type_name"`
 	StatusName     string `json:"statusName"     orm:"status_name"`
 }
@@ -32,14 +30,12 @@ type MaintenanceTargetWithDetails struct {
 // MaintenanceWithDetails 扩展 Maintenance 实体。
 type MaintenanceWithDetails struct {
 	Maintenance
-	TargetNames   string                         `json:"targetNames"   orm:"target_names"`
-	CustomerName  string                         `json:"customerName"  orm:"customer_name"`
-	RegionName    string                         `json:"regionName"    orm:"region_name"`
-	PublisherName string                         `json:"publisherName" orm:"publisher_name"`
-	OperatorName  string                         `json:"operatorName"  orm:"operator_name"`
-	TaskTypeName  string                         `json:"taskTypeName"  orm:"task_type_name"`
-	StatusName    string                         `json:"statusName"    orm:"status_name"`
-	Targets       []MaintenanceTargetWithDetails `json:"targets"       orm:"-"` // 手动填充，支持异构目标集合（含 IP）
+	TargetNames  string                         `json:"targetNames"   orm:"target_names"`
+	CustomerName string                         `json:"customerName"  orm:"customer_name"`
+	RegionName   string                         `json:"regionName"    orm:"region_name"`
+	TaskTypeName string                         `json:"taskTypeName"  orm:"task_type_name"`
+	StatusName   string                         `json:"statusName"    orm:"status_name"`
+	Targets      []MaintenanceTargetWithDetails `json:"targets"       orm:"-"` // 手动填充，支持异构目标集合（含 IP）
 }
 
 // VTicketsWithDetails 扩展 VTickets 实体。

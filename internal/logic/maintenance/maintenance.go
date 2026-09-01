@@ -92,10 +92,7 @@ func (s *sMaintenance) GetPaginatedMaintenanceTasks(ctx context.Context, page, p
 			"(SELECT GROUP_CONCAT(DISTINCT mt."+dao.MaintenanceTargets.Columns().TargetName+" SEPARATOR ', ') "+
 			" FROM "+dao.MaintenanceTargets.Table()+" mt "+
 			" WHERE mt."+dao.MaintenanceTargets.Columns().TaskId+" = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().TaskId+") as target_names,"+
-			"u_pub."+dao.Users.Columns().Nickname+" as publisher_name, u_op."+dao.Users.Columns().Nickname+" as operator_name,"+
 			"sc_type.code_label as task_type_name, sc_status.code_label as status_name").
-		LeftJoin(dao.Users.Table()+" u_pub", dao.Maintenance.Table()+"."+dao.Maintenance.Columns().PublisherId+" = u_pub."+dao.Users.Columns().UserId).
-		LeftJoin(dao.Users.Table()+" u_op", dao.Maintenance.Table()+"."+dao.Maintenance.Columns().OperatorId+" = u_op."+dao.Users.Columns().UserId).
 		LeftJoin(dao.SysCode.Table()+" sc_type", "sc_type.code_type = 'maintenance_type' AND sc_type.code_value = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().TaskType).
 		LeftJoin(dao.SysCode.Table()+" sc_status", "sc_status.code_type = 'task_status' AND sc_status.code_value = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().Status).
 		Page(page, pageSize).
@@ -140,10 +137,7 @@ func (s *sMaintenance) GetMaintenanceTaskByID(ctx context.Context, id string) (*
 			"(SELECT GROUP_CONCAT(DISTINCT mt."+dao.MaintenanceTargets.Columns().TargetName+" SEPARATOR ', ') "+
 			" FROM "+dao.MaintenanceTargets.Table()+" mt "+
 			" WHERE mt."+dao.MaintenanceTargets.Columns().TaskId+" = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().TaskId+") as target_names,"+
-			"u_pub."+dao.Users.Columns().Nickname+" as publisher_name, u_op."+dao.Users.Columns().Nickname+" as operator_name,"+
 			"sc_type.code_label as task_type_name, sc_status.code_label as status_name").
-		LeftJoin(dao.Users.Table()+" u_pub", dao.Maintenance.Table()+"."+dao.Maintenance.Columns().PublisherId+" = u_pub."+dao.Users.Columns().UserId).
-		LeftJoin(dao.Users.Table()+" u_op", dao.Maintenance.Table()+"."+dao.Maintenance.Columns().OperatorId+" = u_op."+dao.Users.Columns().UserId).
 		LeftJoin(dao.SysCode.Table()+" sc_type", "sc_type.code_type = 'maintenance_type' AND sc_type.code_value = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().TaskType).
 		LeftJoin(dao.SysCode.Table()+" sc_status", "sc_status.code_type = 'task_status' AND sc_status.code_value = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().Status).
 		Where(dao.Maintenance.Columns().TaskId, id).
@@ -237,11 +231,6 @@ func (s *sMaintenance) CreateMaintenanceTask(ctx context.Context, req *v1.Create
 	}
 
 	return dao.Maintenance.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		var operatorId any
-		if req.OperatorId != "" {
-			operatorId = req.OperatorId
-		}
-
 		task := do.Maintenance{
 			TaskName:        req.TaskName,
 			TaskType:        req.TaskType,
@@ -250,8 +239,6 @@ func (s *sMaintenance) CreateMaintenanceTask(ctx context.Context, req *v1.Create
 			BackupEndDate:   req.BackupEndDate,
 			BackupPath:      req.BackupPath,
 			TaskDetail:      utility.SanitizeHTML(req.TaskDetail),
-			PublisherId:     req.PublisherId,
-			OperatorId:      operatorId,
 			CreatedAt:       req.CreatedAt,
 		}
 		lastInsertId, err := dao.Maintenance.Ctx(ctx).Data(task).InsertAndGetId()
@@ -389,15 +376,8 @@ func (s *sMaintenance) DeleteMaintenanceTaskByID(ctx context.Context, id string)
 }
 
 func (s *sMaintenance) MarkTaskAsCompleted(ctx context.Context, id string) error {
-	// 从 GoFrame 请求上下文中获取当前操作人的 ID。
-	// 注意：必须使用 g.RequestFromCtx(ctx).GetCtxVar 而非标准 ctx.Value，
-	// 因为 auth 中间件使用 r.SetCtxVar 注入，两者的 key 类型不同，直接 ctx.Value 读不到值。
-	operatorId := g.RequestFromCtx(ctx).GetCtxVar("user_id").String()
-
 	_, err := dao.Maintenance.Ctx(ctx).Where(dao.Maintenance.Columns().TaskId, id).Data(g.Map{
-		"status":          "完成",
-		"completion_time": gtime.Now(),
-		"operator_id":     operatorId,
+		"status": "完成",
 		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
 		utility.VersionColumn: gdb.Raw("version + 1"),
 	}).Update()
@@ -405,11 +385,8 @@ func (s *sMaintenance) MarkTaskAsCompleted(ctx context.Context, id string) error
 }
 
 func (s *sMaintenance) MarkTaskAsPending(ctx context.Context, id string) error {
-	// 退回挂起时清除操作人和完成时间
 	_, err := dao.Maintenance.Ctx(ctx).Where(dao.Maintenance.Columns().TaskId, id).Data(g.Map{
-		"status":          "挂起",
-		"completion_time": nil,
-		"operator_id":     nil,
+		"status": "挂起",
 		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
 		utility.VersionColumn: gdb.Raw("version + 1"),
 	}).Update()

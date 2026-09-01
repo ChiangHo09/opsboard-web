@@ -23,7 +23,7 @@ describe('maintenanceApi.fetchAll', () => {
             data: [{
                 taskId: 100, taskName: '系统巡检', taskType: '巡检',
                 customerName: '客户A', regionName: '北京', status: '完成',
-                createdAt: '2024-01-01', completionTime: '2024-01-02',
+                createdAt: '2024-01-01',
             }],
             total: 1,
         });

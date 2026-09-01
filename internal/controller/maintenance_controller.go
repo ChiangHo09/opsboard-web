@@ -65,14 +65,6 @@ func CreateMaintenanceTask(r *ghttp.Request) {
 		return
 	}
 
-	// 补充操作人 / 发布人，复用请求结构或者在 ctx 里传递。此处在 controller 里附加 ctx 也是一个办法
-	// 从 JWT 上下文中获取当前用户 ID，作为发布人 (PublisherId)
-	userIDVar := r.GetCtxVar("user_id")
-	if !userIDVar.IsEmpty() {
-		req.PublisherId = userIDVar.String()
-		// 注意：OperatorId 不在创建时设置，仅在执行「标记为完成」操作时写入
-	}
-
 	if err := service.Maintenance().CreateMaintenanceTask(r.Context(), req); err != nil {
 		r.SetError(err)
 		return
