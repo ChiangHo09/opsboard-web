@@ -15,7 +15,7 @@ type (
 		GetSysCodeByType(ctx context.Context, codeType string) ([]entity.SysCode, error)
 		GetSysCodeList(ctx context.Context, page int, size int, codeType string, codeName string, codeLabel string, codeValue string) ([]entity.SysCode, int, error)
 		CreateSysCode(ctx context.Context, in entity.SysCode) (int64, error)
-		UpdateSysCode(ctx context.Context, in entity.SysCode) error
+		UpdateSysCode(ctx context.Context, in entity.SysCode, clientVersion *int) (int, error)
 		DeleteSysCode(ctx context.Context, id int64) error
 		MarkTaskAsPending(ctx context.Context, id string) error
 		GetDistinctTypes(ctx context.Context) ([]entity.SysCodeTypeItem, error)

@@ -9,7 +9,6 @@ import (
 	"opsboard-backend/internal/model/entity"
 
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/os/gtime"
 )
 
 type GetSysCodeByTypeReq struct {
@@ -55,20 +54,23 @@ type CreateSysCodeRes struct {
 
 type UpdateSysCodeReq struct {
 	g.Meta       `path:"/:id" method:"put" tags:"SysCode" summary:"更新系统代码项"`
-	Id           int64       `json:"id" in:"path" v:"required"`
-	CodeType     string      `json:"codeType"`
-	CodeTypeName string      `json:"codeTypeName"`
-	CodeLabel    string      `json:"codeLabel"`
-	CodeValue    string      `json:"codeValue"`
-	Sort         int         `json:"sort"`
-	Status       string      `json:"status"`
-	Remark       string      `json:"remark"`
-	CssClass     string      `json:"cssClass"`
-	ListClass    string      `json:"listClass"`
-	UpdatedAt    *gtime.Time `json:"updatedAt"`
+	Id           int64  `json:"id" in:"path" v:"required"`
+	CodeType     string `json:"codeType"`
+	CodeTypeName string `json:"codeTypeName"`
+	CodeLabel    string `json:"codeLabel"`
+	CodeValue    string `json:"codeValue"`
+	Sort         int    `json:"sort"`
+	Status       string `json:"status"`
+	Remark       string `json:"remark"`
+	CssClass     string `json:"cssClass"`
+	ListClass    string `json:"listClass"`
+	Version      *int   `json:"version"`
 }
 
-type UpdateSysCodeRes struct{}
+type UpdateSysCodeRes struct {
+	// 保存后的新版本号（version），前端需用它覆盖本地版本，否则下次保存会误报乐观锁冲突
+	Version int `json:"version"`
+}
 
 type DeleteSysCodeReq struct {
 	g.Meta `path:"/:id" method:"delete" tags:"SysCode" summary:"删除系统代码项"`

@@ -224,23 +224,24 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 		updateData.Password = hashedPassword
 	}
 
+	if req.Version != nil {
+		updateData.Version = utility.NextVersion(req.Version)
+	}
+
 	var updatedUser *entity.Users
 	err = dao.Users.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		query := dao.Users.Ctx(ctx).Where(dao.Users.Columns().UserId, req.Id)
-		if req.UpdatedAt != nil {
-			query = query.Where(dao.Users.Columns().UpdatedAt, req.UpdatedAt)
-		}
+		query, locked := utility.ApplyVersionLock(
+			dao.Users.Ctx(ctx).Where(dao.Users.Columns().UserId, req.Id),
+			dao.Users.Columns().Version, req.Version,
+		)
 
 		res, err := query.Data(updateData).Update()
 		if err != nil {
 			return err
 		}
 
-		if req.UpdatedAt != nil {
-			affected, _ := res.RowsAffected()
-			if affected == 0 {
-				return codes.OptimisticLockConflict
-			}
+		if err := utility.AssertVersionAffected(res, locked); err != nil {
+			return err
 		}
 
 		// [New]: 若角色被更新，同步 user_roles 关联（先清后插，保持唯一约束稳定）

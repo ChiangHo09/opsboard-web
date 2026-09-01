@@ -77,8 +77,8 @@ func (c *cSysCode) UpdateSysCode(ctx context.Context, req *v1.UpdateSysCodeReq) 
 		CssClass:     req.CssClass,
 		ListClass:    req.ListClass,
 	}
-	err = service.SysCode().UpdateSysCode(ctx, in)
-	return &v1.UpdateSysCodeRes{}, err
+	newVersion, err := service.SysCode().UpdateSysCode(ctx, in, req.Version)
+	return &v1.UpdateSysCodeRes{Version: newVersion}, err
 }
 
 func (c *cSysCode) DeleteSysCode(ctx context.Context, req *v1.DeleteSysCodeReq) (res *v1.DeleteSysCodeRes, err error) {

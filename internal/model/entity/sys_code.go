@@ -22,4 +22,5 @@ type SysCode struct {
 	Remark       string      `json:"remark"       orm:"remark"         description:"备注"`
 	CreatedAt    *gtime.Time `json:"createdAt"    orm:"created_at"     description:"创建时间"`
 	UpdatedAt    *gtime.Time `json:"updatedAt"    orm:"updated_at"     description:"更新时间"`
+	Version      int         `json:"version"      orm:"version"        description:"乐观锁版本号"`
 }

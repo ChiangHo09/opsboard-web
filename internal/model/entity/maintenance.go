@@ -24,4 +24,5 @@ type Maintenance struct {
 	OperatorId      string      `json:"operatorId"      orm:"operator_id"       description:"操作人ID"`
 	CreatedAt       *gtime.Time `json:"createdAt"       orm:"created_at"        description:""`
 	UpdatedAt       *gtime.Time `json:"updatedAt"       orm:"updated_at"        description:""`
+	Version         int         `json:"version"         orm:"version"           description:"乐观锁版本号"`
 }

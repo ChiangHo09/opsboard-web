@@ -18,7 +18,6 @@ import (
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/gogf/gf/v2/util/gconv"
 	"golang.org/x/sync/errgroup"
 )
@@ -271,33 +270,36 @@ func (s *sServer) CreateServerWithUsers(ctx context.Context, server *entity.Serv
 	})
 }
 
-func (s *sServer) UpdateServer(ctx context.Context, id string, updates map[string]interface{}, hardware *entity.ServerHardware, disks []entity.ServerDisks) (*gtime.Time, error) {
+func (s *sServer) UpdateServer(ctx context.Context, id string, updates map[string]interface{}, hardware *entity.ServerHardware, disks []entity.ServerDisks) (int, error) {
 	if err := utility.CheckFields(
 		utility.RequireMapField(updates, "serverName", "服务器名称不能为空"),
 		utility.RequireMapField(updates, "ipAddress", "IP 地址不能为空"),
 		utility.RequireMapField(updates, "role", "服务器角色不能为空"),
 	); err != nil {
-		return nil, err
+		return 0, err
 	}
 
 	if cIds, exists := updates["customerIds"]; exists {
 		ids := gconv.Uints(cIds)
 		if len(ids) == 0 {
-			return nil, codes.WithDetail(codes.InvalidParams, "请至少选择一个所属客户")
+			return 0, codes.WithDetail(codes.InvalidParams, "请至少选择一个所属客户")
 		}
 	}
 
-	var newUpdatedAt *gtime.Time
+	var clientVersion *int
+	if val, ok := updates["version"]; ok && val != nil {
+		v := gconv.Int(val)
+		clientVersion = &v
+		delete(updates, "version")
+	}
+	newVersion := utility.NextVersion(clientVersion)
+	if newVersion > 0 {
+		updates[utility.VersionColumn] = newVersion
+	}
+
+	var result int
 	err := dao.Servers.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		var err error
-		var expectedUpdatedAt string
-		if val, ok := updates["updatedAt"]; ok {
-			expectedUpdatedAt = gconv.String(val)
-			delete(updates, "updatedAt")
-		}
-
-		newUpdatedAt = gtime.Now()
-		updates["updated_at"] = newUpdatedAt
 
 		if targetProjectId := gconv.Uint(updates["projectId"]); targetProjectId > 0 {
 			targetCustomerId := gconv.Uint(updates["customerId"])
@@ -314,10 +316,10 @@ func (s *sServer) UpdateServer(ctx context.Context, id string, updates map[strin
 			}
 		}
 
-		query := dao.Servers.Ctx(ctx).Where(dao.Servers.Columns().ServerId, id)
-		if expectedUpdatedAt != "" {
-			query = query.Where(dao.Servers.Columns().UpdatedAt, expectedUpdatedAt)
-		}
+		query, locked := utility.ApplyVersionLock(
+			dao.Servers.Ctx(ctx).Where(dao.Servers.Columns().ServerId, id),
+			dao.Servers.Columns().Version, clientVersion,
+		)
 
 		// 处理 customerIds 关联逻辑
 		if cIds, ok := updates["customerIds"]; ok {
@@ -356,12 +358,10 @@ func (s *sServer) UpdateServer(ctx context.Context, id string, updates map[strin
 			return err
 		}
 
-		if expectedUpdatedAt != "" {
-			affected, _ := res.RowsAffected()
-			if affected == 0 {
-				return codes.OptimisticLockConflict
-			}
+		if err := utility.AssertVersionAffected(res, locked); err != nil {
+			return err
 		}
+		result = newVersion
 
 		if hardware != nil {
 			_, err = dao.ServerHardware.Ctx(ctx).Where(dao.ServerHardware.Columns().ServerId, id).Delete()
@@ -394,7 +394,7 @@ func (s *sServer) UpdateServer(ctx context.Context, id string, updates map[strin
 		return nil
 	})
 
-	return newUpdatedAt, err
+	return result, err
 }
 
 func (s *sServer) DeleteServerByID(ctx context.Context, id string) error {

@@ -52,7 +52,7 @@ interface ProjectFormData {
     customerName: string;
     deploymentType: string;
     description: string;
-    updatedAt?: string;
+    version?: number;
 }
 
 interface DetailFieldProps {
@@ -192,7 +192,7 @@ const ProjectDetailContent = ({ projectId, onClose }: ProjectDetailContentProps)
                 customerName: '',
                 deploymentType: projectDeploymentTypes.length > 0 ? projectDeploymentTypes[0].codeValue : 'network',
                 description: '',
-                updatedAt: undefined,
+                version: undefined,
             };
         }
         return {
@@ -201,7 +201,7 @@ const ProjectDetailContent = ({ projectId, onClose }: ProjectDetailContentProps)
             customerName: sourceData.customerName,
             deploymentType: sourceData.deploymentType,
             description: sourceData.description,
-            updatedAt: sourceData.updatedAt,
+            version: sourceData.version,
         };
     }, [projectDeploymentTypes]);
 
@@ -237,7 +237,7 @@ const ProjectDetailContent = ({ projectId, onClose }: ProjectDetailContentProps)
 
     const updateMutation = useMutation({
         mutationFn: (updates: Partial<ProjectDetail>) => projectsApi.updateById(projectId, updates),
-        onSuccess: (_data, variables) => {
+        onSuccess: (res, variables) => {
             showNotification('项目信息修改成功', 'success');
 
             if (data && variables) {
@@ -249,6 +249,8 @@ const ProjectDetailContent = ({ projectId, onClose }: ProjectDetailContentProps)
                     ...data,
                     ...variables,
                     customerName: matchedCustomer?.customerName || data.customerName,
+                    // 用后端返回的新版本号覆盖本地旧值，否则再次保存会误报数据被他人修改
+                    version: res.version ?? data.version,
                 } as ProjectDetail;
                 queryClient.setQueryData(['project', projectId], updatedCache);
             }
@@ -290,7 +292,7 @@ const ProjectDetailContent = ({ projectId, onClose }: ProjectDetailContentProps)
             customerId: formData.customerId,
             deploymentType: formData.deploymentType,
             description: formData.description,
-            updatedAt: formData.updatedAt,
+            version: formData.version,
         };
 
         if (isNew) {

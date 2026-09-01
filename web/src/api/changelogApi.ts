@@ -44,6 +44,7 @@ export interface ChangelogDetail {
     completionTime: string | null;
     createdAt: string;
     updatedAt?: string;
+    version?: number;
     publisherId: string;
     publisherName: string;
     operatorId: string;
@@ -63,6 +64,7 @@ interface BackendChangelogData {
     completionTime?: string | null;
     createdAt?: string | null;
     updatedAt?: string | null;
+    version?: number;
     customerName?: string;
     publisherId?: number;
     publisherName?: string;
@@ -111,6 +113,7 @@ const adaptChangelogDetail = (data: BackendChangelogData): ChangelogDetail => {
         completionTime: data.completionTime || null,
         createdAt: data.createdAt || '',
         updatedAt: data.updatedAt ?? undefined,
+        version: data.version,
         publisherId: String(data.publisherId || ''),
         publisherName: data.publisherName || '',
         operatorId: String(data.operatorId || ''),
@@ -151,8 +154,8 @@ export const changelogsApi = {
         return adaptChangelogDetail(response);
     },
 
-    updateById: async (id: string, updates: Partial<ChangelogDetail>): Promise<{ updatedAt?: string | null }> => {
-        const response = await api<{ updatedAt?: string | null }>(`/changelogs/${id}`, {
+    updateById: async (id: string, updates: Partial<ChangelogDetail>): Promise<{ version?: number }> => {
+        const response = await api<{ version?: number }>(`/changelogs/${id}`, {
             method: 'PUT',
             body: JSON.stringify(updates),
         });

@@ -33,6 +33,7 @@ type ChangelogsColumns struct {
 	CompletionTime string //
 	CreatedAt      string //
 	UpdatedAt      string //
+	Version        string // 乐观锁版本号
 }
 
 // changelogsColumns holds the columns for the table changelogs.
@@ -49,6 +50,7 @@ var changelogsColumns = ChangelogsColumns{
 	CompletionTime: "completion_time",
 	CreatedAt:      "created_at",
 	UpdatedAt:      "updated_at",
+	Version:        "version",
 }
 
 // NewChangelogsDao creates and returns a new DAO object for table data access.

@@ -10,7 +10,6 @@ import (
 	"opsboard-backend/internal/codes"
 	"opsboard-backend/internal/dao"
 	"opsboard-backend/internal/model"
-	"opsboard-backend/internal/model/do"
 	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/service"
 	"opsboard-backend/utility"
@@ -144,31 +143,29 @@ func (s *sChangelog) CreateChangelog(ctx context.Context, changelog *entity.Chan
 	})
 }
 
-func (s *sChangelog) UpdateChangelog(ctx context.Context, id string, updates map[string]interface{}, clientVersion *gtime.Time) (*gtime.Time, error) {
-	// 截断到秒，与 MySQL DATETIME 精度一致，避免返回给前端的新版本号与库中存储值失配
-	newVersion := gtime.New(gtime.Now().Format("Y-m-d H:i:s"))
-	updates["updated_at"] = newVersion
+func (s *sChangelog) UpdateChangelog(ctx context.Context, id string, updates map[string]interface{}, clientVersion *int) (int, error) {
+	newVersion := utility.NextVersion(clientVersion)
+	if newVersion > 0 {
+		updates[utility.VersionColumn] = newVersion
+	}
 	if content, ok := updates["update_content"].(string); ok {
 		updates["update_content"] = utility.SanitizeHTML(content)
 	}
 
-	var result *gtime.Time
+	var result int
 	err := dao.Changelogs.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		query := dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id)
-		if clientVersion != nil {
-			query = query.Where(dao.Changelogs.Columns().UpdatedAt, clientVersion)
-		}
+		query, locked := utility.ApplyVersionLock(
+			dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id),
+			dao.Changelogs.Columns().Version, clientVersion,
+		)
 
 		res, err := query.Data(updates).Update()
 		if err != nil {
 			return err
 		}
 
-		if clientVersion != nil {
-			affected, _ := res.RowsAffected()
-			if affected == 0 {
-				return codes.OptimisticLockConflict
-			}
+		if err := utility.AssertVersionAffected(res, locked); err != nil {
+			return err
 		}
 		result = newVersion
 		return nil
@@ -189,10 +186,12 @@ func (s *sChangelog) MarkChangelogAsCompleted(ctx context.Context, id string) er
 	// 因为 auth 中间件使用 r.SetCtxVar 注入，两者的 key 类型不同，直接 ctx.Value 读不到值。
 	operatorId := g.RequestFromCtx(ctx).GetCtxVar("user_id").String()
 
-	_, err := dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id).Data(do.Changelogs{
-		Status:         "完成",
-		CompletionTime: gtime.Now(),
-		OperatorId:     operatorId,
+	_, err := dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id).Data(g.Map{
+		"status":          "完成",
+		"completion_time": gtime.Now(),
+		"operator_id":     operatorId,
+		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
+		utility.VersionColumn: gdb.Raw("version + 1"),
 	}).Update()
 	return err
 }
@@ -203,6 +202,8 @@ func (s *sChangelog) MarkChangelogAsPending(ctx context.Context, id string) erro
 		"status":          "挂起",
 		"completion_time": nil,
 		"operator_id":     nil,
+		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
+		utility.VersionColumn: gdb.Raw("version + 1"),
 	}).Update()
 	return err
 }

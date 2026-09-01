@@ -53,7 +53,7 @@ interface UserFormData {
     oldPassword?: string;
     password?: string;
     confirmPassword?: string;
-    updatedAt?: string;
+    version?: number;
 }
 
 interface DetailFieldProps {
@@ -202,7 +202,7 @@ const UserDetailContent = ({ userId: id, onClose }: UserDetailContentProps): JSX
         role: 'ROLE_USER',
         password: '',
         confirmPassword: '',
-        updatedAt: undefined,
+        version: undefined,
     });
 
     // 异步获取用户详情
@@ -245,7 +245,7 @@ const UserDetailContent = ({ userId: id, onClose }: UserDetailContentProps): JSX
                 oldPassword: '',
                 password: '',
                 confirmPassword: '',
-                updatedAt: user.updatedAt,
+                version: user.version,
             });
         }
     }, [user]);
@@ -275,7 +275,7 @@ const UserDetailContent = ({ userId: id, onClose }: UserDetailContentProps): JSX
                     nickname: data.nickname,
                     role: normalizeRoleCode(data.role),
                     password: data.password, // 如果为空，后端应忽略
-                    updatedAt: data.updatedAt,
+                    version: data.version,
                 });
             }
         },
@@ -364,7 +364,7 @@ const UserDetailContent = ({ userId: id, onClose }: UserDetailContentProps): JSX
                     oldPassword: '',
                     password: '',
                     confirmPassword: '',
-                    updatedAt: user.updatedAt,
+                    version: user.version,
                 });
             }
         }

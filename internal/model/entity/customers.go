@@ -18,4 +18,5 @@ type Customers struct {
 	Note          string      `json:"note"          orm:"note"           description:""`
 	CreatedAt     *gtime.Time `json:"createdAt"     orm:"created_at"     description:""`
 	UpdatedAt     *gtime.Time `json:"updatedAt"     orm:"updated_at"     description:""`
+	Version       int         `json:"version"       orm:"version"        description:"乐观锁版本号"`
 }

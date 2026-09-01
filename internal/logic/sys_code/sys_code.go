@@ -7,10 +7,10 @@ package syscode
 
 import (
 	"context"
-	"opsboard-backend/internal/codes"
 	"opsboard-backend/internal/dao"
 	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/service"
+	"opsboard-backend/utility"
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/os/gcache"
@@ -107,27 +107,28 @@ func (s *sSysCode) CreateSysCode(ctx context.Context, in entity.SysCode) (int64,
 	return lastId, err
 }
 
-func (s *sSysCode) UpdateSysCode(ctx context.Context, in entity.SysCode) error {
-	clientVersion := in.UpdatedAt
-	in.UpdatedAt = gtime.Now()
+func (s *sSysCode) UpdateSysCode(ctx context.Context, in entity.SysCode, clientVersion *int) (int, error) {
+	newVersion := utility.NextVersion(clientVersion)
+	if newVersion > 0 {
+		in.Version = newVersion
+	}
 
+	var result int
 	err := dao.SysCode.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		query := dao.SysCode.Ctx(ctx).Where(dao.SysCode.Columns().Id, in.Id)
-		if clientVersion != nil {
-			query = query.Where(dao.SysCode.Columns().UpdatedAt, clientVersion)
-		}
+		query, locked := utility.ApplyVersionLock(
+			dao.SysCode.Ctx(ctx).Where(dao.SysCode.Columns().Id, in.Id),
+			dao.SysCode.Columns().Version, clientVersion,
+		)
 
 		res, err := query.Data(in).OmitEmpty().Update()
 		if err != nil {
 			return err
 		}
 
-		if clientVersion != nil {
-			affected, _ := res.RowsAffected()
-			if affected == 0 {
-				return codes.OptimisticLockConflict
-			}
+		if err := utility.AssertVersionAffected(res, locked); err != nil {
+			return err
 		}
+		result = newVersion
 		return nil
 	})
 
@@ -136,7 +137,7 @@ func (s *sSysCode) UpdateSysCode(ctx context.Context, in entity.SysCode) error {
 		cacheKey := "sys_code_" + in.CodeType
 		_, _ = s.cache.Remove(ctx, cacheKey)
 	}
-	return err
+	return result, err
 }
 
 func (s *sSysCode) DeleteSysCode(ctx context.Context, id int64) error {

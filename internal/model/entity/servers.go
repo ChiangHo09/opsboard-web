@@ -20,4 +20,5 @@ type Servers struct {
 	Status     string      `json:"status"     orm:"status"      description:"状态 (对应 sys_code: sys_status)"`
 	CreatedAt  *gtime.Time `json:"createdAt"  orm:"created_at"  description:""`
 	UpdatedAt  *gtime.Time `json:"updatedAt"  orm:"updated_at"  description:""`
+	Version    int         `json:"version"    orm:"version"     description:"乐观锁版本号"`
 }

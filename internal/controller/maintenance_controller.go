@@ -88,11 +88,12 @@ func UpdateMaintenanceTask(r *ghttp.Request) {
 		return
 	}
 
-	if err := service.Maintenance().UpdateMaintenanceTask(r.Context(), req.ID, req); err != nil {
+	newVersion, err := service.Maintenance().UpdateMaintenanceTask(r.Context(), req.ID, req)
+	if err != nil {
 		r.SetError(err)
 		return
 	}
-	response.Success(r, nil)
+	response.Success(r, &v1.UpdateMaintenanceTaskRes{Version: newVersion})
 }
 
 // DeleteMaintenanceTask ...

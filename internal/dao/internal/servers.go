@@ -31,6 +31,7 @@ type ServersColumns struct {
 	Status     string // 状态 (对应 sys_code: sys_status)
 	CreatedAt  string //
 	UpdatedAt  string //
+	Version    string // 乐观锁版本号
 }
 
 // serversColumns holds the columns for the table servers.
@@ -45,6 +46,7 @@ var serversColumns = ServersColumns{
 	Status:     "status",
 	CreatedAt:  "created_at",
 	UpdatedAt:  "updated_at",
+	Version:    "version",
 }
 
 // NewServersDao creates and returns a new DAO object for table data access.

@@ -21,6 +21,7 @@ export interface SysCodeRow {
     remark: string;
     createdAt: string;
     updatedAt: string;
+    version?: number;
 }
 
 export interface SysCodeListResponse {
@@ -68,11 +69,12 @@ export const sysCodeApi = {
         });
     },
 
-    updateById: async (id: number | string, data: Partial<SysCodeRow>): Promise<void> => {
-        await api(`/sys-codes/${id}`, {
+    updateById: async (id: number | string, data: Partial<SysCodeRow>): Promise<{ version?: number }> => {
+        const response = await api<{ version?: number }>(`/sys-codes/${id}`, {
             method: 'PUT',
             body: JSON.stringify(data),
         });
+        return response;
     },
 
     deleteById: async (id: number | string): Promise<void> => {

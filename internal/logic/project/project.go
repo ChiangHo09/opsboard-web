@@ -12,10 +12,10 @@ import (
 	"opsboard-backend/internal/model"
 	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/service"
+	"opsboard-backend/utility"
 	"strings"
 
 	"github.com/gogf/gf/v2/database/gdb"
-	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/gogf/gf/v2/util/gconv"
 )
 
@@ -108,27 +108,25 @@ func (s *sProject) CreateProject(ctx context.Context, project *entity.Projects) 
 	})
 }
 
-func (s *sProject) UpdateProject(ctx context.Context, id string, updates map[string]interface{}) error {
-	var expectedUpdatedAt string
-	hasUpdatedAt := false
-	if val, ok := updates["updatedAt"]; ok {
-		expectedUpdatedAt = gconv.String(val)
-		hasUpdatedAt = true
-		delete(updates, "updatedAt")
+func (s *sProject) UpdateProject(ctx context.Context, id string, updates map[string]interface{}) (int, error) {
+	var clientVersion *int
+	if val, ok := updates["version"]; ok && val != nil {
+		v := gconv.Int(val)
+		clientVersion = &v
+		delete(updates, "version")
 	}
 
-	updates["updated_at"] = gtime.Now()
+	newVersion := utility.NextVersion(clientVersion)
+	if newVersion > 0 {
+		updates[utility.VersionColumn] = newVersion
+	}
 
-	return dao.Projects.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		query := dao.Projects.Ctx(ctx).Where(dao.Projects.Columns().ProjectId, id)
-		if hasUpdatedAt {
-			if expectedUpdatedAt == "" {
-				// updated_at 为 NULL（新建记录首次编辑）
-				query = query.WhereNull(dao.Projects.Columns().UpdatedAt)
-			} else {
-				query = query.Where(dao.Projects.Columns().UpdatedAt, expectedUpdatedAt)
-			}
-		}
+	var result int
+	err := dao.Projects.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		query, locked := utility.ApplyVersionLock(
+			dao.Projects.Ctx(ctx).Where(dao.Projects.Columns().ProjectId, id),
+			dao.Projects.Columns().Version, clientVersion,
+		)
 
 		res, err := query.Data(updates).Update()
 		if err != nil {
@@ -138,14 +136,13 @@ func (s *sProject) UpdateProject(ctx context.Context, id string, updates map[str
 			return err
 		}
 
-		if hasUpdatedAt {
-			affected, _ := res.RowsAffected()
-			if affected == 0 {
-				return codes.OptimisticLockConflict
-			}
+		if err := utility.AssertVersionAffected(res, locked); err != nil {
+			return err
 		}
+		result = newVersion
 		return nil
 	})
+	return result, err
 }
 
 func (s *sProject) DeleteProjectByID(ctx context.Context, id string) error {

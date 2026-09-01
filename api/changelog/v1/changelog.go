@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/os/gtime"
 )
 
 type GetChangelogListReq struct {
@@ -57,19 +56,19 @@ type CreateChangelogRes struct {
 
 type UpdateChangelogReq struct {
 	g.Meta        `path:"/changelogs/:id" method:"put" tags:"Changelog" summary:"更新变更日志"`
-	ID            string      `json:"id"            v:"required#ID不能为空"`
-	CustomerID    uint        `json:"customerId"    v:"required#请选择所属客户"`
-	ProjectId     uint        `json:"projectId"     v:"required#请选择所属项目"`
-	UpdateType    string      `json:"updateType"    v:"required#请选择更新类型"`
-	UpdateContent string      `json:"updateContent" v:"required#更新内容不能为空"`
-	UpdateTime    time.Time   `json:"updateTime"    v:"required#请选择发布时间"`
-	Status        string      `json:"status"        v:"required#请选择状态"`
-	UpdatedAt     *gtime.Time `json:"updatedAt"`
+	ID            string    `json:"id"            v:"required#ID不能为空"`
+	CustomerID    uint      `json:"customerId"    v:"required#请选择所属客户"`
+	ProjectId     uint      `json:"projectId"     v:"required#请选择所属项目"`
+	UpdateType    string    `json:"updateType"    v:"required#请选择更新类型"`
+	UpdateContent string    `json:"updateContent" v:"required#更新内容不能为空"`
+	UpdateTime    time.Time `json:"updateTime"    v:"required#请选择发布时间"`
+	Status        string    `json:"status"        v:"required#请选择状态"`
+	Version       *int      `json:"version"`
 }
 
 type UpdateChangelogRes struct {
-	// 保存后的新版本号（updated_at），前端需用它覆盖本地版本，否则下次保存会误报乐观锁冲突
-	UpdatedAt *gtime.Time `json:"updatedAt"`
+	// 保存后的新版本号（version），前端需用它覆盖本地版本，否则下次保存会误报乐观锁冲突
+	Version int `json:"version"`
 }
 
 type DeleteChangelogReq struct {

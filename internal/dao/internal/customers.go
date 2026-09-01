@@ -29,6 +29,7 @@ type CustomersColumns struct {
 	Note          string //
 	CreatedAt     string //
 	UpdatedAt     string //
+	Version       string // 乐观锁版本号
 }
 
 // customersColumns holds the columns for the table customers.
@@ -41,6 +42,7 @@ var customersColumns = CustomersColumns{
 	Note:          "note",
 	CreatedAt:     "created_at",
 	UpdatedAt:     "updated_at",
+	Version:       "version",
 }
 
 // NewCustomersDao creates and returns a new DAO object for table data access.

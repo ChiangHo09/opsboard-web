@@ -130,12 +130,12 @@ func UpdateChangelog(r *ghttp.Request) {
 		"status":         req.Status,
 	}
 
-	newUpdatedAt, err := service.Changelog().UpdateChangelog(r.Context(), req.ID, updates, req.UpdatedAt)
+	newVersion, err := service.Changelog().UpdateChangelog(r.Context(), req.ID, updates, req.Version)
 	if err != nil {
 		r.SetError(err)
 		return
 	}
-	response.Success(r, &v1.UpdateChangelogRes{UpdatedAt: newUpdatedAt})
+	response.Success(r, &v1.UpdateChangelogRes{Version: newVersion})
 }
 
 // DeleteChangelog 处理删除特定更新日志的请求

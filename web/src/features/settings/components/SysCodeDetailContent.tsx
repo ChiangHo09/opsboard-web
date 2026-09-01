@@ -164,12 +164,17 @@ const SysCodeDetailContent = ({ sysCodeId, onClose }: SysCodeDetailContentProps)
 
     const updateMutation = useMutation({
         mutationFn: (data: Partial<SysCodeRow>) => sysCodeApi.updateById(sysCodeId, data),
-        onSuccess: () => {
+        onSuccess: (res) => {
             showNotification('代码项更新成功', 'success');
 
             // [Optimization]: 手动将本地最新的 formData 注入缓存，确保切换到只读模式时内容已更新
             if (initialData && formData) {
-                const updatedCacheData = { ...initialData, ...formData } as SysCodeRow;
+                const updatedCacheData = {
+                    ...initialData,
+                    ...formData,
+                    // 用后端返回的新版本号覆盖本地旧值，否则再次保存会误报数据被他人修改
+                    version: res.version ?? initialData.version,
+                } as SysCodeRow;
                 queryClient.setQueryData(['sysCode', sysCodeId], updatedCacheData);
             }
 

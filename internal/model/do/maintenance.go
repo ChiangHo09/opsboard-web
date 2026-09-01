@@ -26,4 +26,5 @@ type Maintenance struct {
 	OperatorId      any         // 操作人ID
 	CreatedAt       *gtime.Time //
 	UpdatedAt       *gtime.Time //
+	Version         any         // 乐观锁版本号
 }

@@ -17,7 +17,7 @@ type (
 		GetPaginatedMaintenanceTasks(ctx context.Context, page int, pageSize int, params model.MaintenanceSearchParams) (*model.PaginatedMaintenanceTasksResult, error)
 		GetMaintenanceTaskByID(ctx context.Context, id string) (*entity.MaintenanceWithDetails, error)
 		CreateMaintenanceTask(ctx context.Context, req *v1.CreateMaintenanceTaskReq) error
-		UpdateMaintenanceTask(ctx context.Context, id string, req *v1.UpdateMaintenanceTaskReq) error
+		UpdateMaintenanceTask(ctx context.Context, id string, req *v1.UpdateMaintenanceTaskReq) (int, error)
 		DeleteMaintenanceTaskByID(ctx context.Context, id string) error
 		MarkTaskAsCompleted(ctx context.Context, id string) error
 		MarkTaskAsPending(ctx context.Context, id string) error

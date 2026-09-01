@@ -192,7 +192,7 @@ func UpdateServer(r *ghttp.Request) {
 		disks = nil
 	}
 
-	newUpdatedAt, err := service.Server().UpdateServer(r.Context(), id, updates, hardware, disks)
+	newVersion, err := service.Server().UpdateServer(r.Context(), id, updates, hardware, disks)
 	if err != nil {
 		if strings.Contains(err.Error(), "已存在") {
 			r.SetError(codes.WithDetail(codes.InvalidParams, err.Error()))
@@ -203,7 +203,7 @@ func UpdateServer(r *ghttp.Request) {
 	}
 
 	response.Success(r, map[string]interface{}{
-		"updatedAt": newUpdatedAt,
+		"version": newVersion,
 	})
 }
 

@@ -19,6 +19,7 @@ export interface CustomerRow {
     note: string;
     createdAt?: string;
     updatedAt?: string;
+    version?: number;
     regionCode: string;
     regionName: string;
 }
@@ -44,6 +45,7 @@ interface BackendCustomerData {
   note?: string;
   createdAt?: string | null;
   updatedAt?: string | null;
+  version?: number;
   regionCode?: string;
   regionName?: string;
 }
@@ -57,6 +59,7 @@ const adaptCustomerRow = (data: BackendCustomerData): CustomerRow => {
         note: data.note || '',
         createdAt: data.createdAt || '',
         updatedAt: data.updatedAt || '',
+        version: data.version,
         regionCode: data.regionCode || '',
         regionName: data.regionName || '',
     };
@@ -96,11 +99,12 @@ export const customersApi = {
         return adaptCustomerRow(response);
     },
 
-    updateById: async (id: string, updates: Partial<CustomerDetail>): Promise<void> => {
-        await api(`/customers/${id}`, {
+    updateById: async (id: string, updates: Partial<CustomerDetail>): Promise<{ version?: number }> => {
+        const response = await api<{ version?: number }>(`/customers/${id}`, {
             method: 'PUT',
             body: JSON.stringify(updates),
         });
+        return response;
     },
 
     deleteById: (id: string): Promise<void> => {

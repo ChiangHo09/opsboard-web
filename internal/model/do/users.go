@@ -22,4 +22,5 @@ type Users struct {
 	FailedAttempts any         // 登录失败次数
 	LockoutUntil   *gtime.Time // 账号锁死截止时间
 	SessionVersion any         // 会话版本号：登录或触发安全锁定时 +1，用于吊销旧 refresh token
+	Version        any         // 乐观锁版本号
 }

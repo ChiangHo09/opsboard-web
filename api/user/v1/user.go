@@ -9,7 +9,6 @@ import (
 	"opsboard-backend/internal/model/entity"
 
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/os/gtime"
 )
 
 type GetMeReq struct {
@@ -44,13 +43,13 @@ type CreateUserRes struct{}
 
 type UpdateUserReq struct {
 	g.Meta          `path:"/users/:id" method:"put" tags:"User" summary:"更新用户"`
-	Id              string      `json:"id" v:"required#用户ID不能为空" in:"path"`
-	Username        string      `json:"username" v:"required|length:4,30#用户名不能为空|用户名长度为4-30位"`
-	Nickname        string      `json:"nickname" v:"required|length:2,30#昵称不能为空|昵称长度为2-30位"`
-	Role            string      `json:"role" v:"required#角色不能为空"`
-	Password        string      `json:"password" v:"length:8,30#密码长度为8-30位"`
-	ConfirmPassword string      `json:"confirmPassword" v:"same:Password#两次输入的密码不一致"`
-	UpdatedAt       *gtime.Time `json:"updatedAt"`
+	Id              string `json:"id" v:"required#用户ID不能为空" in:"path"`
+	Username        string `json:"username" v:"required|length:4,30#用户名不能为空|用户名长度为4-30位"`
+	Nickname        string `json:"nickname" v:"required|length:2,30#昵称不能为空|昵称长度为2-30位"`
+	Role            string `json:"role" v:"required#角色不能为空"`
+	Password        string `json:"password" v:"length:8,30#密码长度为8-30位"`
+	ConfirmPassword string `json:"confirmPassword" v:"same:Password#两次输入的密码不一致"`
+	Version         *int   `json:"version"`
 }
 
 type UpdateUserRes struct{}

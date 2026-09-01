@@ -54,6 +54,7 @@ CREATE TABLE users
     failed_attempts int      default 0                 not null comment '登录失败次数',
     lockout_until   datetime                           null comment '账号锁死截止时间',
     session_version int      default 0                 not null comment '会话版本号：登录或触发安全锁定时 +1，用于吊销旧 refresh token',
+    version         int      default 0                 not null comment '乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测',
     constraint uk_users_username unique (username)
 ) engine = InnoDB
   default charset = utf8mb4 comment = '用户表';
@@ -69,6 +70,7 @@ CREATE TABLE customers
     note           varchar(500)                       null,
     created_at     datetime default current_timestamp not null,
     updated_at     datetime                           null on update current_timestamp,
+    version        int      default 0                  not null comment '乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测',
     constraint uk_customers_name unique (customer_name)
 ) engine = InnoDB
   default charset = utf8mb4 comment = '客户表';
@@ -83,6 +85,7 @@ CREATE TABLE projects
     deployment_type varchar(50)                        null comment '部署类型 (对应 sys_code: project_deployment_type)',
     created_at      datetime default current_timestamp not null,
     updated_at      datetime                           null on update current_timestamp,
+    version         int      default 0                 not null comment '乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测',
     constraint uk_projects_customer_name unique (customer_id, project_name),
     constraint fk_projects_customer foreign key (customer_id) references customers (customer_id) on delete cascade
 ) engine = InnoDB
@@ -100,7 +103,8 @@ CREATE TABLE servers
     usage_note  varchar(1000)                         null,
     status      varchar(50) default '0' comment '状态 (对应 sys_code: sys_status)',
     created_at  datetime    default current_timestamp not null,
-    updated_at  datetime                              null on update current_timestamp,
+    updated_at      datetime                           null on update current_timestamp,
+    version         int      default 0                 not null comment '乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测',
     constraint fk_servers_customer foreign key (customer_id) references customers (customer_id) on delete cascade,
     constraint fk_servers_project foreign key (project_id) references projects (project_id) on delete set null,
     constraint uk_servers_name unique (server_name),
@@ -169,6 +173,7 @@ CREATE TABLE maintenance
     operator_id       char(36)     null comment '操作人ID',
     created_at        datetime              default current_timestamp not null,
     updated_at        datetime     null on update current_timestamp,
+    version           int      default 0 not null comment '乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测',
     constraint fk_maintenance_publisher foreign key (publisher_id) references users (user_id),
     constraint fk_maintenance_operator foreign key (operator_id) references users (user_id),
     index idx_maintenance_status (status),
@@ -276,7 +281,8 @@ CREATE TABLE changelogs
     status          varchar(50)  null default '挂起' comment '状态 (对应 sys_code: task_status)',
     completion_time datetime     null,
     created_at      datetime          default current_timestamp not null,
-    updated_at      datetime     null on update current_timestamp,
+    updated_at  datetime                              null on update current_timestamp,
+    version     int      default 0                    not null comment '乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测',
     constraint fk_changelogs_customer foreign key (customer_id) references customers (customer_id) on delete cascade,
     constraint fk_changelogs_project foreign key (project_id) references projects (project_id) on delete set null,
     constraint fk_changelogs_publisher foreign key (publisher_id) references users (user_id),
@@ -315,6 +321,7 @@ CREATE TABLE IF NOT EXISTS sys_code
     remark         varchar(500) DEFAULT '' COMMENT '备注',
     created_at     datetime     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at     datetime     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    version        int(4)       DEFAULT '0' NOT NULL COMMENT '乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测',
     PRIMARY KEY (id)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4 COMMENT ='系统代码/字典表';

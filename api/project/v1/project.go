@@ -56,11 +56,12 @@ type UpdateProjectReq struct {
 	CustomerId     string `json:"customerId" v:"required#所属客户不能为空"`
 	DeploymentType string `json:"deploymentType" v:"required#部署类型不能为空"`
 	Description    string `json:"description"`
-	UpdatedAt      string `json:"updatedAt"`
+	Version        *int   `json:"version"`
 }
 
 type UpdateProjectRes struct {
-	Message string `json:"message"`
+	// 保存后的新版本号（version），前端需用它覆盖本地版本，否则下次保存会误报乐观锁冲突
+	Version int `json:"version"`
 }
 
 type DeleteProjectReq struct {

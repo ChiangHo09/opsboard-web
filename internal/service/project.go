@@ -16,7 +16,7 @@ type (
 		GetPaginatedProjects(ctx context.Context, page int, pageSize int, params model.ProjectSearchParams) (*model.PaginatedProjectsResult, error)
 		GetProjectByID(ctx context.Context, id string) (*entity.ProjectWithDetails, error)
 		CreateProject(ctx context.Context, project *entity.Projects) error
-		UpdateProject(ctx context.Context, id string, updates map[string]interface{}) error
+		UpdateProject(ctx context.Context, id string, updates map[string]interface{}) (int, error)
 		DeleteProjectByID(ctx context.Context, id string) error
 	}
 )

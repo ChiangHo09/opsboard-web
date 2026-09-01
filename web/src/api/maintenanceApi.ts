@@ -31,6 +31,7 @@ export interface MaintenanceTaskRow {
     backupEndDate?: string;
     backupPath?: string;
     updatedAt?: string;
+    version?: number;
     publisherId: string;
     publisherName: string;
     operatorId: string;
@@ -66,6 +67,7 @@ interface BackendMaintenanceData {
   backupStartDate?: string;
   backupEndDate?: string;
   backupPath?: string;
+  version?: number;
   publisherId?: number;
   publisherName?: string;
   operatorId?: number;
@@ -125,6 +127,7 @@ const adaptMaintenanceRow = (data: BackendMaintenanceData): MaintenanceTaskRow =
         publisherName: data.publisherName || '',
         operatorId: String(data.operatorId || ''),
         operatorName: data.operatorName || '',
+        version: data.version,
     };
 };
 
@@ -183,7 +186,7 @@ export const maintenanceApi = {
             backupPath: data.backupPath,
             taskDetail: data.taskDetail,
             createdAt: data.publicationTime,
-            updatedAt: data.updatedAt,
+            version: data.version,
         };
         return api(`/maintenance/${id}`, {
             method: 'PUT',

@@ -28,6 +28,7 @@ interface BackendServerData {
   status: string;
   createdAt?: string | null;
   updatedAt?: string | null;
+  version?: number;
   hardware: {
     processorModel?: string;
     memoryValue?: number;
@@ -86,6 +87,7 @@ const adaptServerDetail = (data: BackendServerData): ServerDetail => {
         hasDisks: Array.isArray(data.disks) && data.disks.length > 0, // [New]: 后端是否存在磁盘分区记录
         createdAt: data.createdAt || '',
         updatedAt: data.updatedAt || '',
+        version: data.version,
     };
 };
 
@@ -123,8 +125,8 @@ export const serversApi = {
         return adaptServerDetail(response);
     },
 
-    updateById: async (id: string, updates: Partial<ServerDetail>): Promise<{ updatedAt: string }> => {
-        return api<{ updatedAt: string }>(`/servers/${id}`, {
+    updateById: async (id: string, updates: Partial<ServerDetail>): Promise<{ version?: number }> => {
+        return api<{ version?: number }>(`/servers/${id}`, {
             method: 'PUT',
             body: JSON.stringify(updates),
         });

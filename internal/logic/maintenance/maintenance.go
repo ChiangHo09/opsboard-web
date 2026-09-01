@@ -276,7 +276,7 @@ func (s *sMaintenance) CreateMaintenanceTask(ctx context.Context, req *v1.Create
 	})
 }
 
-func (s *sMaintenance) UpdateMaintenanceTask(ctx context.Context, id string, req *v1.UpdateMaintenanceTaskReq) error {
+func (s *sMaintenance) UpdateMaintenanceTask(ctx context.Context, id string, req *v1.UpdateMaintenanceTaskReq) (int, error) {
 	err := utility.CheckFields(
 		func() error {
 			if req.CreatedAt == nil {
@@ -319,10 +319,13 @@ func (s *sMaintenance) UpdateMaintenanceTask(ctx context.Context, id string, req
 		},
 	)
 	if err != nil {
-		return err
+		return 0, err
 	}
 
-	return dao.Maintenance.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+	// 保存后的新版本号（version），前端需用它覆盖本地版本，否则下次保存会误报乐观锁冲突
+	newVersion := utility.NextVersion(req.Version)
+
+	txErr := dao.Maintenance.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		updates := do.Maintenance{
 			TaskName:        req.TaskName,
 			TaskType:        req.TaskType,
@@ -336,22 +339,22 @@ func (s *sMaintenance) UpdateMaintenanceTask(ctx context.Context, id string, req
 		if req.CreatedAt != nil {
 			updates.CreatedAt = req.CreatedAt
 		}
-
-		query := dao.Maintenance.Ctx(ctx).Where(dao.Maintenance.Columns().TaskId, id)
-		if req.UpdatedAt != nil {
-			query = query.Where(dao.Maintenance.Columns().UpdatedAt, req.UpdatedAt)
+		if req.Version != nil {
+			updates.Version = utility.NextVersion(req.Version)
 		}
+
+		query, locked := utility.ApplyVersionLock(
+			dao.Maintenance.Ctx(ctx).Where(dao.Maintenance.Columns().TaskId, id),
+			dao.Maintenance.Columns().Version, req.Version,
+		)
 
 		res, err := query.Data(updates).Update()
 		if err != nil {
 			return err
 		}
 
-		if req.UpdatedAt != nil {
-			affected, _ := res.RowsAffected()
-			if affected == 0 {
-				return codes.OptimisticLockConflict
-			}
+		if err := utility.AssertVersionAffected(res, locked); err != nil {
+			return err
 		}
 
 		_, err = dao.MaintenanceTargets.Ctx(ctx).Where(dao.MaintenanceTargets.Columns().TaskId, id).Delete()
@@ -374,6 +377,8 @@ func (s *sMaintenance) UpdateMaintenanceTask(ctx context.Context, id string, req
 		}
 		return nil
 	})
+
+	return newVersion, txErr
 }
 
 func (s *sMaintenance) DeleteMaintenanceTaskByID(ctx context.Context, id string) error {
@@ -393,6 +398,8 @@ func (s *sMaintenance) MarkTaskAsCompleted(ctx context.Context, id string) error
 		"status":          "完成",
 		"completion_time": gtime.Now(),
 		"operator_id":     operatorId,
+		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
+		utility.VersionColumn: gdb.Raw("version + 1"),
 	}).Update()
 	return err
 }
@@ -403,6 +410,8 @@ func (s *sMaintenance) MarkTaskAsPending(ctx context.Context, id string) error {
 		"status":          "挂起",
 		"completion_time": nil,
 		"operator_id":     nil,
+		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
+		utility.VersionColumn: gdb.Raw("version + 1"),
 	}).Update()
 	return err
 }

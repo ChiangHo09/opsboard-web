@@ -18,6 +18,7 @@ export interface ProjectRow {
     deploymentType: string;
     createdAt?: string;
     updatedAt?: string;
+    version?: number;
 }
 
 export type ProjectDetail = ProjectRow;
@@ -33,6 +34,7 @@ interface BackendProjectData {
   status?: string;
   createdAt?: string | null;
   updatedAt?: string | null;
+  version?: number;
 }
 
 const adaptProjectRow = (data: BackendProjectData): ProjectRow => {
@@ -45,6 +47,7 @@ const adaptProjectRow = (data: BackendProjectData): ProjectRow => {
         deploymentType: data.deploymentType || data.status || '',
         createdAt: data.createdAt || '',
         updatedAt: data.updatedAt || '',
+        version: data.version,
     };
 };
 
@@ -82,11 +85,12 @@ export const projectsApi = {
         return adaptProjectRow(response);
     },
 
-    updateById: async (id: string, updates: Partial<ProjectDetail>): Promise<void> => {
-        await api(`/projects/${id}`, {
+    updateById: async (id: string, updates: Partial<ProjectDetail>): Promise<{ version?: number }> => {
+        const response = await api<{ version?: number }>(`/projects/${id}`, {
             method: 'PUT',
             body: JSON.stringify(updates),
         });
+        return response;
     },
 
     deleteById: (id: string): Promise<void> => {

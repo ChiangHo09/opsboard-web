@@ -100,10 +100,11 @@ func UpdateProject(r *ghttp.Request) {
 		"customerId":     gconv.Uint(req.CustomerId),
 		"deploymentType": req.DeploymentType,
 		"description":    req.Description,
-		"updatedAt":      req.UpdatedAt,
+		"version":        req.Version,
 	}
 
-	if err := service.Project().UpdateProject(r.Context(), req.ID, updates); err != nil {
+	newVersion, err := service.Project().UpdateProject(r.Context(), req.ID, updates)
+	if err != nil {
 		if strings.Contains(err.Error(), "已存在") {
 			r.SetError(codes.WithDetail(codes.InvalidParams, err.Error()))
 			return
@@ -111,7 +112,7 @@ func UpdateProject(r *ghttp.Request) {
 		r.SetError(err)
 		return
 	}
-	response.Success(r, nil)
+	response.Success(r, &v1.UpdateProjectRes{Version: newVersion})
 }
 
 func DeleteProject(r *ghttp.Request) {

@@ -28,6 +28,7 @@ type ProjectsColumns struct {
 	DeploymentType string // 部署类型 (对应 sys_code: project_deployment_type)
 	CreatedAt      string //
 	UpdatedAt      string //
+	Version        string // 乐观锁版本号
 }
 
 // projectsColumns holds the columns for the table projects.
@@ -39,6 +40,7 @@ var projectsColumns = ProjectsColumns{
 	DeploymentType: "deployment_type",
 	CreatedAt:      "created_at",
 	UpdatedAt:      "updated_at",
+	Version:        "version",
 }
 
 // NewProjectsDao creates and returns a new DAO object for table data access.

@@ -65,7 +65,7 @@ interface ChangelogFormData {
     updateContent: string;
     updateTime: Dayjs | null;
     status: '完成' | '挂起';
-    updatedAt?: string;
+    version?: number;
 }
 
 interface DetailFieldProps {
@@ -182,7 +182,7 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
                 updateContent: '',
                 updateTime: dayjs(),
                 status: '挂起',
-                updatedAt: undefined,
+                version: undefined,
             };
         }
         return {
@@ -194,7 +194,7 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
             updateContent: sourceData.updateContent,
             updateTime: sourceData.updateTime ? dayjs(sourceData.updateTime) : null,
             status: sourceData.status,
-            updatedAt: sourceData.updatedAt,
+            version: sourceData.version,
         };
     }, [updateTypes]);
 
@@ -240,11 +240,11 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
                     updateTypeName: matchedType?.codeLabel || data.updateTypeName,
                     updateTime: variables.updateTime || data.updateTime,
                     // 用后端返回的新版本号覆盖本地旧值，否则再次保存会误报数据被他人修改
-                    updatedAt: res.updatedAt ?? data.updatedAt,
+                    version: res.version ?? data.version,
                 } as ChangelogDetail;
                 queryClient.setQueryData(['changelog', logId], updatedCache);
                 // formData 不会因 data 变化重新初始化（initializedRef），需手动同步新版本号
-                setFormData(prev => prev ? { ...prev, updatedAt: updatedCache.updatedAt } : prev);
+                setFormData(prev => prev ? { ...prev, version: updatedCache.version } : prev);
             }
 
             void queryClient.invalidateQueries({ queryKey: ['changelogs'] });
@@ -326,7 +326,7 @@ const ChangelogDetailContent = ({ logId, onClose, embedMode = false }: Changelog
             updateContent: formData.updateContent,
             updateTime: formData.updateTime ? formData.updateTime.format('YYYY-MM-DD HH:mm:ss') : null,
             status: formData.status,
-            updatedAt: formData.updatedAt,
+            version: formData.version,
         };
 
         if (isNew) {

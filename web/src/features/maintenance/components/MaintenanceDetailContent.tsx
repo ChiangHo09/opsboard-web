@@ -89,7 +89,7 @@ interface MaintenanceFormData {
     backupStartDate: Dayjs | null;
     backupEndDate: Dayjs | null;
     backupPath: string;
-    updatedAt?: string;
+    version?: number;
 }
 
 const getCommonTextFieldStyles = (isEditing: boolean, theme: Theme) => ({
@@ -263,7 +263,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                 backupStartDate: null,
                 backupEndDate: null,
                 backupPath: '',
-                updatedAt: undefined,
+                version: undefined,
             };
         }
         return {
@@ -277,7 +277,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
             backupStartDate: sourceData.backupStartDate ? dayjs(sourceData.backupStartDate) : null,
             backupEndDate: sourceData.backupEndDate ? dayjs(sourceData.backupEndDate) : null,
             backupPath: sourceData.backupPath || '',
-            updatedAt: sourceData.updatedAt,
+            version: sourceData.version,
         };
     }, []);
 
@@ -549,7 +549,7 @@ const MaintenanceDetailContent = ({ taskId, onClose, embedMode = false }: Mainte
                 backupStartDate: data.backupStartDate ? data.backupStartDate.format('YYYY-MM-DD HH:mm:ss') : undefined,
                 backupEndDate: data.backupEndDate ? data.backupEndDate.format('YYYY-MM-DD HH:mm:ss') : undefined,
                 backupPath: data.backupPath,
-                updatedAt: data.updatedAt,
+                version: data.version,
             };
             return isNew ? maintenanceApi.create(payload) : maintenanceApi.update(id, payload);
         },

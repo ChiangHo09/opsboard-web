@@ -64,11 +64,12 @@ type UpdateCustomerReq struct {
 	ContactPerson string `json:"contactPerson"`
 	ContactPhone  string `json:"contactPhone"`
 	Note          string `json:"note"`
-	UpdatedAt     string `json:"updatedAt"`
+	Version       *int   `json:"version"`
 }
 
 type UpdateCustomerRes struct {
-	Message string `json:"message"`
+	// 保存后的新版本号（version），前端需用它覆盖本地版本，否则下次保存会误报乐观锁冲突
+	Version int `json:"version"`
 }
 
 type DeleteCustomerReq struct {

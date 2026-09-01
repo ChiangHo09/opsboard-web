@@ -9,8 +9,6 @@ import (
 	"context"
 	"opsboard-backend/internal/model"
 	"opsboard-backend/internal/model/entity"
-
-	"github.com/gogf/gf/v2/os/gtime"
 )
 
 type (
@@ -20,7 +18,7 @@ type (
 		CreateServer(ctx context.Context, server *entity.Servers) error
 		// [New]: 增加支持多客户关联及硬件结构的创建方法（供 Controller 调用）
 		CreateServerWithUsers(ctx context.Context, server *entity.Servers, customerIds []uint, hardware *entity.ServerHardware, disks []entity.ServerDisks) error
-		UpdateServer(ctx context.Context, id string, updates map[string]interface{}, hardware *entity.ServerHardware, disks []entity.ServerDisks) (*gtime.Time, error)
+		UpdateServer(ctx context.Context, id string, updates map[string]interface{}, hardware *entity.ServerHardware, disks []entity.ServerDisks) (int, error)
 		DeleteServerByID(ctx context.Context, id string) error
 	}
 )

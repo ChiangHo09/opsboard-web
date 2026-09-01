@@ -94,7 +94,7 @@ interface ServerFormData {
         total: UnitValue;
         partitions: Partition[];
     };
-    updatedAt?: string;
+    version?: number;
 }
 
 
@@ -184,7 +184,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
                     total: { value: '', unit: 'GB' },
                     partitions: [],
                 },
-                updatedAt: undefined,
+                version: undefined,
             };
         }
         return {
@@ -200,7 +200,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
                 total: { value: '', unit: 'GB' },
                 partitions: [],
             },
-            updatedAt: sourceData.updatedAt,
+            version: sourceData.version,
         };
     }, [serverRoles]);
 
@@ -368,17 +368,17 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
             showNotification('服务器信息更新成功', 'success');
 
             // [Optimization]: 立即同步更新详情缓存，从 variables (payload) 和初始数据合并
-            // 同时必须包含后端返回的新 updatedAt，否则连续修改会触发乐观锁冲突
+            // 同时必须包含后端返回的新 version，否则连续修改会触发乐观锁冲突
             if (data && variables) {
                 const updatedCache = {
                     ...data,
                     ...variables,
-                    updatedAt: responseData.updatedAt // 使用后端返回的最新时间戳
+                    version: responseData.version // 使用后端返回的最新版本号
                 } as ServerDetail;
                 queryClient.setQueryData(['server', serverId], updatedCache);
 
-                // 同步更新本地表单状态的时间戳
-                setFormData(prev => prev ? { ...prev, updatedAt: responseData.updatedAt } : null);
+                // 同步更新本地表单状态的版本号
+                setFormData(prev => prev ? { ...prev, version: responseData.version } : null);
             }
 
             // 重置初始化状态并强制刷新详情查询，确保元数据（如地区名称）重新计算
@@ -427,7 +427,7 @@ const ServerDetailContent = ({ serverId, onClose }: ServerDetailContentProps): J
             processorModel: formData.processorModel,
             memory: formData.memory,
             diskCapacity: formData.diskCapacity,
-            updatedAt: formData.updatedAt,
+            version: formData.version,
         };
 
         if (isNew) {

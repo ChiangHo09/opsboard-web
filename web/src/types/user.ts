@@ -13,6 +13,7 @@ export interface User {
     role: string;
     createdAt: string;
     updatedAt?: string;
+    version?: number;
     avatar?: string;
     permissions?: string[]; // [New] 用户权限列表
 }

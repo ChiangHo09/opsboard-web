@@ -24,4 +24,5 @@ type Changelogs struct {
 	CompletionTime *gtime.Time //
 	CreatedAt      *gtime.Time //
 	UpdatedAt      *gtime.Time //
+	Version        any         // 乐观锁版本号
 }

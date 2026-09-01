@@ -49,7 +49,7 @@ interface CustomerFormData {
     note: string;
     regionName: string;
     regionCode: string;
-    updatedAt?: string;
+    version?: number;
 }
 
 interface DetailFieldProps {
@@ -190,7 +190,7 @@ const CustomerDetailContent: React.FC<CustomerDetailContentProps> = ({ customerI
                 note: '',
                 regionName: '',
                 regionCode: '',
-                updatedAt: undefined,
+                version: undefined,
             };
         }
         return {
@@ -200,7 +200,7 @@ const CustomerDetailContent: React.FC<CustomerDetailContentProps> = ({ customerI
             note: sourceData.note,
             regionName: sourceData.regionName,
             regionCode: sourceData.regionCode,
-            updatedAt: sourceData.updatedAt,
+            version: sourceData.version,
         };
     }, []);
 
@@ -238,7 +238,7 @@ const CustomerDetailContent: React.FC<CustomerDetailContentProps> = ({ customerI
 
     const updateMutation = useMutation({
         mutationFn: (updates: Partial<CustomerDetail>) => customersApi.updateById(id, updates),
-        onSuccess: (_data, variables) => {
+        onSuccess: (res, variables) => {
             showNotification('客户信息修改成功', 'success');
 
             if (data && variables) {
@@ -248,6 +248,8 @@ const CustomerDetailContent: React.FC<CustomerDetailContentProps> = ({ customerI
                     ...data,
                     ...variables,
                     regionName: matchedRegion?.regionName || data.regionName,
+                    // 用后端返回的新版本号覆盖本地旧值，否则再次保存会误报数据被他人修改
+                    version: res.version ?? data.version,
                 } as CustomerDetail;
                 queryClient.setQueryData(['customer', id], updatedCache);
             }
@@ -310,7 +312,7 @@ const CustomerDetailContent: React.FC<CustomerDetailContentProps> = ({ customerI
             contactPerson: formData.contactPerson,
             contactPhone: formData.contactPhone,
             note: formData.note,
-            updatedAt: formData.updatedAt,
+            version: formData.version,
         };
 
         if (isNew) {

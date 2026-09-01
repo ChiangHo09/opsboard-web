@@ -33,6 +33,7 @@ type SysCodeColumns struct {
 	Remark       string // 备注
 	CreatedAt    string // 创建时间
 	UpdatedAt    string // 更新时间
+	Version      string // 乐观锁版本号
 }
 
 // sysCodeColumns holds the columns for the table sys_code.
@@ -49,6 +50,7 @@ var sysCodeColumns = SysCodeColumns{
 	Remark:       "remark",
 	CreatedAt:    "created_at",
 	UpdatedAt:    "updated_at",
+	Version:      "version",
 }
 
 // NewSysCodeDao creates and returns a new DAO object for table data access.

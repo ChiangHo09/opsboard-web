@@ -124,13 +124,12 @@ func (s *sCustomer) CreateCustomer(ctx context.Context, customer *entity.Custome
 }
 
 // UpdateCustomer 更新客户信息
-func (s *sCustomer) UpdateCustomer(ctx context.Context, id string, updates map[string]interface{}) error {
-	var expectedUpdatedAt string
-	hasUpdatedAt := false
-	if val, ok := updates["updatedAt"]; ok {
-		expectedUpdatedAt = gconv.String(val)
-		hasUpdatedAt = true
-		delete(updates, "updatedAt")
+func (s *sCustomer) UpdateCustomer(ctx context.Context, id string, updates map[string]interface{}) (int, error) {
+	var clientVersion *int
+	if val, ok := updates["version"]; ok && val != nil {
+		v := gconv.Int(val)
+		clientVersion = &v
+		delete(updates, "version")
 	}
 
 	if val, ok := updates["customerName"].(string); ok {
@@ -140,18 +139,17 @@ func (s *sCustomer) UpdateCustomer(ctx context.Context, id string, updates map[s
 		updates["contactPerson"] = utility.StripHTML(val)
 	}
 
-	updates["updated_at"] = gtime.Now()
+	newVersion := utility.NextVersion(clientVersion)
+	if newVersion > 0 {
+		updates[utility.VersionColumn] = newVersion
+	}
 
-	return dao.Customers.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		query := dao.Customers.Ctx(ctx).Where(dao.Customers.Columns().CustomerId, id)
-		if hasUpdatedAt {
-			if expectedUpdatedAt == "" {
-				// updatedAt 为空字符串说明 DB 中该字段为 NULL（新建记录首次编辑）
-				query = query.WhereNull(dao.Customers.Columns().UpdatedAt)
-			} else {
-				query = query.Where(dao.Customers.Columns().UpdatedAt, expectedUpdatedAt)
-			}
-		}
+	var result int
+	err := dao.Customers.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		query, locked := utility.ApplyVersionLock(
+			dao.Customers.Ctx(ctx).Where(dao.Customers.Columns().CustomerId, id),
+			dao.Customers.Columns().Version, clientVersion,
+		)
 
 		res, err := query.Data(updates).Update()
 		if err != nil {
@@ -161,14 +159,13 @@ func (s *sCustomer) UpdateCustomer(ctx context.Context, id string, updates map[s
 			return err
 		}
 
-		if hasUpdatedAt {
-			affected, _ := res.RowsAffected()
-			if affected == 0 {
-				return codes.OptimisticLockConflict
-			}
+		if err := utility.AssertVersionAffected(res, locked); err != nil {
+			return err
 		}
+		result = newVersion
 		return nil
 	})
+	return result, err
 }
 
 // DeleteCustomerByID 删除客户

@@ -19,7 +19,7 @@ type (
 		// CreateCustomer 创建客户
 		CreateCustomer(ctx context.Context, customer *entity.Customers) error
 		// UpdateCustomer 更新客户信息
-		UpdateCustomer(ctx context.Context, id string, updates map[string]interface{}) error
+		UpdateCustomer(ctx context.Context, id string, updates map[string]interface{}) (int, error)
 		// DeleteCustomerByID 删除客户
 		DeleteCustomerByID(ctx context.Context, id string) error
 		// GetAllRegions 获取所有地区

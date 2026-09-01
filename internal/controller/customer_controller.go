@@ -103,7 +103,8 @@ func UpdateCustomer(r *ghttp.Request) {
 	delete(data, "id")
 	delete(data, "v") // 移除 metadata 字段
 
-	if err := service.Customer().UpdateCustomer(r.Context(), req.ID, data); err != nil {
+	newVersion, err := service.Customer().UpdateCustomer(r.Context(), req.ID, data)
+	if err != nil {
 		if strings.Contains(err.Error(), "已存在") {
 			r.SetError(codes.WithDetail(codes.InvalidParams, err.Error()))
 			return
@@ -112,7 +113,7 @@ func UpdateCustomer(r *ghttp.Request) {
 		return
 	}
 
-	response.Success(r, nil)
+	response.Success(r, &v1.UpdateCustomerRes{Version: newVersion})
 }
 
 // DeleteCustomer 删除客户

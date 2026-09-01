@@ -35,6 +35,7 @@ type MaintenanceColumns struct {
 	OperatorId      string // 操作人ID
 	CreatedAt       string //
 	UpdatedAt       string //
+	Version         string // 乐观锁版本号
 }
 
 // maintenanceColumns holds the columns for the table maintenance.
@@ -53,6 +54,7 @@ var maintenanceColumns = MaintenanceColumns{
 	OperatorId:      "operator_id",
 	CreatedAt:       "created_at",
 	UpdatedAt:       "updated_at",
+	Version:         "version",
 }
 
 // NewMaintenanceDao creates and returns a new DAO object for table data access.

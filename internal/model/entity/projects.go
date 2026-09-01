@@ -17,4 +17,5 @@ type Projects struct {
 	DeploymentType string      `json:"deploymentType" orm:"deployment_type" description:"部署类型 (对应 sys_code: project_deployment_type)"`
 	CreatedAt      *gtime.Time `json:"createdAt"      orm:"created_at"      description:""`
 	UpdatedAt      *gtime.Time `json:"updatedAt"      orm:"updated_at"      description:""`
+	Version        int         `json:"version"        orm:"version"         description:"乐观锁版本号"`
 }

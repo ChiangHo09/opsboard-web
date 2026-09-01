@@ -68,7 +68,12 @@ type UpdateMaintenanceTaskReq struct {
 	PublisherId     string                   `json:"publisherId"`
 	OperatorId      string                   `json:"operatorId"`
 	CreatedAt       *gtime.Time              `json:"createdAt"`
-	UpdatedAt       *gtime.Time              `json:"updatedAt"`
+	Version         *int                     `json:"version"`
+}
+
+type UpdateMaintenanceTaskRes struct {
+	// 保存后的新版本号（version），前端需用它覆盖本地版本，否则下次保存会误报乐观锁冲突
+	Version int `json:"version"`
 }
 
 type DeleteMaintenanceTaskReq struct {
