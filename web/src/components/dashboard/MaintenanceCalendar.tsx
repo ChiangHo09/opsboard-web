@@ -155,11 +155,13 @@ export const MaintenanceCalendar = React.memo(() => {
                                 onOpen={() => setPickerOpen(true)}
                                 onClose={() => setPickerOpen(false)}
                                 onChange={(newValue) => {
+                                    // 注意：views 含 year + month 时，选中年份也会触发一次 onChange（仅切换到月份视图），
+                                    // 此时不能关闭弹窗，否则用户永远选不到月份；关闭动作交给选完月份后的 onAccept。
                                     if (newValue) {
                                         setCurrentMonth(newValue);
-                                        setPickerOpen(false);
                                     }
                                 }}
+                                onAccept={() => setPickerOpen(false)}
                                 slotProps={{
                                     textField: {
                                         sx: {

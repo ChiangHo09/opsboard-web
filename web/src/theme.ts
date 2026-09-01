@@ -63,12 +63,14 @@ declare module '@mui/material/styles' {
         // 为桌面版 DatePicker 组件提供类型定义，以设置其默认属性。
         MuiDatePicker?: {
             defaultProps?: {
+                views?: Array<'year' | 'month' | 'day'>;
                 slotProps?: { calendarHeader?: { format?: string }; toolbar?: { toolbarFormat?: string }; };
             };
         };
         // 为移动版 DatePicker 组件提供类型定义，以设置其默认属性。
         MuiMobileDatePicker?: {
             defaultProps?: {
+                views?: Array<'year' | 'month' | 'day'>;
                 slotProps?: { calendarHeader?: { format?: string }; toolbar?: { toolbarFormat?: string }; };
             };
         };
@@ -212,6 +214,8 @@ const theme = createTheme(
             // 为桌面版日期选择器设置默认属性。
             MuiDatePicker: {
                 defaultProps: {
+                    // MUI X 默认只启用 day/year 视图（点日历头部只能跳年份），补上 month 视图允许直接选月。
+                    views: ['year', 'month', 'day'],
                     slotProps: {
                         calendarHeader: { format: 'YYYY年MM月' }, // 将日历头部的格式本地化为中文。
                         toolbar: { toolbarFormat: 'MM月DD日' } // 将工具栏的日期格式本地化为中文。
@@ -221,6 +225,7 @@ const theme = createTheme(
             // 为移动版日期选择器设置相同的本地化格式。
             MuiMobileDatePicker: {
                 defaultProps: {
+                    views: ['year', 'month', 'day'],
                     slotProps: {
                         calendarHeader: { format: 'YYYY年MM月' },
                         toolbar: { toolbarFormat: 'MM月DD日' }
