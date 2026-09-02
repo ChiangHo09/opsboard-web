@@ -1,0 +1,45 @@
+/**
+ * 全系统权限代码常量（自 react-web/src/constants/permissions.ts 逐字平移，前后端契约一致）
+ */
+
+export const PERMISSIONS = {
+  MENU_DASHBOARD: 'menu:dashboard',
+  MENU_CHANGELOG: 'menu:changelog',
+  MENU_MAINTENANCE: 'menu:maintenance',
+  MENU_TICKETS: 'menu:tickets',
+  MENU_CUSTOMERS: 'menu:customers',
+  MENU_PROJECTS: 'menu:projects',
+  MENU_SERVERS: 'menu:servers',
+  MENU_STATS: 'menu:stats',
+  MENU_LABS: 'menu:labs',
+  MENU_SETTINGS: 'menu:settings',
+
+  SETTINGS_USER: 'settings:user',
+  SETTINGS_RBAC: 'settings:rbac',
+  SETTINGS_SYSCODE: 'settings:syscode',
+  SETTINGS_LOGS: 'settings:logs',
+  SETTINGS_DEV: 'settings:dev',
+  SETTINGS_VERSION: 'settings:version',
+  SETTINGS_ABOUT: 'settings:about',
+
+  VERSION_LOG_VIEW: 'version_log:view',
+  VERSION_LOG_CREATE: 'version_log:create',
+  VERSION_LOG_UPDATE: 'version_log:update',
+  VERSION_LOG_DELETE: 'version_log:delete'
+} as const;
+
+/**
+ * 路由与权限的映射表，用于全局路由守卫（permissionGuard）
+ */
+export const ROUTE_PERMISSION_MAP: Record<string, string> = {
+  '/app/dashboard': PERMISSIONS.MENU_DASHBOARD,
+  '/app/changelog': PERMISSIONS.MENU_CHANGELOG,
+  '/app/maintenance': PERMISSIONS.MENU_MAINTENANCE,
+  '/app/tickets': PERMISSIONS.MENU_TICKETS,
+  '/app/customers': PERMISSIONS.MENU_CUSTOMERS,
+  '/app/projects': PERMISSIONS.MENU_PROJECTS,
+  '/app/servers': PERMISSIONS.MENU_SERVERS,
+  '/app/stats': PERMISSIONS.MENU_STATS,
+  '/app/labs': PERMISSIONS.MENU_LABS,
+  '/app/settings': PERMISSIONS.MENU_SETTINGS
+};

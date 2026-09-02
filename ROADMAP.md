@@ -4,13 +4,15 @@
 
 ## 当前阶段
 
-后端核心 + 前端核心功能开发中，多平台构建脚本可用（Windows 版已修复编码问题）。
+前端 Angular 21 迁移进行中（MIGRATION_PLAN.md + migr/ 执行层）：t00 脚手架、t01 基础设施已完成，下一步 t02 基础件 → t03 共享组件 → t04~t08 页面迁移。react-web 为行为/视觉参照，迁移完成后归档。
 
 ## 项目结构概览
 
 * 后端：Go + GoFrame（gogf/v2），MySQL，入口 [main.go](main.go)
 
-* 前端：Next.js（Vite 构建），位于 `web/`
+* 旧前端（参照/归档对象）：Next.js 静态导出（React 19 + MUI），位于 `react-web/`
+
+* 新前端（迁移目标）：Angular 21 + Clarity v18，位于 `web/`（2026-09-02 初始化）
 
 * 构建脚本：`scripts/build/` 下按平台（linux / macos / windows）分类，含 shell 与 PowerShell 版本
 
@@ -119,6 +121,14 @@
 * 可维护性：Props 均为接口、签名处解构、命名/事件规范符合；组件内无直接 fetch；Context 无滥用（仅 Auth/Layout/Notification 3 个全局）；错误边界层级齐全（error/not-found/ErrorBoundary/Global/Local）；数据驱动页面三态齐全；条件渲染无 `length && <Comp/>` 渲染 0 缺陷。
 
 ## 最近验证
+
+* 2026-09-02：迁移任务 t02（基础件）完成并验证。**models**：api.ts（ApiResponse/ErrorCode/PaginatedResponse）、user.ts（User/LoginResponse/ChallengeResponse/Credentials）、server.ts（ServerRow/ServerDetail/UnitValue/Partition）、customer.ts（CustomerRow）、common.ts（GoNullString/GoNullTime）逐文件与 react-web/src/types/ 字段一致（t01 误建的 PageData 已修正为 PaginatedResponse{total,data}）。**utils**：formatters.ts（formatDate/formatDateTime）支持 GoNullString / 空串 / 0001-01-01 零值 / Valid:false 边界，格式统一 YYYY/MM/DD；session.ts（updateLastActivityTime/getLastActivityTime/clearActivityTime）行为一致；error-handler.ts（handleAsyncError）含 3s 节流防刷屏 + 优先展示后端 data 字符串 + 409 冲突提示；audit-log-mapper.ts（getFieldLabel/formatValue）全字段映射一致。**pipes**：sanitizeHtml（DOMPurify 默认配置，`<script>`/`onerror` 等 XSS 向量过滤通过）；goNullTime（YYYY/MM/DD + GoNullString + 0001-01-01 + null 边界）；chipClass（danger→label-danger / success→label-success / warning→label-warning / info→label-info / primary→label-purple / 兜底 label-default，对位 sys_code 表 listClass 字段）。**directives**：EnterSubmitDirective（[appEnterSubmit]，防 isComposing 合成中触发）；useDebounce / useFormValidation / useMediaQuery / useCompositionInput 不做独立指令，由 Angular Reactive Forms + rxjs debounceTime + BreakpointService 在 feature 层直接使用。dompurify + @types/dompurify 依赖已安装。**验证**：`npx ng build` 通过；`npx ng test` 13 files / 48 tests 全过（含 XSS 4 项、GoNullTime 7 项边界、chipClass 6 项映射）；`npx ng lint` / stylelint / prettier / selfcheck 7/7 PASS。**下一步**：t03 共享组件。
+
+* 2026-09-02：迁移任务 t00（脚手架）+ t01（基础设施）完成并验证。**t00**：`npx @angular/cli@21 new web` 初始化 Angular 21.2.22 工作区（standalone/zoneless/Vitest 默认）；@clr/angular@18.3.0 + @clr/ui@18.3.0 + @angular/cdk@21.2.14 + @angular/animations@21.2.22（Clarity 运行时依赖，需与 core 精确同版本）接入 clr-ui.min.css + cds-theme="light"，clr-datagrid 冒烟构建通过；16 个字体文件复制至 web/public/fonts/ + 9 条 @font-face；eslint（flat config + angular-eslint@21.4.0，CONS-01/02 落地，console 仅 core/logging 豁免）/ Prettier（printWidth 100 + 单引号 + 无尾逗号）/ Stylelint（standard-scss）全链路可跑；selfcheck.mjs 移植（默认校验根总纲、Check 6 webDir 修正）；web/docs/ARCHITECTURE.md 与 web/CLAUDE.md 生成。**t01**：12 条路由懒加载 + authGuard/permissionGuard（权限常量自 react-web permissions.ts 逐字平移 menu:*/settings:*/version_log:*，修正了任务文档中错误的 dashboard:view 示例）；authInterceptor（Bearer 注入 + 401 单飞刷新重放，HttpContextToken SKIP_TOKEN_REFRESH/SKIP_ERROR_HANDLING）+ errorInterceptor（HTTP 错误 → ApiError 分流，409000 乐观锁 warning、业务 warning、系统 error，锁屏静默）+ ApiClient（ApiResponse 解包对位 client.ts）；AuthService（signals：user/permissions/isSessionLocked，hasPermission 仅 *:* 通配，login/loadCurrentUser/logout/initialize）；IdleTimeoutService（60 分钟不活动锁定，5 类活动事件 + 5s 轮询 + 可见性切回立即检查）；sessionLocked 持久化 + /auth/lock 幂等通知（session_version 吊销）；锁定态 getMe 401 不登出（Bug 1 契约）；根组件锁屏卸载整棵应用树；GlobalErrorHandler + LoggerService（生产静默）。**验证**：`npx ng build` 通过（懒加载 chunk 生效，initial 1.29 MB）；`npx ng test` 9 files / 30 tests 全过（拦截器/守卫/AuthService 关键路径）；`npx ng lint` / stylelint / prettier / selfcheck 7/7 PASS。**环境备注**：Node v26 非 Angular 21 官方支持版本（EBADENGINE 警告，实际构建测试正常）。技术选型已定案并回写 migr 文档：富文本 ngx-editor、打印原生 window.print + @media print。**下一步**：t02 基础件（models/utils/directives/pipes，其中 api.ts/user.ts 已随 t01 提前落地）。
+
+* 2026-09-02：创建 `migr/` 目录，将 MIGRATION_PLAN.md 拆分为 11 个可独立执行验收的子任务文档（t00 脚手架 → t10 切换收尾），每个含状态/依赖/步骤/验收/证据/回退章节，并把关键隐性契约（challenge 一次性消费、乐观锁回填、DOMPurify sanitize、Datagrid v18 单选 API、session_version 吊销等）落入对应任务文档；总纲第 6 章增加指向 migr/ 的索引；`node scripts/selfcheck.mjs` 7/7 PASS。纯文档拆分，未动代码。
+
+* 2026-09-02：MIGRATION_PLAN.md 事实核查与修订（只读调研 + 文档修订，未动代码）。对照 angular.dev 与 clarity.design 官方文档核实并修正：① 脚手架命令（Angular 21 下 standalone/routing 默认启用，改用 `ng new web --style=scss --skip-install --skip-git --test-runner=vitest`）；② 测试栈（Vitest 为 Angular 21 默认且稳定，Karma 弃用，覆盖率参数为 `--coverage`）；③ zoneless 为新项目默认，依赖清单移除 zone.js；④ Clarity v18（2026-05-11 GA）仅含 `@clr/angular` + `@clr/ui`，`@clr/icons`/`@cds/core` 已移除，图标走 `@clr/angular/icon`，popover 基于 Angular CDK overlays 故补 `@angular/cdk` 依赖；⑤ Node 要求 `^20.19.0 || ^22.12.0 || ^24.0.0`、TypeScript 要求 ≥5.9；⑥ 修正映射表不存在的组件名（ClrAppShell/ClrLayout/ClrIfState），补 Datagrid 单选 API 重构、ClrLabel→ClrControlLabel 等破坏性变更；⑦ ESLint 9 强制 flat config（`eslint.config.mjs` + angular-eslint）。修订涉及第 2/4/5/7/9/11/12/13 章；`node scripts/selfcheck.mjs` 7/7 PASS。
 
 * 2026-09-01：仪表盘「最近任务」条目右上角时间改为状态标签（Chip 包裹日期，颜色表达状态）。**后端**：`model.RecentActivity` 新增 `Status` 字段；`dashboard.go` 最近活动查询（VTickets 主查询 + changelogs 回退查询）均补充 status 列；**前端**：`dashboardApi.ts` 类型与适配器新增 `status`；`RecentActivities.tsx` 条目右上角日期渲染为 Chip——「完成」=success 绿、其余状态=warning 橙（不以文本展示状态），无状态时灰色中性样式；字号 0.7rem、行高 1、高 20px，与日期原 caption 视觉接近；日期文字改用项目自带的 Roboto Mono 等宽字体（globals.css 已有 @font-face），字号微调至 0.75rem；日期格式化为 `YYYY/MM/DD` 两位补零，配合等宽字体保证所有标签宽度一致；行容器对齐从 baseline 改为 center，修复标签整体偏下。**验证**：`go build ./internal/...`、`npx tsc --noEmit` 通过；接口有 60 秒本地缓存，重启后端后至多 1 分钟内生效，浏览器实际显示待用户复测确认。
 

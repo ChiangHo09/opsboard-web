@@ -1,0 +1,25 @@
+{
+  "extends": ["stylelint-config-standard-scss"],
+  "rules": {
+    "declaration-property-value-no-unknown": null,
+    "scss/at-rule-no-unknown": [
+      true,
+      {
+        "ignoreAtRules": [
+          "use",
+          "forward",
+          "include",
+          "mixin",
+          "function",
+          "extend",
+          "each",
+          "for",
+          "if",
+          "else",
+          "return"
+        ]
+      }
+    ]
+  },
+  "ignoreFiles": ["dist/**", "node_modules/**", "*.min.css"]
+}
