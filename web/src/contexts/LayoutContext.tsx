@@ -17,6 +17,7 @@ import { usePathname } from 'next/navigation';
 interface LayoutStateContextType {
     isPanelOpen: boolean;
     panelContent: ReactNode | null;
+    panelFooter: ReactNode | null;
     panelTitle: string;
     panelWidth: number;
     isMobile: boolean;
@@ -32,6 +33,7 @@ interface LayoutDispatchContextType {
     togglePanel: () => void;
     closePanel: () => void;
     setPanelContent: (content: ReactNode | null) => void;
+    setPanelFooter: (footer: ReactNode | null) => void;
     setPanelTitle: (title: string) => void;
     setPanelWidth: (width: number) => void;
     setIsModalOpen: (isOpen: boolean) => void;
@@ -70,6 +72,7 @@ const MODULES_WITH_SEARCH_PANEL: string[] = [
 export const LayoutProvider = ({ children }: LayoutProviderProps): JSX.Element => {
     const [isPanelOpen, setIsPanelOpen] = useState<boolean>(false);
     const [panelContent, setPanelContent] = useState<ReactNode | null>(null);
+    const [panelFooter, setPanelFooter] = useState<ReactNode | null>(null);
     const [panelTitle, setPanelTitle] = useState<string>('');
     const [panelWidth, setPanelWidth] = useState<number>(360);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -194,10 +197,10 @@ export const LayoutProvider = ({ children }: LayoutProviderProps): JSX.Element =
     }, [pendingResolve]);
 
     const stateValue = useMemo<LayoutStateContextType>(() => ({
-        isPanelOpen, panelContent, panelTitle, panelWidth, isMobile,
+        isPanelOpen, panelContent, panelFooter, panelTitle, panelWidth, isMobile,
         isModalOpen, modalContent, onModalClose, modalMaxWidth, modalMaxHeight, unsavedChanges
     }), [
-        isPanelOpen, panelContent, panelTitle, panelWidth, isMobile,
+        isPanelOpen, panelContent, panelFooter, panelTitle, panelWidth, isMobile,
         isModalOpen, modalContent, onModalClose, modalMaxWidth, modalMaxHeight, unsavedChanges
     ]);
 
@@ -205,13 +208,14 @@ export const LayoutProvider = ({ children }: LayoutProviderProps): JSX.Element =
         togglePanel,
         closePanel,
         setPanelContent,
+        setPanelFooter,
         setPanelTitle,
         setPanelWidth,
         setIsModalOpen,
         setModalConfig,
         setUnsavedChanges,
         requireConfirmation,
-    }), [togglePanel, closePanel, setModalConfig, setPanelContent, setPanelTitle, setPanelWidth, setIsModalOpen, requireConfirmation]);
+    }), [togglePanel, closePanel, setModalConfig, setPanelContent, setPanelFooter, setPanelTitle, setPanelWidth, setIsModalOpen, requireConfirmation]);
 
     return (
         <LayoutStateContext.Provider value={stateValue}>

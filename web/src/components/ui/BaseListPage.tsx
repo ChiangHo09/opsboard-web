@@ -28,6 +28,7 @@ import NoDataMessage from '@/components/ui/NoDataMessage';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import MobileDetailPageLayout from '@/layouts/MobileDetailPageLayout';
 import DetailLoading from '@/components/ui/DetailLoading';
+import SearchFormButtons from '@/components/ui/SearchFormButtons';
 
 // 定义泛型接口
 interface BaseListPageProps<TRow extends { id: string }, TDetailProps extends object, TSearchParams, TParamName extends keyof TDetailProps & string> {
@@ -92,7 +93,7 @@ const BaseListPage = <
     } = props;
 
     const { isMobile, isPanelOpen } = useLayoutState();
-    const { togglePanel, setPanelContent, setPanelTitle, setPanelWidth } = useLayoutDispatch();
+    const { togglePanel, setPanelContent, setPanelFooter, setPanelTitle, setPanelWidth } = useLayoutDispatch();
     const showNotification = useNotification();
     const queryClient = useQueryClient();
 
@@ -170,20 +171,22 @@ const BaseListPage = <
 
         if (!isPanelOpen) {
             setPanelContent(null);
+            setPanelFooter(null);
             setPanelTitle('');
             return;
         }
 
         setPanelContent(searchFormContent);
+        setPanelFooter(<SearchFormButtons onSearch={onSearch} onReset={onReset} />);
         setPanelTitle(`${title}搜索`);
         setPanelWidth(360);
 
         return () => {
             setPanelContent(null);
+            setPanelFooter(null);
             setPanelTitle('');
-            // [优化]: 移除 closePanel() 调用，防止由于组件卸载触发的额外状态同步环
         };
-    }, [isPanelOpen, searchFormContent, SearchFormComponent, title, setPanelContent, setPanelTitle, setPanelWidth]);
+    }, [isPanelOpen, searchFormContent, SearchFormComponent, title, onSearch, onReset, setPanelContent, setPanelFooter, setPanelTitle, setPanelWidth]);
 
     // 导出逻辑
     const handleExportClick = useCallback(async () => {

@@ -6,7 +6,6 @@
 
 import { type JSX } from 'react';
 import { Box, TextField, Stack } from '@mui/material';
-import SearchFormButtons from '@/components/ui/SearchFormButtons';
 import { useEnterSubmit } from '@/hooks/useEnterSubmit';
 import { useCompositionInput } from '@/hooks/useCompositionInput';
 
@@ -50,7 +49,6 @@ const AuditLogSearchForm = ({ values, onChange, onSearch, onReset }: AuditLogSea
                     placeholder="按行为名称搜索"
                 />
             </Box>
-            <SearchFormButtons onSearch={onSearch} onReset={onReset} />
         </Stack>
     );
 };

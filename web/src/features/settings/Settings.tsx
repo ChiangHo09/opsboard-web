@@ -15,6 +15,7 @@ import PageHeader from '@/layouts/PageHeader';
 import { versionLogApi } from '@/api/versionLogApi';
 import { SettingsProvider, useSettingsContext } from './SettingsContext';
 import { useAuth } from '@/hooks/useAuth';
+import { useLayoutDispatch } from '@/contexts/LayoutContext';
 import { PERMISSIONS } from '@/constants/permissions';
 import { pageVariants, pageTransition } from '@/utils/animations';
 
@@ -99,6 +100,7 @@ const a11yProps = (index: number) => {
 const SettingsContent = ({ latestVersion, latestBuildDate, value, handleChange }: { latestVersion?: string, latestBuildDate?: string, value: number, handleChange: (_: SyntheticEvent, newValue: number) => void }) => {
     const { actions } = useSettingsContext();
     const { hasPermission } = useAuth();
+    const { closePanel } = useLayoutDispatch();
     // 记录已访问过的标签页索引，用于实现按需挂载（懒加载效果）
     const [visitedTabs, setVisitedTabs] = useState<Set<number>>(new Set([value]));
 
@@ -110,13 +112,13 @@ const SettingsContent = ({ latestVersion, latestBuildDate, value, handleChange }
     }
 
     const allTabs = [
-        { label: '用户管理', permission: PERMISSIONS.SETTINGS_USER, Component: UserManagementTab },
-        { label: '权限管理', permission: PERMISSIONS.SETTINGS_RBAC, Component: PermissionManagementTab },
-        { label: '代码表维护', permission: PERMISSIONS.SETTINGS_SYSCODE, Component: SysCodeManagementTab },
-        { label: '日志', permission: PERMISSIONS.SETTINGS_LOGS, Component: AuditLogTab },
-        { label: '开发人员选项', permission: PERMISSIONS.SETTINGS_DEV, Component: DeveloperOptionsTab },
-        { label: '版本变更', permission: PERMISSIONS.SETTINGS_VERSION, Component: VersionLogTab },
-        { label: '关于', permission: PERMISSIONS.SETTINGS_ABOUT, Component: AboutTab },
+        { label: '用户管理', permission: PERMISSIONS.SETTINGS_USER, Component: UserManagementTab, hasSearch: true },
+        { label: '权限管理', permission: PERMISSIONS.SETTINGS_RBAC, Component: PermissionManagementTab, hasSearch: false },
+        { label: '代码表维护', permission: PERMISSIONS.SETTINGS_SYSCODE, Component: SysCodeManagementTab, hasSearch: true },
+        { label: '日志', permission: PERMISSIONS.SETTINGS_LOGS, Component: AuditLogTab, hasSearch: true },
+        { label: '开发人员选项', permission: PERMISSIONS.SETTINGS_DEV, Component: DeveloperOptionsTab, hasSearch: false },
+        { label: '版本变更', permission: PERMISSIONS.SETTINGS_VERSION, Component: VersionLogTab, hasSearch: true },
+        { label: '关于', permission: PERMISSIONS.SETTINGS_ABOUT, Component: AboutTab, hasSearch: false },
     ];
 
     const visibleTabs = allTabs.filter(tab => !tab.permission || hasPermission(tab.permission));
@@ -130,7 +132,12 @@ const SettingsContent = ({ latestVersion, latestBuildDate, value, handleChange }
                 <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 3 }}>
                     <Tabs
                         value={value}
-                        onChange={handleChange}
+                        onChange={(_e, newValue) => {
+                            if (!visibleTabs[newValue]?.hasSearch) {
+                                closePanel();
+                            }
+                            handleChange(_e, newValue);
+                        }}
                         aria-label="设置页面标签页"
                         sx={{
                             '& .MuiTab-root': {

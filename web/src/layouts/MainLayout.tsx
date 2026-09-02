@@ -55,7 +55,7 @@ const MainLayout = ({ children }: MainLayoutProps): JSX.Element => {
     const basePath = pathname ? `/${pathname.split('/').filter(Boolean).slice(0, 2).join('/')}` : '';
 
     const {
-        isPanelOpen, panelContent, closePanel,
+        isPanelOpen, panelContent, panelFooter, closePanel,
         togglePanel, panelTitle, panelWidth,
         isMobile, isModalOpen, modalContent, onModalClose,
         requireConfirmation
@@ -217,10 +217,9 @@ const MainLayout = ({ children }: MainLayoutProps): JSX.Element => {
                                 <Box sx={{
                                     mt: 2,
                                     flexGrow: 1,
-                                    overflowY: 'hidden',
+                                    overflow: 'hidden',
                                     display: 'flex',
-                                    justifyContent: 'center',
-                                    alignItems: 'center',
+                                    flexDirection: 'column',
                                 }}>
                                     <AnimatePresence mode="wait">
                                         {isPanelOpen && !panelContent ? (
@@ -252,6 +251,11 @@ const MainLayout = ({ children }: MainLayoutProps): JSX.Element => {
                                         ) : null}
                                     </AnimatePresence>
                                 </Box>
+                                {panelFooter && (
+                                    <Box sx={{ flexShrink: 0 }}>
+                                        {panelFooter}
+                                    </Box>
+                                )}
                             </MotionBox>
                         )}
                     </AnimatePresence>
@@ -262,6 +266,7 @@ const MainLayout = ({ children }: MainLayoutProps): JSX.Element => {
                         onClose={() => requireConfirmation(closePanel)}
                         title={panelTitle}
                         width={panelWidth}
+                        footer={panelFooter}
                     >
                         <AnimatePresence mode="wait">
                             {isPanelOpen && !panelContent ? (

@@ -10,7 +10,6 @@ import { type JSX, memo, useCallback } from 'react';
 import {
     Box, TextField, Stack, InputLabel, MenuItem, FormControl, Select
 } from '@mui/material';
-import SearchFormButtons from '@/components/ui/SearchFormButtons';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -110,7 +109,6 @@ const MaintenanceSearchForm = memo(({ values, onChange, onSearch, onReset }: Mai
                         slotProps={{ textField: { fullWidth: true, margin: 'normal' } }}
                     />
                 </Box>
-                <SearchFormButtons onSearch={onSearch} onReset={onReset} />
             </Stack>
         </LocalizationProvider>
     );

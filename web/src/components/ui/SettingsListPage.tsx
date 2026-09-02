@@ -25,6 +25,7 @@ import NoDataMessage from '@/components/ui/NoDataMessage';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import MobileDetailPageLayout from '@/layouts/MobileDetailPageLayout';
 import DetailLoading from '@/components/ui/DetailLoading';
+import SearchFormButtons from '@/components/ui/SearchFormButtons';
 import { useSettingsContext } from '@/features/settings/SettingsContext';
 
 // 定义泛型接口（与 BaseListPage 保持基本一致，但可能不需要 title 作为显示元素，仅作标识）
@@ -87,7 +88,7 @@ const SettingsListPage = <
     } = props;
 
     const { isMobile, isPanelOpen } = useLayoutState();
-    const { togglePanel, setPanelContent, setPanelTitle, setPanelWidth } = useLayoutDispatch();
+    const { togglePanel, setPanelContent, setPanelFooter, setPanelTitle, setPanelWidth } = useLayoutDispatch();
     const showNotification = useNotification();
     const queryClient = useQueryClient();
     const { setActions } = useSettingsContext(); // 使用 SettingsContext
@@ -166,20 +167,22 @@ const SettingsListPage = <
 
         if (!isPanelOpen) {
             setPanelContent(null);
+            setPanelFooter(null);
             setPanelTitle('');
             return;
         }
 
         setPanelContent(searchFormContent);
+        setPanelFooter(<SearchFormButtons onSearch={onSearch} onReset={onReset} />);
         setPanelTitle(`${title}搜索`);
         setPanelWidth(360);
 
         return () => {
             setPanelContent(null);
+            setPanelFooter(null);
             setPanelTitle('');
-            // [优化]: 移除 closePanel() 调用，防止由于组件卸载触发的额外状态同步环
         };
-    }, [isPanelOpen, searchFormContent, SearchFormComponent, title, setPanelContent, setPanelTitle, setPanelWidth]);
+    }, [isPanelOpen, searchFormContent, SearchFormComponent, title, onSearch, onReset, setPanelContent, setPanelFooter, setPanelTitle, setPanelWidth]);
 
     // 导出逻辑
     const handleExportClick = useCallback(async () => {

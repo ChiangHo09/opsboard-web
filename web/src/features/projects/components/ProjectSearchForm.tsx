@@ -6,7 +6,6 @@
 
 import { type JSX } from 'react';
 import { Box, TextField, Stack, MenuItem } from '@mui/material';
-import SearchFormButtons from '@/components/ui/SearchFormButtons';
 import { useEnterSubmit } from '@/hooks/useEnterSubmit';
 import { useCompositionInput } from '@/hooks/useCompositionInput';
 
@@ -60,7 +59,6 @@ const ProjectSearchForm = ({ values, onChange, onSearch, onReset }: ProjectSearc
                     <MenuItem value="standalone">单机版</MenuItem>
                 </TextField>
             </Box>
-            <SearchFormButtons onSearch={onSearch} onReset={onReset} />
         </Stack>
     );
 };

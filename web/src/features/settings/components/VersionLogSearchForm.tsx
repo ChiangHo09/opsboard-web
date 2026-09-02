@@ -6,7 +6,6 @@
 
 import { type JSX, useCallback } from 'react';
 import { Box, TextField, Stack } from '@mui/material';
-import SearchFormButtons from '@/components/ui/SearchFormButtons';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -81,7 +80,6 @@ const VersionLogSearchForm = ({ values, onChange, onSearch, onReset }: VersionLo
                         onKeyDown={handleKeyDown}
                     />
                 </Box>
-                <SearchFormButtons onSearch={handleSearchClick} onReset={onReset} />
             </Stack>
         </LocalizationProvider>
     );

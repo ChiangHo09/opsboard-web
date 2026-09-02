@@ -18,6 +18,7 @@ export interface RightSearchPanelProps {
     title?: string;
     width?: number;
     children: ReactNode;
+    footer?: ReactNode;
 }
 
 const MotionBox = motion(Box);
@@ -28,6 +29,7 @@ const RightSearchPanel = ({
     title = '搜索',
     width = 360,
     children,
+    footer,
 }: RightSearchPanelProps): JSX.Element => {
 
     const panelVariants: Variants = {
@@ -91,19 +93,22 @@ const RightSearchPanel = ({
                                 height: '100%',
                                 display: 'flex',
                                 flexDirection: 'column',
-                                overflowY: 'auto',
-                                overflowX: 'hidden',
                                 zIndex: 1,
                             }}
                         >
                             {children ? (
                                 <>
-                                    <Typography variant="h6" noWrap sx={{ mb: 4, pr: 4, flexShrink: 0 }}>
-                                        {title}
-                                    </Typography>
-                                    <Box sx={{ flexGrow: 1 }}>
+                                    <Box sx={{ flexGrow: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+                                        <Typography variant="h6" noWrap sx={{ mb: 4, pr: 4, flexShrink: 0 }}>
+                                            {title}
+                                        </Typography>
                                         {children}
                                     </Box>
+                                    {footer && (
+                                        <Box sx={{ flexShrink: 0 }}>
+                                            {footer}
+                                        </Box>
+                                    )}
                                 </>
                             ) : (
                                 <Box sx={{

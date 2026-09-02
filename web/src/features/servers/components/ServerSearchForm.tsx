@@ -8,7 +8,6 @@
 
 import { type JSX } from 'react';
 import { Box, TextField, Stack, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
-import SearchFormButtons from '@/components/ui/SearchFormButtons';
 import { useEnterSubmit } from '@/hooks/useEnterSubmit';
 import { useCompositionInput } from '@/hooks/useCompositionInput';
 import { useQuery } from '@tanstack/react-query';
@@ -111,7 +110,6 @@ const ServerSearchForm = ({ values, onChange, onSearch, onReset }: ServerSearchF
                     </Select>
                 </FormControl>
             </Box>
-            <SearchFormButtons onSearch={onSearch} onReset={onReset} />
         </Stack>
     );
 };

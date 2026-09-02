@@ -8,7 +8,6 @@
 
 import { type JSX, memo, useCallback } from 'react';
 import { Box, TextField, Stack, MenuItem } from '@mui/material';
-import SearchFormButtons from '@/components/ui/SearchFormButtons';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -93,7 +92,6 @@ const TicketSearchForm = memo(({ values, onChange, onSearch, onReset }: TicketSe
                     />
                 </Box>
 
-                <SearchFormButtons onSearch={onSearch} onReset={onReset} />
             </Stack>
         </LocalizationProvider>
     );
