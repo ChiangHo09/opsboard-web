@@ -5,19 +5,12 @@ import { Observable, of, share, throwError } from 'rxjs';
 import { catchError, finalize, map } from 'rxjs/operators';
 import { ENVIRONMENT } from '../../../environments/environment';
 import { ApiResponse } from '../../shared/models/api';
+import { STORAGE_KEYS } from '../../shared/constants/storage-keys';
 import { Credentials, LoginResponse, User } from '../../shared/models/user';
 import { LoggerService } from '../logging/logger.service';
 import { SKIP_ERROR_HANDLING, SKIP_TOKEN_REFRESH } from '../http/api-error';
 
-/** 会话存储键（M7 契约：会话相关状态放 sessionStorage，多标签页互不串号） */
-export const STORAGE_KEYS = {
-  accessToken: 'accessToken',
-  refreshToken: 'refreshToken',
-  permissions: 'permissions',
-  sessionLocked: 'sessionLocked'
-} as const;
-
-/** 不活动超时（毫秒）：60 分钟 */
+/** 会话不活动超时（毫秒）：60 分钟 */
 export const INACTIVITY_TIMEOUT = 60 * 60 * 1000;
 
 /**
@@ -197,11 +190,14 @@ export class AuthService {
 
   clearSession(): void {
     if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.clear();
-      localStorage.removeItem(STORAGE_KEYS.accessToken);
-      localStorage.removeItem(STORAGE_KEYS.refreshToken);
-      localStorage.removeItem(STORAGE_KEYS.permissions);
+      sessionStorage.removeItem(STORAGE_KEYS.accessToken);
+      sessionStorage.removeItem(STORAGE_KEYS.refreshToken);
+      sessionStorage.removeItem(STORAGE_KEYS.permissions);
+      sessionStorage.removeItem(STORAGE_KEYS.sessionLocked);
     }
+    localStorage.removeItem(STORAGE_KEYS.accessToken);
+    localStorage.removeItem(STORAGE_KEYS.refreshToken);
+    localStorage.removeItem(STORAGE_KEYS.permissions);
     this.refresh$ = null;
     this._user.set(null);
     this._permissions.set([]);

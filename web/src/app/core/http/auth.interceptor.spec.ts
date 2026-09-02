@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { authInterceptor } from './auth.interceptor';
 import { errorInterceptor } from './error.interceptor';
-import { STORAGE_KEYS } from '../auth/auth.service';
+import { STORAGE_KEYS } from '../../shared/constants/storage-keys';
 
 describe('authInterceptor', () => {
   let http: HttpClient;

@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
-import { AuthService, STORAGE_KEYS } from './core/auth/auth.service';
+import { STORAGE_KEYS } from './shared/constants/storage-keys';
+import { AuthService } from './core/auth/auth.service';
 import { SessionExpiredOverlayComponent } from './core/auth/session-expired-overlay.component';
 
 describe('App（根组件锁屏契约）', () => {

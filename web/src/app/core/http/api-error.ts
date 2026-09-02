@@ -1,4 +1,5 @@
 import { HttpContextToken } from '@angular/common/http';
+import { STORAGE_KEYS } from '../../shared/constants/storage-keys';
 import { ErrorCode } from '../../shared/models/api';
 import { LoggerService } from '../logging/logger.service';
 import { NotificationService } from '../notify/notification.service';
@@ -40,7 +41,9 @@ export function isUnauthorizedError(error: unknown): boolean {
 }
 
 export function isSessionLocked(): boolean {
-  return typeof sessionStorage !== 'undefined' && sessionStorage.getItem('sessionLocked') === '1';
+  return (
+    typeof sessionStorage !== 'undefined' && sessionStorage.getItem(STORAGE_KEYS.sessionLocked) === '1'
+  );
 }
 
 /**

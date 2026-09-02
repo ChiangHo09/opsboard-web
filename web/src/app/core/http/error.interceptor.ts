@@ -10,6 +10,7 @@ import { catchError } from 'rxjs/operators';
 import { LoggerService } from '../logging/logger.service';
 import { NotificationService } from '../notify/notification.service';
 import { ApiError, isSessionLocked, notifyApiError, SKIP_ERROR_HANDLING } from './api-error';
+import { ErrorCode } from '../../shared/models/api';
 
 /**
  * 错误分流拦截器：HTTP 层错误（4xx/5xx）统一转换为 ApiError 并做全局通知分流。
@@ -36,7 +37,7 @@ export const errorInterceptor: HttpInterceptorFn = (
       const apiError = new ApiError(
         message,
         error.status,
-        typeof body['code'] === 'number' ? body['code'] : error.status,
+        typeof body['code'] === 'number' ? body['code'] : ErrorCode.ServerInternal,
         body['data'] ?? null
       );
 

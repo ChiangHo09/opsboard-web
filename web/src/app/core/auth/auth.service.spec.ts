@@ -2,7 +2,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Observable } from 'rxjs';
-import { AuthService, STORAGE_KEYS } from './auth.service';
+import { AuthService } from './auth.service';
+import { STORAGE_KEYS } from '../../shared/constants/storage-keys';
 
 describe('AuthService', () => {
   let service: AuthService;
