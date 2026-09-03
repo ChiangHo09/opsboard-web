@@ -38,10 +38,10 @@ describe('ClickableTableRowComponent', () => {
     expect(compiled.textContent).toContain('Test Row');
   });
 
-  it('should emit onClick when clicked', () => {
-    const spy = vi.spyOn(component.onClick, 'emit');
+  it('should emit rowClick when clicked', () => {
+    const spy = vi.spyOn(component.rowClick, 'emit');
     const event = new MouseEvent('click');
-    component.onClick.emit(event);
+    component.rowClick.emit(event);
     expect(spy).toHaveBeenCalledWith(event);
   });
 

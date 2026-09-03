@@ -613,27 +613,27 @@ web/
 
 ### 6.5 阶段 3：页面迁移
 
-- [ ] 2.3.1 迁移 auth（登录/权限）
+- [x] 2.3.1 迁移 auth（登录/权限） done:2026-09-03
   - 命令：手动创建
 
   - 涉及：`web/src/app/features/auth/`
 
-  - 验收：登录流程可正常执行
+  - 验收：登录流程可正常执行（challenge → PoW → 提交 → token 入库 → 跳 dashboard）；SessionExpiredOverlay 支持密码续接
 
-  - 证据：
+  - 证据：login-page.component.ts（Challenge + PoW + Honeypot + 表单提交，失败重拉 challenge）；auth-api.service.ts（Challenge/Reauth API）；session-expired-overlay.component.ts 升级 reauth 密码续接；路由表 /login 替换为 LoginPageComponent。`npx ng build` 通过 · `npx ng lint` 通过 · `node scripts/selfcheck.mjs` 7/7 PASS
 
   - 人时：6
 
   - 回退：删除 feature 文件
 
-- [ ] 2.3.2 迁移 dashboard（概览）
+- [x] 2.3.2 迁移 dashboard（概览） done:2026-09-03
   - 命令：手动创建
 
   - 涉及：`web/src/app/features/dashboard/`
 
-  - 验收：概览页面可正常显示
+  - 验收：概览页面可正常显示（统计卡片 + 运维日历 + 最近更新）
 
-  - 证据：
+  - 证据：dashboard-page.component.ts（30s 本地缓存）；dashboard-api.service.ts（驼峰/蛇形兼容适配器）；stats-overview.component.ts（2 卡片 effect 响应式）；maintenance-calendar.component.ts（纯 CSS Grid 月历 42 格）；recent-activities.component.ts（状态 Chip 颜色映射）。路由表 /app/dashboard 替换为 DashboardPageComponent。`npx ng build` 通过 · `npx ng test` 17 files / 66 tests 全过 · `npx ng lint` 通过
 
   - 人时：4
 

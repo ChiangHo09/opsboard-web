@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-前端 Angular 21 迁移进行中（MIGRATION\_PLAN.md + migr/ 执行层）：t00 脚手架、t01 基础设施、t02 基础件、t03 共享组件已完成，下一步 t04 登录+仪表盘页面迁移。react-web 为行为/视觉参照，迁移完成后归档。
+前端 Angular 21 迁移进行中（MIGRATION\_PLAN.md + migr/ 执行层）：t00 脚手架、t01 基础设施、t02 基础件、t03 共享组件、t04 登录+仪表盘已完成，下一步 t05 标准列表页迁移（servers 打样）。react-web 为行为/视觉参照，迁移完成后归档。
 
 ## 项目结构概览
 
@@ -121,6 +121,8 @@
 * 可维护性：Props 均为接口、签名处解构、命名/事件规范符合；组件内无直接 fetch；Context 无滥用（仅 Auth/Layout/Notification 3 个全局）；错误边界层级齐全（error/not-found/ErrorBoundary/Global/Local）；数据驱动页面三态齐全；条件渲染无 `length && <Comp/>` 渲染 0 缺陷。
 
 ## 最近验证
+
+* 2026-09-03：迁移任务 t04（登录+仪表盘）完成并验证。**2.3.1 登录页**：`login-page.component.ts` 实现完整登录链路——页面挂载 `GET /auth/challenge` 获取一次性 challenge token + payload（解码得到 PoW 种子/难度/蜜罐字段名/陷阱值），Web Crypto API `crypto.subtle.digest('SHA-256', ...)` 执行 PoW 挖矿（递增 nonce 直到哈希前 pd 位为 0，安全阀 50 万次），蜜罐字段 `aria-hidden` + `position:absolute;top:-9999px` 隐藏、字段名/值由服务端动态下发；登录失败自动重新拉取 Challenge（一次性消费契约，防止历史 bug 回退）；`POST /auth/login` 成功后 AuthService 存 token/permissions → `loadCurrentUser()` → 导航 `/app/dashboard`。`auth-api.service.ts` 封装 Challenge/Reauth API。`session-expired-overlay.component.ts` 升级支持密码续接（POST /auth/reauth），输入密码 → 新 token 对 → reload。路由表 `/login` 已替换为 LoginPageComponent。**2.3.2 仪表盘**：`dashboard-page.component.ts` 页面入口含 30s 本地缓存；`dashboard-api.service.ts` 含驼峰/蛇形命名兼容适配器；`stats-overview.component.ts` 2 张统计卡片（本周更新/待处理工单），effect() 响应式更新 + ResizeObserver 自适应字号；`maintenance-calendar.component.ts` 纯 CSS Grid 7×6 = 42 格月历（对位 react-web 纯手写方案，无第三方日历库），并行请求 maintenance/changelog API 按月聚合，today 高亮 + 日历导航切换月份；`recent-activities.component.ts` 最近更新列表，状态→Chip 颜色映射（完成=success 绿 / 挂起=warning 橙 / 无状态=灰色中性），点击跳转对应模块携带 jumpId。路由表 `/app/dashboard` 已替换为 DashboardPageComponent。所有组件使用 OnPush + Angular Signals，standalone: true。**附带修复**：`clickable-table-row.component.spec.ts` 的 `onClick` → `rowClick`（与 T03 组件重命名对齐）。**验证**：`npx ng build` 通过；`npx ng test` 17 files / 66 tests 全过；`npx ng lint` 全部通过；`node scripts/selfcheck.mjs` 7/7 PASS。**下一步**：t05 标准列表页迁移（servers 打样）。
 
 * 2026-09-03：迁移任务 t03（共享组件）完成并验证。**native 组件**（5 个）：ConfirmDialog（封装 ClrModal）、TooltipCell（封装 ClrTooltip + sanitizeHtml 管道）、DetailLoading（封装 ClrSpinner）、NoDataMessage（自定义空状态）、ActionButtons（封装 ClrButton）。**wrap 组件**（5 个）：DataTable（封装 ClrDatagrid，支持 v18 新选择 API clrDgSelected + clrDgSelectionType）、BaseListPage（核心列表页封装，搜索+表格+详情侧栏）、ClickableTableRow（可点击表格行）、SearchableSelect（封装 ClrCombobox）、JumpFilterBar（跳转过滤栏）。**custom 组件**（6 个）：RichTextEditor（ngx-editor，https 协议限制）、RegionCascader（三级级联 Province→City→District）、DetailHeader（详情页头部）、SettingsListPage（设置模块列表页变体）、DiskCapacityField（磁盘分区+进度条）、UnitSelectField（数值+单位选择器）。所有组件使用 OnPush + Angular Signals（input/output/computed/signal），standalone: true。**验证**：`npx ng build` 通过；`npx ng test` 17 files / 66 tests 全过；`npx ng lint` 全部通过；`node scripts/selfcheck.mjs` 7/7 PASS。**下一步**：t04 登录+仪表盘页面迁移。
 

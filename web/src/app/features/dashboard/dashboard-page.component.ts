@@ -1,0 +1,134 @@
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  signal
+} from '@angular/core';
+import { Subscription } from 'rxjs';
+import { DashboardApiService, DashboardStats } from './dashboard-api.service';
+import { handleAsyncError } from '../../shared/utils/error-handler';
+import { NotificationService } from '../../core/notify/notification.service';
+import { StatsOverviewComponent } from './stats-overview.component';
+import { MaintenanceCalendarComponent } from './maintenance-calendar.component';
+import { RecentActivitiesComponent } from './recent-activities.component';
+
+@Component({
+  selector: 'app-dashboard-page',
+  standalone: true,
+  imports: [StatsOverviewComponent, MaintenanceCalendarComponent, RecentActivitiesComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [
+    `
+      :host {
+        display: block;
+        padding: var(--clr-spacing-5, 1.5rem);
+      }
+      .dashboard-header {
+        margin-bottom: var(--clr-spacing-5, 1.5rem);
+      }
+      .dashboard-header h2 {
+        margin: 0 0 0.25rem;
+        font-size: 1.25rem;
+        font-weight: 500;
+      }
+      .dashboard-header .subtitle {
+        color: var(--clr-color-neutral-700, #565656);
+        font-size: 0.875rem;
+      }
+      .panels {
+        display: flex;
+        gap: var(--clr-spacing-5, 1.5rem);
+        min-height: 0;
+      }
+      .panel-left {
+        flex: 45;
+        display: flex;
+        flex-direction: column;
+        gap: var(--clr-spacing-4, 1rem);
+        min-width: 0;
+      }
+      .panel-right {
+        flex: 55;
+        min-width: 0;
+      }
+      @media (max-width: 991px) {
+        .panels {
+          flex-direction: column;
+        }
+        .panel-left,
+        .panel-right {
+          flex: none;
+        }
+      }
+    `
+  ],
+  template: `
+    <div class="dashboard-header">
+      <h2>运维信息表</h2>
+      <div class="subtitle">欢迎使用运维信息管理系统</div>
+    </div>
+    @if (loading()) {
+      <div style="text-align: center; padding: 2rem; color: var(--clr-color-neutral-700, #565656)">
+        加载中...
+      </div>
+    } @else {
+      <div class="panels">
+        <div class="panel-left">
+          <app-maintenance-calendar />
+          <app-stats-overview [stats]="stats()" />
+        </div>
+        <div class="panel-right">
+          <app-recent-activities [activities]="stats()?.recentActivities ?? []" />
+        </div>
+      </div>
+    }
+  `
+})
+export class DashboardPageComponent implements OnInit, OnDestroy {
+  private readonly dashboardApi = inject(DashboardApiService);
+  private readonly notification = inject(NotificationService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  readonly stats = signal<DashboardStats | null>(null);
+  readonly loading = signal(true);
+
+  private cache: DashboardStats | null = null;
+  private cacheTime = 0;
+  private readonly CACHE_TTL = 30_000;
+  private sub?: Subscription;
+
+  ngOnInit(): void {
+    this.fetchStats();
+  }
+
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
+
+  private fetchStats(): void {
+    if (this.cache && Date.now() - this.cacheTime < this.CACHE_TTL) {
+      this.stats.set(this.cache);
+      this.loading.set(false);
+      return;
+    }
+
+    this.loading.set(true);
+    this.sub = this.dashboardApi.getStats().subscribe({
+      next: (data) => {
+        this.cache = data;
+        this.cacheTime = Date.now();
+        this.stats.set(data);
+        this.loading.set(false);
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        handleAsyncError(err, this.notification);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+}

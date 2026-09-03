@@ -9,14 +9,11 @@ const placeholderRoute = (title: string) => ({
   data: { title }
 });
 
-/**
- * 路由表（R-01~R-12，对位 MIGRATION_PLAN.md 3.2）
- * 页面组件由 t04~t08 实现，届时替换各 loadComponent 指向
- */
 export const routes: Routes = [
   {
     path: 'login',
-    ...placeholderRoute('登录')
+    loadComponent: () =>
+      import('./features/auth/login-page.component').then((m) => m.LoginPageComponent)
   },
   {
     path: 'app',
@@ -24,7 +21,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./core/layout/app-shell.component').then((m) => m.AppShellComponent),
     children: [
-      { path: 'dashboard', ...placeholderRoute('概览') },
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard-page.component').then(
+            (m) => m.DashboardPageComponent
+          )
+      },
       { path: 'servers', ...placeholderRoute('服务器') },
       { path: 'customers', ...placeholderRoute('客户') },
       { path: 'projects', ...placeholderRoute('项目') },
