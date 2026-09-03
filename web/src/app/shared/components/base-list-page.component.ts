@@ -15,6 +15,7 @@ import { ClarityModule } from '@clr/angular';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from './data-table.component';
+export type { DataGridColumn } from './data-table.component';
 import { ActionButtonsComponent } from './action-buttons.component';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 

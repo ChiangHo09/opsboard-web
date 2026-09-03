@@ -28,12 +28,42 @@ export const routes: Routes = [
             (m) => m.DashboardPageComponent
           )
       },
-      { path: 'servers', ...placeholderRoute('服务器') },
-      { path: 'customers', ...placeholderRoute('客户') },
-      { path: 'projects', ...placeholderRoute('项目') },
+      {
+        path: 'servers',
+        loadComponent: () =>
+          import('./features/servers/servers-page.component').then(
+            (m) => m.ServersPageComponent
+          )
+      },
+      {
+        path: 'customers',
+        loadComponent: () =>
+          import('./features/customers/customers-page.component').then(
+            (m) => m.CustomersPageComponent
+          )
+      },
+      {
+        path: 'projects',
+        loadComponent: () =>
+          import('./features/projects/projects-page.component').then(
+            (m) => m.ProjectsPageComponent
+          )
+      },
       { path: 'tickets', ...placeholderRoute('工单') },
-      { path: 'maintenance', ...placeholderRoute('维护任务') },
-      { path: 'changelog', ...placeholderRoute('更新日志') },
+      {
+        path: 'maintenance',
+        loadComponent: () =>
+          import('./features/maintenance/maintenance-page.component').then(
+            (m) => m.MaintenancePageComponent
+          )
+      },
+      {
+        path: 'changelog',
+        loadComponent: () =>
+          import('./features/changelog/changelog-page.component').then(
+            (m) => m.ChangelogPageComponent
+          )
+      },
       { path: 'settings/:tab?', ...placeholderRoute('设置') },
       { path: 'stats', ...placeholderRoute('统计信息') },
       { path: 'labs', ...placeholderRoute('实验性功能') },

@@ -1,0 +1,101 @@
+import { Injectable, inject } from '@angular/core';
+import { map } from 'rxjs';
+import { ApiClient } from '../../core/http/api-client.service';
+
+export interface ChangelogRow {
+  id: string;
+  customerName: string;
+  updateType: string;
+  status: string;
+  updateTime: string;
+  updateContent: string;
+}
+
+interface BackendChangelogRow {
+  id?: string;
+  customerName?: string;
+  customer_name?: string;
+  updateType?: string;
+  update_type?: string;
+  status?: string;
+  updateTime?: string;
+  update_time?: string;
+  updateContent?: string;
+  update_content?: string;
+}
+
+interface PaginatedResponse<T> {
+  total: number;
+  data: T[];
+}
+
+export interface ChangelogSearchParams {
+  customerName: string;
+  updateType: string;
+  status: string;
+  startTime: string;
+  endTime: string;
+  updateContent: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ChangelogApiService {
+  private readonly api = inject(ApiClient);
+
+  fetchAll(page: number, pageSize: number, params: ChangelogSearchParams): Promise<{ data: ChangelogRow[]; total: number }> {
+    const queryParams: Record<string, string> = {
+      page: String(page),
+      pageSize: String(pageSize)
+    };
+    if (params.customerName) queryParams['customerName'] = params.customerName;
+    if (params.updateType) queryParams['updateType'] = params.updateType;
+    if (params.status) queryParams['status'] = params.status;
+    if (params.startTime) queryParams['startTime'] = params.startTime;
+    if (params.endTime) queryParams['endTime'] = params.endTime;
+    if (params.updateContent) queryParams['updateContent'] = params.updateContent;
+
+    return new Promise((resolve, reject) => {
+      this.api
+        .get<PaginatedResponse<BackendChangelogRow>>('/changelogs/list', queryParams)
+        .pipe(
+          map((res) => ({
+            total: res.total,
+            data: (res.data ?? []).map((r) => ({
+              id: r.id ?? '',
+              customerName: r.customerName ?? r.customer_name ?? '',
+              updateType: r.updateType ?? r.update_type ?? '',
+              status: r.status ?? '',
+              updateTime: r.updateTime ?? r.update_time ?? '',
+              updateContent: r.updateContent ?? r.update_content ?? ''
+            }))
+          }))
+        )
+        .subscribe({ next: resolve, error: reject });
+    });
+  }
+
+  deleteById(id: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.delete(`/changelogs/${id}`).subscribe({
+        next: () => resolve(),
+        error: reject
+      });
+    });
+  }
+
+  export(params: ChangelogSearchParams): Promise<Blob> {
+    const queryParams: Record<string, string> = {};
+    if (params.customerName) queryParams['customerName'] = params.customerName;
+    if (params.updateType) queryParams['updateType'] = params.updateType;
+    if (params.status) queryParams['status'] = params.status;
+    if (params.startTime) queryParams['startTime'] = params.startTime;
+    if (params.endTime) queryParams['endTime'] = params.endTime;
+    if (params.updateContent) queryParams['updateContent'] = params.updateContent;
+
+    return new Promise((resolve, reject) => {
+      this.api
+        .get<Blob>('/changelogs/export', queryParams)
+        .subscribe({ next: resolve, error: reject });
+    });
+  }
+}
