@@ -14,8 +14,8 @@
   - 证据：eslint.config.mjs（flat config + angular-eslint@21.4.0，CONS-01 no-explicit-any、no-console 仅 core/logging 豁免）；.prettierrc（printWidth 100 / 单引号 / 无尾逗号）；.stylelintrc.json（standard-scss）；`npx ng lint`、`npm run lint:scss`、`npm run format:check` 全部通过；done:2026-09-02
 - [x] 2.0.4 移植 selfcheck.mjs 到 `web/scripts/`
   - 证据：默认校验目标改为根目录 MIGRATION_PLAN.md（`../../MIGRATION_PLAN.md`），Check 6 的 webDir 修正为脚本上级目录；`node scripts/selfcheck.mjs` PASS 7 checks（Check 6 对 web/src 真实执行：core/layout 存在 + 全部 scss 无 @media）；done:2026-09-02
-- [x] 2.0.5 生成《架构设计》与《CLAUDE.md》文档
-  - 证据：web/docs/ARCHITECTURE.md（目录树/分层/约束/环境联调浓缩版）、web/CLAUDE.md（命令、约束编号、10 条关键契约速查）已生成；done:2026-09-02
+- [x] 2.0.5 生成《架构设计》与《AGENT.md》文档
+  - 证据：web/docs/ARCHITECTURE.md（目录树/分层/约束/环境联调浓缩版）、web/AGENT.md（命令、约束编号、10 条关键契约速查）已生成；done:2026-09-02
 
 ## 前置依赖
 
@@ -23,13 +23,13 @@
 
 ## 目标与验收
 
-| 目标 | 验收标准 |
-|---|---|
-| 空白 Angular 21 应用可启动 | `npx ng serve` 后浏览器出现默认页 |
-| Clarity 组件渲染正常 | 模板写 `<clr-button>` 类组件可见样式生效 |
-| lint 链路可用 | `npx ng lint`、`npx prettier --check .` 通过 |
-| 自检脚本在 web/ 内可跑 | `node web/scripts/selfcheck.mjs` 全 PASS |
-| 文档就位 | `web/docs/ARCHITECTURE.md`、`web/CLAUDE.md` 存在且含架构速查 |
+| 目标 | 验收标准                                                    |
+|---|-------------------------------------------------------------|
+| 空白 Angular 21 应用可启动 | `npx ng serve` 后浏览器出现默认页                           |
+| Clarity 组件渲染正常 | 模板写 `<clr-button>` 类组件可见样式生效                    |
+| lint 链路可用 | `npx ng lint`、`npx prettier --check .` 通过                |
+| 自检脚本在 web/ 内可跑 | `node web/scripts/selfcheck.mjs` 全 PASS                    |
+| 文档就位 | `web/docs/ARCHITECTURE.md`、`web/AGENT.md` 存在且含架构速查 |
 
 ## 实施步骤
 
@@ -80,7 +80,7 @@ npm install --save-dev eslint angular-eslint typescript-eslint prettier stylelin
 ### 5. 文档（2.0.5）
 
 - `web/docs/ARCHITECTURE.md`：总纲第 4 章目标架构的浓缩版（目录树、分层规则、状态管理策略）
-- `web/CLAUDE.md`：面向 AI 协作的项目速查（技术栈版本、命令、约束编号引用）
+- `web/AGENT.md`：面向 AI 协作的项目速查（技术栈版本、命令、约束编号引用）
 
 ## 证据
 

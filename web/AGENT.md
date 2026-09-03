@@ -1,4 +1,4 @@
-# CLAUDE.md — web/ 项目速查（面向 AI 协作）
+# AGENT.md — web/ 项目速查（面向 AI 协作）
 
 ## 项目定位
 
