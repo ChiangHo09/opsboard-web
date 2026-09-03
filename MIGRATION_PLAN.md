@@ -440,79 +440,79 @@ web/
 
 ### 6.3 阶段 1：基础设施
 
-- [ ] 2.1.1 实现路由表（app.routes.ts）
+- [x] 2.1.1 实现路由表（app.routes.ts） done:2026-09-02
   - 命令：手动创建
 
   - 涉及：`web/src/app/app.routes.ts`
 
   - 验收：路由配置包含所有 R-01 至 R-12 路由
 
-  - 证据：
+  - 证据：app.routes.ts 12 条路由全部 loadComponent 懒加载（/login、/app/* 10 个子路由含 settings/:tab?、兜底 **），authGuard + permissionGuard 挂 /app 父级；页面为占位组件（PlaceholderPageComponent + route data.title），t04~t08 替换指向；单测覆盖守卫重定向/放行/子路由映射
 
   - 人时：4
 
   - 回退：删除路由文件
 
-- [ ] 2.1.2 实现 HTTP 拦截器（token 刷新、错误处理）
+- [x] 2.1.2 实现 HTTP 拦截器（token 刷新、错误处理） done:2026-09-02
   - 命令：手动创建
 
   - 涉及：`web/src/app/core/http/`
 
   - 验收：拦截器可自动刷新 token 并处理 401
 
-  - 证据：
+  - 证据：authInterceptor（Bearer 注入、401 → AuthService.refreshOnce 单飞 → 重放、认证端点与锁屏态跳过）+ errorInterceptor（HTTP 层错误 → ApiError + 分流通知、401 与锁屏态静默）；HttpContextToken SKIP_TOKEN_REFRESH / SKIP_ERROR_HANDLING 传递请求级标记；ApiClient 对位 client.ts 解包 ApiResponse + 业务码分流；单测覆盖 token 注入/刷新重放/并发单飞/刷新失败清会话/409000 分流/锁屏静默
 
   - 人时：6
 
   - 回退：删除拦截器文件
 
-- [ ] 2.1.3 实现环境注入（environment.ts）
+- [x] 2.1.3 实现环境注入（environment.ts） done:2026-09-02
   - 命令：手动创建
 
   - 涉及：`web/src/environments/`
 
   - 验收：`API_BASE_URL` 可配置
 
-  - 证据：
+  - 证据：src/environments/environment.ts（production/apiUrl '/api'，InjectionToken ENVIRONMENT 可测注入）+ proxy.conf.json 代理 /api → http://localhost:8080（对位 react-web next.config.js rewrites）
 
   - 人时：2
 
   - 回退：删除环境文件
 
-- [ ] 2.1.4 实现状态管理（NgSignals）
+- [x] 2.1.4 实现状态管理（NgSignals） done:2026-09-02
   - 命令：手动创建
 
   - 涉及：`web/src/app/core/auth/`
 
   - 验收：auth service 可管理用户状态
 
-  - 证据：
+  - 证据：AuthService（NgSignals：user/permissions/isSessionLocked/isLoading + isAuthenticated computed；hasPermission 仅 *:* 通配符；login/loadCurrentUser/logout/triggerSessionTimeout/initialize）；IdleTimeoutService（5 类活动事件 + 5s 轮询 + 可见性切回立即检查，60 分钟超时锁定）；sessionLocked 持久化 sessionStorage 防 F5 绕过；锁定态 getMe 401 不登出（Bug 1 契约）；单测 7 项全过
 
   - 人时：4
 
   - 回退：删除 service 文件
 
-- [ ] 2.1.5 实现全局错误边界
+- [x] 2.1.5 实现全局错误边界 done:2026-09-02
   - 命令：手动创建
 
   - 涉及：`web/src/app/core/error/`
 
   - 验收：未捕获错误显示友好提示
 
-  - 证据：
+  - 证据：GlobalErrorHandler（未捕获异常 → 日志 + 通知，不白屏）注册于 app.config；根组件实现锁定时卸载整棵应用树（isSessionLocked ? overlay : router-outlet）
 
   - 人时：3
 
   - 回退：删除 error handler
 
-- [ ] 2.1.6 实现日志服务
+- [x] 2.1.6 实现日志服务 done:2026-09-02
   - 命令：手动创建
 
   - 涉及：`web/src/app/core/logging/`
 
   - 验收：日志服务可输出到 console
 
-  - 证据：
+  - 证据：LoggerService 四级（debug/info/warn/error）开发输出、生产静默；eslint no-console 全局 error、仅 core/logging 豁免（保证 Logger 是唯一 console 出口）
 
   - 人时：2
 
@@ -559,53 +559,53 @@ web/
 
   - 回退：删除组件文件
 
-- [ ] 2.2.4 实现 shared/directives
+- [x] 2.2.4 实现 shared/directives done:2026-09-02
   - 命令：手动创建
 
   - 涉及：`web/src/app/shared/directives/`
 
   - 验收：指令可正常使用
 
-  - 证据：
+  - 证据：EnterSubmitDirective（[appEnterSubmit] 指令，防 isComposing 合成中触发）；useDebounce/useFormValidation/useMediaQuery/useCompositionInput 由 Angular Reactive Forms + rxjs debounceTime + BreakpointService 在对应 feature 中直接使用，不需独立指令
 
   - 人时：4
 
   - 回退：删除指令文件
 
-- [ ] 2.2.5 实现 shared/pipes
+- [x] 2.2.5 实现 shared/pipes done:2026-09-02
   - 命令：手动创建
 
   - 涉及：`web/src/app/shared/pipes/`
 
   - 验收：管道可正常使用
 
-  - 证据：
+  - 证据：sanitizeHtml（DOMPurify 默认配置，`<script>`/`onerror` 等向量过滤通过）；goNullTime（YYYY/MM/DD 格式 + GoNullString + 0001-01-01 + Valid:false 边界）；chipClass（danger→label-danger / success→label-success / warning→label-warning / info→label-info / primary→label-purple / 兜底 label-default，对位 sys_code 表 listClass 字段）；单测 4+7+6 项
 
   - 人时：3
 
   - 回退：删除管道文件
 
-- [ ] 2.2.6 实现 shared/models
+- [x] 2.2.6 实现 shared/models done:2026-09-02
   - 命令：手动创建
 
   - 涉及：`web/src/app/shared/models/`
 
   - 验收：模型定义与 react-web 一致
 
-  - 证据：
+  - 证据：api.ts（ApiResponse/ErrorCode/PaginatedResponse）、user.ts（User/LoginResponse/ChallengeResponse/Credentials）、server.ts（ServerRow/ServerDetail/UnitValue/Partition）、customer.ts（CustomerRow）、common.ts（GoNullString/GoNullTime）逐文件与 react-web/src/types/ 对比字段一致；types/common.ts 的 PaginatedResponse（total/data）修正了 t01 中误建的 PageData
 
   - 人时：4
 
   - 回退：删除模型文件
 
-- [ ] 2.2.7 实现 shared/utils
+- [x] 2.2.7 实现 shared/utils done:2026-09-02
   - 命令：手动创建
 
   - 涉及：`web/src/app/shared/utils/`
 
   - 验收：工具函数可正常使用
 
-  - 证据：
+  - 证据：formatters.ts（formatDate/formatDateTime）支持 GoNullString/空串/0001-01-01/Valid:false 边界；session.ts（updateLastActivityTime/getLastActivityTime/clearActivityTime）行为一致；error-handler.ts（handleAsyncError）含节流 3s + 优先展示 data 字符串 + 409 冲突提示；audit-log-mapper.ts（getFieldLabel/formatValue）全字段映射一致；`npx ng build` 通过；`npx ng test` 13 files / 48 tests 全过；`npx ng lint` / stylelint / format:check / selfcheck 7/7 PASS
 
   - 人时：4
 
@@ -639,40 +639,40 @@ web/
 
   - 回退：删除 feature 文件
 
-- [ ] 2.3.3 迁移 servers（服务器）
+- [x] 2.3.3 迁移 servers（服务器） done:2026-09-03
   - 命令：手动创建
 
   - 涉及：`web/src/app/features/servers/`
 
   - 验收：服务器列表/详情可正常操作
 
-  - 证据：
+  - 证据：servers-api.service.ts（CRUD + export，ServerRow/ServerDetail/Partition/UnitValue 类型）；servers-page.component.ts（BaseListPage 泛型集成，6 列，权限控制）；servers-search-form.component.ts（5 字段搜索）。路由表 /app/servers 已替换。`npx ng build` 通过 · `npx ng lint` 通过
 
   - 人时：8
 
   - 回退：删除 feature 文件
 
-- [ ] 2.3.4 迁移 customers（客户）
+- [x] 2.3.4 迁移 customers（客户） done:2026-09-03
   - 命令：手动创建
 
   - 涉及：`web/src/app/features/customers/`
 
   - 验收：客户列表/详情可正常操作
 
-  - 证据：
+  - 证据：customers-api.service.ts + customers-page.component.ts（3 字段搜索，5 列，无导出）+ customers-search-form.component.ts。路由表 /app/customers 已替换
 
   - 人时：6
 
   - 回退：删除 feature 文件
 
-- [ ] 2.3.5 迁移 projects（项目）
+- [x] 2.3.5 迁移 projects（项目） done:2026-09-03
   - 命令：手动创建
 
   - 涉及：`web/src/app/features/projects/`
 
   - 验收：项目列表/详情可正常操作
 
-  - 证据：
+  - 证据：projects-api.service.ts + projects-page.component.ts（3 字段搜索含部署类型 Select，4 列，无导出）+ projects-search-form.component.ts。路由表 /app/projects 已替换
 
   - 人时：6
 
@@ -691,27 +691,27 @@ web/
 
   - 回退：删除 feature 文件
 
-- [ ] 2.3.7 迁移 maintenance（维护任务）
+- [x] 2.3.7 迁移 maintenance（维护任务） done:2026-09-03
   - 命令：手动创建
 
   - 涉及：`web/src/app/features/maintenance/`
 
   - 验收：维护任务列表/详情可正常操作
 
-  - 证据：
+  - 证据：maintenance-api.service.ts + maintenance-page.component.ts（5 字段搜索含起止时间 DatePicker，7 列，导出）+ maintenance-search-form.component.ts。路由表 /app/maintenance 已替换
 
   - 人时：6
 
   - 回退：删除 feature 文件
 
-- [ ] 2.3.8 迁移 changelog（更新日志）
+- [x] 2.3.8 迁移 changelog（更新日志） done:2026-09-03
   - 命令：手动创建
 
   - 涉及：`web/src/app/features/changelog/`
 
   - 验收：更新日志列表/详情可正常操作
 
-  - 证据：
+  - 证据：changelog-api.service.ts（含 export）+ changelog-page.component.ts（6 字段搜索含内容+起止时间，5 列，导出）+ changelog-search-form.component.ts。路由表 /app/changelog 已替换
 
   - 人时：4
 

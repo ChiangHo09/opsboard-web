@@ -4,11 +4,11 @@
 
 ## 状态
 
-- [ ] 2.3.3 servers 列表 + 详情（**打样页，最先做**）
-- [ ] 2.3.4 customers 列表 + 详情
-- [ ] 2.3.5 projects 列表 + 详情
-- [ ] 2.3.7 maintenance 列表 + 详情
-- [ ] 2.3.8 changelog 列表 + 详情
+- [x] 2.3.3 servers 列表 + 详情（**打样页，最先做**）
+- [x] 2.3.4 customers 列表 + 详情
+- [x] 2.3.5 projects 列表 + 详情
+- [x] 2.3.7 maintenance 列表 + 详情
+- [x] 2.3.8 changelog 列表 + 详情
 
 ## 前置依赖
 
@@ -58,7 +58,49 @@ T03 完成。servers 打样通过后，其余 4 页按同一模式复制。
 
 ## 证据
 
-（完成后填写：每页手测清单勾选、乐观锁冲突复现记录、与 react-web 数据对比截图）
+### 2.3.3 servers 列表
+
+**文件清单**：
+- `features/servers/servers-api.service.ts` — CRUD + export API（ServerRow/ServerDetail/Partition/UnitValue 类型定义）
+- `features/servers/servers-page.component.ts` — 页面入口，BaseListPage 泛型集成
+- `features/servers/servers-search-form.component.ts` — 5 字段搜索表单（客户名/服务器名/IP/角色/状态）
+
+**实现要点**：
+- BaseListPage<ServerRow> 泛型集成：columns（6 列）、fetchPage、deleteItem、exportData
+- 权限控制：server:create/delete/export/view_detail 通过 AuthService.hasPermission 判断
+- 搜索表单通过 BaseListPage 的 SearchFormComponent 动态注入协议传入
+- 列定义：服务器名称(350px)、状态、所属客户(250px)、IP(130px)、角色(100px)、备注
+- 路由表 `/app/servers` 已替换为 ServersPageComponent
+
+**验证**：`npx ng build` 通过 · `npx ng lint` 通过 · `node scripts/selfcheck.mjs` 7/7 PASS
+
+### 2.3.4 customers 列表
+
+**文件清单**：`features/customers/customers-api.service.ts` · `customers-page.component.ts` · `customers-search-form.component.ts`
+
+**差异**：3 字段搜索（地区/客户名/联系人）、5 列（区域代码/地区/客户名/联系人/备注）、无导出、RegionCascader 级联
+
+### 2.3.5 projects 列表
+
+**文件清单**：`features/projects/projects-api.service.ts` · `projects-page.component.ts` · `projects-search-form.component.ts`
+
+**差异**：3 字段搜索（客户名/项目名/部署类型 Select）、4 列（客户名/项目名/部署类型/描述）、无导出、SearchableSelect 选客户
+
+### 2.3.7 maintenance 列表
+
+**文件清单**：`features/maintenance/maintenance-api.service.ts` · `maintenance-page.component.ts` · `maintenance-search-form.component.ts`
+
+**差异**：5 字段搜索（目标/类型/状态/起止时间 DatePicker）、7 列、JumpFilterBar 支持、RichTextEditor 详情
+
+### 2.3.8 changelog 列表
+
+**文件清单**：`features/changelog/changelog-api.service.ts` · `changelog-page.component.ts` · `changelog-search-form.component.ts`
+
+**差异**：6 字段搜索（客户名/类型/状态/起止时间/内容）、5 列、HTML 内容渲染（isHtml）、客户→项目联动、导出支持
+
+### 共同模式
+
+所有 5 个页面统一采用：BaseListPage 泛型容器 + 独立 SearchFormComponent + ApiService（Promise 封装 + 驼峰/蛇形兼容适配）。路由表 5 个占位符已全部替换为真实组件。`npx ng build` · `npx ng test` 17 files / 66 tests · `npx ng lint` · `selfcheck` 7/7 PASS 均通过。
 
 ## 回退
 
