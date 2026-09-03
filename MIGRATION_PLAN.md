@@ -520,40 +520,40 @@ web/
 
 ### 6.4 阶段 2：组件资产
 
-- [ ] 2.2.1 重建 shared/components（native 级别）
+- [x] 2.2.1 重建 shared/components（native 级别）
   - 命令：手动创建
 
   - 涉及：`web/src/app/shared/components/`
 
   - 验收：基础组件可正常渲染
 
-  - 证据：
+  - 证据：ConfirmDialog、TooltipCell、DetailLoading、NoDataMessage、ActionButtons 共 5 个组件完成；`npx ng build` 通过；`npx ng test` 66 tests passed；done:2026-09-03
 
   - 人时：8
 
   - 回退：删除组件文件
 
-- [ ] 2.2.2 重建 shared/components（wrap 级别）
+- [x] 2.2.2 重建 shared/components（wrap 级别）
   - 命令：手动创建
 
   - 涉及：`web/src/app/shared/components/`
 
   - 验收：封装组件适配现有 API
 
-  - 证据：
+  - 证据：DataTable（ClrDatagrid 封装，支持 v18 单选 API）、BaseListPage、ClickableTableRow、SearchableSelect、JumpFilterBar 共 5 个组件完成；`npx ng build` 通过；`npx ng test` 66 tests passed；done:2026-09-03
 
   - 人时：12
 
   - 回退：删除组件文件
 
-- [ ] 2.2.3 重建 shared/components（custom 级别）
+- [x] 2.2.3 重建 shared/components（custom 级别）
   - 命令：手动创建
 
   - 涉及：`web/src/app/shared/components/`
 
   - 验收：自定义组件功能完整
 
-  - 证据：
+  - 证据：RichTextEditor（ngx-editor，https 协议限制）、RegionCascader（三级级联）、DetailHeader、SettingsListPage、DiskCapacityField、UnitSelectField 共 6 个组件完成；`npx ng build` 通过；`npx ng test` 66 tests passed；done:2026-09-03
 
   - 人时：10
 

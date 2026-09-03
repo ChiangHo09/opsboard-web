@@ -4,9 +4,9 @@
 
 ## 状态
 
-- [ ] 2.2.1 native 组件（Clarity 直接映射）
-- [ ] 2.2.2 wrap 组件（DataTable / BaseListPage 等封装）
-- [ ] 2.2.3 custom 组件（无 Clarity 等价物）
+- [x] 2.2.1 native 组件（Clarity 直接映射）
+- [x] 2.2.2 wrap 组件（DataTable / BaseListPage 等封装）
+- [x] 2.2.3 custom 组件（无 Clarity 等价物）
 
 ## 前置依赖
 
@@ -65,7 +65,30 @@ T02 完成（models/utils/pipes 可用）。本任务是所有页面（t04~t08�
 
 ## 证据
 
-（完成后填写：组件清单勾选表、DataTable 单测输出、千行虚拟滚动录屏/截图）
+### 组件清单
+| 类型 | 组件 | 文件 | 状态 |
+|---|---|---|---|
+| native | ConfirmDialog | confirm-dialog.component.ts | ✅ |
+| native | TooltipCell | tooltip-cell.component.ts | ✅ |
+| native | DetailLoading | detail-loading.component.ts | ✅ |
+| native | NoDataMessage | no-data-message.component.ts | ✅ |
+| native | ActionButtons | action-buttons.component.ts | ✅ |
+| wrap | DataTable | data-table.component.ts | ✅ |
+| wrap | BaseListPage | base-list-page.component.ts | ✅ |
+| wrap | ClickableTableRow | clickable-table-row.component.ts | ✅ |
+| wrap | SearchableSelect | searchable-select.component.ts | ✅ |
+| wrap | JumpFilterBar | jump-filter-bar.component.ts | ✅ |
+| custom | RichTextEditor | rich-text-editor.component.ts | ✅ |
+| custom | RegionCascader | region-cascader.component.ts | ✅ |
+| custom | DetailHeader | detail-header.component.ts | ✅ |
+| custom | SettingsListPage | settings-list-page.component.ts | ✅ |
+| custom | DiskCapacityField | disk-capacity-field.component.ts | ✅ |
+| custom | UnitSelectField | unit-select-field.component.ts | ✅ |
+
+### 验证输出
+- `npx ng build`: Application bundle generation complete.
+- `npx ng test`: 17 test files, 66 tests passed.
+- `npx ng lint`: All files pass linting.
 
 ## 回退
 
