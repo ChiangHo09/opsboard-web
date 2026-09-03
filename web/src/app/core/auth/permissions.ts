@@ -25,7 +25,9 @@ export const PERMISSIONS = {
   VERSION_LOG_VIEW: 'version_log:view',
   VERSION_LOG_CREATE: 'version_log:create',
   VERSION_LOG_UPDATE: 'version_log:update',
-  VERSION_LOG_DELETE: 'version_log:delete'
+  VERSION_LOG_DELETE: 'version_log:delete',
+
+  TICKET_VIEW_DETAIL: 'ticket:view_detail'
 } as const;
 
 /**

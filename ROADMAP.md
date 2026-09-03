@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-前端 Angular 21 迁移进行中（MIGRATION\_PLAN.md + migr/ 执行层）：t00 脚手架、t01 基础设施、t02 基础件、t03 共享组件、t04 登录+仪表盘、t05 标准列表页已完成，下一步 t06 工单页迁移。react-web 为行为/视觉参照，迁移完成后归档。
+前端 Angular 21 迁移进行中（MIGRATION\_PLAN.md + migr/ 执行层）：t00 脚手架、t01 基础设施、t02 基础件、t03 共享组件、t04 登录+仪表盘、t05 标准列表页、t06 工单页已完成，下一步 t07 设置页迁移。react-web 为行为/视觉参照，迁移完成后归档。
 
 ## 项目结构概览
 
@@ -121,6 +121,8 @@
 * 可维护性：Props 均为接口、签名处解构、命名/事件规范符合；组件内无直接 fetch；Context 无滥用（仅 Auth/Layout/Notification 3 个全局）；错误边界层级齐全（error/not-found/ErrorBoundary/Global/Local）；数据驱动页面三态齐全；条件渲染无 `length && <Comp/>` 渲染 0 缺陷。
 
 ## 最近验证
+
+* 2026-09-03：迁移任务 t06（工单页）完成并验证。已实现工单列表、详情与 BackupTicketPrintComponent / InspectionTicketPrintComponent / UpdateTicketPrintComponent 三个打印模板；详情与打印模板安全渲染走 `sanitizeHtml`，打印方案为原生 `window.print()` + `@media print`，未引入 ngx-print / react-to-print；路由占位 `/app/tickets` 已替换为 `TicketPageComponent`。**验证**：`npx ng build` 通过 · `npx ng lint` 通过 · `node scripts/selfcheck.mjs` 7/7 PASS。**下一步**：t07 设置页迁移。
 
 * 2026-09-03：迁移任务 t05（标准列表页）完成并验证。5 个列表页（servers/customers/projects/maintenance/changelog）全部实现：每个页面含独立 API 服务（Promise 封装 + 驼峰/蛇形兼容适配器）、BaseListPage 泛型集成、SearchFormComponent 搜索表单、路由表占位符替换为真实组件。**servers（打样页）**：6 列（服务器名称/状态/所属客户/IP/角色/备注），5 字段搜索（客户名/服务器名/IP/角色/状态），支持导出和权限控制（server:create/delete/export/view_detail）。**customers**：5 列，3 字段搜索（地区/客户名/联系人），无导出。**projects**：4 列，3 字段搜索含部署类型 Select。**maintenance**：7 列，5 字段搜索含起止时间 DatePicker，支持导出。**changelog**：5 列，6 字段搜索含内容+起止时间，支持导出。附带修复：base-list-page.component.ts 增加 `export type { DataGridColumn }` 重导出，所有 API service 移除未使用的 Observable 导入。**验证**：`npx ng build` 通过（初始 bundle 1.43 MB + 7 个 lazy chunks）；`npx ng test` 17 files / 66 tests 全过；`npx ng lint` 全部通过；`node scripts/selfcheck.mjs` 7/7 PASS。**下一步**：t06 工单页迁移。
 

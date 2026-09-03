@@ -49,7 +49,11 @@ export const routes: Routes = [
             (m) => m.ProjectsPageComponent
           )
       },
-      { path: 'tickets', ...placeholderRoute('工单') },
+      {
+        path: 'tickets',
+        loadComponent: () =>
+          import('./features/tickets/ticket-page.component').then((m) => m.TicketPageComponent)
+      },
       {
         path: 'maintenance',
         loadComponent: () =>

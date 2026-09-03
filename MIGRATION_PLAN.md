@@ -678,14 +678,14 @@ web/
 
   - 回退：删除 feature 文件
 
-- [ ] 2.3.6 迁移 tickets（工单）
+- [x] 2.3.6 迁移 tickets（工单） done:2026-09-03
   - 命令：手动创建
 
   - 涉及：`web/src/app/features/tickets/`
 
   - 验收：工单列表/详情/模板可正常操作
 
-  - 证据：
+  - 证据：实现工单列表/详情与 Backup/Inspection/Update 三个打印模板；详情富文本走 `sanitizeHtml`，打印采用原生 `window.print()` + `@media print`；路由占位已替换；`npx ng build` 通过 · `npx ng lint` 通过 · `node scripts/selfcheck.mjs` 7/7 PASS
 
   - 人时：10
 

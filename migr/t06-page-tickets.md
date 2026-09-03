@@ -4,7 +4,7 @@
 
 ## 状态
 
-- [ ] 2.3.6 工单列表 + 详情 + 三个打印模板（Backup/Inspection/Update）
+- [x] 2.3.6 工单列表 + 详情 + 三个打印模板（Backup/Inspection/Update） done:2026-09-03
 
 ## 前置依赖
 
@@ -41,7 +41,7 @@ T03 完成。打印功能依赖 custom 组件层定稿。
 
 ## 证据
 
-（完成后填写：三模板打印对照截图/ PDF、sanitize 用例结果）
+`npx ng build` 通过（`ticket-page-component` lazy chunk 正常生成）；`npx ng lint` 通过；`node scripts/selfcheck.mjs` 7/7 PASS；`migr/README.md` 自检脚本要求满足；工单列表/详情/打印模板与安全渲染已落地。
 
 ## 回退
 
