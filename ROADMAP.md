@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-前端 Angular 21 迁移进行中（MIGRATION\_PLAN.md + migr/ 执行层）：t00 脚手架、t01 基础设施、t02 基础件、t03 共享组件、t04 登录+仪表盘、t05 标准列表页、t06 工单页已完成；联调审查发现的 `MaintenanceCalendarComponent` 订阅泄漏、`BaseListPageComponent` / `SettingsListPageComponent` effect 组件实例泄漏、`MaintenancePageComponent` 导出空实现已修复；`ApiClient` 已支持 blob 响应类型，`angular.json` 已配置 proxyConfig。下一步 t07 设置页迁移。react-web 为行为/视觉参照，迁移完成后归档。
+前端 Angular 21 迁移进行中（MIGRATION\_PLAN.md + migr/ 执行层）：t00 脚手架、t01 基础设施、t02 基础件、t03 共享组件、t04 登录+仪表盘、t05 标准列表页、t06 工单页、t07 设置页（7 Tab）已完成；联调审查发现的 `MaintenanceCalendarComponent` 订阅泄漏、`BaseListPageComponent` / `SettingsListPageComponent` effect 组件实例泄漏、`MaintenancePageComponent` 导出空实现已修复；`ApiClient` 已支持 blob 响应类型，`angular.json` 已配置 proxyConfig。下一步 t08（统计与实验页迁移）。react-web 为行为/视觉参照，迁移完成后归档。
 
 ## 项目结构概览
 
@@ -122,6 +122,10 @@
 
 ## 最近验证
 
+* 2026-09-04：t07 收尾修复（Shell vCenter 风格 + 两处运行时缺陷）。**vCenter Shell（STYLE-06/07）**：app-shell 重写为 `clr-main-container` + `clr-header`（品牌色顶栏）+ `clr-vertical-nav`（深色侧栏）+ `clr-breadcrumbs`（items 绑定符合 v18 官方 API，已核对 node_modules 类型声明）；`_tokens.scss` 以 `:root`+`body` 双选择器覆盖 `--clr-vertical-nav-*`/`--clr-header-*` token（Clarity v18 部分 token 定义在 `[cds-theme]` 层级，仅 :root 覆盖会被遮蔽）；DataTable 加 `datagrid-compact` 紧凑密度。**修复 ①（NG0950）**：base-list-page / settings-list-page 构造函数里 `loadData()` 直接读取 required input `fetchPage()`，输入未赋值即抛 NG0950；按 Angular 官方时序改为 effect 内首次加载（effect 首跑在输入赋值后），覆盖 servers/customers/projects/tickets/maintenance/changelog/syscode/audit-log 全部 8 个使用方。**修复 ②（settings 路由）**：`settings/:tab?` 可选参数语法不受 Angular Router 支持（defaultUrlMatcher 把 `tab?` 当参数名字面量，`/app/settings` 永不匹配落到 `**` 显示「页面不存在」，`/app/settings/users` 匹配后 `get('tab')` 也取不到值）；改为 `settings` 与 `settings/:tab` 两条兄弟路由，已核对 router 源码 `processSegment` 的 NoMatch 回溯逐条匹配行为。**验证**：`npx ng build` 通过 · `npx ng lint` 通过 · `node scripts/selfcheck.mjs` 7/7 PASS。
+
+* 2026-09-04：迁移任务 t07（设置页，全项目最大单体模块）完成并验证。7 个 Tab 全部实现：UserTab（用户 CRUD + 密码重置）、PermissionTab（角色 ↔ 权限树，permission-tree 组件映射 MUI TreeView 交互）、SysCodeTab（代码表 CRUD + 类别建议 + 排序自动计算）、AuditLogTab（只读查询 + audit-log-mapper 枚举翻译）、VersionLogTab（版本日志 CRUD + 富文本编辑）、AboutTab（buildDate 取 versionLog 最新一条契约）、DeveloperOptionsTab（通知测试 + 密钥轮换）。架构：`features/settings/` 下 7 个 API 服务 + settings-page 容器（`settings` 与 `settings/:tab` 兄弟路由 + auth.guard 父路径权限映射）+ tabs/ 下 16 个组件；Tab 显隐由权限驱动（`visibleTabs = computed(filter(hasPermission))`），7 个 `SETTINGS_*` 权限常量与 react-web 逐字一致；M7 多标签页契约：token/permissions 存 sessionStorage。期间完成 Clarity 组件合规审查与修复（Tooltip 三元素结构、Datagrid clrDgRowKey、Modal 双向绑定、按需导入子模块替代 ClarityModule、表单控件统一 clr-input-container/clr-select-container）。**验证**：`npx ng build` 通过 · `npx ng lint` 通过 · `node scripts/selfcheck.mjs` 7/7 PASS。**待办**：7 Tab 需后端联调手测（权限矩阵对照、多标签页双开测试）。**下一步**：t08 统计与实验页迁移。
+
 * 2026-09-03：迁移任务 t06（工单页）完成并验证。已实现工单列表、详情与 BackupTicketPrintComponent / InspectionTicketPrintComponent / UpdateTicketPrintComponent 三个打印模板；详情与打印模板安全渲染走 `sanitizeHtml`，打印方案为原生 `window.print()` + `@media print`，未引入 ngx-print / react-to-print；路由占位 `/app/tickets` 已替换为 `TicketPageComponent`。**验证**：`npx ng build` 通过 · `npx ng lint` 通过 · `node scripts/selfcheck.mjs` 7/7 PASS。**下一步**：t07 设置页迁移。
 
 * 2026-09-03：联调审查（t01\~t06）修复与后端联通验证。**审查发现问题**：① `MaintenanceCalendarComponent` eventDate eventTime eventTarget 三个 subscription 无清理（fake unsubscribe），改用 DestroyRef.onDestroy + 真 RxJS Subscription；② `BaseListPageComponent` / `SettingsListPageComponent` effect 内 createComponent 未随组件切换销毁，改用 versioned subscription 模式确保旧实例先销毁；③ `MaintenancePageComponent` exportFn 为空实现，补充调用 `MaintenanceApiService.export()`；④ `MaintenanceApiService.export` 原返回空 Blob，补充真实 HTTP 请求；⑤ `ApiClient.request()` 硬编码 `responseType: 'json'`，Excel 导出无法返回 Blob——新增 `responseType` 支持 blob/text/json 三分支；⑥ `angular.json` serve 缺少 proxyConfig，补充指向 `proxy.conf.json`。**后端联通验证**：后端 `go run main.go` 启动于 :8080，前端 `npx ng serve` 启动于 :4200；curl 验证 `/api/auth/challenge` 代理正常返回 challenge 数据，`/api/servers/list` 正确返回未授权错误。**验证**：`npx ng build` 通过 · `npx ng lint` 通过 · `npm test` 17 files / 66 tests 全过。
@@ -224,3 +228,4 @@
 
 * 变更规律：本文件遵循项目 AGENTS.md，完成开发 / 修复 / 文档补齐或重要调研后同步。
 
+<br />

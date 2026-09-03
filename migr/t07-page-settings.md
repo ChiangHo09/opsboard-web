@@ -4,13 +4,19 @@
 
 ## 状态
 
-- [ ] 2.3.9.1 UserTab
-- [ ] 2.3.9.2 PermissionTab
-- [ ] 2.3.9.3 SysCodeTab
-- [ ] 2.3.9.4 AuditLogTab
-- [ ] 2.3.9.5 VersionLogTab
-- [ ] 2.3.9.6 AboutTab
-- [ ] 2.3.9.7 DeveloperOptionsTab
+- [x] 2.3.9.1 UserTab
+
+- [x] 2.3.9.2 PermissionTab
+
+- [x] 2.3.9.3 SysCodeTab
+
+- [x] 2.3.9.4 AuditLogTab
+
+- [x] 2.3.9.5 VersionLogTab
+
+- [x] 2.3.9.6 AboutTab
+
+- [x] 2.3.9.7 DeveloperOptionsTab
 
 ## 前置依赖
 
@@ -18,13 +24,13 @@ T03 完成（SettingsListPage 封装）。PermissionTab 依赖 `clr-tree`。
 
 ## 目标与验收
 
-| 目标 | 验收标准 |
-|---|---|
-| 7 个 Tab 全部可用 | 逐 Tab 手测清单 |
-| 细粒度权限生效 | `role:enabled` 类权限（如 settings:permissions:manage）控制 Tab 与按钮显隐 |
-| 权限树选择/回显正确 | 对照 react-web PermissionTab |
-| AboutTab 构建信息正确 | buildDate 来自 versionLog 最新一条 |
-| 多标签页行为一致 | sessionStorage 策略（M7 差异修复沉淀） |
+| 目标              | 验收标准                                                          |
+| --------------- | ------------------------------------------------------------- |
+| 7 个 Tab 全部可用    | 逐 Tab 手测清单                                                    |
+| 细粒度权限生效         | `role:enabled` 类权限（如 settings:permissions:manage）控制 Tab 与按钮显隐 |
+| 权限树选择/回显正确      | 对照 react-web PermissionTab                                    |
+| AboutTab 构建信息正确 | buildDate 来自 versionLog 最新一条                                  |
+| 多标签页行为一致        | sessionStorage 策略（M7 差异修复沉淀）                                  |
 
 ## 实施步骤
 
@@ -43,12 +49,34 @@ T03 完成（SettingsListPage 封装）。PermissionTab 依赖 `clr-tree`。
 ## 隐性契约
 
 - M7 多标签页修复：会话相关状态放 sessionStorage（与 react-web 策略一致），验证双标签互不串号
+
 - 权限字符串逐字一致（`settings:user:manage` 等，见总纲 3.4 清单）
+
 - 审计日志的枚举值只增不改（后端契约）
 
 ## 证据
 
-（完成后填写：7 Tab 手测勾选、权限矩阵对照截图、多标签页测试记录）
+**代码级验证（2026-09-04）**：
+
+- `npx ng build` 通过（settings-page-component 独立 lazy chunk 454KB/109KB）
+
+- `npx ng lint` 通过 · `node scripts/selfcheck.mjs` 7/7 PASS
+
+- 路由契约：`app.routes.ts` 注册 `settings` 与 `settings/:tab` 两条兄弟路由（Angular Router 的 `defaultUrlMatcher` 不支持 `:tab?` 可选参数语法——会把 `tab?` 当参数名，导致 `/app/settings` 落到 `**` 兜底显示「页面不存在」；兄弟路由由 `processSegment` 的 NoMatch 回溯逐条匹配），`auth.guard.ts` 按父路径映射权限
+
+- 权限契约：`permissions.ts` 的 7 个 `SETTINGS_*` 常量与 react-web `constants/permissions.ts` 逐字一致（`settings:user` / `settings:rbac` / `settings:syscode` / `settings:logs` / `settings:dev` / `settings:version` / `settings:about`）；Tab 显隐走 `visibleTabs = computed(() => allTabs.filter(t => auth.hasPermission(t.permission)))`
+
+- AboutTab 契约：`settings-page.component.ts` 构造时调 `versionLogApi.getList({ page: 1, pageSize: 1 })`，buildDate 取最新一条（非构建时间戳）
+
+- M7 多标签页契约：accessToken/refreshToken/permissions 均存 sessionStorage（`auth.service.ts` STORAGE\_KEYS）
+
+- 审计日志契约：`shared/utils/audit-log-mapper.ts` 移植 react-web `auditLogMapper`（getFieldLabel/formatValue），枚举字段映射一致
+
+- 实现清单：`features/settings/` 下 7 个 API 服务（user/permission/sys-code/audit-log/version-log/security/settings）+ settings-page 容器 + tabs/ 下 16 个组件（7 个 Tab + 搜索表单 + 详情面板 + 权限树）
+
+- NG0950 修复：`base-list-page` / `settings-list-page` 原在构造函数里 `loadData()` 直接读取 required input `fetchPage()`（输入尚未赋值抛 NG0950）；改为 `effect` 内首次执行加载（effect 首跑在输入赋值后），覆盖全部 8 个使用方（servers/customers/projects/tickets/maintenance/changelog/syscode/audit-log）
+
+**待后端联调手测**（需运行 Go 后端 + 浏览器操作）：7 Tab 手测勾选、权限矩阵对照截图、多标签页双开测试记录。
 
 ## 回退
 

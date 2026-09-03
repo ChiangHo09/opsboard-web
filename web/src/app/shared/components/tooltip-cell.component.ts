@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ClarityModule } from '@clr/angular';
+import { ClrTooltipModule } from '@clr/angular/popover/tooltip';
 
 /**
  * 工具提示单元格组件
@@ -17,7 +17,7 @@ import { ClarityModule } from '@clr/angular';
 @Component({
   selector: 'app-tooltip-cell',
   standalone: true,
-  imports: [ClarityModule],
+  imports: [ClrTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="tooltip-cell" #container>
@@ -28,7 +28,14 @@ import { ClarityModule } from '@clr/angular';
       }
       @if (showTooltip()) {
         <clr-tooltip>
-          <span clrTooltipContent [innerHTML]="content()"></span>
+          <span clrTooltipTrigger class="trigger-overlay"></span>
+          <clr-tooltip-content *clrIfOpen clrPosition="bottom-left">
+            @if (isHtml()) {
+              <span [innerHTML]="content()"></span>
+            } @else {
+              {{ content() }}
+            }
+          </clr-tooltip-content>
         </clr-tooltip>
       }
     </div>
@@ -44,9 +51,16 @@ import { ClarityModule } from '@clr/angular';
       }
       clr-tooltip {
         position: absolute;
-        top: 100%;
+        top: 0;
         left: 0;
-        z-index: 1;
+        width: 100%;
+        height: 100%;
+      }
+      .trigger-overlay {
+        position: absolute;
+        inset: 0;
+        display: block;
+        cursor: default;
       }
     `
   ]

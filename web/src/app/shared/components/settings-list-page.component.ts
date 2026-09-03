@@ -5,14 +5,16 @@ import {
   Type,
   effect,
   inject,
+  InjectionToken,
   input,
   output,
   signal,
+  untracked,
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { ClarityModule } from '@clr/angular';
+import { ClrIconModule, ClrSpinnerModule } from '@clr/angular';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from './data-table.component';
@@ -30,12 +32,12 @@ export interface SettingsAction {
   handler: () => void;
 }
 
-export const SETTINGS_CONTEXT = 'SETTINGS_CONTEXT';
+export const SETTINGS_CONTEXT = new InjectionToken<SettingsContext>('SETTINGS_CONTEXT');
 
 @Component({
   selector: 'app-settings-list-page',
   standalone: true,
-  imports: [ClarityModule, DataTableComponent, ConfirmDialogComponent],
+  imports: [ClrIconModule, ClrSpinnerModule, DataTableComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="settings-list-page">
@@ -72,8 +74,8 @@ export const SETTINGS_CONTEXT = 'SETTINGS_CONTEXT';
           [severity]="'warning'"
           [confirmText]="'删除'"
           [cancelText]="'取消'"
-          (confirm)="confirmDelete()"
-          (cancel)="cancelDelete()"
+          (confirmed)="confirmDelete()"
+          (cancelled)="cancelDelete()"
         ></app-confirm-dialog>
       }
     </div>
@@ -158,7 +160,15 @@ export class SettingsListPageComponent<
       }
     });
 
-    this.loadData();
+    // 首次加载必须等 required inputs 就绪：构造期读取 fetchPage 会抛 NG0950，
+    // effect 首次执行发生在输入赋值之后（Angular 官方 signal input 时序）。
+    let initialLoadDone = false;
+    effect(() => {
+      this.fetchPage();
+      if (initialLoadDone) return;
+      initialLoadDone = true;
+      untracked(() => this.loadData());
+    });
   }
 
   loadData(): void {

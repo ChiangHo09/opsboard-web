@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { ClarityModule } from '@clr/angular';
+import { ClrIconModule } from '@clr/angular';
 
 /**
  * 操作按钮组件
@@ -8,7 +8,7 @@ import { ClarityModule } from '@clr/angular';
 @Component({
   selector: 'app-action-buttons',
   standalone: true,
-  imports: [ClarityModule],
+  imports: [ClrIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="action-buttons">

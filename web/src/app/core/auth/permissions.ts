@@ -31,6 +31,20 @@ export const PERMISSIONS = {
 } as const;
 
 /**
+ * 设置模块相关权限集合（自 react-web constants/permissions.ts 平移）：
+ * 拥有任一设置 Tab 权限即可见导航「设置」入口
+ */
+export const SETTINGS_RELATED_PERMISSIONS: readonly string[] = [
+  PERMISSIONS.SETTINGS_USER,
+  PERMISSIONS.SETTINGS_RBAC,
+  PERMISSIONS.SETTINGS_SYSCODE,
+  PERMISSIONS.SETTINGS_LOGS,
+  PERMISSIONS.SETTINGS_DEV,
+  PERMISSIONS.SETTINGS_VERSION,
+  PERMISSIONS.SETTINGS_ABOUT,
+];
+
+/**
  * 路由与权限的映射表，用于全局路由守卫（permissionGuard）
  */
 export const ROUTE_PERMISSION_MAP: Record<string, string> = {

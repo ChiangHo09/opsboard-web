@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { ClarityModule } from '@clr/angular';
+import { ClrModalModule } from '@clr/angular';
 
 /**
  * 确认对话框组件
@@ -8,10 +8,10 @@ import { ClarityModule } from '@clr/angular';
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
-  imports: [ClarityModule],
+  imports: [ClrModalModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <clr-modal [(clrModalOpen)]="isOpen" [clrModalClosable]="true">
+    <clr-modal [clrModalOpen]="open()" [clrModalClosable]="true" (clrModalOpenChange)="onModalOpenChange($event)">
       <h3 class="modal-title">{{ title() }}</h3>
       <div class="modal-body">
         <div class="content" [class]="severity()">{{ content() }}</div>
@@ -52,26 +52,20 @@ export class ConfirmDialogComponent {
   readonly severity = input<'error' | 'warning' | 'info'>('warning');
   readonly confirmColor = input('btn-danger');
 
-  readonly confirmClick = output<void>();
-  readonly cancelClick = output<void>();
+  readonly confirmed = output<void>();
+  readonly cancelled = output<void>();
 
-  get isOpen(): boolean {
-    return this.open();
-  }
-
-  set isOpen(value: boolean) {
+  onModalOpenChange(value: boolean): void {
     if (!value) {
-      this.cancelClick.emit();
+      this.cancelled.emit();
     }
   }
 
   onConfirm(): void {
-    this.confirmClick.emit();
-    this.isOpen = false;
+    this.confirmed.emit();
   }
 
   onCancel(): void {
-    this.cancelClick.emit();
-    this.isOpen = false;
+    this.cancelled.emit();
   }
 }

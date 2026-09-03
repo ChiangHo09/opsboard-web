@@ -8,11 +8,12 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { ClarityModule } from '@clr/angular';
+import { ClrIconModule, ClrSpinnerModule } from '@clr/angular';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from './data-table.component';
@@ -30,7 +31,7 @@ export interface SearchFormContext<T> {
 @Component({
   selector: 'app-base-list-page',
   standalone: true,
-  imports: [ClarityModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent],
+  imports: [ClrIconModule, ClrSpinnerModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="list-page">
@@ -99,8 +100,8 @@ export interface SearchFormContext<T> {
           [severity]="'warning'"
           [confirmText]="'删除'"
           [cancelText]="'取消'"
-          (confirm)="confirmDelete()"
-          (cancel)="cancelDelete()"
+          (confirmed)="confirmDelete()"
+          (cancelled)="cancelDelete()"
         ></app-confirm-dialog>
       }
 
@@ -227,6 +228,8 @@ export class BaseListPageComponent<
   readonly canViewDetail = input(true);
   readonly selectionType = input<'single' | 'multi' | 'none'>('none');
   readonly isMobile = input(false);
+  /** 开启后，「新建」按钮直接打开空详情面板（传入 item=null），由 DetailContentComponent 自行处理新建 */
+  readonly detailForNew = input(false);
 
   readonly rowAdded = output<void>();
   readonly dataExported = output<Blob>();
@@ -294,14 +297,24 @@ export class BaseListPageComponent<
     effect(() => {
       const Component = this.DetailContentComponent();
       const row = this.selectedRow();
+      const panelOpen = this.showDetailPanel();
       const v = ++detailVersion;
       detailSub?.unsubscribe();
       detailSub = null;
       this.detailRef?.destroy();
       this.detailRef = undefined;
-      if (Component && row && this.detailContainer() && !this.isMobile()) {
+      if (Component && (row || panelOpen) && this.detailContainer() && !this.isMobile()) {
         this.detailRef = this.detailContainer()!.createComponent(Component);
         this.detailRef.setInput('item', row);
+        const instance = this.detailRef.instance as {
+          saved?: { subscribe: (fn: () => void) => void };
+          closed?: { subscribe: (fn: () => void) => void };
+        };
+        instance.saved?.subscribe(() => {
+          this.closeDetail();
+          this.loadData();
+        });
+        instance.closed?.subscribe(() => this.closeDetail());
         detailSub = new Subscription(() => {
           if (v === detailVersion) {
             this.detailRef?.destroy();
@@ -311,7 +324,15 @@ export class BaseListPageComponent<
       }
     });
 
-    this.loadData();
+    // 首次加载必须等 required inputs 就绪：构造期读取 fetchPage 会抛 NG0950，
+    // effect 首次执行发生在输入赋值之后（Angular 官方 signal input 时序）。
+    let initialLoadDone = false;
+    effect(() => {
+      this.fetchPage();
+      if (initialLoadDone) return;
+      initialLoadDone = true;
+      untracked(() => this.loadData());
+    });
   }
 
   loadData(): void {
@@ -344,7 +365,12 @@ export class BaseListPageComponent<
   }
 
   onAddClick(): void {
-    this.rowAdded.emit();
+    if (this.detailForNew() && this.DetailContentComponent()) {
+      this.selectedRow.set(null);
+      this.showDetailPanel.set(true);
+    } else {
+      this.rowAdded.emit();
+    }
   }
 
   onExportClick(): void {

@@ -6,7 +6,6 @@ import {
   signal,
   HostListener,
 } from '@angular/core';
-import { ClarityModule } from '@clr/angular';
 
 export interface ColumnConfig<T> {
   id: string;
@@ -18,7 +17,7 @@ export interface ColumnConfig<T> {
 @Component({
   selector: 'app-clickable-table-row',
   standalone: true,
-  imports: [ClarityModule],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div

@@ -1,0 +1,153 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { ClrTabsModule } from '@clr/angular/layout/tabs';
+import { AuthService } from '../../core/auth/auth.service';
+import { PERMISSIONS } from '../../core/auth/permissions';
+import { SETTINGS_CONTEXT, SettingsContext } from '../../shared/components/settings-list-page.component';
+import { VersionLogApiService } from './version-log-api.service';
+import { UserTabComponent } from './tabs/user-tab.component';
+import { PermissionTabComponent } from './tabs/permission-tab.component';
+import { SysCodeTabComponent } from './tabs/sys-code-tab.component';
+import { AuditLogTabComponent } from './tabs/audit-log-tab.component';
+import { VersionLogTabComponent } from './tabs/version-log-tab.component';
+import { AboutTabComponent } from './tabs/about-tab.component';
+import { DeveloperOptionsTabComponent } from './tabs/developer-options-tab.component';
+
+interface TabDef {
+  key: string;
+  label: string;
+  permission: string;
+}
+
+@Component({
+  selector: 'app-settings-page',
+  standalone: true,
+  imports: [
+    ClrTabsModule,
+    UserTabComponent,
+    PermissionTabComponent,
+    SysCodeTabComponent,
+    AuditLogTabComponent,
+    VersionLogTabComponent,
+    AboutTabComponent,
+    DeveloperOptionsTabComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    {
+      provide: SETTINGS_CONTEXT,
+      useFactory: () => {
+        const actions: (() => void)[] = [];
+        return {
+          registerActions: (newActions: { handler: () => void }[]) => {
+            actions.length = 0;
+            newActions.forEach((a) => actions.push(a.handler));
+          },
+          unregisterActions: () => {
+            actions.length = 0;
+          },
+        } satisfies SettingsContext;
+      },
+    },
+  ],
+  template: `
+    <section class="settings-page">
+      <clr-tabs>
+        @for (tab of visibleTabs(); track tab.key) {
+          <clr-tab>
+            <button clrTabLink>{{ tab.label }}</button>
+            <ng-template [(clrIfActive)]="tabActiveMap[tab.key]" (clrIfActiveChange)="onTabChange(tab.key)">
+              <clr-tab-content>
+                @if (visitedTabs().has(tab.key)) {
+                  @switch (tab.key) {
+                    @case ('users') { <app-user-tab /> }
+                    @case ('rbac') { <app-permission-tab /> }
+                    @case ('syscode') { <app-sys-code-tab /> }
+                    @case ('logs') { <app-audit-log-tab /> }
+                    @case ('dev') { <app-developer-options-tab /> }
+                    @case ('version') { <app-version-log-tab /> }
+                    @case ('about') {
+                      <app-about-tab [latestVersion]="latestVersion()" [latestBuildDate]="latestBuildDate()" />
+                    }
+                  }
+                }
+              </clr-tab-content>
+            </ng-template>
+          </clr-tab>
+        }
+      </clr-tabs>
+    </section>
+  `,
+  styles: [
+    `
+      .settings-page {
+        padding: var(--clr-spacing-7, 2rem);
+      }
+    `,
+  ],
+})
+export class SettingsPageComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
+  private readonly versionLogApi = inject(VersionLogApiService);
+
+  readonly latestVersion = signal('');
+  readonly latestBuildDate = signal('');
+
+  protected readonly visitedTabs = signal<Set<string>>(new Set<string>());
+
+  tabActiveMap: Record<string, boolean> = {};
+
+  protected readonly allTabs: TabDef[] = [
+    { key: 'users', label: '用户管理', permission: PERMISSIONS.SETTINGS_USER },
+    { key: 'rbac', label: '权限管理', permission: PERMISSIONS.SETTINGS_RBAC },
+    { key: 'syscode', label: '代码表维护', permission: PERMISSIONS.SETTINGS_SYSCODE },
+    { key: 'logs', label: '日志', permission: PERMISSIONS.SETTINGS_LOGS },
+    { key: 'dev', label: '开发人员选项', permission: PERMISSIONS.SETTINGS_DEV },
+    { key: 'version', label: '版本变更', permission: PERMISSIONS.SETTINGS_VERSION },
+    { key: 'about', label: '关于', permission: PERMISSIONS.SETTINGS_ABOUT },
+  ];
+
+  protected readonly visibleTabs = computed(() =>
+    this.allTabs.filter((t) => this.auth.hasPermission(t.permission))
+  );
+
+  constructor() {
+    const tabParam = this.route.snapshot.paramMap.get('tab') ?? '';
+    const initialKey =
+      this.allTabs.some((t) => t.key === tabParam) ? tabParam : this.allTabs[0]?.key ?? 'users';
+
+    effect(() => {
+      const tabs = this.visibleTabs();
+      for (const t of tabs) {
+        this.tabActiveMap[t.key] = t.key === initialKey;
+      }
+      this.visitedTabs.update((s) => new Set(s).add(initialKey));
+    });
+
+    // AboutTab 契约：构建信息取版本日志最新一条（非构建时间戳）
+    this.versionLogApi
+      .getList({ page: 1, pageSize: 1 })
+      .then((result) => {
+        const latest = result.data[0];
+        if (latest) {
+          this.latestVersion.set(latest.version);
+          this.latestBuildDate.set(latest.buildDate);
+        }
+      })
+      .catch(() => {
+        // 版本日志不可用时不阻塞设置页
+      });
+  }
+
+  onTabChange(activeKey: string): void {
+    this.visitedTabs.update((s) => new Set(s).add(activeKey));
+  }
+}

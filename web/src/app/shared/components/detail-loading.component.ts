@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { ClarityModule } from '@clr/angular';
+import { ClrSpinnerModule } from '@clr/angular';
 
 /**
  * 详情加载组件
@@ -8,7 +8,7 @@ import { ClarityModule } from '@clr/angular';
 @Component({
   selector: 'app-detail-loading',
   standalone: true,
-  imports: [ClarityModule],
+  imports: [ClrSpinnerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="loading-container">

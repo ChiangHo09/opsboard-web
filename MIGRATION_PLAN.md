@@ -320,6 +320,9 @@ web/
 | COMP-03 | 组件必须声明 `standalone: true`         | Angular 编译器                         |
 | COMP-04 | 组件模板使用 `OnPush` 变更检测策略            | ESLint                              |
 | COMP-05 | 组件输入使用 `input()` 函数（Signal-based） | 人工 review                           |
+| COMP-06 | **Clarity 组件用法必须完全遵循官方文档指导**：`<clr-tooltip>` 必须包含 `clrTooltipTrigger` 触发器 + `<clr-tooltip-content clrPosition>` 内容元素的标准三元素结构；Modal 的 `clrModalOpen` 使用分离绑定（`[clrModalOpen]` + `(clrModalOpenChange)`）；表单控件必须使用 `<clr-input-container>` + `<input clrInput>`、`<clr-select-container>` + `<select clrSelect>` 等官方容器结构而非 CSS class 模拟；Datagrid 行标识通过 `*clrDgItems` + `[clrDgItem]` 处理 | 人工 review + ESLint 自定义规则 |
+| COMP-07 | **按需导入 Clarity 子模块**：禁止导入完整 `ClarityModule`；必须按需导入 `ClrDatagridModule`、`ClrModalModule`、`ClrButtonModule`、`ClrIconModule` 等独立模块，以支持 tree-shaking | ESLint (import/no-restricted-paths) |
+| COMP-08 | **Datagrid 行选择必须使用 Clarity v18 标准 API**：单选用 `clrDgSelectionType="single"` + `[(clrDgSelected)]`，多选用 `clrDgSelectionType="multiple"`；禁止使用已移除的 `clrDgSingleSelected` | 人工 review |
 
 ### 5.3 样式约束（STYLE-）
 
@@ -330,6 +333,8 @@ web/
 | STYLE-03 | 禁止魔法断点 `@media (max-width: 768px)`    | Stylelint |
 | STYLE-04 | 只消费 Clarity Token（`--clr-*`、`@clr-*`） | 人工 review |
 | STYLE-05 | 移动端响应式仅在 `_responsive.scss` 中定义       | 文件检查      |
+| STYLE-06 | **前端 UI 风格必须仿 VMware vCenter 控制台风格**：使用 Clarity `clr-main-container` + `clr-header` + `clr-vertical-nav` + `clr-content` 标准 Shell 布局；导航侧边栏深色背景 + 白色文字；顶部 Header 品牌色条；面包屑使用 `<clr-breadcrumb>`；紧凑密度表格使用 `class="datagrid-compact"`（v18 官方 API：`datagrid-compact` CSS 类，非旧版 `clrDgCompact` 输入）；品牌色通过 `--clr-color-action-*` token 定制为 vCenter 蓝色调 | 人工 review + 视觉走查 |
+| STYLE-07 | **全局主题定制**：在 `_tokens.scss` 中覆盖 Clarity 默认 token，实现 vCenter 配色方案；`index.html` 的 `body` 声明 `cds-theme="light"` 并添加品牌色 CSS 变量覆盖 | 文件检查 |
 
 ### 5.4 架构约束（ARCH-）
 
@@ -447,7 +452,7 @@ web/
 
   - 验收：路由配置包含所有 R-01 至 R-12 路由
 
-  - 证据：app.routes.ts 12 条路由全部 loadComponent 懒加载（/login、/app/* 10 个子路由含 settings/:tab?、兜底 **），authGuard + permissionGuard 挂 /app 父级；页面为占位组件（PlaceholderPageComponent + route data.title），t04~t08 替换指向；单测覆盖守卫重定向/放行/子路由映射
+  - 证据：app.routes.ts 12 条路由全部 loadComponent 懒加载（/login、/app/* 10 个子路由含 settings/:tab?（t07 期间修正为 settings 与 settings/:tab 兄弟路由：Angular Router 不支持 :tab? 可选参数语法）、兜底 **），authGuard + permissionGuard 挂 /app 父级；页面为占位组件（PlaceholderPageComponent + route data.title），t04~t08 替换指向；单测覆盖守卫重定向/放行/子路由映射
 
   - 人时：4
 
@@ -717,14 +722,14 @@ web/
 
   - 回退：删除 feature 文件
 
-- [ ] 2.3.9 迁移 settings（设置）
+- [x] 2.3.9 迁移 settings（设置） done:2026-09-04
   - 命令：手动创建
 
   - 涉及：`web/src/app/features/settings/`
 
   - 验收：设置页面各 Tab 可正常切换
 
-  - 证据：
+  - 证据：7 个 API 服务（user/permission/sys-code/audit-log/version-log/security/settings）+ settings-page.component.ts（`settings` 与 `settings/:tab` 兄弟路由 + 权限驱动 Tab 显隐）+ tabs/ 下 16 个组件（UserTab/PermissionTab 权限树/SysCodeTab/AuditLogTab/VersionLogTab/AboutTab/DeveloperOptionsTab + 搜索表单 + 详情面板）。AboutTab buildDate 取 versionLog 最新一条；7 个 SETTINGS_* 权限常量与 react-web 逐字一致；token/permissions 存 sessionStorage（M7）。验证：ng build / ng lint / selfcheck 7/7 PASS。修复记录（2026-09-04）：路由 `settings/:tab?` 可选参数语法不受 Angular Router 支持（defaultUrlMatcher 把 `tab?` 当参数名，`/app/settings` 落到 `**` 显示「页面不存在」），改为兄弟路由；`base-list-page`/`settings-list-page` 构造期读取 required input `fetchPage` 抛 NG0950，首次加载移入 effect（输入赋值后执行）。7 Tab 后端联调手测待做
 
   - 人时：12
 
@@ -931,23 +936,25 @@ web/
 
 ### 阶段 2：组件资产（依赖：阶段 1）
 
-**里程碑**：所有 shared 组件可复用
+**里程碑**：所有 shared 组件可复用，且完全符合 Clarity Design 官方文档指导
 
 **产出物**：
 
-- native 级别组件（直接使用 Clarity）
+- native 级别组件（直接使用 Clarity，严格遵循官方文档的组件结构与 API）
 
-- wrap 级别组件（封装 Clarity 适配现有 API）
+- wrap 级别组件（封装 Clarity 适配现有 API，组件用法符合官方指导）
 
-- custom 级别组件（自定义实现）
+- custom 级别组件（自定义实现，优先使用 Clarity 组件而非 CSS class 模拟）
 
 - directives、pipes、models、utils
+
+- `_tokens.scss` 中的 vCenter 风格主题定制（品牌色覆盖）
 
 **依赖关系**：需要阶段 1 完成（核心服务）
 
 ### 阶段 3：页面迁移（依赖：阶段 2）
 
-**里程碑**：所有业务页面可正常工作
+**里程碑**：所有业务页面可正常工作，UI 呈现 vCenter 控制台风格
 
 **产出物**：
 
@@ -1124,6 +1131,8 @@ PASS: 7 checks
 | 2026-09-02 | 测试覆盖率   | 60% / 70% / 80%                    | 70%（关键路径 90%）                   | 平衡测试成本与代码质量                                                                                                                   |
 | 2026-09-02 | 自检脚本依赖  | 使用第三方库 / 仅用 Node 内置模块              | 仅用 Node 内置模块                    | 跨平台兼容，零依赖                                                                                                                     |
 | 2026-09-02 | 事实核查与修订 | 维持初版命令 / 按官方文档修订                   | 按官方文档修订                         | 核实 Angular 21（Vitest 默认、zoneless 默认、TS ≥5.9）与 Clarity v18（移除 @clr/icons、需 @angular/cdk、Datagrid 单选 API 重构），修正脚手架命令、依赖清单与组件映射表 |
+| 2026-09-03 | Clarity 组件用法规范 | 自由发挥 / 严格遵循官方文档指导            | 严格遵循 Clarity Design 官方文档指导          | 联调审查发现 Tooltip 三元素结构缺失、Datagrid 缺 clrDgRowKey、Modal getter/setter 模式、CSS class 代替组件等问题；组件约束章节新增三条规则 |
+| 2026-09-03 | UI 风格选型 | 通用白底企业后台 / vCenter 控制台风格            | 仿 VMware vCenter 控制台风格              | 项目要求使用 Clarity Design System，应发挥其 vCenter 级别的布局能力；样式约束章节新增两条规则，要求 clr-main-container + clr-header + clr-vertical-nav 标准 Shell 布局 |
 
 ***
 
@@ -1224,4 +1233,4 @@ node scripts/selfcheck.mjs
 
 **文档完成日期**：2026-09-02
 
-**最后更新**：2026-09-02
+**最后更新**：2026-09-03

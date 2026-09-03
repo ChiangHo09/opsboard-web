@@ -7,7 +7,8 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ClarityModule } from '@clr/angular';
+import { ClrIconModule } from '@clr/angular';
+import { ClrSelectModule } from '@clr/angular/forms/select';
 
 export interface Region {
   code: string;
@@ -25,15 +26,15 @@ export interface RegionSelection {
 @Component({
   selector: 'app-region-cascader',
   standalone: true,
-  imports: [ClarityModule],
+  imports: [ClrIconModule, ClrSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="region-cascader" [class.disabled]="disabled()">
       <div class="cascader-row">
-        <div class="cascader-field">
-          <label class="cascader-label">省/直辖市</label>
+        <clr-select-container class="cascader-field">
+          <label>省/直辖市</label>
           <select
-            class="clr-select cascader-select"
+            clrSelect
             [value]="selectedProvinceId()"
             (change)="onProvinceChange($event)"
             [disabled]="disabled()"
@@ -43,12 +44,12 @@ export interface RegionSelection {
               <option [value]="p.code">{{ p.name }}</option>
             }
           </select>
-        </div>
+        </clr-select-container>
 
-        <div class="cascader-field">
-          <label class="cascader-label">市</label>
+        <clr-select-container class="cascader-field">
+          <label>市</label>
           <select
-            class="clr-select cascader-select"
+            clrSelect
             [value]="selectedCityId()"
             (change)="onCityChange($event)"
             [disabled]="disabled() || !selectedProvinceId()"
@@ -58,12 +59,12 @@ export interface RegionSelection {
               <option [value]="c.code">{{ c.name }}</option>
             }
           </select>
-        </div>
+        </clr-select-container>
 
-        <div class="cascader-field">
-          <label class="cascader-label">区/县</label>
+        <clr-select-container class="cascader-field">
+          <label>区/县</label>
           <select
-            class="clr-select cascader-select"
+            clrSelect
             [value]="selectedDistrictId()"
             (change)="onDistrictChange($event)"
             [disabled]="disabled() || !selectedCityId()"
@@ -73,7 +74,7 @@ export interface RegionSelection {
               <option [value]="d.code">{{ d.name }}</option>
             }
           </select>
-        </div>
+        </clr-select-container>
       </div>
 
       @if (error()) {
@@ -101,16 +102,6 @@ export interface RegionSelection {
       .cascader-field {
         flex: 1;
         min-width: 160px;
-        display: flex;
-        flex-direction: column;
-        gap: var(--clr-spacing-1, 0.25rem);
-      }
-      .cascader-label {
-        font-size: var(--clr-p4-font-size, 0.55rem);
-        color: var(--clr-color-neutral-600, #666666);
-      }
-      .cascader-select {
-        width: 100%;
       }
       .cascader-error {
         display: flex;

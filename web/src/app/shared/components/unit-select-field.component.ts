@@ -4,41 +4,44 @@ import {
   input,
   output,
 } from '@angular/core';
-import { ClarityModule } from '@clr/angular';
+import { ClrInputModule } from '@clr/angular/forms/input';
+import { ClrSelectModule } from '@clr/angular/forms/select';
 
 export type StorageUnit = 'GB' | 'TB';
 
 @Component({
   selector: 'app-unit-select-field',
   standalone: true,
-  imports: [ClarityModule],
+  imports: [ClrInputModule, ClrSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="unit-select-field" [class.readonly]="!isEditing()">
-      <label class="field-label">{{ label() }}</label>
+    @if (isEditing()) {
       <div class="field-input-row">
-        @if (isEditing()) {
+        <clr-input-container class="value-container">
+          <label>{{ label() }}</label>
           <input
+            clrInput
             type="number"
-            class="clr-input value-input"
-            [value]="value()"
             [min]="0"
+            [value]="value()"
             (input)="onValueInput($event)"
             placeholder="0"
           />
-          <select
-            class="clr-select unit-select"
-            [value]="unit()"
-            (change)="onUnitChange($event)"
-          >
+        </clr-input-container>
+        <clr-select-container class="unit-container">
+          <label>单位</label>
+          <select clrSelect [value]="unit()" (change)="onUnitChange($event)">
             <option value="GB">GB</option>
             <option value="TB">TB</option>
           </select>
-        } @else {
-          <span class="readonly-value">{{ value() }} {{ unit() }}</span>
-        }
+        </clr-select-container>
       </div>
-    </div>
+    } @else {
+      <div class="unit-select-field readonly-value-row">
+        <label class="field-label">{{ label() }}</label>
+        <span class="readonly-value">{{ value() }} {{ unit() }}</span>
+      </div>
+    }
   `,
   styles: [
     `
@@ -54,22 +57,24 @@ export type StorageUnit = 'GB' | 'TB';
       .field-input-row {
         display: flex;
         gap: var(--clr-spacing-2, 0.5rem);
-        align-items: center;
+        align-items: flex-end;
       }
-      .value-input {
+      clr-input-container.value-container {
         flex: 1;
         min-width: 0;
       }
-      .unit-select {
-        width: 80px;
+      clr-select-container.unit-container {
+        width: 110px;
         flex-shrink: 0;
+      }
+      .readonly-value-row {
+        display: flex;
+        flex-direction: column;
+        gap: var(--clr-spacing-1, 0.25rem);
       }
       .readonly-value {
         font-size: var(--clr-p2-font-size, 0.65rem);
         color: var(--clr-color-neutral-800, #1a1a1a);
-      }
-      .readonly {
-        opacity: 0.9;
       }
     `,
   ],

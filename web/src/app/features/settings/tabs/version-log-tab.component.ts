@@ -1,0 +1,371 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ComponentRef,
+  TemplateRef,
+  effect,
+  inject,
+  signal,
+  viewChild,
+  ViewContainerRef,
+} from '@angular/core';
+import { Subscription } from 'rxjs';
+import { ClrIconModule, ClrSpinnerModule } from '@clr/angular';
+import { AuthService } from '../../../core/auth/auth.service';
+import { NotificationService } from '../../../core/notify/notification.service';
+import { handleAsyncError } from '../../../shared/utils/error-handler';
+import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
+import { TooltipCellComponent } from '../../../shared/components/tooltip-cell.component';
+import { SETTINGS_CONTEXT, SettingsAction, SettingsContext } from '../../../shared/components/settings-list-page.component';
+import { VersionLogApiService, VersionLogRow } from '../version-log-api.service';
+import { VersionLogSearchFormComponent, VersionLogSearchParams } from './version-log-search-form.component';
+import { VersionLogDetailContentComponent } from './version-log-detail-content.component';
+
+@Component({
+  selector: 'app-version-log-tab',
+  standalone: true,
+  imports: [
+    ClrIconModule,
+    ClrSpinnerModule,
+    DataTableComponent,
+    ConfirmDialogComponent,
+    TooltipCellComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [
+    `
+      .version-log-tab {
+        display: flex;
+        flex-direction: column;
+        gap: var(--clr-spacing-4, 1rem);
+      }
+      .toolbar {
+        display: flex;
+        justify-content: flex-end;
+      }
+      .table-container {
+        position: relative;
+        min-height: 200px;
+      }
+      .loading-state,
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: var(--clr-spacing-9, 4rem);
+        gap: var(--clr-spacing-4, 1rem);
+        color: var(--clr-color-neutral-600, #666666);
+      }
+      .detail-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 560px;
+        max-width: 92vw;
+        background: var(--clr-color-neutral-0, #ffffff);
+        border-left: 1px solid var(--clr-color-neutral-200, #cccccc);
+        box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+      }
+      .detail-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--clr-spacing-3, 0.75rem) var(--clr-spacing-4, 1rem);
+        border-bottom: 1px solid var(--clr-color-neutral-200, #cccccc);
+      }
+      .detail-panel-header h3 {
+        margin: 0;
+        font-size: var(--clr-h5-font-size, 1rem);
+      }
+      .detail-panel-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: var(--clr-spacing-4, 1rem);
+      }
+      .search-section {
+        background: var(--clr-color-neutral-50, #fafafa);
+        border: 1px solid var(--clr-color-neutral-200, #cccccc);
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+      }
+      .search-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--clr-spacing-2, 0.5rem);
+        padding: 0 var(--clr-spacing-4, 1rem) var(--clr-spacing-3, 0.75rem);
+      }
+    `,
+  ],
+  template: `
+    <div class="version-log-tab">
+      <div class="toolbar">
+        @if (canCreate()) {
+          <button type="button" class="btn btn-primary btn-sm" (click)="onCreate()">
+            <cds-icon shape="plus" size="16"></cds-icon>
+            新建版本日志
+          </button>
+        }
+      </div>
+
+      <div class="search-section">
+        <div #searchFormContainer></div>
+        <div class="search-footer">
+          <button type="button" class="btn btn-outline btn-sm" (click)="resetSearch()">重置</button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="executeSearch()">搜索</button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        @if (loading()) {
+          <div class="loading-state">
+            <clr-spinner clrSmall></clr-spinner>
+            <span>加载中...</span>
+          </div>
+        } @else if (rows().length === 0) {
+          <div class="empty-state">
+            <cds-icon shape="info-circle" size="48"></cds-icon>
+            <p>暂无数据</p>
+          </div>
+        } @else {
+          <app-data-table
+            [columns]="columns"
+            [data]="rows()"
+            [totalItems]="totalItems()"
+            [page]="page()"
+            [rowsPerPage]="rowsPerPage()"
+            [loading]="loading()"
+            [selectionType]="'none'"
+            (pageChange)="onPageChange($event)"
+            (rowsPerPageChange)="onRowsPerPageChange($event)"
+            (rowClick)="onRowClick($event)"
+          ></app-data-table>
+        }
+      </div>
+
+      @if (showDeleteConfirm()) {
+        <app-confirm-dialog
+          [open]="true"
+          [title]="'确认删除'"
+          [content]="'确定要删除版本「' + (itemToDelete()?.version ?? '') + '」吗？此操作不可撤销。'"
+          [severity]="'warning'"
+          [confirmText]="'删除'"
+          [cancelText]="'取消'"
+          (confirmed)="confirmDelete()"
+          (cancelled)="cancelDelete()"
+        ></app-confirm-dialog>
+      }
+
+      @if (showDetailPanel()) {
+        <div class="detail-panel">
+          <div class="detail-panel-header">
+            <h3>{{ selectedRow()?.id ? '编辑版本日志' : '新建版本日志' }}</h3>
+            <button type="button" class="btn btn-icon btn-sm" (click)="closeDetail()">
+              <cds-icon shape="close" size="16"></cds-icon>
+            </button>
+          </div>
+          <div class="detail-panel-content" #detailContainer></div>
+        </div>
+      }
+    </div>
+
+    <ng-template #logContentTpl let-row>
+      <app-tooltip-cell [content]="row.logContent" [isHtml]="true"></app-tooltip-cell>
+    </ng-template>
+  `,
+})
+export class VersionLogTabComponent {
+  private readonly api = inject(VersionLogApiService);
+  private readonly auth = inject(AuthService);
+  private readonly notification = inject(NotificationService);
+  private readonly settingsCtx = inject<SettingsContext | null>(SETTINGS_CONTEXT, { optional: true });
+
+  readonly searchFormContainer = viewChild.required<ViewContainerRef>('searchFormContainer');
+  readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
+  readonly logContentTpl = viewChild.required<TemplateRef<{ $implicit: VersionLogRow }>>('logContentTpl');
+
+  readonly rows = signal<VersionLogRow[]>([]);
+  readonly totalItems = signal(0);
+  readonly loading = signal(false);
+  readonly page = signal(1);
+  readonly rowsPerPage = signal(15);
+  readonly searchParams = signal<VersionLogSearchParams>({
+    version: '',
+    startTime: '',
+    endTime: '',
+    logContent: '',
+  });
+  readonly showDeleteConfirm = signal(false);
+  readonly itemToDelete = signal<VersionLogRow | null>(null);
+  readonly selectedRow = signal<VersionLogRow | null>(null);
+  readonly showDetailPanel = signal(false);
+
+  private searchFormRef?: ComponentRef<VersionLogSearchFormComponent>;
+  private searchFormSub: Subscription | null = null;
+  private detailRef?: ComponentRef<VersionLogDetailContentComponent>;
+  private detailSub: Subscription | null = null;
+
+  readonly columns: DataGridColumn<VersionLogRow>[] = [
+    { id: 'version', label: '版本号', field: 'version', width: '150px' },
+    { id: 'buildDate', label: '构建日期', field: 'buildDate', width: '180px' },
+    { id: 'logContent', label: '日志', template: undefined },
+  ];
+
+  constructor() {
+    effect(() => {
+      const tpl = this.logContentTpl();
+      if (tpl && this.columns[2].template !== tpl) {
+        this.columns[2].template = tpl;
+      }
+    });
+
+    effect(() => {
+      const container = this.searchFormContainer();
+      if (container && !this.searchFormRef) {
+        this.searchFormRef = container.createComponent(VersionLogSearchFormComponent);
+        this.searchFormRef.setInput('values', this.searchParams());
+        this.searchFormRef.setInput('onChange', (v: VersionLogSearchParams) => {
+          this.searchParams.set(v);
+        });
+        this.searchFormRef.setInput('onSearch', () => this.executeSearch());
+        this.searchFormRef.setInput('onReset', () => this.resetSearch());
+      }
+    });
+
+    effect(() => {
+      this.selectedRow();
+      const container = this.detailContainer();
+      if (!container) return;
+      this.detailSub?.unsubscribe();
+      this.detailSub = null;
+      this.detailRef?.destroy();
+      this.detailRef = undefined;
+      if (this.showDetailPanel()) {
+        this.detailRef = container.createComponent(VersionLogDetailContentComponent);
+        this.detailRef.setInput('item', this.selectedRow());
+        this.detailRef.instance.saved.subscribe(() => {
+          this.closeDetail();
+          this.loadData();
+        });
+        this.detailRef.instance.closed.subscribe(() => this.closeDetail());
+      }
+    });
+
+    this.registerActions();
+    this.loadData();
+  }
+
+  readonly canCreate = () => this.auth.hasPermission('version_log:create');
+  readonly canDelete = () => this.auth.hasPermission('version_log:delete');
+
+  private registerActions(): void {
+    if (!this.settingsCtx) return;
+    const actions: SettingsAction[] = [];
+    if (this.canCreate()) {
+      actions.push({
+        id: 'version-log-create',
+        label: '新建版本日志',
+        icon: 'plus',
+        handler: () => this.onCreate(),
+      });
+    }
+    this.settingsCtx.registerActions(actions);
+  }
+
+  loadData(): void {
+    this.loading.set(true);
+    const params = this.searchParams();
+
+    this.api
+      .getList({
+        page: this.page(),
+        pageSize: this.rowsPerPage(),
+        version: params.version || undefined,
+        startTime: params.startTime || undefined,
+        endTime: params.endTime || undefined,
+        logContent: params.logContent || undefined,
+      })
+      .then((result) => {
+        this.rows.set(result.data);
+        this.totalItems.set(result.total);
+        this.loading.set(false);
+      })
+      .catch((error: unknown) => {
+        handleAsyncError(error, this.notification);
+        this.loading.set(false);
+      });
+  }
+
+  executeSearch(): void {
+    this.page.set(1);
+    this.loadData();
+  }
+
+  resetSearch(): void {
+    this.searchParams.set({ version: '', startTime: '', endTime: '', logContent: '' });
+    this.page.set(1);
+    this.loadData();
+  }
+
+  onPageChange(newPage: number): void {
+    this.page.set(newPage);
+    this.loadData();
+  }
+
+  onRowsPerPageChange(newSize: number): void {
+    this.rowsPerPage.set(newSize);
+    this.page.set(1);
+    this.loadData();
+  }
+
+  onRowClick(row: VersionLogRow): void {
+    if (!this.auth.hasPermission('version_log:view_detail')) return;
+    this.selectedRow.set(row);
+    this.showDetailPanel.set(true);
+  }
+
+  onCreate(): void {
+    this.selectedRow.set(null);
+    this.showDetailPanel.set(true);
+  }
+
+  closeDetail(): void {
+    this.showDetailPanel.set(false);
+    this.selectedRow.set(null);
+    this.detailSub?.unsubscribe();
+    this.detailSub = null;
+    this.detailRef?.destroy();
+    this.detailRef = undefined;
+  }
+
+  requestDelete(row: VersionLogRow): void {
+    this.itemToDelete.set(row);
+    this.showDeleteConfirm.set(true);
+  }
+
+  confirmDelete(): void {
+    const item = this.itemToDelete();
+    if (!item) return;
+
+    this.api
+      .delete(item.id)
+      .then(() => {
+        this.notification.success('删除成功');
+        this.showDeleteConfirm.set(false);
+        this.itemToDelete.set(null);
+        this.loadData();
+      })
+      .catch((error: unknown) => {
+        handleAsyncError(error, this.notification);
+      });
+  }
+
+  cancelDelete(): void {
+    this.showDeleteConfirm.set(false);
+    this.itemToDelete.set(null);
+  }
+}

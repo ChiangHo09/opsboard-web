@@ -11,7 +11,9 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ClarityModule, ClrDatagrid, ClrDatagridPagination } from '@clr/angular';
+import { ClrDatagrid, ClrDatagridPagination } from '@clr/angular';
+import { ClrDatagridModule } from '@clr/angular/data/datagrid';
+import { ClrSpinnerModule } from '@clr/angular';
 
 export interface DataGridColumn<T = unknown> {
   id: string;
@@ -27,7 +29,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
 @Component({
   selector: 'app-data-table',
   standalone: true,
-  imports: [CommonModule, ClarityModule],
+  imports: [CommonModule, ClrDatagridModule, ClrSpinnerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="data-table-container">
@@ -38,6 +40,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
       }
       <clr-datagrid
         #datagrid
+        class="datagrid-compact"
         [clrDgSelectionType]="selectionType()"
         [(clrDgSelected)]="selectedItems"
         (clrDgRefresh)="onRefresh($event)"

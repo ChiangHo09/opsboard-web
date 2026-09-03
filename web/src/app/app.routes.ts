@@ -68,7 +68,22 @@ export const routes: Routes = [
             (m) => m.ChangelogPageComponent
           )
       },
-      { path: 'settings/:tab?', ...placeholderRoute('设置') },
+      // Angular Router 不支持 ':tab?' 可选参数语法（defaultUrlMatcher 会把 'tab?' 当参数名），
+      // 用标准兄弟路由表达「带/不带 tab」两种形态。
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/settings/settings-page.component').then(
+            (m) => m.SettingsPageComponent
+          )
+      },
+      {
+        path: 'settings/:tab',
+        loadComponent: () =>
+          import('./features/settings/settings-page.component').then(
+            (m) => m.SettingsPageComponent
+          )
+      },
       { path: 'stats', ...placeholderRoute('统计信息') },
       { path: 'labs', ...placeholderRoute('实验性功能') },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }

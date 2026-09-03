@@ -1,2 +1,32 @@
-// Clarity Design Token 扩展（t03/t04 填充具体 token）
+// Clarity Design Token 扩展 + vCenter 主题定制（STYLE-06/07）
 // 业务组件只允许消费 --clr-* token，禁止硬编码颜色/字号
+//
+// 注意：Clarity v18 将部分 token（如 --clr-vertical-nav-*）定义在
+// `:where(:root,:host) [cds-theme]`（即 body）层级，仅在 :root 覆盖会被
+// body 层默认值遮蔽，因此这里必须同时覆盖 :root 与 body 两级。
+
+:root,
+body {
+  /* ───────── vCenter 品牌色（VMware vSphere 控制台蓝） ───────── */
+  --app-brand-color: #1d73a6;
+  --app-brand-color-dark: #00447c;
+
+  /* ───────── vCenter 深色侧边栏（覆盖 Clarity 默认浅色 vertical-nav token） ───────── */
+  --clr-vertical-nav-bg-color: #16202c;
+  --clr-vertical-nav-item-color: #c9d1d9;
+  --clr-vertical-nav-item-active-color: #ffffff;
+  --clr-vertical-nav-hover-bg-color: rgba(255, 255, 255, 0.08);
+  --clr-vertical-nav-active-bg-color: rgba(255, 255, 255, 0.12);
+  --clr-vertical-nav-selected-bg-color: rgba(29, 115, 166, 0.45);
+  --clr-vertical-nav-selected-hover-bg-color: rgba(29, 115, 166, 0.55);
+  --clr-vertical-nav-selected-active-bg-color: rgba(29, 115, 166, 0.6);
+  --clr-vertical-nav-toggle-icon-color: #c9d1d9;
+  --clr-vertical-nav-toggle-icon-active-color: #ffffff;
+  --clr-vertical-nav-icon-active-color: #ffffff;
+  --clr-vertical-nav-divider-color: rgba(255, 255, 255, 0.12);
+
+  /* ───────── vCenter 品牌色顶栏（覆盖 Clarity 默认深灰 header token） ───────── */
+  --clr-header-bg-color: #0f2d47;
+  --clr-header-font-color: #ffffff;
+  --clr-header-font-color-hover: #ffffff;
+}

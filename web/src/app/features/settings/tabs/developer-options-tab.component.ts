@@ -1,0 +1,215 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+} from '@angular/core';
+import { ClrButtonModule, ClrIconModule } from '@clr/angular';
+import { environment } from '../../../../environments/environment';
+import { NotificationService } from '../../../core/notify/notification.service';
+import { handleAsyncError } from '../../../shared/utils/error-handler';
+import { SecurityApiService } from '../security-api.service';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
+
+interface RotateResult {
+  total: number;
+  migrated: number;
+  alreadyCurrent: number;
+  failed: number;
+  message: string;
+}
+
+@Component({
+  selector: 'app-developer-options-tab',
+  standalone: true,
+  imports: [ClrIconModule, ClrButtonModule, ConfirmDialogComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="dev-options-tab">
+      <section class="card">
+        <h3 class="card-title">
+          <cds-icon shape="bell" size="18"></cds-icon>
+          通知测试
+        </h3>
+        <div class="button-row">
+          <button type="button" class="btn btn-outline btn-sm" (click)="testNotify('success')">成功通知</button>
+          <button type="button" class="btn btn-outline btn-sm" (click)="testNotify('info')">信息通知</button>
+          <button type="button" class="btn btn-outline btn-sm" (click)="testNotify('warning')">警告通知</button>
+          <button type="button" class="btn btn-outline btn-sm" (click)="testNotify('error')">错误通知</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 class="card-title">
+          <cds-icon shape="shield" size="18"></cds-icon>
+          安全工具
+        </h3>
+        <p class="section-desc">密钥轮转：将历史工单数据迁移到当前加密密钥。执行前请确认已备份。</p>
+        <button
+          type="button"
+          class="btn btn-danger btn-sm"
+          [disabled]="rotating()"
+          (click)="showRotateConfirm.set(true)"
+        >
+          {{ rotating() ? '执行中...' : '执行密钥轮转' }}
+        </button>
+
+        @if (rotateResult(); as result) {
+          <div class="result-box">
+            <div class="result-row">总计：{{ result.total }} 条</div>
+            <div class="result-row">已迁移：{{ result.migrated }} 条</div>
+            <div class="result-row">已是当前密钥：{{ result.alreadyCurrent }} 条</div>
+            <div class="result-row">失败：{{ result.failed }} 条</div>
+            @if (result.message) {
+              <div class="result-row result-message">{{ result.message }}</div>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <h3 class="card-title">
+          <cds-icon shape="computer" size="18"></cds-icon>
+          环境信息
+        </h3>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="info-label">API 地址</span>
+            <span class="info-value">{{ apiUrl }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">生产模式</span>
+            <span class="info-value">{{ environment.production ? '是' : '否' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">客户端时间</span>
+            <span class="info-value">{{ clientTime() }}</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showRotateConfirm()) {
+      <app-confirm-dialog
+        [open]="true"
+        [title]="'确认执行密钥轮转'"
+        [content]="'密钥轮转会遍历全部历史工单并使用当前密钥重新加密，数据量大时耗时较长。确定继续吗？'"
+        [severity]="'warning'"
+        [confirmText]="'执行轮转'"
+        [cancelText]="'取消'"
+        (confirmed)="executeRotate()"
+        (cancelled)="showRotateConfirm.set(false)"
+      ></app-confirm-dialog>
+    }
+  `,
+  styles: [
+    `
+      .dev-options-tab {
+        display: flex;
+        flex-direction: column;
+        gap: var(--clr-spacing-5, 1.25rem);
+        max-width: 720px;
+      }
+      .card {
+        border: 1px solid var(--clr-color-neutral-200, #cccccc);
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+        padding: var(--clr-spacing-5, 1.25rem);
+        background: var(--clr-color-neutral-0, #ffffff);
+      }
+      .card-title {
+        display: flex;
+        align-items: center;
+        gap: var(--clr-spacing-2, 0.5rem);
+        margin: 0 0 var(--clr-spacing-4, 1rem);
+        font-size: var(--clr-h5-font-size, 1rem);
+      }
+      .section-desc {
+        margin: 0 0 var(--clr-spacing-3, 0.75rem);
+        font-size: var(--clr-p4-font-size, 0.55rem);
+        color: var(--clr-color-neutral-600, #565656);
+      }
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--clr-spacing-2, 0.5rem);
+      }
+      .result-box {
+        margin-top: var(--clr-spacing-4, 1rem);
+        border: 1px solid var(--clr-color-neutral-200, #cccccc);
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+        padding: var(--clr-spacing-4, 1rem);
+        display: flex;
+        flex-direction: column;
+        gap: var(--clr-spacing-1, 0.25rem);
+      }
+      .result-row {
+        font-size: var(--clr-p4-font-size, 0.55rem);
+      }
+      .result-message {
+        color: var(--clr-color-neutral-600, #565656);
+      }
+      .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: var(--clr-spacing-4, 1rem);
+      }
+      .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: var(--clr-spacing-1, 0.25rem);
+      }
+      .info-label {
+        font-size: var(--clr-p6-font-size, 0.6rem);
+        font-weight: 600;
+        color: var(--clr-color-neutral-600, #565656);
+        text-transform: uppercase;
+      }
+      .info-value {
+        font-size: var(--clr-p3-font-size, 0.8rem);
+        font-family: monospace;
+      }
+    `,
+  ],
+})
+export class DeveloperOptionsTabComponent {
+  private readonly notification = inject(NotificationService);
+  private readonly securityApi = inject(SecurityApiService);
+
+  readonly environment = environment;
+  readonly apiUrl = environment.apiUrl;
+
+  readonly showRotateConfirm = signal(false);
+  readonly rotating = signal(false);
+  readonly rotateResult = signal<RotateResult | null>(null);
+  readonly clientTime = signal(new Date().toLocaleString('zh-CN'));
+
+  constructor() {
+    setInterval(() => this.clientTime.set(new Date().toLocaleString('zh-CN')), 1000);
+  }
+
+  testNotify(severity: 'success' | 'info' | 'warning' | 'error'): void {
+    const labels: Record<string, string> = {
+      success: '成功',
+      info: '信息',
+      warning: '警告',
+      error: '错误',
+    };
+    this.notification.notify(`这是一条测试${labels[severity]}通知`, severity);
+  }
+
+  executeRotate(): void {
+    this.showRotateConfirm.set(false);
+    this.rotating.set(true);
+
+    this.securityApi
+      .rotateKeys()
+      .then((result) => {
+        this.rotateResult.set(result);
+        this.notification.success('密钥轮转完成');
+      })
+      .catch((error: unknown) => {
+        handleAsyncError(error, this.notification);
+      })
+      .finally(() => this.rotating.set(false));
+  }
+}
