@@ -86,4 +86,19 @@ export class MaintenanceApiService {
       });
     });
   }
+
+  export(params: MaintenanceSearchParams): Promise<Blob> {
+    const queryParams: Record<string, string> = {};
+    if (params.target) queryParams['target'] = params.target;
+    if (params.type) queryParams['type'] = params.type;
+    if (params.status) queryParams['status'] = params.status;
+    if (params.startTime) queryParams['startTime'] = params.startTime;
+    if (params.endTime) queryParams['endTime'] = params.endTime;
+
+    return new Promise((resolve, reject) => {
+      this.api
+        .get<Blob>('/maintenance/export', queryParams, 'blob')
+        .subscribe({ next: resolve, error: reject });
+    });
+  }
 }

@@ -94,7 +94,7 @@ export class ChangelogApiService {
 
     return new Promise((resolve, reject) => {
       this.api
-        .get<Blob>('/changelogs/export', queryParams)
+        .get<Blob>('/changelogs/export', queryParams, 'blob')
         .subscribe({ next: resolve, error: reject });
     });
   }

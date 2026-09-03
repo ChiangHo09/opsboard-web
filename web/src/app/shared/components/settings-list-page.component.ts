@@ -11,6 +11,7 @@ import {
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { ClarityModule } from '@clr/angular';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
@@ -135,12 +136,25 @@ export class SettingsListPageComponent<
       this.searchParams.set(params);
     });
 
+    let detailSub: Subscription | null = null;
+    let detailVersion = 0;
     effect(() => {
       const Component = this.DetailContentComponent();
       const row = this.selectedRow();
+      const v = ++detailVersion;
+      detailSub?.unsubscribe();
+      detailSub = null;
+      this.detailRef?.destroy();
+      this.detailRef = undefined;
       if (Component && row && this.detailContainer()) {
         this.detailRef = this.detailContainer()!.createComponent(Component);
         this.detailRef.setInput('item', row);
+        detailSub = new Subscription(() => {
+          if (v === detailVersion) {
+            this.detailRef?.destroy();
+            this.detailRef = undefined;
+          }
+        });
       }
     });
 

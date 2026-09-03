@@ -12,6 +12,7 @@ export interface ApiRequestOptions {
   params?: Record<string, string>;
   /** 跳过全局错误分流通知（由调用方自行处理错误展示，如登录页表单内提示） */
   skipErrorHandling?: boolean;
+  responseType?: 'json' | 'blob' | 'text';
 }
 
 /**
@@ -34,8 +35,45 @@ export class ApiClient {
     if (options.skipErrorHandling) {
       context.set(SKIP_ERROR_HANDLING, true);
     }
+    const responseType = options.responseType ?? 'json';
+    const url = `${this.baseUrl}${path}`;
+
+    if (responseType === 'blob') {
+      return this.http
+        .request(method, url, {
+          body: options.body,
+          params: options.params,
+          responseType: 'blob',
+          context,
+          headers: { Accept: '*/*' }
+        })
+        .pipe(
+          map((res) => res as T),
+          catchError((error: unknown) =>
+            throwError(() => this.handle(error, options.skipErrorHandling ?? false))
+          )
+        );
+    }
+
+    if (responseType === 'text') {
+      return this.http
+        .request(method, url, {
+          body: options.body,
+          params: options.params,
+          responseType: 'text',
+          context,
+          headers: { Accept: 'text/*' }
+        })
+        .pipe(
+          map((res) => res as T),
+          catchError((error: unknown) =>
+            throwError(() => this.handle(error, options.skipErrorHandling ?? false))
+          )
+        );
+    }
+
     return this.http
-      .request<ApiResponse<T>>(method, `${this.baseUrl}${path}`, {
+      .request<ApiResponse<T>>(method, url, {
         body: options.body,
         params: options.params,
         responseType: 'json',
@@ -50,8 +88,8 @@ export class ApiClient {
       );
   }
 
-  get<T>(endpoint: string, params?: Record<string, string>): Observable<T> {
-    return this.request<T>('GET', endpoint, { params });
+  get<T>(endpoint: string, params?: Record<string, string>, responseType?: 'json' | 'blob' | 'text'): Observable<T> {
+    return this.request<T>('GET', endpoint, { params, responseType });
   }
 
   post<T>(

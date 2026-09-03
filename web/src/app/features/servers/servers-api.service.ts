@@ -176,7 +176,7 @@ export class ServersApiService {
 
     return new Promise((resolve, reject) => {
       this.api
-        .get<Blob>('/servers/export', queryParams)
+        .get<Blob>('/servers/export', queryParams, 'blob')
         .subscribe({ next: resolve, error: reject });
     });
   }

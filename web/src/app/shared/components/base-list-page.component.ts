@@ -11,6 +11,7 @@ import {
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { ClarityModule } from '@clr/angular';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
@@ -257,8 +258,13 @@ export class BaseListPageComponent<
       this.searchParams.set(params);
     });
 
+    let searchFormSub: Subscription | null = null;
+    let searchFormVersion = 0;
     effect(() => {
       const Component = this.SearchFormComponent();
+      const v = ++searchFormVersion;
+      searchFormSub?.unsubscribe();
+      searchFormSub = null;
       if (Component && this.searchFormContainer()) {
         this.searchFormRef = this.searchFormContainer().createComponent(Component);
         this.searchFormRef.setInput('values', this.searchParams());
@@ -274,15 +280,34 @@ export class BaseListPageComponent<
           this.page.set(1);
           this.loadData();
         });
+        searchFormSub = new Subscription(() => {
+          if (v === searchFormVersion) {
+            this.searchFormRef?.destroy();
+            this.searchFormRef = undefined;
+          }
+        });
       }
     });
 
+    let detailSub: Subscription | null = null;
+    let detailVersion = 0;
     effect(() => {
       const Component = this.DetailContentComponent();
       const row = this.selectedRow();
+      const v = ++detailVersion;
+      detailSub?.unsubscribe();
+      detailSub = null;
+      this.detailRef?.destroy();
+      this.detailRef = undefined;
       if (Component && row && this.detailContainer() && !this.isMobile()) {
         this.detailRef = this.detailContainer()!.createComponent(Component);
         this.detailRef.setInput('item', row);
+        detailSub = new Subscription(() => {
+          if (v === detailVersion) {
+            this.detailRef?.destroy();
+            this.detailRef = undefined;
+          }
+        });
       }
     });
 
@@ -326,6 +351,12 @@ export class BaseListPageComponent<
     const exporter = this.exportData();
     if (exporter) {
       exporter(this.searchParams()).then((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${this.title()}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
         this.dataExported.emit(blob);
       }).catch((error) => {
         handleAsyncError(error, this.notification, '导出失败');

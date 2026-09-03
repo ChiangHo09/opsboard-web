@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   OnDestroy,
   OnInit,
   inject,
@@ -173,6 +174,7 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly baseUrl = inject(ENVIRONMENT).apiUrl.replace(/\/+$/, '');
 
   readonly weekdays = ['日', '一', '二', '三', '四', '五', '六'];
@@ -280,13 +282,7 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
         { params: { page: '1', pageSize: '1000', startTime, endTime }, context: ctx }
       );
 
-    this.taskSub = {
-      unsubscribe: () => {
-        /** subscription cleanup handled by takeUntilDestroyed or manual unsubscribe */
-      }
-    };
-
-    taskObs.subscribe({
+    this.taskSub = taskObs.subscribe({
       next: (res) => {
         (res.data?.data ?? []).forEach((r) => {
           const t = r.publicationTime ?? r.publication_time ?? '';
@@ -300,7 +296,7 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
       error: () => onDone()
     });
 
-    logObs.subscribe({
+    this.logSub = logObs.subscribe({
       next: (res) => {
         (res.data?.data ?? []).forEach((r) => {
           const t = r.updateTime ?? r.update_time ?? '';
@@ -312,6 +308,13 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
         onDone();
       },
       error: () => onDone()
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.taskSub?.unsubscribe();
+      this.logSub?.unsubscribe();
+      this.taskSub = null;
+      this.logSub = null;
     });
   }
 

@@ -55,5 +55,5 @@ export class MaintenancePageComponent {
 
   readonly deleteFn = (id: string) => this.api.deleteById(id);
 
-  readonly exportFn = () => Promise.resolve(new Blob());
+  readonly exportFn = (params: MaintenanceSearchParams) => this.api.export(params);
 }
