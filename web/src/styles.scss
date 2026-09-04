@@ -1,5 +1,5 @@
 /* ───────────────── 基础样式 ───────────────── */
-@use 'styles/tokens';
+/* 设计令牌在 styles/tokens.css（angular.json styles 直挂，纯 CSS 供 IDE 索引） */
 @use 'styles/responsive';
 
 /* ───────────────── 字体（自 react-web/public/fonts 迁移） ───────────────── */

@@ -313,29 +313,29 @@ web/
 
 ### 5.2 组件约束（COMP-）
 
-| 编号      | 规则                                | 检查方式                                |
-| ------- | --------------------------------- | ----------------------------------- |
-| COMP-01 | 业务组件禁止导入 `core/layout`            | ESLint (import/no-restricted-paths) |
-| COMP-02 | 单文件单组件                            | 人工 review                           |
-| COMP-03 | 组件必须声明 `standalone: true`         | Angular 编译器                         |
-| COMP-04 | 组件模板使用 `OnPush` 变更检测策略            | ESLint                              |
-| COMP-05 | 组件输入使用 `input()` 函数（Signal-based） | 人工 review                           |
-| COMP-06 | **Clarity 组件用法必须完全遵循官方文档指导**：`<clr-tooltip>` 必须包含 `clrTooltipTrigger` 触发器 + `<clr-tooltip-content clrPosition>` 内容元素的标准三元素结构；Modal 的 `clrModalOpen` 使用分离绑定（`[clrModalOpen]` + `(clrModalOpenChange)`）；表单控件必须使用 `<clr-input-container>` + `<input clrInput>`、`<clr-select-container>` + `<select clrSelect>` 等官方容器结构而非 CSS class 模拟；Datagrid 行标识通过 `*clrDgItems` + `[clrDgItem]` 处理 | 人工 review + ESLint 自定义规则 |
-| COMP-07 | **按需导入 Clarity 子模块**：禁止导入完整 `ClarityModule`；必须按需导入 `ClrDatagridModule`、`ClrModalModule`、`ClrButtonModule`、`ClrIconModule` 等独立模块，以支持 tree-shaking | ESLint (import/no-restricted-paths) |
-| COMP-08 | **Datagrid 行选择必须使用 Clarity v18 标准 API**：单选用 `clrDgSelectionType="single"` + `[(clrDgSelected)]`，多选用 `clrDgSelectionType="multiple"`；禁止使用已移除的 `clrDgSingleSelected` | 人工 review |
+| 编号      | 规则                                                                                                                                                                                                                                                                                                                                                                                 | 检查方式                                |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| COMP-01 | 业务组件禁止导入 `core/layout`                                                                                                                                                                                                                                                                                                                                                             | ESLint (import/no-restricted-paths) |
+| COMP-02 | 单文件单组件                                                                                                                                                                                                                                                                                                                                                                             | 人工 review                           |
+| COMP-03 | 组件必须声明 `standalone: true`                                                                                                                                                                                                                                                                                                                                                          | Angular 编译器                         |
+| COMP-04 | 组件模板使用 `OnPush` 变更检测策略                                                                                                                                                                                                                                                                                                                                                             | ESLint                              |
+| COMP-05 | 组件输入使用 `input()` 函数（Signal-based）                                                                                                                                                                                                                                                                                                                                                  | 人工 review                           |
+| COMP-06 | **Clarity 组件用法必须完全遵循官方文档指导**：`<clr-tooltip>` 必须包含 `clrTooltipTrigger` 触发器 + `<clr-tooltip-content clrPosition>` 内容元素的标准三元素结构；Modal 的 `clrModalOpen` 使用分离绑定（`[clrModalOpen]` + `(clrModalOpenChange)`）；表单控件必须使用 `<clr-input-container>` + `<input clrInput>`、`<clr-select-container>` + `<select clrSelect>` 等官方容器结构而非 CSS class 模拟；Datagrid 行标识通过 `*clrDgItems` + `[clrDgItem]` 处理 | 人工 review + ESLint 自定义规则            |
+| COMP-07 | **按需导入 Clarity 子模块**：禁止导入完整 `ClarityModule`；必须按需导入 `ClrDatagridModule`、`ClrModalModule`、`ClrButtonModule`、`ClrIconModule` 等独立模块，以支持 tree-shaking                                                                                                                                                                                                                                   | ESLint (import/no-restricted-paths) |
+| COMP-08 | **Datagrid 行选择必须使用 Clarity v18 标准 API**：单选用 `clrDgSelectionType="single"` + `[(clrDgSelected)]`，多选用 `clrDgSelectionType="multiple"`；禁止使用已移除的 `clrDgSingleSelected`                                                                                                                                                                                                                 | 人工 review                           |
 
 ### 5.3 样式约束（STYLE-）
 
-| 编号       | 规则                                    | 检查方式      |
-| -------- | ------------------------------------- | --------- |
-| STYLE-01 | 禁止硬编码颜色（hex/rgb/hsla）                 | Stylelint |
-| STYLE-02 | 禁止硬编码字号（px）                           | Stylelint |
-| STYLE-03 | 禁止魔法断点 `@media (max-width: 768px)`    | Stylelint |
-| STYLE-04 | 只消费 Clarity Token（`--clr-*`、`@clr-*`） | 人工 review |
-| STYLE-05 | 移动端响应式仅在 `_responsive.scss` 中定义       | 文件检查      |
-| STYLE-06 | **前端 UI 风格必须仿 VMware vCenter 控制台风格**：使用 Clarity `clr-main-container` + `clr-header` + `clr-vertical-nav` + `clr-content` 标准 Shell 布局；导航侧边栏深色背景 + 白色文字；顶部 Header 品牌色条；面包屑使用 `<clr-breadcrumb>`；紧凑密度表格使用 `class="datagrid-compact"`（v18 官方 API：`datagrid-compact` CSS 类，非旧版 `clrDgCompact` 输入）；品牌色通过 `--clr-color-action-*` token 定制为 vCenter 蓝色调 | 人工 review + 视觉走查 |
-| STYLE-07 | **全局主题定制**：在 `_tokens.scss` 中覆盖 Clarity 默认 token，实现 vCenter 配色方案；`index.html` 的 `body` 声明 `cds-theme="light"` 并添加品牌色 CSS 变量覆盖 | 文件检查 |
-| STYLE-08 | **设计令牌唯一入口**：所有自定义 token（间距 `--clr-spacing-N`、中性色 `--clr-color-neutral-N`、语义色 `--clr-color-{action,danger,warning,success,info}-N`、圆角/投影/排印）必须在 `_tokens.scss` 登记后引用，禁止使用未登记的 `var(--*)`（未登记会被 GoLand「无法解析自定义属性」标红）；三层结构：primitives（4px 基线间距、Clarity legacy 中性色阶）/ semantic（vCenter 蓝 #0072a3）/ typography；禁止自定义 `--cds-*` 前缀（Clarity 内部命名空间）；色板刻意不别名 `--cds-alias-status-*`（cds 色板明度过高，破坏 vCenter 深灰文字层级）；组件内 `var()` fallback 仅作兜底，实际值以 `_tokens.scss` 为准 | `node scripts/check-tokens.mjs`（web/ 下运行） |
+| 编号       | 规则                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 检查方式                                      |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| STYLE-01 | 禁止硬编码颜色（hex/rgb/hsla）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Stylelint                                 |
+| STYLE-02 | 禁止硬编码字号（px）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Stylelint                                 |
+| STYLE-03 | 禁止魔法断点 `@media (max-width: 768px)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Stylelint                                 |
+| STYLE-04 | 只消费 Clarity Token（`--clr-*`、`@clr-*`）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 人工 review                                 |
+| STYLE-05 | 移动端响应式仅在 `_responsive.scss` 中定义                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 文件检查                                      |
+| STYLE-06 | **前端 UI 风格必须仿 VMware vCenter 控制台风格**：使用 Clarity `clr-main-container` + `clr-header` + `clr-vertical-nav` + `clr-content` 标准 Shell 布局；导航侧边栏深色背景 + 白色文字；顶部 Header 品牌色条；面包屑使用 `<clr-breadcrumb>`；紧凑密度表格使用 `class="datagrid-compact"`（v18 官方 API：`datagrid-compact` CSS 类，非旧版 `clrDgCompact` 输入）；品牌色通过 `--clr-color-action-*` token 定制为 vCenter 蓝色调                                                                                                                                                                                                                   | 人工 review + 视觉走查                          |
+| STYLE-07 | **全局主题定制**：在 `src/styles/tokens.css` 中覆盖 Clarity 默认 token，实现 vCenter 配色方案；`index.html` 的 `body` 声明 `cds-theme="light"` 并添加品牌色 CSS 变量覆盖                                                                                                                                                                                                                                                                                                                                                                                                                            | 文件检查                                      |
+| STYLE-08 | **设计令牌唯一入口**：所有自定义 token（间距 `--clr-spacing-N`、中性色 `--clr-color-neutral-N`、语义色 `--clr-color-{action,danger,warning,success,info}-N`、圆角/投影/排印）必须在 `src/styles/tokens.css` 登记后引用，禁止使用未登记的 `var(--*)`；该文件必须是**纯 CSS** 并经 angular.json styles 直挂（禁止 Sass `@use` 引入——JetBrains IDE 不索引 `@use` 模块链上的自定义属性，会导致 GoLand「无法解析自定义属性」误报）；三层结构：primitives（4px 基线间距、Clarity legacy 中性色阶）/ semantic（vCenter 蓝 #0072a3）/ typography；禁止自定义 `--cds-*` 前缀（Clarity 内部命名空间）；色板刻意不别名 `--cds-alias-status-*`（cds 色板明度过高，破坏 vCenter 深灰文字层级）；组件内 `var()` fallback 仅作兜底，实际值以 `tokens.css` 为准 | `node scripts/check-tokens.mjs`（web/ 下运行） |
 
 ### 5.4 架构约束（ARCH-）
 
@@ -453,7 +453,7 @@ web/
 
   - 验收：路由配置包含所有 R-01 至 R-12 路由
 
-  - 证据：app.routes.ts 12 条路由全部 loadComponent 懒加载（/login、/app/* 10 个子路由含 settings/:tab?（t07 期间修正为 settings 与 settings/:tab 兄弟路由：Angular Router 不支持 :tab? 可选参数语法）、兜底 **），authGuard + permissionGuard 挂 /app 父级；页面为占位组件（PlaceholderPageComponent + route data.title），t04~t08 替换指向；单测覆盖守卫重定向/放行/子路由映射
+  - 证据：app.routes.ts 12 条路由全部 loadComponent 懒加载（/login、/app/\* 10 个子路由含 settings/:tab?（t07 期间修正为 settings 与 settings/:tab 兄弟路由：Angular Router 不支持 :tab? 可选参数语法）、兜底 \*\*），authGuard + permissionGuard 挂 /app 父级；页面为占位组件（PlaceholderPageComponent + route data.title），t04\~t08 替换指向；单测覆盖守卫重定向/放行/子路由映射
 
   - 人时：4
 
@@ -466,7 +466,7 @@ web/
 
   - 验收：拦截器可自动刷新 token 并处理 401
 
-  - 证据：authInterceptor（Bearer 注入、401 → AuthService.refreshOnce 单飞 → 重放、认证端点与锁屏态跳过）+ errorInterceptor（HTTP 层错误 → ApiError + 分流通知、401 与锁屏态静默）；HttpContextToken SKIP_TOKEN_REFRESH / SKIP_ERROR_HANDLING 传递请求级标记；ApiClient 对位 client.ts 解包 ApiResponse + 业务码分流；单测覆盖 token 注入/刷新重放/并发单飞/刷新失败清会话/409000 分流/锁屏静默
+  - 证据：authInterceptor（Bearer 注入、401 → AuthService.refreshOnce 单飞 → 重放、认证端点与锁屏态跳过）+ errorInterceptor（HTTP 层错误 → ApiError + 分流通知、401 与锁屏态静默）；HttpContextToken SKIP\_TOKEN\_REFRESH / SKIP\_ERROR\_HANDLING 传递请求级标记；ApiClient 对位 client.ts 解包 ApiResponse + 业务码分流；单测覆盖 token 注入/刷新重放/并发单飞/刷新失败清会话/409000 分流/锁屏静默
 
   - 人时：6
 
@@ -479,7 +479,7 @@ web/
 
   - 验收：`API_BASE_URL` 可配置
 
-  - 证据：src/environments/environment.ts（production/apiUrl '/api'，InjectionToken ENVIRONMENT 可测注入）+ proxy.conf.json 代理 /api → http://localhost:8080（对位 react-web next.config.js rewrites）
+  - 证据：src/environments/environment.ts（production/apiUrl '/api'，InjectionToken ENVIRONMENT 可测注入）+ proxy.conf.json 代理 /api → <http://localhost:8080（对位> react-web next.config.js rewrites）
 
   - 人时：2
 
@@ -572,7 +572,7 @@ web/
 
   - 验收：指令可正常使用
 
-  - 证据：EnterSubmitDirective（[appEnterSubmit] 指令，防 isComposing 合成中触发）；useDebounce/useFormValidation/useMediaQuery/useCompositionInput 由 Angular Reactive Forms + rxjs debounceTime + BreakpointService 在对应 feature 中直接使用，不需独立指令
+  - 证据：EnterSubmitDirective（\[appEnterSubmit] 指令，防 isComposing 合成中触发）；useDebounce/useFormValidation/useMediaQuery/useCompositionInput 由 Angular Reactive Forms + rxjs debounceTime + BreakpointService 在对应 feature 中直接使用，不需独立指令
 
   - 人时：4
 
@@ -585,7 +585,7 @@ web/
 
   - 验收：管道可正常使用
 
-  - 证据：sanitizeHtml（DOMPurify 默认配置，`<script>`/`onerror` 等向量过滤通过）；goNullTime（YYYY/MM/DD 格式 + GoNullString + 0001-01-01 + Valid:false 边界）；chipClass（danger→label-danger / success→label-success / warning→label-warning / info→label-info / primary→label-purple / 兜底 label-default，对位 sys_code 表 listClass 字段）；单测 4+7+6 项
+  - 证据：sanitizeHtml（DOMPurify 默认配置，`<script>`/`onerror` 等向量过滤通过）；goNullTime（YYYY/MM/DD 格式 + GoNullString + 0001-01-01 + Valid:false 边界）；chipClass（danger→label-danger / success→label-success / warning→label-warning / info→label-info / primary→label-purple / 兜底 label-default，对位 sys\_code 表 listClass 字段）；单测 4+7+6 项
 
   - 人时：3
 
@@ -639,7 +639,7 @@ web/
 
   - 验收：概览页面可正常显示（统计卡片 + 运维日历 + 最近更新）
 
-  - 证据：dashboard-page.component.ts（30s 本地缓存）；dashboard-api.service.ts（驼峰/蛇形兼容适配器）；stats-overview.component.ts（2 卡片 effect 响应式）；maintenance-calendar.component.ts（纯 CSS Grid 月历 42 格）；recent-activities.component.ts（状态 Chip 颜色映射）。路由表 /app/dashboard 替换为 DashboardPageComponent。`npx ng build` 通过 · `npx ng test` 17 files / 66 tests 全过 · `npx ng lint` 通过
+  - 证据：dashboard-page.component.ts（30s 本地缓存）；dashboard-api.service.ts（驼峰/蛇形兼容适配器）；stats-overview\.component.ts（2 卡片 effect 响应式）；maintenance-calendar.component.ts（纯 CSS Grid 月历 42 格）；recent-activities.component.ts（状态 Chip 颜色映射）。路由表 /app/dashboard 替换为 DashboardPageComponent。`npx ng build` 通过 · `npx ng test` 17 files / 66 tests 全过 · `npx ng lint` 通过
 
   - 人时：4
 
@@ -730,7 +730,7 @@ web/
 
   - 验收：设置页面各 Tab 可正常切换
 
-  - 证据：7 个 API 服务（user/permission/sys-code/audit-log/version-log/security/settings）+ settings-page.component.ts（`settings` 与 `settings/:tab` 兄弟路由 + 权限驱动 Tab 显隐）+ tabs/ 下 16 个组件（UserTab/PermissionTab 权限树/SysCodeTab/AuditLogTab/VersionLogTab/AboutTab/DeveloperOptionsTab + 搜索表单 + 详情面板）。AboutTab buildDate 取 versionLog 最新一条；7 个 SETTINGS_* 权限常量与 react-web 逐字一致；token/permissions 存 sessionStorage（M7）。验证：ng build / ng lint / selfcheck 7/7 PASS。修复记录（2026-09-04）：路由 `settings/:tab?` 可选参数语法不受 Angular Router 支持（defaultUrlMatcher 把 `tab?` 当参数名，`/app/settings` 落到 `**` 显示「页面不存在」），改为兄弟路由；`base-list-page`/`settings-list-page` 构造期读取 required input `fetchPage` 抛 NG0950，首次加载移入 effect（输入赋值后执行）。7 Tab 后端联调手测待做
+  - 证据：7 个 API 服务（user/permission/sys-code/audit-log/version-log/security/settings）+ settings-page.component.ts（`settings` 与 `settings/:tab` 兄弟路由 + 权限驱动 Tab 显隐）+ tabs/ 下 16 个组件（UserTab/PermissionTab 权限树/SysCodeTab/AuditLogTab/VersionLogTab/AboutTab/DeveloperOptionsTab + 搜索表单 + 详情面板）。AboutTab buildDate 取 versionLog 最新一条；7 个 SETTINGS\_\* 权限常量与 react-web 逐字一致；token/permissions 存 sessionStorage（M7）。验证：ng build / ng lint / selfcheck 7/7 PASS。修复记录（2026-09-04）：路由 `settings/:tab?` 可选参数语法不受 Angular Router 支持（defaultUrlMatcher 把 `tab?` 当参数名，`/app/settings` 落到 `**` 显示「页面不存在」），改为兄弟路由；`base-list-page`/`settings-list-page` 构造期读取 required input `fetchPage` 抛 NG0950，首次加载移入 effect（输入赋值后执行）。7 Tab 后端联调手测待做
 
   - 人时：12
 
@@ -1124,16 +1124,16 @@ PASS: 7 checks
 
 ## 11. 决策日志
 
-| 日期         | 议题      | 备选方案                               | 选定方案                            | 理由                                                                                                                            |
-| ---------- | ------- | ---------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 2026-09-02 | UI 框架选型 | Material UI / Ant Design / Clarity | Clarity Angular v18             | 项目要求使用 VMware Clarity Design System                                                                                           |
-| 2026-09-02 | 状态管理选型  | NgRx / NgSignals / NgRx Signals    | 默认 NgSignals，复杂场景用 NgRx Signals | 平衡简单性与功能完整性                                                                                                                   |
-| 2026-09-02 | 移动端策略   | 立即实现 / 暂不实现但保留可行性                  | 暂不实现但保留可行性                      | 降低当前迁移成本，保留未来扩展能力                                                                                                             |
-| 2026-09-02 | 测试覆盖率   | 60% / 70% / 80%                    | 70%（关键路径 90%）                   | 平衡测试成本与代码质量                                                                                                                   |
-| 2026-09-02 | 自检脚本依赖  | 使用第三方库 / 仅用 Node 内置模块              | 仅用 Node 内置模块                    | 跨平台兼容，零依赖                                                                                                                     |
-| 2026-09-02 | 事实核查与修订 | 维持初版命令 / 按官方文档修订                   | 按官方文档修订                         | 核实 Angular 21（Vitest 默认、zoneless 默认、TS ≥5.9）与 Clarity v18（移除 @clr/icons、需 @angular/cdk、Datagrid 单选 API 重构），修正脚手架命令、依赖清单与组件映射表 |
-| 2026-09-03 | Clarity 组件用法规范 | 自由发挥 / 严格遵循官方文档指导            | 严格遵循 Clarity Design 官方文档指导          | 联调审查发现 Tooltip 三元素结构缺失、Datagrid 缺 clrDgRowKey、Modal getter/setter 模式、CSS class 代替组件等问题；组件约束章节新增三条规则 |
-| 2026-09-03 | UI 风格选型 | 通用白底企业后台 / vCenter 控制台风格            | 仿 VMware vCenter 控制台风格              | 项目要求使用 Clarity Design System，应发挥其 vCenter 级别的布局能力；样式约束章节新增两条规则，要求 clr-main-container + clr-header + clr-vertical-nav 标准 Shell 布局 |
+| 日期         | 议题             | 备选方案                               | 选定方案                            | 理由                                                                                                                               |
+| ---------- | -------------- | ---------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-09-02 | UI 框架选型        | Material UI / Ant Design / Clarity | Clarity Angular v18             | 项目要求使用 VMware Clarity Design System                                                                                              |
+| 2026-09-02 | 状态管理选型         | NgRx / NgSignals / NgRx Signals    | 默认 NgSignals，复杂场景用 NgRx Signals | 平衡简单性与功能完整性                                                                                                                      |
+| 2026-09-02 | 移动端策略          | 立即实现 / 暂不实现但保留可行性                  | 暂不实现但保留可行性                      | 降低当前迁移成本，保留未来扩展能力                                                                                                                |
+| 2026-09-02 | 测试覆盖率          | 60% / 70% / 80%                    | 70%（关键路径 90%）                   | 平衡测试成本与代码质量                                                                                                                      |
+| 2026-09-02 | 自检脚本依赖         | 使用第三方库 / 仅用 Node 内置模块              | 仅用 Node 内置模块                    | 跨平台兼容，零依赖                                                                                                                        |
+| 2026-09-02 | 事实核查与修订        | 维持初版命令 / 按官方文档修订                   | 按官方文档修订                         | 核实 Angular 21（Vitest 默认、zoneless 默认、TS ≥5.9）与 Clarity v18（移除 @clr/icons、需 @angular/cdk、Datagrid 单选 API 重构），修正脚手架命令、依赖清单与组件映射表    |
+| 2026-09-03 | Clarity 组件用法规范 | 自由发挥 / 严格遵循官方文档指导                  | 严格遵循 Clarity Design 官方文档指导      | 联调审查发现 Tooltip 三元素结构缺失、Datagrid 缺 clrDgRowKey、Modal getter/setter 模式、CSS class 代替组件等问题；组件约束章节新增三条规则                              |
+| 2026-09-03 | UI 风格选型        | 通用白底企业后台 / vCenter 控制台风格           | 仿 VMware vCenter 控制台风格          | 项目要求使用 Clarity Design System，应发挥其 vCenter 级别的布局能力；样式约束章节新增两条规则，要求 clr-main-container + clr-header + clr-vertical-nav 标准 Shell 布局 |
 
 ***
 
