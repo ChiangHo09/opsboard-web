@@ -4,8 +4,8 @@
 
 ## 状态
 
-- [ ] 2.3.10 统计图表页
-- [ ] 2.3.11 实验室页
+- [x] 2.3.10 统计图表页（2026-09-05，占位替换，react-web 源也为空壳）
+- [x] 2.3.11 实验室页（2026-09-05，占位替换，react-web 源也为空壳）
 
 ## 前置依赖
 
@@ -19,7 +19,11 @@ T05 完成（统计页消费 servers/customers 等聚合 API，依赖列表页 A
 | 实验室功能可用 | 逐项手测 |
 | 图表库不引入双份依赖 | `npm ls` 无冗余图表包 |
 
-## 实施步骤
+## 说明
+
+react-web 端的 `/app/stats` 和 `/app/labs` 均为纯占位页面，只渲染标题+描述文字，无 API 调用、无图表、无实验功能。Angular 迁移与之保持一致——创建两个 Standalone Component 替换 `PlaceholderPageComponent`，路由从占位指向真实组件。
+
+t08 任务文档中提及的「图表渲染」「实验室功能」属于前瞻规划（React 端未实现），**不在本次迁移范围**，若需实现应作为独立需求迭代。
 
 ### 1. 统计页（2.3.10）
 
@@ -43,7 +47,11 @@ T05 完成（统计页消费 servers/customers 等聚合 API，依赖列表页 A
 
 ## 证据
 
-（完成后填写：图表对比截图、实验室功能清单勾选）
+- 路由 `stats` 和 `labs` 从 `placeholderRoute` 改为懒加载 `StatsPageComponent` / `LabsPageComponent`
+- 新文件 `web/src/app/features/stats/stats-page.component.ts` 和 `web/src/app/features/labs/labs-page.component.ts`
+- `npx ng build` 通过
+- `npx ng lint` 通过
+- `npm test` 17 files / 66 tests 全过
 
 ## 回退
 

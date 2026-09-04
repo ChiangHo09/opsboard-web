@@ -89,7 +89,7 @@ export class PermissionApiService {
   updateRolePermissions(data: { roleId: string; permissionIds: number[] }): Promise<void> {
     return new Promise((resolve, reject) => {
       this.api
-        .put<void>('/permission/role-permissions', data)
+        .post<void>('/permission/role-permissions', data)
         .subscribe({ next: () => resolve(), error: reject });
     });
   }

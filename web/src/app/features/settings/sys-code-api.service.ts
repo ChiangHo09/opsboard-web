@@ -63,7 +63,7 @@ export class SysCodeApiService {
 
     return new Promise((resolve, reject) => {
       this.api
-        .get<PaginatedResponse<BackendSysCodeRow>>('/sys-codes/list', query)
+        .get<PaginatedResponse<BackendSysCodeRow>>('/sys-codes', query)
         .pipe(
           map((res) => ({
             total: res.total,
@@ -77,7 +77,7 @@ export class SysCodeApiService {
   getById(id: number): Promise<SysCodeRow> {
     return new Promise((resolve, reject) => {
       this.api
-        .get<PaginatedResponse<BackendSysCodeRow>>('/sys-codes/list', { page: '1', size: '3000' })
+        .get<PaginatedResponse<BackendSysCodeRow>>('/sys-codes', { page: '1', size: '3000' })
         .pipe(
           map((res) => {
             const raw = (res.data ?? []).find((r) => r.id === id);
@@ -118,25 +118,32 @@ export class SysCodeApiService {
   getDistinctTypes(): Promise<string[]> {
     return new Promise((resolve, reject) => {
       this.api
-        .get<string[]>('/sys-codes/types')
-        .subscribe({ next: (list) => resolve(list ?? []), error: reject });
+        .get<{ data: { codeType?: string; code_type?: string; codeTypeName?: string; code_type_name?: string }[] }>('/sys-codes/distinct-types')
+        .pipe(
+          map((res) => {
+            const list = res?.data ?? [];
+            // 取 codeType 字段做 autocomplete（caller 只需要 string 数组）
+            const seen = new Set<string>();
+            const result: string[] = [];
+            for (const item of list) {
+              const t = item.codeType ?? item.code_type;
+              if (t && !seen.has(t)) {
+                seen.add(t);
+                result.push(t);
+              }
+            }
+            return result;
+          })
+        )
+        .subscribe({ next: resolve, error: reject });
     });
   }
 
   getMaxSort(codeType: string): Promise<number> {
     return new Promise((resolve, reject) => {
       this.api
-        .get<{ maxSort?: number; MaxSort?: number }>(`/sys-codes/max-sort`, { codeType })
+        .get<{ maxSort?: number; MaxSort?: number }>(`/sys-codes/max-sort/${encodeURIComponent(codeType)}`)
         .pipe(map((res) => res.maxSort ?? res.MaxSort ?? 0))
-        .subscribe({ next: resolve, error: reject });
-    });
-  }
-
-  getSysStatuses(): Promise<SysCodeRow[]> {
-    return new Promise((resolve, reject) => {
-      this.api
-        .get<BackendSysCodeRow[]>('/sys-codes/sys-statuses')
-        .pipe(map((list) => (list ?? []).map(adaptSysCode)))
         .subscribe({ next: resolve, error: reject });
     });
   }

@@ -84,8 +84,16 @@ export const routes: Routes = [
             (m) => m.SettingsPageComponent
           )
       },
-      { path: 'stats', ...placeholderRoute('统计信息') },
-      { path: 'labs', ...placeholderRoute('实验性功能') },
+      {
+        path: 'stats',
+        loadComponent: () =>
+          import('./features/stats/stats-page.component').then((m) => m.StatsPageComponent)
+      },
+      {
+        path: 'labs',
+        loadComponent: () =>
+          import('./features/labs/labs-page.component').then((m) => m.LabsPageComponent)
+      },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
