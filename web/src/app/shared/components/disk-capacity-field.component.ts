@@ -4,7 +4,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { ClrIconModule } from '@clr/angular';
+import { ClrIcon } from '@clr/angular';
 
 export interface DiskPartition {
   mountPoint: string;
@@ -16,7 +16,7 @@ export interface DiskPartition {
 @Component({
   selector: 'app-disk-capacity-field',
   standalone: true,
-  imports: [ClrIconModule],
+  imports: [ClrIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="disk-capacity-field">

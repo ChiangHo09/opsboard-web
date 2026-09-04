@@ -13,9 +13,9 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { ClrIconModule, ClrSpinnerModule } from '@clr/angular';
+import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 import { NotificationService } from '../../core/notify/notification.service';
-import { handleAsyncError } from '../../shared/utils/error-handler';
+import { handleAsyncError } from '../utils/error-handler';
 import { DataTableComponent, DataGridColumn } from './data-table.component';
 export type { DataGridColumn } from './data-table.component';
 import { ActionButtonsComponent } from './action-buttons.component';
@@ -31,7 +31,7 @@ export interface SearchFormContext<T> {
 @Component({
   selector: 'app-base-list-page',
   standalone: true,
-  imports: [ClrIconModule, ClrSpinnerModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent],
+  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="list-page">

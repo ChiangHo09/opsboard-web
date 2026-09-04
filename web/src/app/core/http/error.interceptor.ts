@@ -33,7 +33,7 @@ export const errorInterceptor: HttpInterceptorFn = (
 
       const body = (error.error ?? {}) as Record<string, unknown>;
       const message =
-        (typeof body['message'] === 'string' && body['message']) || error.statusText || '请求失败';
+        (typeof body['message'] === 'string' && body['message']) || '请求失败';
       const apiError = new ApiError(
         message,
         error.status,

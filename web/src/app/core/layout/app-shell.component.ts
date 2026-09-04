@@ -6,7 +6,7 @@ import { ClrMainContainerModule } from '@clr/angular/layout/main-container';
 import { ClrNavigationModule } from '@clr/angular/layout/nav';
 import { ClrVerticalNavModule } from '@clr/angular/layout/vertical-nav';
 import { ClrBreadcrumbsModule } from '@clr/angular/layout/breadcrumbs';
-import { ClrIconModule } from '@clr/angular/icon';
+import { ClrIcon } from '@clr/angular/icon';
 import { ClrDropdownModule } from '@clr/angular/popover/dropdown';
 import { IdleTimeoutService } from '../auth/idle-timeout.service';
 import { AuthService } from '../auth/auth.service';
@@ -68,7 +68,7 @@ interface BreadcrumbLink {
     ClrNavigationModule,
     ClrVerticalNavModule,
     ClrBreadcrumbsModule,
-    ClrIconModule,
+    ClrIcon,
     ClrDropdownModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

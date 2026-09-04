@@ -14,9 +14,9 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { ClrIconModule, ClrSpinnerModule } from '@clr/angular';
+import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 import { NotificationService } from '../../core/notify/notification.service';
-import { handleAsyncError } from '../../shared/utils/error-handler';
+import { handleAsyncError } from '../utils/error-handler';
 import { DataTableComponent, DataGridColumn } from './data-table.component';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 
@@ -37,7 +37,7 @@ export const SETTINGS_CONTEXT = new InjectionToken<SettingsContext>('SETTINGS_CO
 @Component({
   selector: 'app-settings-list-page',
   standalone: true,
-  imports: [ClrIconModule, ClrSpinnerModule, DataTableComponent, ConfirmDialogComponent],
+  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="settings-list-page">

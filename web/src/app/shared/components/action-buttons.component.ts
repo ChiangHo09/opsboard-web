@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { ClrIconModule } from '@clr/angular';
+import { ClrIcon } from '@clr/angular';
 
 /**
  * 操作按钮组件
@@ -8,7 +8,7 @@ import { ClrIconModule } from '@clr/angular';
 @Component({
   selector: 'app-action-buttons',
   standalone: true,
-  imports: [ClrIconModule],
+  imports: [ClrIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="action-buttons">

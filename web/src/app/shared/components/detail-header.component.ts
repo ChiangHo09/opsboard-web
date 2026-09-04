@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { ClrIconModule, ClrSpinnerModule } from '@clr/angular';
+import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 
 @Component({
   selector: 'app-detail-header',
   standalone: true,
-  imports: [ClrIconModule, ClrSpinnerModule],
+  imports: [ClrIcon, ClrSpinnerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="detail-header">

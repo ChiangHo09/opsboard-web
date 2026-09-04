@@ -168,31 +168,6 @@ export class SysCodeDetailContentComponent {
     this.onCodeTypeChange();
   }
 
-  startEdit(): void {
-    this.isReadOnly.set(false);
-  }
-
-  cancelEdit(): void {
-    if (this.item()?.id) {
-      // 编辑模式：恢复只读并回填原值
-      const row = this.item();
-      if (row) {
-        this.formData.codeType = row.codeType;
-        this.formData.codeTypeName = row.codeTypeName;
-        this.formData.codeLabel = row.codeLabel;
-        this.formData.codeValue = row.codeValue;
-        this.formData.sort = row.sort;
-        this.formData.status = row.status;
-        this.formData.remark = row.remark;
-        this.formData.version = row.version;
-      }
-      this.isReadOnly.set(true);
-    } else {
-      // 新建模式：直接关闭面板
-      this.closed.emit();
-    }
-  }
-
   save(): void {
     if (!this.formData.codeType || !this.formData.codeLabel || !this.formData.codeValue) {
       this.notification.warning('请填写完整：代码类别、显示标签、存储键值');

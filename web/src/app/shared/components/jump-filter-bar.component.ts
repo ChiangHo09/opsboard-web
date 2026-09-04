@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ClrIconModule } from '@clr/angular';
+import { ClrIcon } from '@clr/angular';
 
 @Component({
   selector: 'app-jump-filter-bar',
   standalone: true,
-  imports: [ClrIconModule],
+  imports: [ClrIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (hasFilters()) {

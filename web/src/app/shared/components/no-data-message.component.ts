@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { ClrIconModule } from '@clr/angular';
+import { ClrIcon } from '@clr/angular';
 
 /**
  * 无数据消息组件
@@ -8,7 +8,7 @@ import { ClrIconModule } from '@clr/angular';
 @Component({
   selector: 'app-no-data-message',
   standalone: true,
-  imports: [ClrIconModule],
+  imports: [ClrIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="no-data-container">

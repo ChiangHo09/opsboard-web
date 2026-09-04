@@ -1,6 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, ActivatedRoute } from '@angular/router';
-import { NotificationService } from '../../core/notify/notification.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { BaseListPageComponent, DataGridColumn } from '../../shared/components/base-list-page.component';
 import { ServersApiService, ServerRow, ServerSearchParams } from './servers-api.service';
@@ -30,9 +28,6 @@ import { ServersSearchFormComponent } from './servers-search-form.component';
 export class ServersPageComponent {
   readonly auth = inject(AuthService);
   private readonly serversApi = inject(ServersApiService);
-  private readonly notification = inject(NotificationService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
 
   readonly SearchFormType = ServersSearchFormComponent;
 

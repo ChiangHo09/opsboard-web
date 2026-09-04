@@ -13,7 +13,6 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { NotificationService } from '../../core/notify/notification.service';
 import { AuthApiService, ChallengeData } from './auth-api.service';
 import { Credentials } from '../../shared/models/user';
 import { ApiError } from '../../core/http/api-error';
@@ -154,7 +153,6 @@ export class LoginPageComponent implements AfterViewInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly authApi = inject(AuthApiService);
   private readonly router = inject(Router);
-  private readonly notification = inject(NotificationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = { subscriptions: new Subscription() };
 

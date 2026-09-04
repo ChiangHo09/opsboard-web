@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ClrIconModule, ClrModalModule, ClrInputModule } from '@clr/angular';
+import { ClrIcon, ClrModalModule, ClrInputModule } from '@clr/angular';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/notify/notification.service';
@@ -19,7 +19,7 @@ import { PermissionTreeComponent } from './permission-tree.component';
   selector: 'app-permission-tab',
   standalone: true,
   imports: [
-    ClrIconModule,
+    ClrIcon,
     ClrModalModule,
     ClrInputModule,
     ClrFormsModule,

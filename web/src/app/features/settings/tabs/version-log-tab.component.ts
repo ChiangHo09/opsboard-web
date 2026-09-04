@@ -10,7 +10,7 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { ClrIconModule, ClrSpinnerModule } from '@clr/angular';
+import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
@@ -26,7 +26,7 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
   selector: 'app-version-log-tab',
   standalone: true,
   imports: [
-    ClrIconModule,
+    ClrIcon,
     ClrSpinnerModule,
     DataTableComponent,
     ConfirmDialogComponent,
@@ -82,6 +82,11 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
       .detail-panel-header h3 {
         margin: 0;
         font-size: var(--clr-h5-font-size, 1rem);
+      }
+      .detail-panel-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--clr-spacing-2, 0.5rem);
       }
       .detail-panel-content {
         flex: 1;
@@ -164,9 +169,19 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
         <div class="detail-panel">
           <div class="detail-panel-header">
             <h3>{{ selectedRow()?.id ? '编辑版本日志' : '新建版本日志' }}</h3>
-            <button type="button" class="btn btn-icon btn-sm" (click)="closeDetail()">
-              <cds-icon shape="close" size="16"></cds-icon>
-            </button>
+            <div class="detail-panel-actions">
+              @if (canDelete()) {
+                @if (selectedRow(); as row) {
+                  <button type="button" class="btn btn-danger btn-sm" (click)="requestDelete(row)">
+                    <cds-icon shape="trash" size="16"></cds-icon>
+                    删除
+                  </button>
+                }
+              }
+              <button type="button" class="btn btn-icon btn-sm" (click)="closeDetail()">
+                <cds-icon shape="close" size="16"></cds-icon>
+              </button>
+            </div>
           </div>
           <div class="detail-panel-content" #detailContainer></div>
         </div>
@@ -205,7 +220,6 @@ export class VersionLogTabComponent {
   readonly showDetailPanel = signal(false);
 
   private searchFormRef?: ComponentRef<VersionLogSearchFormComponent>;
-  private searchFormSub: Subscription | null = null;
   private detailRef?: ComponentRef<VersionLogDetailContentComponent>;
   private detailSub: Subscription | null = null;
 

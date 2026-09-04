@@ -134,7 +134,7 @@ export class ApiClient {
     if (error instanceof HttpErrorResponse) {
       const body = (error.error ?? {}) as Record<string, unknown>;
       const message =
-        (typeof body['message'] === 'string' && body['message']) || error.statusText || '请求失败';
+        (typeof body['message'] === 'string' && body['message']) || '请求失败';
       const code = typeof body['code'] === 'number' ? body['code'] : ErrorCode.ServerInternal;
       return new ApiError(message, error.status, code, body['data'] ?? null);
     }

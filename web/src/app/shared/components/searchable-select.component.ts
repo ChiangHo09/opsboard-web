@@ -7,7 +7,7 @@ import {
   computed,
   HostListener,
 } from '@angular/core';
-import { ClrIconModule, ClrSpinnerModule } from '@clr/angular';
+import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 
 export interface SelectOption<T> {
   value: T;
@@ -17,7 +17,7 @@ export interface SelectOption<T> {
 @Component({
   selector: 'app-searchable-select',
   standalone: true,
-  imports: [ClrIconModule, ClrSpinnerModule],
+  imports: [ClrIcon, ClrSpinnerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="searchable-select" [class.disabled]="disabled()">

@@ -234,21 +234,19 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
     this.scrollContainer = undefined;
   }
 
-  onRefresh(event: { page?: { current?: number } }): void {
+  onRefresh(event: { page?: { current?: number; size?: number } }): void {
     if (event.page?.current) {
       this.pageChange.emit(event.page.current);
+    }
+    // clr-dg-page-size 选择变化经 datagrid refresh 事件回传（Page.sizeChange 无独立输出）
+    const size = event.page?.size;
+    if (size && size !== this.rowsPerPage()) {
+      this.rowsPerPageChange.emit(size);
     }
   }
 
   onPageChange(newPage: number): void {
     this.pageChange.emit(newPage);
-    this.scrollToTop();
-  }
-
-  onRowsPerPageChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    const newSize = parseInt(target.value, 10);
-    this.rowsPerPageChange.emit(newSize);
     this.scrollToTop();
   }
 

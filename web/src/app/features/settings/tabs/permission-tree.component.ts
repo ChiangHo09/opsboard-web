@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ClrIconModule } from '@clr/angular';
+import { ClrIcon } from '@clr/angular';
 import { ClrTreeViewModule } from '@clr/angular/data/tree-view';
 import { PermissionRow } from '../permission-api.service';
 
@@ -18,7 +18,7 @@ export interface PermissionNode extends PermissionRow {
 @Component({
   selector: 'app-permission-tree',
   standalone: true,
-  imports: [ClrIconModule, ClrTreeViewModule],
+  imports: [ClrIcon, ClrTreeViewModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="permission-tree" [class.disabled]="disabled()">

@@ -9,7 +9,7 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { ClrIconModule, ClrSpinnerModule } from '@clr/angular';
+import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
@@ -37,7 +37,7 @@ function normalizeRoleCode(code: string): string {
 @Component({
   selector: 'app-user-tab',
   standalone: true,
-  imports: [ClrIconModule, ClrSpinnerModule, DataTableComponent, ConfirmDialogComponent],
+  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `

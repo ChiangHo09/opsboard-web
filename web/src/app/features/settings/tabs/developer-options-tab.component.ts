@@ -4,7 +4,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ClrButtonModule, ClrIconModule } from '@clr/angular';
+import { ClrButtonModule, ClrIcon } from '@clr/angular';
 import { environment } from '../../../../environments/environment';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
@@ -22,7 +22,7 @@ interface RotateResult {
 @Component({
   selector: 'app-developer-options-tab',
   standalone: true,
-  imports: [ClrIconModule, ClrButtonModule, ConfirmDialogComponent],
+  imports: [ClrIcon, ClrButtonModule, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="dev-options-tab">

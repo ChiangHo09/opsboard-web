@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ClrIconModule } from '@clr/angular';
+import { ClrIcon } from '@clr/angular';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 
 export interface Region {
@@ -26,7 +26,7 @@ export interface RegionSelection {
 @Component({
   selector: 'app-region-cascader',
   standalone: true,
-  imports: [ClrIconModule, ClrSelectModule],
+  imports: [ClrIcon, ClrSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="region-cascader" [class.disabled]="disabled()">

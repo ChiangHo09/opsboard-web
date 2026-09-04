@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { ClrIconModule } from '@clr/angular';
+import { ClrIcon } from '@clr/angular';
 
 interface StackGroup {
   group: string;
@@ -9,7 +9,7 @@ interface StackGroup {
 @Component({
   selector: 'app-about-tab',
   standalone: true,
-  imports: [ClrIconModule],
+  imports: [ClrIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="about-tab">
