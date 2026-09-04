@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, TemplateRef, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ViewChild, inject } from '@angular/core';
 import { DataGridColumn } from '../../../shared/components/base-list-page.component';
 import { BaseListPageComponent } from '../../../shared/components/base-list-page.component';
 import { AuthService } from '../../../core/auth/auth.service';
