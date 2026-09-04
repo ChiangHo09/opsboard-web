@@ -89,7 +89,7 @@ import { ApiError } from '../http/api-error';
       }
       .panel p {
         margin: 0 0 1.5rem;
-        color: var(--clr-color-neutral-700, #565656);
+        color: var(--clr-color-neutral-600, #565656);
         font-size: 0.875rem;
       }
       .reauth-form {
@@ -151,7 +151,7 @@ import { ApiError } from '../http/api-error';
       .btn-outline {
         padding: 0.5rem 1.5rem;
         font-size: 0.875rem;
-        color: var(--clr-color-neutral-700, #565656);
+        color: var(--clr-color-neutral-600, #565656);
         background: var(--clr-color-neutral-0, #fff);
         border: 1px solid var(--clr-color-neutral-400, #9a9a9a);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);

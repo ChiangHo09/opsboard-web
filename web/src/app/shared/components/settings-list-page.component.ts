@@ -95,7 +95,7 @@ export const SETTINGS_CONTEXT = new InjectionToken<SettingsContext>('SETTINGS_CO
         justify-content: center;
         padding: var(--clr-spacing-9, 4rem);
         gap: var(--clr-spacing-4, 1rem);
-        color: var(--clr-color-neutral-600, #666666);
+        color: var(--clr-color-neutral-500, #666666);
       }
     `,
   ],

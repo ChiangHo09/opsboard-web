@@ -145,7 +145,7 @@ interface BreadcrumbLink {
       .header-actions .dropdown-toggle {
         display: flex;
         align-items: center;
-        gap: var(--clr-global-space-4, 0.25rem);
+        gap: var(--clr-spacing-1, 0.25rem);
         color: var(--clr-header-font-color);
       }
       .user-name {
@@ -155,8 +155,8 @@ interface BreadcrumbLink {
         white-space: nowrap;
       }
       .dropdown-header-user {
-        padding: var(--clr-global-space-4, 0.25rem)
-          var(--clr-global-space-6, 0.5rem);
+        padding: var(--clr-spacing-1, 0.25rem)
+          var(--clr-spacing-2, 0.5rem);
       }
       .user-nickname {
         font-weight: var(--clr-typography-font-weight-bold, 600);
@@ -166,9 +166,9 @@ interface BreadcrumbLink {
         color: var(--clr-color-on-neutral-500, #666666);
       }
       .dropdown-divider {
-        border-top: var(--clr-global-borderwidth-1, 1px) solid
+        border-top: 1px solid
           var(--clr-color-neutral-300, #dddddd);
-        margin: var(--clr-global-space-4, 0.25rem) 0;
+        margin: var(--clr-spacing-1, 0.25rem) 0;
       }
       .content-area {
         display: flex;

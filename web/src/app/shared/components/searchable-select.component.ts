@@ -85,11 +85,11 @@ export interface SelectOption<T> {
         transition: border-color 0.15s ease;
       }
       .select-input:hover {
-        border-color: var(--clr-color-action-600, #005983);
+        border-color: var(--clr-color-action-700, #005983);
       }
       .select-label {
         font-size: var(--clr-p4-font-size, 0.55rem);
-        color: var(--clr-color-neutral-600, #666666);
+        color: var(--clr-color-neutral-500, #666666);
       }
       .select-value {
         display: flex;
@@ -99,7 +99,7 @@ export interface SelectOption<T> {
         color: var(--clr-color-neutral-700, #313131);
       }
       .placeholder {
-        color: var(--clr-color-neutral-500, #999999);
+        color: var(--clr-color-neutral-400, #999999);
       }
       .select-icon {
         transition: transform 0.2s ease;
@@ -144,7 +144,7 @@ export interface SelectOption<T> {
         font-size: var(--clr-p2-font-size, 0.65rem);
       }
       .option-item:hover {
-        background-color: var(--clr-color-action-50, #0072a30a);
+        background-color: var(--clr-color-action-100, #0072a30a);
       }
       .option-item.selected {
         background-color: var(--clr-color-action-100, #0072a314);
@@ -153,7 +153,7 @@ export interface SelectOption<T> {
       .no-results {
         padding: var(--clr-spacing-4, 1rem);
         text-align: center;
-        color: var(--clr-color-neutral-500, #999999);
+        color: var(--clr-color-neutral-400, #999999);
         font-size: var(--clr-p2-font-size, 0.65rem);
       }
     `,

@@ -75,7 +75,7 @@ interface CalendarDay {
         text-align: center;
         font-size: 0.75rem;
         font-weight: 600;
-        color: var(--clr-color-neutral-700, #565656);
+        color: var(--clr-color-neutral-600, #565656);
       }
       .days-grid {
         display: grid;

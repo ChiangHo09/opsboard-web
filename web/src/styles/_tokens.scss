@@ -1,5 +1,18 @@
-// Clarity Design Token 扩展 + vCenter 主题定制（STYLE-06/07）
-// 业务组件只允许消费 --clr-* token，禁止硬编码颜色/字号
+// 设计令牌（Design Tokens）——全项目唯一定义入口（STYLE-06/07）
+//
+// 三层结构：
+//   1. 原始层 primitives：间距刻度（4px 基线）、中性色阶、圆角、投影
+//   2. 语义层 semantic：action / danger / warning / success / info 色阶
+//   3. 排印层 typography
+//
+// 约定：
+//   - 业务组件只允许消费 --clr-* token，禁止硬编码颜色/字号；
+//     组件内 var() 的 fallback 仅作兜底，实际值以本文件为准
+//   - 色板取自 Clarity legacy neutral/action 色板（vCenter 风格深灰文字层级）；
+//     刻意不别名 --cds-alias-status-* / --cds-global-color-gray-*：
+//     现代 cds 色板明度过高（如 gray-600 = #8c8c8c），会破坏 vCenter 深灰层级
+//   - --cds-* 前缀是 Clarity/CDs 内部命名空间，本项目不得自定义该前缀
+//   - 新增 token 必须先在此登记；未登记的 var() 引用会被 GoLand「无法解析自定义属性」标红
 //
 // 注意：Clarity v18 将部分 token（如 --clr-vertical-nav-*）定义在
 // `:where(:root,:host) [cds-theme]`（即 body）层级，仅在 :root 覆盖会被
@@ -7,6 +20,59 @@
 
 :root,
 body {
+  /* ───────── 1.1 间距刻度（4px 基线；按已用刻度登记，8 预留） ───────── */
+  --clr-spacing-1: 0.25rem;
+  --clr-spacing-2: 0.5rem;
+  --clr-spacing-3: 0.75rem;
+  --clr-spacing-4: 1rem;
+  --clr-spacing-5: 1.25rem;
+  --clr-spacing-6: 1.5rem;
+  --clr-spacing-7: 2rem;
+  --clr-spacing-9: 4rem;
+  --clr-spacing-10: 5rem;
+
+  /* ───────── 1.2 中性色阶（Clarity legacy neutral，浅 → 深） ───────── */
+  --clr-color-neutral-0: #ffffff;
+  --clr-color-neutral-50: #fafafa;
+  --clr-color-neutral-100: #f0f0f0;
+  --clr-color-neutral-200: #cccccc;
+  --clr-color-neutral-300: #b3b3b3;
+  --clr-color-neutral-400: #9a9a9a;
+  --clr-color-neutral-500: #6a6a6a;
+  --clr-color-neutral-600: #565656;
+  --clr-color-neutral-700: #313131;
+  --clr-color-neutral-800: #1a1a1a;
+  --clr-color-on-neutral-500: #666666;
+
+  /* ───────── 1.3 圆角与投影 ───────── */
+  --clr-basemap-border-radius: 0.25rem;
+  --clr-app-level-shadow: 0 0 0 0;
+  --clr-elevation-1: 0 1px 3px rgba(0, 0, 0, 0.12);
+
+  /* ───────── 2. 语义色阶（vCenter 蓝 #0072a3 为主动作色） ───────── */
+  --clr-color-action-50: #e1f1f6;
+  --clr-color-action-100: #0072a314;
+  --clr-color-action-200: #e1f0ff;
+  --clr-color-action-500: #49afd0;
+  --clr-color-action-600: #0072a3;
+  --clr-color-action-700: #005f8b;
+  --clr-color-danger-100: #e627000d;
+  --clr-color-danger-600: #e62700;
+  --clr-color-danger-700: #a21c00;
+  --clr-color-warning-100: #edcb000d;
+  --clr-color-warning-600: #edcb00;
+  --clr-color-warning-700: #8a6d00;
+  --clr-color-success-100: #2669000d;
+  --clr-color-success-700: #266900;
+  --clr-color-info-100: #5674ff0d;
+  --clr-color-info-600: #5674ff;
+  --clr-color-info-700: #283593;
+
+  /* ───────── 3. 排印 ───────── */
+  --clr-caption-font-size: 0.55rem;
+  --clr-global-typography-font-size-2: 0.666667rem;
+  --clr-typography-font-weight-bold: 600;
+
   /* ───────── vCenter 品牌色（VMware vSphere 控制台蓝） ───────── */
   --app-brand-color: #1d73a6;
   --app-brand-color-dark: #00447c;
@@ -17,9 +83,9 @@ body {
   --clr-vertical-nav-item-active-color: #ffffff;
   --clr-vertical-nav-hover-bg-color: rgba(255, 255, 255, 0.08);
   --clr-vertical-nav-active-bg-color: rgba(255, 255, 255, 0.12);
-  --clr-vertical-nav-selected-bg-color: rgba(29, 115, 166, 0.45);
-  --clr-vertical-nav-selected-hover-bg-color: rgba(29, 115, 166, 0.55);
-  --clr-vertical-nav-selected-active-bg-color: rgba(29, 115, 166, 0.6);
+  --clr-vertical-nav-selected-bg-color: color-mix(in srgb, var(--app-brand-color) 45%, transparent);
+  --clr-vertical-nav-selected-hover-bg-color: color-mix(in srgb, var(--app-brand-color) 55%, transparent);
+  --clr-vertical-nav-selected-active-bg-color: color-mix(in srgb, var(--app-brand-color) 60%, transparent);
   --clr-vertical-nav-toggle-icon-color: #c9d1d9;
   --clr-vertical-nav-toggle-icon-active-color: #ffffff;
   --clr-vertical-nav-icon-active-color: #ffffff;

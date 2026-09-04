@@ -35,7 +35,7 @@ import { RecentActivitiesComponent } from './recent-activities.component';
         font-weight: 500;
       }
       .dashboard-header .subtitle {
-        color: var(--clr-color-neutral-700, #565656);
+        color: var(--clr-color-neutral-600, #565656);
         font-size: 0.875rem;
       }
       .panels {
@@ -71,7 +71,7 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       <div class="subtitle">欢迎使用运维信息管理系统</div>
     </div>
     @if (loading()) {
-      <div style="text-align: center; padding: 2rem; color: var(--clr-color-neutral-700, #565656)">
+      <div style="text-align: center; padding: 2rem; color: var(--clr-color-neutral-600, #565656)">
         加载中...
       </div>
     } @else {

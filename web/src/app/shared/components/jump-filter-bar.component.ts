@@ -40,7 +40,7 @@ import { ClrIcon } from '@clr/angular';
         display: flex;
         align-items: center;
         padding: var(--clr-spacing-2, 0.5rem) var(--clr-spacing-4, 1rem);
-        background: var(--clr-color-action-50, #0072a30a);
+        background: var(--clr-color-action-100, #0072a30a);
         border-bottom: 1px solid var(--clr-color-neutral-200, #cccccc);
       }
       .filter-content {
@@ -50,7 +50,7 @@ import { ClrIcon } from '@clr/angular';
         flex-wrap: wrap;
       }
       .filter-icon {
-        color: var(--clr-color-action-600, #005983);
+        color: var(--clr-color-action-700, #005983);
       }
       .filter-text {
         font-size: var(--clr-p2-font-size, 0.65rem);
@@ -67,7 +67,7 @@ import { ClrIcon } from '@clr/angular';
         gap: var(--clr-spacing-1, 0.25rem);
         padding: var(--clr-spacing-1, 0.25rem) var(--clr-spacing-2, 0.5rem);
         background: var(--clr-color-action-100, #0072a314);
-        border: 1px solid var(--clr-color-action-600, #005983);
+        border: 1px solid var(--clr-color-action-700, #005983);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         font-size: var(--clr-p3-font-size, 0.6rem);
         color: var(--clr-color-action-700, #004c6e);
@@ -84,11 +84,11 @@ import { ClrIcon } from '@clr/angular';
         border: none;
         border-radius: 50%;
         cursor: pointer;
-        color: var(--clr-color-action-600, #005983);
+        color: var(--clr-color-action-700, #005983);
         transition: background-color 0.15s ease;
       }
       .chip-close:hover {
-        background: var(--clr-color-action-50, #0072a30a);
+        background: var(--clr-color-action-100, #0072a30a);
       }
     `,
   ],

@@ -116,7 +116,7 @@ interface StackGroup {
         font-size: var(--clr-p5-font-size, 0.7rem);
         padding: 0.125rem 0.625rem;
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        border: 1px solid var(--clr-color-action-200, #49afd0);
+        border: 1px solid var(--clr-color-action-500, #49afd0);
         color: var(--clr-color-action-700, #004f74);
         background: var(--clr-color-action-50, #e1f1f6);
       }

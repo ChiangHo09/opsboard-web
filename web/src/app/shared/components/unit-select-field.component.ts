@@ -52,7 +52,7 @@ export type StorageUnit = 'GB' | 'TB';
       }
       .field-label {
         font-size: var(--clr-p4-font-size, 0.55rem);
-        color: var(--clr-color-neutral-600, #666666);
+        color: var(--clr-color-neutral-500, #666666);
       }
       .field-input-row {
         display: flex;

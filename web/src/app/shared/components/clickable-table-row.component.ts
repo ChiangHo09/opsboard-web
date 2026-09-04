@@ -55,7 +55,7 @@ export interface ColumnConfig<T> {
         cursor: pointer;
       }
       .row-container.interactive:hover {
-        background-color: var(--clr-color-action-50, #0072a30a);
+        background-color: var(--clr-color-action-100, #0072a30a);
       }
       .row-container.selected {
         background-color: var(--clr-color-action-100, #0072a314);

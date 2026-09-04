@@ -61,7 +61,7 @@ interface StatItem {
       }
       .stat-title {
         font-size: 0.75rem;
-        color: var(--clr-color-neutral-700, #565656);
+        color: var(--clr-color-neutral-600, #565656);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;

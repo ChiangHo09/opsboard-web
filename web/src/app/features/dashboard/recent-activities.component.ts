@@ -52,7 +52,7 @@ import { DashboardActivity } from './dashboard-api.service';
       }
       .activity-content {
         font-size: 0.75rem;
-        color: var(--clr-color-neutral-700, #565656);
+        color: var(--clr-color-neutral-600, #565656);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -80,12 +80,12 @@ import { DashboardActivity } from './dashboard-api.service';
       }
       .chip-default {
         background: var(--clr-color-neutral-200, #d9d9d9);
-        color: var(--clr-color-neutral-700, #565656);
+        color: var(--clr-color-neutral-600, #565656);
       }
       .empty-state {
         text-align: center;
         padding: var(--clr-spacing-6, 2rem);
-        color: var(--clr-color-neutral-700, #565656);
+        color: var(--clr-color-neutral-600, #565656);
         font-size: 0.875rem;
       }
     `

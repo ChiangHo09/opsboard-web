@@ -333,7 +333,7 @@ import { PermissionTreeComponent } from './permission-tree.component';
     }
 
     .icon-warn {
-      color: var(--clr-color-warning-600, #c92100);
+      color: var(--clr-color-danger-600, #c92100);
     }
 
     .icon-success {

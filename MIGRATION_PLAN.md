@@ -335,6 +335,7 @@ web/
 | STYLE-05 | 移动端响应式仅在 `_responsive.scss` 中定义       | 文件检查      |
 | STYLE-06 | **前端 UI 风格必须仿 VMware vCenter 控制台风格**：使用 Clarity `clr-main-container` + `clr-header` + `clr-vertical-nav` + `clr-content` 标准 Shell 布局；导航侧边栏深色背景 + 白色文字；顶部 Header 品牌色条；面包屑使用 `<clr-breadcrumb>`；紧凑密度表格使用 `class="datagrid-compact"`（v18 官方 API：`datagrid-compact` CSS 类，非旧版 `clrDgCompact` 输入）；品牌色通过 `--clr-color-action-*` token 定制为 vCenter 蓝色调 | 人工 review + 视觉走查 |
 | STYLE-07 | **全局主题定制**：在 `_tokens.scss` 中覆盖 Clarity 默认 token，实现 vCenter 配色方案；`index.html` 的 `body` 声明 `cds-theme="light"` 并添加品牌色 CSS 变量覆盖 | 文件检查 |
+| STYLE-08 | **设计令牌唯一入口**：所有自定义 token（间距 `--clr-spacing-N`、中性色 `--clr-color-neutral-N`、语义色 `--clr-color-{action,danger,warning,success,info}-N`、圆角/投影/排印）必须在 `_tokens.scss` 登记后引用，禁止使用未登记的 `var(--*)`（未登记会被 GoLand「无法解析自定义属性」标红）；三层结构：primitives（4px 基线间距、Clarity legacy 中性色阶）/ semantic（vCenter 蓝 #0072a3）/ typography；禁止自定义 `--cds-*` 前缀（Clarity 内部命名空间）；色板刻意不别名 `--cds-alias-status-*`（cds 色板明度过高，破坏 vCenter 深灰文字层级）；组件内 `var()` fallback 仅作兜底，实际值以 `_tokens.scss` 为准 | `node scripts/check-tokens.mjs`（web/ 下运行） |
 
 ### 5.4 架构约束（ARCH-）
 

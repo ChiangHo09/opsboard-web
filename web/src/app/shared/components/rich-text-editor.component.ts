@@ -34,7 +34,7 @@ import DOMPurify from 'dompurify';
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
       }
       .rich-text-editor:focus-within {
-        border-color: var(--clr-color-action-600, #005983);
+        border-color: var(--clr-color-action-700, #005983);
       }
       .rich-text-editor.readonly {
         opacity: 0.8;
@@ -56,7 +56,7 @@ import DOMPurify from 'dompurify';
       ::ng-deep .ProseMirror p.is-editor-empty:first-child::before {
         content: attr(data-placeholder);
         float: left;
-        color: var(--clr-color-neutral-500, #999999);
+        color: var(--clr-color-neutral-400, #999999);
         pointer-events: none;
         height: 0;
       }

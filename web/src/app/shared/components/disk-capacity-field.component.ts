@@ -102,7 +102,7 @@ export interface DiskPartition {
         color: var(--clr-color-neutral-800, #1a1a1a);
       }
       .partition-fs {
-        color: var(--clr-color-neutral-600, #666666);
+        color: var(--clr-color-neutral-500, #666666);
       }
       .partition-usage {
         margin-left: auto;
@@ -121,7 +121,7 @@ export interface DiskPartition {
         transition: width 0.3s ease;
       }
       .partition-bar-fill.warning {
-        background: var(--clr-color-warning-700, #c21d00);
+        background: var(--clr-color-danger-700, #c21d00);
       }
       .partition-bar-fill.danger {
         background: var(--clr-color-danger-600, #e62700);
@@ -134,7 +134,7 @@ export interface DiskPartition {
       .no-partitions {
         padding: var(--clr-spacing-4, 1rem);
         text-align: center;
-        color: var(--clr-color-neutral-500, #999999);
+        color: var(--clr-color-neutral-400, #999999);
         font-size: var(--clr-p3-font-size, 0.6rem);
       }
     `,
