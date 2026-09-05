@@ -115,7 +115,7 @@ interface BreadcrumbLink {
               [routerLink]="item.path"
               routerLinkActive="active"
             >
-              <cds-icon clrVerticalNavIcon [attr.shape]="item.icon"></cds-icon>
+              <cds-icon clrVerticalNavIcon [shape]="item.icon"></cds-icon>
               <span class="nav-link-text">{{ item.label }}</span>
             </a>
           }
@@ -125,7 +125,7 @@ interface BreadcrumbLink {
               [routerLink]="item.path"
               routerLinkActive="active"
             >
-              <cds-icon clrVerticalNavIcon [attr.shape]="item.icon"></cds-icon>
+              <cds-icon clrVerticalNavIcon [shape]="item.icon"></cds-icon>
               <span class="nav-link-text">{{ item.label }}</span>
             </a>
           }

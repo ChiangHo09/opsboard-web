@@ -1,4 +1,5 @@
 import {
+  ApplicationRef,
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
@@ -130,6 +131,7 @@ export class SettingsListPageComponent<
   readonly showDetailPanel = signal(false);
 
   private readonly notification = inject(NotificationService);
+  private readonly appRef = inject(ApplicationRef);
   private detailRef?: ComponentRef<unknown>;
 
   constructor() {
@@ -171,22 +173,36 @@ export class SettingsListPageComponent<
     });
   }
 
+  private isLoadingData = false;
+
   loadData(): void {
+    if (this.isLoadingData) return;
+    this.isLoadingData = true;
     this.loading.set(true);
     const params = this.searchParams();
     const currentPage = this.page();
     const size = this.rowsPerPage();
 
-    this.fetchPage()(currentPage, size, params)
-      .then((result) => {
-        this.rows.set(result.data);
-        this.totalItems.set(result.total);
-        this.loading.set(false);
-      })
-      .catch((error) => {
-        handleAsyncError(error, this.notification);
-        this.loading.set(false);
-      });
+    try {
+      this.fetchPage()(currentPage, size, params)
+        .then((result) => {
+          this.rows.set(result.data);
+          this.totalItems.set(result.total);
+          this.loading.set(false);
+          this.isLoadingData = false;
+          this.appRef.tick();
+        })
+        .catch((error) => {
+          handleAsyncError(error, this.notification);
+          this.loading.set(false);
+          this.isLoadingData = false;
+          this.appRef.tick();
+        });
+    } catch (error) {
+      handleAsyncError(error, this.notification);
+      this.loading.set(false);
+      this.isLoadingData = false;
+    }
   }
 
   onPageChange(newPage: number): void {

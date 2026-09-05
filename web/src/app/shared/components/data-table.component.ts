@@ -235,10 +235,9 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   }
 
   onRefresh(event: { page?: { current?: number; size?: number } }): void {
-    if (event.page?.current) {
+    if (event.page?.current && event.page.current !== this.page()) {
       this.pageChange.emit(event.page.current);
     }
-    // clr-dg-page-size 选择变化经 datagrid refresh 事件回传（Page.sizeChange 无独立输出）
     const size = event.page?.size;
     if (size && size !== this.rowsPerPage()) {
       this.rowsPerPageChange.emit(size);
