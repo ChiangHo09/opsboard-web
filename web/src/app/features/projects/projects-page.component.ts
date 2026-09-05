@@ -3,6 +3,7 @@ import { DataGridColumn } from '../../shared/components/base-list-page.component
 import { AuthService } from '../../core/auth/auth.service';
 import { ProjectsApiService, ProjectRow, ProjectSearchParams } from './projects-api.service';
 import { ProjectsSearchFormComponent } from './projects-search-form.component';
+import { ProjectDetailContentComponent } from './project-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 
 @Component({
@@ -17,6 +18,8 @@ import { BaseListPageComponent } from '../../shared/components/base-list-page.co
       [fetchPage]="fetchPageFn"
       [deleteItem]="deleteFn"
       [SearchFormComponent]="SearchFormType"
+      [DetailContentComponent]="DetailType"
+      [detailForNew]="true"
       [initialSearchParams]="initialParams"
       [canAdd]="auth.hasPermission('project:create')"
       [canDelete]="auth.hasPermission('project:delete')"
@@ -30,6 +33,7 @@ export class ProjectsPageComponent {
   private readonly api = inject(ProjectsApiService);
 
   readonly SearchFormType = ProjectsSearchFormComponent;
+  readonly DetailType = ProjectDetailContentComponent;
 
   readonly initialParams: ProjectSearchParams = {
     customerName: '',

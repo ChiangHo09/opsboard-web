@@ -3,6 +3,7 @@ import { DataGridColumn } from '../../shared/components/base-list-page.component
 import { AuthService } from '../../core/auth/auth.service';
 import { MaintenanceApiService, MaintenanceRow, MaintenanceSearchParams } from './maintenance-api.service';
 import { MaintenanceSearchFormComponent } from './maintenance-search-form.component';
+import { MaintenanceDetailContentComponent } from './maintenance-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 
 @Component({
@@ -18,6 +19,8 @@ import { BaseListPageComponent } from '../../shared/components/base-list-page.co
       [deleteItem]="deleteFn"
       [exportData]="exportFn"
       [SearchFormComponent]="SearchFormType"
+      [DetailContentComponent]="DetailType"
+      [detailForNew]="true"
       [initialSearchParams]="initialParams"
       [canAdd]="auth.hasPermission('maintenance:create')"
       [canDelete]="auth.hasPermission('maintenance:delete')"
@@ -31,6 +34,7 @@ export class MaintenancePageComponent {
   private readonly api = inject(MaintenanceApiService);
 
   readonly SearchFormType = MaintenanceSearchFormComponent;
+  readonly DetailType = MaintenanceDetailContentComponent;
 
   readonly initialParams: MaintenanceSearchParams = {
     target: '',

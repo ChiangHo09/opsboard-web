@@ -3,6 +3,7 @@ import { DataGridColumn } from '../../shared/components/base-list-page.component
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomersApiService, CustomerRow, CustomerSearchParams } from './customers-api.service';
 import { CustomersSearchFormComponent } from './customers-search-form.component';
+import { CustomerDetailContentComponent } from './customer-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 
 @Component({
@@ -17,6 +18,8 @@ import { BaseListPageComponent } from '../../shared/components/base-list-page.co
       [fetchPage]="fetchPageFn"
       [deleteItem]="deleteFn"
       [SearchFormComponent]="SearchFormType"
+      [DetailContentComponent]="DetailType"
+      [detailForNew]="true"
       [initialSearchParams]="initialParams"
       [canAdd]="auth.hasPermission('customer:create')"
       [canDelete]="auth.hasPermission('customer:delete')"
@@ -30,6 +33,7 @@ export class CustomersPageComponent {
   private readonly api = inject(CustomersApiService);
 
   readonly SearchFormType = CustomersSearchFormComponent;
+  readonly DetailType = CustomerDetailContentComponent;
 
   readonly initialParams: CustomerSearchParams = {
     regionName: '',

@@ -74,6 +74,36 @@ export class ChangelogApiService {
     });
   }
 
+  fetchById(id: string): Promise<ChangelogRow> {
+    return new Promise((resolve, reject) => {
+      this.api
+        .get<BackendChangelogRow>(`/changelogs/${id}`)
+        .pipe(
+          map((r) => ({
+            id: r.id ?? '',
+            customerName: r.customerName ?? r.customer_name ?? '',
+            updateType: r.updateType ?? r.update_type ?? '',
+            status: r.status ?? '',
+            updateTime: r.updateTime ?? r.update_time ?? '',
+            updateContent: r.updateContent ?? r.update_content ?? ''
+          }))
+        )
+        .subscribe({ next: resolve, error: reject });
+    });
+  }
+
+  create(data: Partial<ChangelogRow>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.post('/changelogs', data).subscribe({ next: () => resolve(), error: reject });
+    });
+  }
+
+  update(id: string, data: Partial<ChangelogRow>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.put(`/changelogs/${id}`, data).subscribe({ next: () => resolve(), error: reject });
+    });
+  }
+
   deleteById(id: string): Promise<void> {
     return new Promise((resolve, reject) => {
       this.api.delete(`/changelogs/${id}`).subscribe({

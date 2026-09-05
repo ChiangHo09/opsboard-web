@@ -76,6 +76,38 @@ export class ProjectsApiService {
     });
   }
 
+  fetchById(id: string): Promise<ProjectRow> {
+    return new Promise((resolve, reject) => {
+      this.api
+        .get<BackendProjectRow>(`/projects/${id}`)
+        .pipe(
+          map((r) => ({
+            id: r.id ?? '',
+            customerId: r.customerId ?? r.customer_id ?? '',
+            customerName: r.customerName ?? r.customer_name ?? '',
+            projectName: r.projectName ?? r.project_name ?? '',
+            deploymentType: r.deploymentType ?? r.deployment_type ?? '',
+            description: r.description ?? '',
+            createdAt: r.createdAt ?? r.created_at ?? '',
+            updatedAt: r.updatedAt ?? r.updated_at ?? ''
+          }))
+        )
+        .subscribe({ next: resolve, error: reject });
+    });
+  }
+
+  create(data: Partial<ProjectRow>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.post('/projects', data).subscribe({ next: () => resolve(), error: reject });
+    });
+  }
+
+  update(id: string, data: Partial<ProjectRow>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.put(`/projects/${id}`, data).subscribe({ next: () => resolve(), error: reject });
+    });
+  }
+
   deleteById(id: string): Promise<void> {
     return new Promise((resolve, reject) => {
       this.api.delete(`/projects/${id}`).subscribe({

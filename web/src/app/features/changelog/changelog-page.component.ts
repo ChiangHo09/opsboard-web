@@ -3,6 +3,7 @@ import { DataGridColumn } from '../../shared/components/base-list-page.component
 import { AuthService } from '../../core/auth/auth.service';
 import { ChangelogApiService, ChangelogRow, ChangelogSearchParams } from './changelog-api.service';
 import { ChangelogSearchFormComponent } from './changelog-search-form.component';
+import { ChangelogDetailContentComponent } from './changelog-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 
 @Component({
@@ -18,6 +19,8 @@ import { BaseListPageComponent } from '../../shared/components/base-list-page.co
       [deleteItem]="deleteFn"
       [exportData]="exportFn"
       [SearchFormComponent]="SearchFormType"
+      [DetailContentComponent]="DetailType"
+      [detailForNew]="true"
       [initialSearchParams]="initialParams"
       [canAdd]="auth.hasPermission('changelog:create')"
       [canDelete]="auth.hasPermission('changelog:delete')"
@@ -31,6 +34,7 @@ export class ChangelogPageComponent {
   private readonly api = inject(ChangelogApiService);
 
   readonly SearchFormType = ChangelogSearchFormComponent;
+  readonly DetailType = ChangelogDetailContentComponent;
 
   readonly initialParams: ChangelogSearchParams = {
     customerName: '',

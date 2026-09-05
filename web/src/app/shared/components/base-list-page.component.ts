@@ -17,6 +17,7 @@ import {
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
+import { ClrSidePanelModule } from '@clr/angular/modal';
 import { NgComponentOutlet } from '@angular/common';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../utils/error-handler';
@@ -33,7 +34,7 @@ export interface SearchFormContext<T> {
 @Component({
   selector: 'app-base-list-page',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent, NgComponentOutlet],
+  imports: [ClrIcon, ClrSpinnerModule, ClrSidePanelModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent, NgComponentOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="list-page">
@@ -115,15 +116,15 @@ export interface SearchFormContext<T> {
       }
 
       @if (showDetailPanel()) {
-        <div class="detail-panel">
-          <div class="detail-panel-header">
-            <h3>详情</h3>
-            <button type="button" class="btn btn-icon" (click)="closeDetail()">
-              <cds-icon shape="close" size="16"></cds-icon>
-            </button>
-          </div>
-          <div class="detail-panel-content" #detailContainer></div>
-        </div>
+        <clr-side-panel
+          [clrSidePanelOpen]="showDetailPanel()"
+          [clrSidePanelSize]="'lg'"
+          [clrSidePanelClosable]="true"
+          (clrSidePanelOpenChange)="onSidePanelClose($event)"
+        >
+          <h3 class="side-panel-title">详情</h3>
+          <div class="side-panel-body" #detailContainer></div>
+        </clr-side-panel>
       }
     </div>
   `,
@@ -214,35 +215,6 @@ export interface SearchFormContext<T> {
         padding: var(--clr-spacing-9, 4rem);
         gap: var(--clr-spacing-4, 1rem);
         color: var(--clr-color-neutral-500, #666666);
-      }
-      .detail-panel {
-        position: fixed;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        width: 400px;
-        background: white;
-        border-left: 1px solid var(--clr-color-neutral-200, #cccccc);
-        box-shadow: var(--clr-app-level-shadow, 0 0 0 0);
-        z-index: 100;
-        display: flex;
-        flex-direction: column;
-      }
-      .detail-panel-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: var(--clr-spacing-4, 1rem);
-        border-bottom: 1px solid var(--clr-color-neutral-200, #cccccc);
-      }
-      .detail-panel-header h3 {
-        margin: 0;
-        font-size: var(--clr-h4-font-size, 1.25rem);
-      }
-      .detail-panel-content {
-        flex: 1;
-        overflow-y: auto;
-        padding: var(--clr-spacing-4, 1rem);
       }
     `,
   ],
@@ -446,6 +418,12 @@ export class BaseListPageComponent<
     this.showSearchPanel.set(false);
     this.page.set(1);
     this.loadData();
+  }
+
+  onSidePanelClose(isOpen: boolean): void {
+    if (!isOpen) {
+      this.closeDetail();
+    }
   }
 
   closeDetail(): void {

@@ -78,6 +78,38 @@ export class MaintenanceApiService {
     });
   }
 
+  fetchById(id: string): Promise<MaintenanceRow> {
+    return new Promise((resolve, reject) => {
+      this.api
+        .get<BackendMaintenanceRow>(`/maintenance/${id}`)
+        .pipe(
+          map((r) => ({
+            id: r.id ?? '',
+            regionName: r.regionName ?? r.region_name ?? '',
+            customerName: r.customerName ?? r.customer_name ?? '',
+            target: r.target ?? '',
+            type: r.type ?? '',
+            status: r.status ?? '',
+            publicationTime: r.publicationTime ?? r.publication_time ?? '',
+            taskName: r.taskName ?? r.task_name ?? ''
+          }))
+        )
+        .subscribe({ next: resolve, error: reject });
+    });
+  }
+
+  create(data: Partial<MaintenanceRow>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.post('/maintenance', data).subscribe({ next: () => resolve(), error: reject });
+    });
+  }
+
+  update(id: string, data: Partial<MaintenanceRow>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.put(`/maintenance/${id}`, data).subscribe({ next: () => resolve(), error: reject });
+    });
+  }
+
   deleteById(id: string): Promise<void> {
     return new Promise((resolve, reject) => {
       this.api.delete(`/maintenance/${id}`).subscribe({

@@ -77,6 +77,44 @@ export class CustomersApiService {
     });
   }
 
+  fetchById(id: string): Promise<CustomerRow> {
+    return new Promise((resolve, reject) => {
+      this.api
+        .get<BackendCustomerRow>(`/customers/${id}`)
+        .pipe(
+          map((r) => ({
+            id: r.customer_id ?? r.id ?? '',
+            customerName: r.customerName ?? r.customer_name ?? '',
+            contactPerson: r.contactPerson ?? r.contact_person ?? '',
+            contactPhone: r.contactPhone ?? r.contact_phone ?? '',
+            note: r.note ?? '',
+            createdAt: r.createdAt ?? r.created_at ?? '',
+            regionCode: r.regionCode ?? r.region_code ?? '',
+            regionName: r.regionName ?? r.region_name ?? ''
+          }))
+        )
+        .subscribe({ next: resolve, error: reject });
+    });
+  }
+
+  create(data: Partial<CustomerRow>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.post('/customers', data).subscribe({
+        next: () => resolve(),
+        error: reject
+      });
+    });
+  }
+
+  update(id: string, data: Partial<CustomerRow>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.put(`/customers/${id}`, data).subscribe({
+        next: () => resolve(),
+        error: reject
+      });
+    });
+  }
+
   deleteById(id: string): Promise<void> {
     return new Promise((resolve, reject) => {
       this.api.delete(`/customers/${id}`).subscribe({

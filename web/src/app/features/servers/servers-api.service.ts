@@ -157,6 +157,18 @@ export class ServersApiService {
     });
   }
 
+  create(data: Partial<ServerDetail>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.post('/servers', data).subscribe({ next: () => resolve(), error: reject });
+    });
+  }
+
+  update(id: string, data: Partial<ServerDetail>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.put(`/servers/${id}`, data).subscribe({ next: () => resolve(), error: reject });
+    });
+  }
+
   deleteById(id: string): Promise<void> {
     return new Promise((resolve, reject) => {
       this.api.delete(`/servers/${id}`).subscribe({

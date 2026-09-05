@@ -3,6 +3,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { BaseListPageComponent, DataGridColumn } from '../../shared/components/base-list-page.component';
 import { ServersApiService, ServerRow, ServerSearchParams } from './servers-api.service';
 import { ServersSearchFormComponent } from './servers-search-form.component';
+import { ServerDetailContentComponent } from './server-detail-content.component';
 
 @Component({
   selector: 'app-servers-page',
@@ -17,6 +18,8 @@ import { ServersSearchFormComponent } from './servers-search-form.component';
       [deleteItem]="deleteFn"
       [exportData]="exportFn"
       [SearchFormComponent]="SearchFormType"
+      [DetailContentComponent]="DetailType"
+      [detailForNew]="true"
       [initialSearchParams]="initialParams"
       [canAdd]="auth.hasPermission('server:create')"
       [canDelete]="auth.hasPermission('server:delete')"
@@ -30,6 +33,7 @@ export class ServersPageComponent {
   private readonly serversApi = inject(ServersApiService);
 
   readonly SearchFormType = ServersSearchFormComponent;
+  readonly DetailType = ServerDetailContentComponent;
 
   readonly initialParams: ServerSearchParams = {
     customerName: '',
