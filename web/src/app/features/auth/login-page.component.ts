@@ -16,28 +16,58 @@ import { AuthService } from '../../core/auth/auth.service';
 import { AuthApiService, ChallengeData } from './auth-api.service';
 import { Credentials } from '../../shared/models/user';
 import { ApiError } from '../../core/http/api-error';
+import { DotBackgroundComponent } from '../../shared/components/dot-background.component';
 
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DotBackgroundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
       :host {
+        display: block;
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+      .login-container {
+        position: relative;
+        z-index: 1;
         display: flex;
         align-items: center;
         justify-content: center;
         min-height: 100vh;
-        background: var(--clr-color-neutral-50, #fafafa);
+        padding: var(--clr-spacing-7, 2rem);
+      }
+      .brand-panel {
+        flex: 1 1 60%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--clr-color-action-700, #005f8b);
+      }
+      .brand-logo {
+        height: 120px;
+        width: auto;
+        margin-bottom: var(--clr-spacing-4, 1rem);
+      }
+      .brand-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: -0.02em;
       }
       .login-card {
+        flex: 0 0 auto;
         width: 100%;
         max-width: 400px;
         padding: var(--clr-spacing-7, 2rem);
         background: var(--clr-color-neutral-0, #fff);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         box-shadow: var(--clr-elevation-1, 0 1px 3px rgba(0, 0, 0, 0.12));
+        z-index: 1;
       }
       .login-card h1 {
         text-align: center;
@@ -59,7 +89,7 @@ import { ApiError } from '../../core/http/api-error';
         width: 100%;
         padding: 0.5rem 0.75rem;
         font-size: 0.875rem;
-        border: 1px solid var(--clr-color-neutral-600, #6a6a6a);
+        border: 1px solid var(--clr-color-neutral-200, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         outline: none;
         box-sizing: border-box;
@@ -95,57 +125,70 @@ import { ApiError } from '../../core/http/api-error';
       .login-btn:hover:not(:disabled) {
         background: var(--clr-color-action-700, #005f8b);
       }
+      @media (max-width: 768px) {
+        .brand-panel {
+          display: none;
+        }
+      }
     `
   ],
   template: `
-    <div class="login-card">
-      <h1>运维信息表</h1>
-      <div class="form-group">
-        <label for="username">用户名</label>
-        <input
-          id="username"
-          type="text"
-          [(ngModel)]="username"
-          autocomplete="username"
-          (keydown.enter)="onSubmit()"
-        />
+    <app-dot-background />
+    <div class="login-container">
+      <div class="brand-panel">
+        <img src="logo.svg" alt="logo" class="brand-logo" />
+        <h1 class="brand-title">运维信息表</h1>
       </div>
-      <div class="form-group">
-        <label for="password">密码</label>
-        <input
-          id="password"
-          type="password"
-          [(ngModel)]="password"
-          autocomplete="current-password"
-          (keydown.enter)="onSubmit()"
-        />
+      <div class="login-card">
+        <h1>运维信息表</h1>
+        <div class="form-group">
+          <label for="username">用户名</label>
+          <input
+            id="username"
+            #usernameInput
+            type="text"
+            [(ngModel)]="username"
+            autocomplete="username"
+            (keydown.enter)="onSubmit()"
+          />
+        </div>
+        <div class="form-group">
+          <label for="password">密码</label>
+          <input
+            id="password"
+            type="password"
+            [(ngModel)]="password"
+            autocomplete="current-password"
+            (keydown.enter)="onSubmit()"
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          style="opacity: 0; position: absolute; top: -9999px; left: -9999px; height: 0; overflow: hidden"
+        >
+          <label [for]="honeypotFieldName()">请勿填写此字段</label>
+          <input
+            type="text"
+            [id]="honeypotFieldName()"
+            [name]="honeypotFieldName()"
+            [tabindex]="-1"
+            autocomplete="off"
+            [ngModel]="honeypotValue()"
+            (ngModelChange)="honeypotValue.set($event)"
+          />
+        </div>
+        @if (errorMessage()) {
+          <div class="error-message">{{ errorMessage() }}</div>
+        }
+        <button
+          type="button"
+          class="login-btn"
+          [disabled]="isSubmitting()"
+          (click)="onSubmit()"
+        >
+          {{ isSubmitting() ? '登录中...' : '登录' }}
+        </button>
       </div>
-      <div
-        aria-hidden="true"
-        style="opacity: 0; position: absolute; top: -9999px; left: -9999px; height: 0; overflow: hidden"
-      >
-        <label [for]="honeypotFieldName()">请勿填写此字段</label>
-        <input
-          type="text"
-          [id]="honeypotFieldName()"
-          [name]="honeypotFieldName()"
-          [tabindex]="-1"
-          autocomplete="off"
-          [ngModel]="honeypotValue()"
-          (ngModelChange)="honeypotValue.set($event)"
-        />
-      </div>
-      @if (errorMessage()) {
-        <div class="error-message">{{ errorMessage() }}</div>
-      }
-      <button
-        type="button"
-        class="login-btn"
-        [disabled]="isSubmitting()"
-        (click)="onSubmit()"
-      >
-        {{ isSubmitting() ? '登录中...' : '登录' }}
-      </button>
     </div>
   `
 })

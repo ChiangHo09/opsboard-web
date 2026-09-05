@@ -77,9 +77,7 @@ interface BreadcrumbLink {
       <clr-header class="header-6">
         <div class="branding">
           <a class="nav-link" routerLink="/app/dashboard">
-            <span class="clr-icon-title">
-              <cds-icon shape="vm-bug"></cds-icon>
-            </span>
+            <img src="logo-header.svg" alt="logo" class="header-logo" />
             <span class="title">运维信息表</span>
           </a>
         </div>
@@ -142,6 +140,12 @@ interface BreadcrumbLink {
   `,
   styles: [
     `
+      .header-logo {
+        width: 28px;
+        height: 28px;
+        vertical-align: middle;
+        margin-right: var(--clr-spacing-2, 0.5rem);
+      }
       .header-actions .dropdown-toggle {
         display: flex;
         align-items: center;
