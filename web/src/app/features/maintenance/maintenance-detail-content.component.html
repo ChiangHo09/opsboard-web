@@ -1,0 +1,113 @@
+<div class="detail-content">
+  <div class="detail-header">
+    <h3>维护任务详情</h3>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-row two-col">
+      <clr-input-container>
+        <label>任务名称 <span class="required">*</span></label>
+        <input clrInput placeholder="请输入任务名称" [value]="taskName()" (input)="taskName.set(toVal($event))" />
+      </clr-input-container>
+
+      <clr-select-container>
+        <label>类型 <span class="required">*</span></label>
+        <select clrSelect (change)="onTypeChange($event)">
+          <option value="巡检" [selected]="type() === '巡检'">巡检</option>
+          <option value="备份" [selected]="type() === '备份'">备份</option>
+        </select>
+      </clr-select-container>
+    </div>
+
+    <div class="form-row two-col">
+      <clr-select-container>
+        <label>状态</label>
+        <select clrSelect (change)="onStatusChange($event)">
+          <option value="完成" [selected]="status() === '完成'">完成</option>
+          <option value="挂起" [selected]="status() === '挂起'">挂起</option>
+        </select>
+      </clr-select-container>
+
+      <clr-input-container>
+        <label>发布日期 <span class="required">*</span></label>
+        <input clrInput type="datetime-local" [value]="publicationTime()" (input)="publicationTime.set(toVal($event))" />
+      </clr-input-container>
+    </div>
+
+    <div class="section-title">涉及对象</div>
+
+    <div class="form-row two-col">
+      <clr-input-container>
+        <label>区域</label>
+        <input clrInput placeholder="请输入区域" [value]="regionName()" (input)="regionName.set(toVal($event))" />
+      </clr-input-container>
+
+      <clr-input-container>
+        <label>客户 <span class="required">*</span></label>
+        <input clrInput placeholder="请输入客户名称" [value]="customerName()" (input)="customerName.set(toVal($event))" />
+      </clr-input-container>
+    </div>
+
+    <div class="form-row two-col">
+      <clr-input-container>
+        <label>服务器 ID</label>
+        <input clrInput placeholder="多个用逗号分隔" [value]="serverIds()" (input)="serverIds.set(toVal($event))" />
+      </clr-input-container>
+
+      <clr-input-container>
+        <label>项目 ID</label>
+        <input clrInput placeholder="多个用逗号分隔" [value]="projectIds()" (input)="projectIds.set(toVal($event))" />
+      </clr-input-container>
+    </div>
+
+    @if (showBackup()) {
+      <div class="section-title">备份信息</div>
+
+      <div class="form-row three-col">
+        <clr-input-container>
+          <label>备份开始日期 <span class="required">*</span></label>
+          <input clrInput type="date" [value]="backupStartDate()" (input)="backupStartDate.set(toVal($event))" />
+        </clr-input-container>
+
+        <clr-input-container>
+          <label>备份结束日期 <span class="required">*</span></label>
+          <input clrInput type="date" [value]="backupEndDate()" (input)="backupEndDate.set(toVal($event))" />
+        </clr-input-container>
+
+        <clr-input-container>
+          <label>备份路径 <span class="required">*</span></label>
+          <input clrInput placeholder="请输入备份路径" [value]="backupPath()" (input)="backupPath.set(toVal($event))" />
+        </clr-input-container>
+      </div>
+    }
+
+    <div class="form-row full-width">
+      <clr-textarea-container>
+        <label>任务详情</label>
+        <textarea clrTextarea rows="6" placeholder="请输入任务详情" [value]="taskDetail()" (input)="taskDetail.set(toVal($event))"></textarea>
+      </clr-textarea-container>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="error-text">{{ errorMessage() }}</div>
+  }
+
+  <div class="button-row">
+    <button class="btn btn-primary" (click)="onSave()" [disabled]="saving()">
+      {{ saving() ? '保存中...' : '保存' }}
+    </button>
+    <button class="btn btn-outline" (click)="onClose()">关闭</button>
+  </div>
+
+  <app-confirm-dialog
+    [open]="showConfirm()"
+    [title]="'确认保存'"
+    [content]="'确认保存此维护任务？'"
+    [severity]="'warning'"
+    [confirmText]="'保存'"
+    [cancelText]="'取消'"
+    (confirmed)="onConfirmSave()"
+    (cancelled)="onCancelConfirm()"
+  />
+</div>

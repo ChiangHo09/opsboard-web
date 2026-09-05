@@ -11,6 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
+import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { DetailHeaderComponent } from '../../shared/components/detail-header.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
@@ -21,7 +22,7 @@ import { ProjectsApiService, ProjectRow } from './projects-api.service';
 @Component({
   selector: 'app-project-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrFormsModule, DetailHeaderComponent, ConfirmDialogComponent],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, DetailHeaderComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
@@ -46,25 +47,29 @@ import { ProjectsApiService, ProjectRow } from './projects-api.service';
           <input clrInput type="text" [value]="projectName()" (input)="projectName.set(toVal($event))" placeholder="请输入项目名称" />
         </clr-input-container>
 
-        <clr-input-container>
+        <clr-select-container>
           <label>所属客户 *</label>
-          <input clrInput type="text" [value]="customerName()" (input)="customerName.set(toVal($event))" placeholder="请输入客户名称" />
-        </clr-input-container>
+          <select clrSelect [value]="customerId()" (change)="onCustomerChange($event)">
+            <option value="">请选择</option>
+            @for (c of customerOptions(); track c.id) {
+              <option [value]="c.id">{{ c.customerName }}</option>
+            }
+          </select>
+        </clr-select-container>
 
         <clr-select-container>
           <label>部署类型 *</label>
           <select clrSelect [value]="deploymentType()" (change)="deploymentType.set(toSelectVal($event))">
             <option value="">请选择</option>
-            <option value="容器化部署">容器化部署</option>
-            <option value="物理机部署">物理机部署</option>
-            <option value="虚拟机部署">虚拟机部署</option>
+            <option value="network">网络版</option>
+            <option value="standalone">单机版</option>
           </select>
         </clr-select-container>
 
-        <clr-input-container class="full-width">
+        <clr-textarea-container class="full-width">
           <label>项目描述</label>
-          <input clrInput type="text" [value]="description()" (input)="description.set(toVal($event))" placeholder="请输入项目描述" />
-        </clr-input-container>
+          <textarea clrTextarea [value]="description()" (input)="description.set(toVal($event))" placeholder="请输入项目描述" rows="3"></textarea>
+        </clr-textarea-container>
       </div>
 
       @if (validationError()) {
@@ -110,6 +115,8 @@ export class ProjectDetailContentComponent {
   readonly deploymentType = signal('');
   readonly description = signal('');
 
+  readonly customerOptions = signal<{ id: string; customerName: string }[]>([]);
+
   private readonly original = signal<Record<string, string>>({});
   readonly isNew = computed(() => !this.item());
   readonly headerTitle = computed(() => this.isNew() ? '新建项目' : '编辑项目');
@@ -133,8 +140,12 @@ export class ProjectDetailContentComponent {
         this.description.set(row.description);
         this.original.set({ projectName: row.projectName, customerName: row.customerName, deploymentType: row.deploymentType, description: row.description });
       } else {
-        this.projectName.set(''); this.customerName.set(''); this.customerId.set('');
-        this.deploymentType.set(''); this.description.set(''); this.original.set({});
+        this.projectName.set('');
+        this.customerName.set('');
+        this.customerId.set('');
+        this.deploymentType.set('');
+        this.description.set('');
+        this.original.set({});
       }
       this.validationError.set('');
     });
@@ -143,13 +154,20 @@ export class ProjectDetailContentComponent {
   toVal(e: Event): string { return (e.target as HTMLInputElement).value; }
   toSelectVal(e: Event): string { return (e.target as HTMLSelectElement).value; }
 
+  onCustomerChange(e: Event): void {
+    const id = this.toSelectVal(e);
+    this.customerId.set(id);
+    const matched = this.customerOptions().find(c => c.id === id);
+    this.customerName.set(matched?.customerName ?? '');
+  }
+
   onCancel(): void { if (this.hasChanges()) { this.showUnsavedConfirm.set(true); } else { this.closed.emit(); } }
   confirmDiscard(): void { this.showUnsavedConfirm.set(false); this.closed.emit(); }
 
   onSave(): void {
     this.validationError.set('');
     if (!this.projectName().trim()) { this.validationError.set('项目名称不能为空'); return; }
-    if (!this.customerName().trim()) { this.validationError.set('所属客户不能为空'); return; }
+    if (!this.customerId()) { this.validationError.set('请选择所属客户'); return; }
     if (!this.deploymentType()) { this.validationError.set('请选择部署类型'); return; }
 
     this.saving.set(true);

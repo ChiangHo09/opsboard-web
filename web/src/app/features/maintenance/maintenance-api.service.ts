@@ -11,6 +11,12 @@ export interface MaintenanceRow {
   status: string;
   publicationTime: string;
   taskName: string;
+  backupStartDate?: string;
+  backupEndDate?: string;
+  backupPath?: string;
+  serverIds?: string;
+  projectIds?: string;
+  taskDetail?: string;
 }
 
 interface BackendMaintenanceRow {

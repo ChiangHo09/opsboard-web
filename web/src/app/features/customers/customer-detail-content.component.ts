@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
+import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { DetailHeaderComponent } from '../../shared/components/detail-header.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
@@ -20,49 +21,15 @@ import { CustomersApiService, CustomerRow } from './customers-api.service';
 @Component({
   selector: 'app-customer-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrFormsModule, DetailHeaderComponent, ConfirmDialogComponent],
+  imports: [FormsModule, ClrInputModule, ClrTextareaModule, ClrFormsModule, DetailHeaderComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .detail-content {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      padding: 1rem;
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.75rem;
-    }
-    @media (max-width: 600px) {
-      .form-grid { grid-template-columns: 1fr; }
-    }
+    .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
     .full-width { grid-column: 1 / -1; }
-    .field-readonly {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      padding: 0.5rem 0;
-    }
-    .field-label {
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--clr-color-neutral-600, #565656);
-      text-transform: uppercase;
-    }
-    .field-value { font-size: 0.875rem; }
-    .error-text {
-      color: var(--clr-color-danger-600, #e62700);
-      font-size: 0.75rem;
-      margin-top: 0.25rem;
-    }
-    .button-row {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
-      padding-top: 1rem;
-      border-top: 1px solid var(--clr-color-neutral-200, #cccccc);
-    }
+    .error-text { color: var(--clr-color-danger-600, #e62700); font-size: 0.75rem; margin-top: 0.25rem; }
+    .button-row { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--clr-color-neutral-200, #cccccc); }
   `],
   template: `
     <div class="detail-content">
@@ -76,28 +43,28 @@ import { CustomersApiService, CustomerRow } from './customers-api.service';
       <div class="form-grid">
         <clr-input-container>
           <label>客户名称 *</label>
-          <input clrInput type="text" [value]="customerName()" (input)="customerName.set(toInputValue($event))" placeholder="请输入客户名称" />
+          <input clrInput type="text" [value]="customerName()" (input)="customerName.set(toVal($event))" placeholder="请输入客户名称" />
         </clr-input-container>
 
         <clr-input-container>
           <label>地区 *</label>
-          <input clrInput type="text" [value]="regionName()" (input)="regionName.set(toInputValue($event))" placeholder="请输入地区" />
+          <input clrInput type="text" [value]="regionName()" (input)="regionName.set(toVal($event))" placeholder="请输入地区" />
         </clr-input-container>
 
         <clr-input-container>
           <label>联系人</label>
-          <input clrInput type="text" [value]="contactPerson()" (input)="contactPerson.set(toInputValue($event))" placeholder="请输入联系人" />
+          <input clrInput type="text" [value]="contactPerson()" (input)="contactPerson.set(toVal($event))" placeholder="请输入联系人" />
         </clr-input-container>
 
         <clr-input-container>
           <label>联系电话</label>
-          <input clrInput type="text" [value]="contactPhone()" (input)="contactPhone.set(toInputValue($event))" placeholder="请输入联系电话" />
+          <input clrInput type="text" [value]="contactPhone()" (input)="contactPhone.set(toVal($event))" placeholder="请输入联系电话" />
         </clr-input-container>
 
-        <clr-input-container class="full-width">
+        <clr-textarea-container class="full-width">
           <label>备注</label>
-          <input clrInput type="text" [value]="note()" (input)="note.set(toInputValue($event))" placeholder="请输入备注" />
-        </clr-input-container>
+          <textarea clrTextarea [value]="note()" (input)="note.set(toVal($event))" placeholder="请输入备注" rows="3"></textarea>
+        </clr-textarea-container>
       </div>
 
       @if (validationError()) {
@@ -148,18 +115,15 @@ export class CustomerDetailContentComponent {
   private readonly original = signal<Record<string, string>>({});
 
   readonly isNew = computed(() => !this.item());
-
   readonly headerTitle = computed(() => this.isNew() ? '新建客户' : '编辑客户');
 
   private hasChanges = computed(() => {
-    const orig = this.original();
-    return (
-      this.customerName() !== (orig['customerName'] ?? '') ||
-      this.regionName() !== (orig['regionName'] ?? '') ||
-      this.contactPerson() !== (orig['contactPerson'] ?? '') ||
-      this.contactPhone() !== (orig['contactPhone'] ?? '') ||
-      this.note() !== (orig['note'] ?? '')
-    );
+    const o = this.original();
+    return this.customerName() !== (o['customerName'] ?? '') ||
+      this.regionName() !== (o['regionName'] ?? '') ||
+      this.contactPerson() !== (o['contactPerson'] ?? '') ||
+      this.contactPhone() !== (o['contactPhone'] ?? '') ||
+      this.note() !== (o['note'] ?? '');
   });
 
   constructor() {
@@ -192,33 +156,15 @@ export class CustomerDetailContentComponent {
     });
   }
 
-  toInputValue(event: Event): string {
-    return (event.target as HTMLInputElement).value;
-  }
+  toVal(e: Event): string { return (e.target as HTMLInputElement).value; }
 
-  onCancel(): void {
-    if (this.hasChanges()) {
-      this.showUnsavedConfirm.set(true);
-    } else {
-      this.closed.emit();
-    }
-  }
-
-  confirmDiscard(): void {
-    this.showUnsavedConfirm.set(false);
-    this.closed.emit();
-  }
+  onCancel(): void { if (this.hasChanges()) { this.showUnsavedConfirm.set(true); } else { this.closed.emit(); } }
+  confirmDiscard(): void { this.showUnsavedConfirm.set(false); this.closed.emit(); }
 
   onSave(): void {
     this.validationError.set('');
-    if (!this.customerName().trim()) {
-      this.validationError.set('客户名称不能为空');
-      return;
-    }
-    if (!this.regionName().trim()) {
-      this.validationError.set('地区不能为空');
-      return;
-    }
+    if (!this.customerName().trim()) { this.validationError.set('客户名称不能为空'); return; }
+    if (!this.regionName().trim()) { this.validationError.set('地区不能为空'); return; }
 
     this.saving.set(true);
     const data: Partial<CustomerRow> = {
@@ -231,19 +177,9 @@ export class CustomerDetailContentComponent {
     };
 
     const row = this.item();
-    const promise = this.isNew()
-      ? this.api.create(data)
-      : this.api.update(row!.id, { ...data, id: row!.id });
-
+    const promise = this.isNew() ? this.api.create(data) : this.api.update(row!.id, { ...data, id: row!.id });
     promise
-      .then(() => {
-        this.notification.success(this.isNew() ? '客户创建成功' : '客户信息已更新');
-        this.saving.set(false);
-        this.saved.emit();
-      })
-      .catch((error: unknown) => {
-        handleAsyncError(error, this.notification);
-        this.saving.set(false);
-      });
+      .then(() => { this.notification.success(this.isNew() ? '客户创建成功' : '客户信息已更新'); this.saving.set(false); this.saved.emit(); })
+      .catch((error: unknown) => { handleAsyncError(error, this.notification); this.saving.set(false); });
   }
 }

@@ -17,7 +17,7 @@ import {
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
-import { ClrSidePanelModule } from '@clr/angular/modal';
+import { ClrModalModule } from '@clr/angular/modal';
 import { NgComponentOutlet } from '@angular/common';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../utils/error-handler';
@@ -34,7 +34,7 @@ export interface SearchFormContext<T> {
 @Component({
   selector: 'app-base-list-page',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, ClrSidePanelModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent, NgComponentOutlet],
+  imports: [ClrIcon, ClrSpinnerModule, ClrModalModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent, NgComponentOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="list-page">
@@ -116,15 +116,15 @@ export interface SearchFormContext<T> {
       }
 
       @if (showDetailPanel()) {
-        <clr-side-panel
-          [clrSidePanelOpen]="showDetailPanel()"
-          [clrSidePanelSize]="'lg'"
-          [clrSidePanelClosable]="true"
-          (clrSidePanelOpenChange)="onSidePanelClose($event)"
+        <clr-modal
+          [clrModalOpen]="showDetailPanel()"
+          [clrModalSize]="'lg'"
+          [clrModalClosable]="true"
+          (clrModalOpenChange)="onModalClose($event)"
         >
-          <h3 class="side-panel-title">详情</h3>
-          <div class="side-panel-body" #detailContainer></div>
-        </clr-side-panel>
+          <h3 class="modal-title">详情</h3>
+          <div class="modal-body" #detailContainer></div>
+        </clr-modal>
       }
     </div>
   `,
@@ -420,7 +420,7 @@ export class BaseListPageComponent<
     this.loadData();
   }
 
-  onSidePanelClose(isOpen: boolean): void {
+  onModalClose(isOpen: boolean): void {
     if (!isOpen) {
       this.closeDetail();
     }
