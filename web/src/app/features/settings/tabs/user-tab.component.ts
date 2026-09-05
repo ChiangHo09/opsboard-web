@@ -235,10 +235,6 @@ export class UserTabComponent {
         this.searchFormRef.setInput('onChange', (v: UserSearchParams) => {
           this.searchParams.set(v);
         });
-        this.searchFormRef.setInput('onSearch', () => {
-          this.page.set(1);
-          this.loadData();
-        });
       }
     });
 

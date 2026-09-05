@@ -3,6 +3,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
+  computed,
+  Injector,
   Type,
   effect,
   inject,
@@ -15,6 +17,7 @@ import {
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
+import { NgComponentOutlet } from '@angular/common';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../utils/error-handler';
 import { DataTableComponent, DataGridColumn } from './data-table.component';
@@ -25,14 +28,12 @@ import { ConfirmDialogComponent } from './confirm-dialog.component';
 export interface SearchFormContext<T> {
   values: T;
   onChange: (values: T) => void;
-  onSearch: () => void;
-  onReset: () => void;
 }
 
 @Component({
   selector: 'app-base-list-page',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent],
+  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent, NgComponentOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="list-page">
@@ -49,17 +50,24 @@ export interface SearchFormContext<T> {
       </div>
 
       @if (showSearchPanel()) {
+        <div class="search-panel-overlay" (click)="toggleSearchPanel()"></div>
         <div class="search-panel">
           <div class="search-panel-header">
-            <h3>搜索条件</h3>
+            <h3>{{ title() }}搜索</h3>
             <button type="button" class="btn btn-icon" (click)="toggleSearchPanel()">
               <cds-icon shape="close" size="16"></cds-icon>
             </button>
           </div>
-          <div class="search-panel-content" #searchFormContainer></div>
+          <div class="search-panel-content">
+            @if (showSearchPanel() && SearchFormComponent()) {
+              <ng-container
+                *ngComponentOutlet="SearchFormComponent()!; inputs: searchFormInputs()"
+              ></ng-container>
+            }
+          </div>
           <div class="search-panel-footer">
-            <button type="button" class="btn btn-outline" (click)="resetSearch()">重置</button>
-            <button type="button" class="btn btn-primary" (click)="executeSearch()">搜索</button>
+            <button type="button" class="btn btn-pill btn-outline" (click)="resetSearch()">重置</button>
+            <button type="button" class="btn btn-pill btn-primary" (click)="executeSearch()">搜索</button>
           </div>
         </div>
       }
@@ -73,7 +81,7 @@ export interface SearchFormContext<T> {
         } @else if (rows().length === 0) {
           <div class="empty-state">
             <cds-icon shape="info-circle" size="48"></cds-icon>
-            <p>暂无数据</p>
+            <p>暂无{{ title() }}数据</p>
           </div>
         } @else {
           <app-data-table
@@ -139,29 +147,59 @@ export interface SearchFormContext<T> {
         font-size: var(--clr-h4-font-size, 1.25rem);
         font-weight: var(--clr-h4-font-weight, 600);
       }
+      .search-panel-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.28);
+        z-index: 99;
+      }
       .search-panel {
-        background: var(--clr-color-neutral-50, #fafafa);
-        border: 1px solid var(--clr-color-neutral-200, #cccccc);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        padding: var(--clr-spacing-4, 1rem);
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 360px;
+        background: white;
+        border-left: 1px solid var(--clr-color-neutral-200, #cccccc);
+        box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        animation: slide-in 0.28s ease-out;
+      }
+      @keyframes slide-in {
+        from { transform: translateX(100%); }
+        to { transform: translateX(0); }
       }
       .search-panel-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: var(--clr-spacing-4, 1rem);
+        padding: var(--clr-spacing-4, 1rem);
+        border-bottom: 1px solid var(--clr-color-neutral-200, #cccccc);
       }
       .search-panel-header h3 {
         margin: 0;
-        font-size: var(--clr-h5-font-size, 1rem);
+        font-size: var(--clr-h4-font-size, 1.25rem);
+        font-weight: var(--clr-h4-font-weight, 600);
+      }
+      .search-panel-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: var(--clr-spacing-4, 1rem);
       }
       .search-panel-footer {
         display: flex;
-        justify-content: flex-end;
         gap: var(--clr-spacing-2, 0.5rem);
-        margin-top: var(--clr-spacing-4, 1rem);
-        padding-top: var(--clr-spacing-4, 1rem);
+        padding: var(--clr-spacing-4, 1rem);
         border-top: 1px solid var(--clr-color-neutral-200, #cccccc);
+      }
+      .btn-pill {
+        flex: 1;
+        height: 48px;
+        border-radius: 99px;
+        font-size: var(--clr-h6-font-size, 0.875rem);
+        font-weight: var(--clr-h6-font-weight, 500);
       }
       .table-container {
         position: relative;
@@ -236,7 +274,6 @@ export class BaseListPageComponent<
   readonly dataExported = output<Blob>();
   readonly detailOpened = output<string>();
 
-  readonly searchFormContainer = viewChild<ViewContainerRef>('searchFormContainer');
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
 
   readonly rows = signal<TRow[]>([]);
@@ -254,44 +291,22 @@ export class BaseListPageComponent<
 
   private readonly notification = inject(NotificationService);
   private readonly appRef = inject(ApplicationRef);
+  private readonly injector = inject(Injector);
   private searchFormRef?: ComponentRef<unknown>;
   private detailRef?: ComponentRef<unknown>;
+
+  readonly searchFormInputs = computed(() => {
+    const values = this.searchParams();
+    return {
+      values: values,
+      onChange: (v: TSearchParams) => this.searchParams.set(v),
+    };
+  });
 
   constructor() {
     effect(() => {
       const params = this.initialSearchParams();
       this.searchParams.set(params);
-    });
-
-    let searchFormSub: Subscription | null = null;
-    let searchFormVersion = 0;
-    effect(() => {
-      const Component = this.SearchFormComponent();
-      const v = ++searchFormVersion;
-      searchFormSub?.unsubscribe();
-      searchFormSub = null;
-      if (Component && this.searchFormContainer()) {
-        this.searchFormRef = this.searchFormContainer()!.createComponent(Component);
-        this.searchFormRef.setInput('values', this.searchParams());
-        this.searchFormRef.setInput('onChange', (values: TSearchParams) => {
-          this.searchParams.set(values);
-        });
-        this.searchFormRef.setInput('onSearch', () => {
-          this.page.set(1);
-          this.loadData();
-        });
-        this.searchFormRef.setInput('onReset', () => {
-          this.searchParams.set(this.initialSearchParams());
-          this.page.set(1);
-          this.loadData();
-        });
-        searchFormSub = new Subscription(() => {
-          if (v === searchFormVersion) {
-            this.searchFormRef?.destroy();
-            this.searchFormRef = undefined;
-          }
-        });
-      }
     });
 
     let detailSub: Subscription | null = null;
@@ -354,11 +369,13 @@ export class BaseListPageComponent<
           this.totalItems.set(result.total);
           this.loading.set(false);
           this.isLoadingData = false;
+          this.appRef.tick();
         })
         .catch((error) => {
           handleAsyncError(error, this.notification);
           this.loading.set(false);
           this.isLoadingData = false;
+          this.appRef.tick();
         });
     } catch (error) {
       handleAsyncError(error, this.notification);
@@ -426,6 +443,7 @@ export class BaseListPageComponent<
   }
 
   executeSearch(): void {
+    this.showSearchPanel.set(false);
     this.page.set(1);
     this.loadData();
   }

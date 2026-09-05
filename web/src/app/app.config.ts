@@ -15,6 +15,7 @@ import {
   loadSocialIconSet,
   loadChartIconSet
 } from '@clr/angular/icon';
+import { ClrCommonStringsService } from '@clr/angular';
 
 import { routes } from './app.routes';
 import { AuthService } from './core/auth/auth.service';
@@ -41,6 +42,34 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     provideAppInitializer(() => {
+      const strings = inject(ClrCommonStringsService);
+      strings.localize({
+        open: '打开',
+        close: '关闭',
+        show: '显示',
+        hide: '隐藏',
+        apply: '应用',
+        cancel: '取消',
+        expand: '展开',
+        collapse: '折叠',
+        more: '更多',
+        select: '选择',
+        selectAll: '全选',
+        previous: '上一页',
+        next: '下一页',
+        current: '当前页',
+        info: '信息',
+        success: '成功',
+        warning: '警告',
+        danger: '危险',
+        neutral: '中性',
+        firstPage: '第一页',
+        lastPage: '最后一页',
+        nextPage: '下一页',
+        previousPage: '上一页',
+        currentPage: '当前页',
+        totalPages: '总页数',
+      });
       const initializer$ = inject(AuthService).initialize();
       return firstValueFrom(initializer$).then(() => void 0);
     })

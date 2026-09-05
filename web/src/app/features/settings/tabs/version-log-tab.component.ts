@@ -245,8 +245,6 @@ export class VersionLogTabComponent {
         this.searchFormRef.setInput('onChange', (v: VersionLogSearchParams) => {
           this.searchParams.set(v);
         });
-        this.searchFormRef.setInput('onSearch', () => this.executeSearch());
-        this.searchFormRef.setInput('onReset', () => this.resetSearch());
       }
     });
 
