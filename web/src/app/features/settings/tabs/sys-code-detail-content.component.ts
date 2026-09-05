@@ -11,6 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
+import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { SysCodeApiService, SysCodeRow } from '../sys-code-api.service';
 import { NotificationService } from '../../../core/notify/notification.service';
@@ -18,7 +19,7 @@ import { NotificationService } from '../../../core/notify/notification.service';
 @Component({
   selector: 'app-sys-code-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrFormsModule],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -88,8 +89,10 @@ import { NotificationService } from '../../../core/notify/notification.service';
       </div>
       <div class="form-row">
         <div class="full-row">
-          <label class="textarea-label">备注说明</label>
-          <textarea class="clr-textarea" [(ngModel)]="formData.remark" [readonly]="isReadOnly()"></textarea>
+          <clr-textarea-container>
+            <label>备注说明</label>
+            <textarea clrTextarea [(ngModel)]="formData.remark" [readonly]="isReadOnly()"></textarea>
+          </clr-textarea-container>
         </div>
       </div>
     </div>

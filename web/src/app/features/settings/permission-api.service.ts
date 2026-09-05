@@ -54,8 +54,8 @@ export class PermissionApiService {
   getRoles(): Promise<RoleRow[]> {
     return new Promise((resolve, reject) => {
       this.api
-        .get<BackendRoleRow[]>('/permission/roles')
-        .pipe(map((list) => (list ?? []).map(adaptRole)))
+        .get<{ list: BackendRoleRow[] }>('/permission/roles')
+        .pipe(map((res) => (res.list ?? []).map(adaptRole)))
         .subscribe({ next: resolve, error: reject });
     });
   }
@@ -63,16 +63,17 @@ export class PermissionApiService {
   getRolePermissions(roleId: string): Promise<number[]> {
     return new Promise((resolve, reject) => {
       this.api
-        .get<number[]>(`/permission/role-permissions/${roleId}`)
-        .subscribe({ next: (list) => resolve(list ?? []), error: reject });
+        .get<{ list: number[] }>(`/permission/role-permissions/${roleId}`)
+        .pipe(map((res) => (res.list ?? []).map(Number)))
+        .subscribe({ next: resolve, error: reject });
     });
   }
 
   getAllPermissions(): Promise<PermissionRow[]> {
     return new Promise((resolve, reject) => {
       this.api
-        .get<BackendPermissionRow[]>('/permission/list')
-        .pipe(map((list) => (list ?? []).map(adaptPermission)))
+        .get<{ list: BackendPermissionRow[] }>('/permission/list')
+        .pipe(map((res) => (res.list ?? []).map(adaptPermission)))
         .subscribe({ next: resolve, error: reject });
     });
   }

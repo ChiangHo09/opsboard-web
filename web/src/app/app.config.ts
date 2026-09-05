@@ -7,6 +7,7 @@ import {
   provideAppInitializer
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { provideAnimations } from '@angular/platform-browser/animations';
 
 import { routes } from './app.routes';
 import { AuthService } from './core/auth/auth.service';
@@ -18,6 +19,7 @@ import { firstValueFrom } from 'rxjs';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideAnimations(),
     provideRouter(
       routes,
       withComponentInputBinding(),
@@ -25,7 +27,6 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
-    // 应用初始化：恢复会话（锁定态/权限缓存/当前用户），完成后再进入路由解析
     provideAppInitializer(() => {
       const initializer$ = inject(AuthService).initialize();
       return firstValueFrom(initializer$).then(() => void 0);

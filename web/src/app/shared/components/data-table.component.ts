@@ -177,8 +177,8 @@ export type SelectionType = 'single' | 'multi' | 'none';
   ],
 })
 export class DataTableComponent<T extends { id: string }> implements AfterViewInit, OnDestroy {
-  readonly datagrid = viewChild.required<ClrDatagrid>('datagrid');
-  readonly pagination = viewChild.required<ClrDatagridPagination>('pagination');
+  readonly datagrid = viewChild<ClrDatagrid>('datagrid');
+  readonly pagination = viewChild<ClrDatagridPagination>('pagination');
 
   readonly columns = input.required<DataGridColumn<T>[]>();
   readonly data = input.required<T[]>();
@@ -227,7 +227,7 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   }
 
   ngAfterViewInit(): void {
-    this.scrollContainer = this.datagrid().el.nativeElement.querySelector('.datagrid') as HTMLElement;
+    this.scrollContainer = this.datagrid()?.el.nativeElement.querySelector('.datagrid') as HTMLElement;
   }
 
   ngOnDestroy(): void {

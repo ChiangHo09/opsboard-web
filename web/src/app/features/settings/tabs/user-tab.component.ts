@@ -187,7 +187,7 @@ export class UserTabComponent {
   private readonly notification = inject(NotificationService);
   private readonly settingsCtx = inject<SettingsContext | null>(SETTINGS_CONTEXT, { optional: true });
 
-  readonly searchFormContainer = viewChild.required<ViewContainerRef>('searchFormContainer');
+  readonly searchFormContainer = viewChild<ViewContainerRef>('searchFormContainer');
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
 
   readonly rows = signal<UserRowWithId[]>([]);

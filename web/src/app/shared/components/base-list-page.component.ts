@@ -235,7 +235,7 @@ export class BaseListPageComponent<
   readonly dataExported = output<Blob>();
   readonly detailOpened = output<string>();
 
-  readonly searchFormContainer = viewChild.required<ViewContainerRef>('searchFormContainer');
+  readonly searchFormContainer = viewChild<ViewContainerRef>('searchFormContainer');
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
 
   readonly rows = signal<TRow[]>([]);
@@ -269,7 +269,7 @@ export class BaseListPageComponent<
       searchFormSub?.unsubscribe();
       searchFormSub = null;
       if (Component && this.searchFormContainer()) {
-        this.searchFormRef = this.searchFormContainer().createComponent(Component);
+        this.searchFormRef = this.searchFormContainer()!.createComponent(Component);
         this.searchFormRef.setInput('values', this.searchParams());
         this.searchFormRef.setInput('onChange', (values: TSearchParams) => {
           this.searchParams.set(values);

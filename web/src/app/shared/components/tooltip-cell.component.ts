@@ -28,7 +28,9 @@ import { ClrTooltipModule } from '@clr/angular/popover/tooltip';
       }
       @if (showTooltip()) {
         <clr-tooltip>
-          <span clrTooltipTrigger class="trigger-overlay"></span>
+          <span class="tappable">
+            <span clrTooltipTrigger class="trigger-overlay"></span>
+          </span>
           <clr-tooltip-content *clrIfOpen clrPosition="bottom-left">
             @if (isHtml()) {
               <span [innerHTML]="content()"></span>
@@ -66,7 +68,7 @@ import { ClrTooltipModule } from '@clr/angular/popover/tooltip';
   ]
 })
 export class TooltipCellComponent implements AfterViewInit, OnDestroy {
-  readonly container = viewChild.required<ElementRef>('container');
+  readonly container = viewChild<ElementRef>('container');
   readonly content = input('');
   readonly isHtml = input(false);
 
@@ -87,12 +89,12 @@ export class TooltipCellComponent implements AfterViewInit, OnDestroy {
       this.resizeObserver = new ResizeObserver(() => {
         this.checkOverflow();
       });
-      this.resizeObserver.observe(this.container().nativeElement);
+      this.resizeObserver.observe(this.container()!.nativeElement);
     }
   }
 
   private checkOverflow(): void {
-    const element = this.container().nativeElement;
+    const element = this.container()!.nativeElement;
     const isOverflowing = element.scrollWidth > element.clientWidth;
     this.showTooltip.set(isOverflowing);
   }
