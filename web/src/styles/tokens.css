@@ -79,6 +79,9 @@ body {
   --clr-global-typography-font-size-2: 0.666667rem;
   --clr-typography-font-weight-bold: 600;
 
+  /* ───────── 4. 数据网格 ───────── */
+  --clr-datagrid-row-height: 2.5rem;
+
   /* ───────── vCenter 品牌色（VMware vSphere 控制台蓝） ───────── */
   --app-brand-color: #1d73a6;
   --app-brand-color-dark: #00447c;

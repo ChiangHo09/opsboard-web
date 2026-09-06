@@ -129,6 +129,30 @@ export type SelectionType = 'single' | 'multi' | 'none';
         padding: var(--clr-spacing-2, 0.5rem) var(--clr-spacing-4, 1rem);
         border-top: 1px solid var(--clr-color-neutral-200, #cccccc);
       }
+      :host ::ng-deep .datagrid-row {
+        height: var(--clr-datagrid-row-height);
+      }
+      :host ::ng-deep .datagrid-cell {
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        height: var(--clr-datagrid-row-height);
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+      :host ::ng-deep .datagrid-header .datagrid-column {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: var(--clr-datagrid-row-height);
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+      :host ::ng-deep .datagrid-header .datagrid-column .datagrid-column-separator::after {
+        height: calc(var(--clr-datagrid-row-height) / 2);
+        top: 50%;
+        transform: translateY(-50%);
+      }
     `,
   ],
 })
