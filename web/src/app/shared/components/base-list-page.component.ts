@@ -145,6 +145,8 @@ export interface SearchFormContext<T> {
         flex-direction: column;
         gap: var(--clr-spacing-4, 1rem);
         padding: var(--clr-spacing-4, 1rem);
+        height: 100%;
+        overflow: hidden;
       }
       .page-header {
         display: flex;
@@ -214,7 +216,9 @@ export interface SearchFormContext<T> {
       }
       .table-container {
         position: relative;
-        min-height: 200px;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
       }
       .detail-error {
         padding: var(--clr-spacing-8, 3rem);
@@ -227,6 +231,7 @@ export interface SearchFormContext<T> {
         flex-direction: column;
         align-items: center;
         justify-content: center;
+        flex: 1;
         padding: var(--clr-spacing-9, 4rem);
         gap: var(--clr-spacing-4, 1rem);
         color: var(--clr-color-neutral-500, #666666);

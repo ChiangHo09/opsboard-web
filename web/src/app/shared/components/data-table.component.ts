@@ -81,7 +81,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
           }
         </clr-dg-row>
 
-        <clr-dg-footer class="custom-footer">
+        <clr-dg-footer>
           <clr-dg-pagination
             #pagination
             [clrDgPageSize]="rowsPerPage()"
@@ -102,7 +102,22 @@ export type SelectionType = 'single' | 'multi' | 'none';
     `
       .data-table-container {
         position: relative;
-        min-height: 200px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      :host ::ng-deep .datagrid-host {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      :host ::ng-deep .datagrid {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
       }
       .loading-overlay {
         position: absolute;
@@ -121,13 +136,6 @@ export type SelectionType = 'single' | 'multi' | 'none';
       }
       .clickable-row:hover {
         background-color: var(--clr-color-action-100, #0072a30a);
-      }
-      .custom-footer {
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-        padding: var(--clr-spacing-2, 0.5rem) var(--clr-spacing-4, 1rem);
-        border-top: 1px solid var(--clr-color-neutral-200, #cccccc);
       }
       :host ::ng-deep .datagrid-row {
         height: var(--clr-datagrid-row-height);
