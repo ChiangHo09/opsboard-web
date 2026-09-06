@@ -1,12 +1,14 @@
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   TemplateRef,
   ViewChild,
   inject,
   signal,
 } from '@angular/core';
+import { ClrIconModule } from '@clr/angular/icon';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { TicketApiService, TicketDetail, TicketRow, TicketSearchParams } from './ticket-api.service';
@@ -24,6 +26,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
   imports: [
     BaseListPageComponent,
     GoNullTimePipe,
+    ClrIconModule,
     BackupTicketPrintComponent,
     UpdateTicketPrintComponent,
     InspectionTicketPrintComponent
@@ -32,11 +35,36 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
   styles: [
     `
       .print-outlet { position: absolute; top: -9999px; left: -9999px; z-index: -1; opacity: 0; pointer-events: none; width: 100%; overflow: visible; }
+      .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 500; }
+      .tag-success { background: var(--clr-color-success-100, #e5f5e0); color: var(--clr-color-success-900, #266900); }
+      .tag-warning { background: var(--clr-color-warning-100, #fef3cd); color: var(--clr-color-warning-900, #856404); }
+      .print-btn { background: none; border: none; cursor: pointer; color: var(--clr-color-action-600, #0072a3); padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center; }
+      .print-btn:hover { background: var(--clr-color-action-50, #e1f1f6); }
     `
   ],
   template: `
     <ng-template #publicationTimeTpl let-row>
       <span>{{ row.publicationTime | goNullTime }}</span>
+    </ng-template>
+
+    <ng-template #statusTpl let-row>
+      @if (row.status === '完成') {
+        <span class="tag tag-success">完成</span>
+      } @else if (row.status === '挂起') {
+        <span class="tag tag-warning">挂起</span>
+      } @else {
+        <span class="tag">{{ row.status || '未知' }}</span>
+      }
+    </ng-template>
+
+    <ng-template #operationTypeTpl let-row>
+      <span>{{ row.ticketType?.trim() === '更新' ? (row.operationTypeName || row.operationType) : row.operationType }}</span>
+    </ng-template>
+
+    <ng-template #printActionTpl let-row>
+      <button class="print-btn" title="打印工单" (click)="onPrintRow(row); $event.stopPropagation()">
+        <cds-icon shape="printer" size="16"></cds-icon>
+      </button>
     </ng-template>
 
     <div class="print-outlet">
@@ -60,6 +88,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
     <app-base-list-page
       [title]="'工单'"
       [columns]="columns"
+      [actionColumnTemplate]="rowActionTpl"
       [fetchPage]="fetchPageFn"
       [SearchFormComponent]="SearchFormType"
       [DetailContentComponent]="DetailContentType"
@@ -72,10 +101,14 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
   `
 })
 export class TicketPageComponent implements AfterViewInit {
-  @ViewChild('publicationTimeTpl', { static: true }) publicationTimeTpl!: TemplateRef<{ $implicit: TicketRow }>;
+  @ViewChild('publicationTimeTpl', { static: true }) rowTimeTpl!: TemplateRef<{ $implicit: TicketRow }>;
+  @ViewChild('statusTpl', { static: true }) rowStatusTpl!: TemplateRef<{ $implicit: TicketRow }>;
+  @ViewChild('operationTypeTpl', { static: true }) rowOpTypeTpl!: TemplateRef<{ $implicit: TicketRow }>;
+  @ViewChild('printActionTpl', { static: true }) rowActionTpl!: TemplateRef<{ $implicit: TicketRow }>;
 
   readonly auth = inject(AuthService);
   private readonly api = inject(TicketApiService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly SearchFormType = TicketSearchFormComponent;
   readonly DetailContentType = TicketDetailContentComponent;
@@ -99,10 +132,27 @@ export class TicketPageComponent implements AfterViewInit {
     this.columns = [
       { id: 'customerName', label: '客户名称', field: 'customerName', width: '250px' },
       { id: 'ticketType', label: '工单类型', field: 'ticketType', width: '100px' },
-      { id: 'status', label: '状态', field: 'status', width: '90px' },
-      { id: 'operationType', label: '操作类别', field: 'operationType', width: '120px' },
+      { id: 'status', label: '状态', width: '90px', template: this.rowStatusTpl },
+      { id: 'operationType', label: '操作类别', width: '120px', template: this.rowOpTypeTpl },
       { id: 'operationContent', label: '操作内容', field: 'operationContent' },
-      { id: 'publicationTime', label: '发布时间', field: 'publicationTime', width: '150px', template: this.publicationTimeTpl }
+      { id: 'publicationTime', label: '发布时间', width: '150px', template: this.rowTimeTpl }
     ];
+    this.cdr.detectChanges();
+  }
+
+  onPrintRow(row: TicketRow): void {
+    this.api.fetchById(row.id).then((detail) => {
+      this.printData.set(detail);
+      setTimeout(() => {
+        window.print();
+        this.printData.set(null);
+      }, 100);
+    }).catch(() => {
+      this.printData.set(row);
+      setTimeout(() => {
+        window.print();
+        this.printData.set(null);
+      }, 100);
+    });
   }
 }

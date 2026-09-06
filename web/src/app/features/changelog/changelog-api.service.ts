@@ -104,6 +104,18 @@ export class ChangelogApiService {
     });
   }
 
+  markAsCompleted(id: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.put(`/changelogs/${id}/complete`, {}).subscribe({ next: () => resolve(), error: reject });
+    });
+  }
+
+  markAsPending(id: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.api.put(`/changelogs/${id}/uncomplete`, {}).subscribe({ next: () => resolve(), error: reject });
+    });
+  }
+
   deleteById(id: string): Promise<void> {
     return new Promise((resolve, reject) => {
       this.api.delete(`/changelogs/${id}`).subscribe({

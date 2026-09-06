@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { DetailHeaderComponent } from '../../shared/components/detail-header.component';
 import { SanitizeHtmlPipe } from '../../shared/pipes/sanitize-html.pipe';
 import { GoNullTimePipe } from '../../shared/pipes/go-null-time.pipe';
@@ -24,6 +25,11 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
   styles: [
     `
       .detail-content { display: flex; flex-direction: column; gap: 1rem; }
+      .header-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+      .header-chip { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 500; }
+      .header-chip-primary { border: 1px solid var(--clr-color-action-600, #0072a3); color: var(--clr-color-action-600, #0072a3); background: transparent; }
+      .header-chip-success { background: var(--clr-color-success-100, #e5f5e0); color: var(--clr-color-success-900, #266900); }
+      .header-chip-warning { background: var(--clr-color-warning-100, #fef3cd); color: var(--clr-color-warning-900, #856404); }
       .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
       .field-item { display: flex; flex-direction: column; gap: 0.25rem; }
       .field-label { font-size: 0.75rem; color: var(--clr-color-neutral-600, #565656); text-transform: uppercase; }
@@ -31,6 +37,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
       .full-row { grid-column: 1 / -1; }
       .readonly-editor { border: 1px solid var(--clr-color-neutral-200, #cccccc); border-radius: 4px; padding: 0.75rem; background: var(--clr-color-neutral-50, #fafafa); min-height: 120px; }
       .print-outlet { position: absolute; top: -9999px; left: -9999px; z-index: -1; opacity: 0; pointer-events: none; width: 100%; overflow: visible; }
+      .button-row { display: flex; gap: 8px; justify-content: flex-end; }
     `
   ],
   template: `
@@ -53,10 +60,17 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
     </div>
 
     <div class="detail-content">
-      <app-detail-header [title]="'工单详情'" (closeClick)="closeClick.emit()" />
+      <div class="header-row">
+        <app-detail-header [title]="'工单详情'" (closeClick)="closeClick.emit()" />
+        <span class="header-chip header-chip-primary">{{ item().ticketType }}</span>
+        <span class="header-chip" [class]="item().status === '完成' ? 'header-chip-success' : 'header-chip-warning'">{{ item().status }}</span>
+      </div>
 
-      <div style="display:flex;justify-content:flex-end">
-        <button type="button" class="btn btn-outline" (click)="handlePrint()">打印工单</button>
+      <div class="button-row">
+        @if (canJumpToSource()) {
+          <button type="button" class="btn btn-outline btn-sm" (click)="handleJumpToSource()">跳转到源</button>
+        }
+        <button type="button" class="btn btn-outline btn-sm" (click)="handlePrint()">打印工单</button>
       </div>
 
       <div class="field-grid">
@@ -74,7 +88,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
         </div>
         <div class="field-item">
           <span class="field-label">状态</span>
-          <span class="field-value label" [class]="item().status === '完成' ? 'label-success' : 'label-warning'">{{ item().status }}</span>
+          <span class="field-value">{{ item().status }}</span>
         </div>
         <div class="field-item">
           <span class="field-label">操作类别</span>
@@ -130,11 +144,20 @@ export class TicketDetailContentComponent implements OnInit {
   readonly closeClick = output<void>();
 
   private readonly ticketApi = inject(TicketApiService);
+  private readonly router = inject(Router);
   readonly operationHtml = signal('');
   readonly printDetail = signal<TicketDetail | null>(null);
 
+  readonly canJumpToSource = signal(false);
+
   ngOnInit(): void {
     const row = this.item();
+    const id = row.id;
+
+    if (id.startsWith('C') || id.startsWith('M')) {
+      this.canJumpToSource.set(true);
+    }
+
     if (!row.operationContent) {
       this.ticketApi.fetchById(row.id).then((detail) => {
         this.operationHtml.set(detail.operationContent);
@@ -144,12 +167,25 @@ export class TicketDetailContentComponent implements OnInit {
     this.operationHtml.set(row.operationContent);
   }
 
+  handleJumpToSource(): void {
+    const id = this.item().id;
+    if (id.startsWith('C')) {
+      const originalId = id.substring(1);
+      this.router.navigate(['/changelog'], { queryParams: { jumpId: originalId } });
+    } else if (id.startsWith('M')) {
+      const originalId = id.substring(1);
+      this.router.navigate(['/maintenance'], { queryParams: { jumpId: originalId } });
+    }
+  }
+
   handlePrint(): void {
     const row = this.item();
     this.ticketApi.fetchById(row.id).then((detail) => {
       this.printDetail.set(detail);
-      window.print();
-      this.printDetail.set(null);
+      setTimeout(() => {
+        window.print();
+        this.printDetail.set(null);
+      }, 100);
     }).catch(() => {
       this.printDetail.set(null);
     });

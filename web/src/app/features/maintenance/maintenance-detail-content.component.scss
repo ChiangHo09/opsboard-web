@@ -59,6 +59,177 @@
   margin-top: 4px;
 }
 
+.section-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.field-label {
+  display: block;
+  font-size: 12px;
+  color: var(--clr-p6-color, #565656);
+  margin-bottom: 4px;
+  padding-left: 2px;
+}
+
+.required {
+  color: var(--clr-color-danger-600, #e62700);
+  margin-left: 2px;
+}
+
+.target-group {
+  border: 1px dashed var(--clr-table-border-color, #ccc);
+  border-radius: 6px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.target-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.target-group-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--clr-p6-color, #565656);
+}
+
+.btn-danger-outline {
+  color: var(--clr-color-danger-600, #e62700);
+  border-color: var(--clr-color-danger-600, #e62700);
+}
+
+.combobox-field {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.combobox-wrapper {
+  position: relative;
+}
+
+.combobox-input {
+  width: 100%;
+  padding: 6px 28px 6px 10px;
+  border: 1px solid var(--clr-forms-border-color, #c0c0c0);
+  border-radius: 3px;
+  font-size: 14px;
+  background: var(--clr-forms-bg-color, #fff);
+
+  &:disabled {
+    background: var(--clr-forms-disabled-bg-color, #efefef);
+    cursor: not-allowed;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--clr-forms-focused-color, #0072a3);
+  }
+}
+
+.combobox-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+  color: var(--clr-color-neutral-600, #6a6a6a);
+  display: flex;
+
+  &:hover {
+    color: var(--clr-color-danger-600, #e62700);
+  }
+}
+
+.combobox-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--clr-forms-border-color, #c0c0c0);
+  border-top: none;
+  border-radius: 0 0 3px 3px;
+  background: #fff;
+  z-index: 100;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.combobox-option {
+  padding: 8px 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  gap: 8px;
+
+  &:hover {
+    background: var(--clr-color-action-50, #e1f1f6);
+  }
+
+  &.selected {
+    background: var(--clr-color-action-50, #e1f1f6);
+    font-weight: 500;
+  }
+
+  &.disabled {
+    color: var(--clr-color-neutral-600, #6a6a6a);
+    cursor: default;
+
+    &:hover {
+      background: transparent;
+    }
+  }
+}
+
+.option-secondary {
+  color: var(--clr-color-neutral-600, #6a6a6a);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.option-check {
+  color: var(--clr-color-success-600, #266900);
+  flex-shrink: 0;
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.chip-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: var(--clr-color-action-50, #e1f1f6);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--clr-color-action-800, #006d8f);
+
+  cds-icon {
+    cursor: pointer;
+
+    &:hover {
+      color: var(--clr-color-danger-600, #e62700);
+    }
+  }
+}
+
 .error-text {
   color: var(--clr-forms-invalid-color, #c92100);
   font-size: 12px;

@@ -51,6 +51,17 @@ interface BackendSysCodeRow {
 export class SysCodeApiService {
   private readonly api = inject(ApiClient);
 
+  getByType(codeType: string): Promise<SysCodeRow[]> {
+    return new Promise((resolve, reject) => {
+      this.api
+        .get<PaginatedResponse<BackendSysCodeRow>>('/sys-codes', { page: '1', size: '3000', type: codeType })
+        .pipe(
+          map((res) => (res.data ?? []).map(adaptSysCode).filter(r => r.status === 1))
+        )
+        .subscribe({ next: resolve, error: reject });
+    });
+  }
+
   getList(params: { page: number; size: number; type?: string; name?: string; label?: string; value?: string }): Promise<{ data: SysCodeRow[]; total: number }> {
     const query: Record<string, string> = {
       page: String(params.page),

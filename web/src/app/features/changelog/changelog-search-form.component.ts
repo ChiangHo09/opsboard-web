@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ChangelogSearchParams } from './changelog-api.service';
+import { SysCodeApiService, SysCodeRow } from '../../features/settings/sys-code-api.service';
 
 @Component({
   selector: 'app-changelog-search-form',
@@ -38,14 +39,20 @@ import { ChangelogSearchParams } from './changelog-api.service';
       </div>
       <div class="form-group">
         <label>更新类型</label>
-        <input [ngModel]="values().updateType" (ngModelChange)="updateField('updateType', $event)" />
+        <select [ngModel]="values().updateType" (ngModelChange)="updateField('updateType', $event)">
+          <option value="">全部</option>
+          @for (t of updateTypes(); track t.codeValue) {
+            <option [value]="t.codeValue">{{ t.codeLabel }}</option>
+          }
+        </select>
       </div>
       <div class="form-group">
         <label>状态</label>
         <select [ngModel]="values().status" (ngModelChange)="updateField('status', $event)">
           <option value="">全部</option>
-          <option value="完成">完成</option>
-          <option value="挂起">挂起</option>
+          @for (s of taskStatuses(); track s.codeValue) {
+            <option [value]="s.codeValue">{{ s.codeLabel }}</option>
+          }
         </select>
       </div>
       <div class="form-group">
@@ -63,9 +70,23 @@ import { ChangelogSearchParams } from './changelog-api.service';
     </div>
   `
 })
-export class ChangelogSearchFormComponent {
+export class ChangelogSearchFormComponent implements OnInit {
   readonly values = input.required<ChangelogSearchParams>();
   readonly onChange = input.required<(v: ChangelogSearchParams) => void>();
+
+  private readonly sysCodeApi = inject(SysCodeApiService);
+
+  readonly updateTypes = signal<SysCodeRow[]>([]);
+  readonly taskStatuses = signal<SysCodeRow[]>([]);
+
+  async ngOnInit(): Promise<void> {
+    const [types, statuses] = await Promise.all([
+      this.sysCodeApi.getByType('changelog_type'),
+      this.sysCodeApi.getByType('task_status'),
+    ]);
+    this.updateTypes.set(types);
+    this.taskStatuses.set(statuses);
+  }
 
   updateField(field: keyof ChangelogSearchParams, value: string): void {
     this.onChange()({ ...this.values(), [field]: value });

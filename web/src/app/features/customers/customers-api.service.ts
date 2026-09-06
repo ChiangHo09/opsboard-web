@@ -13,6 +13,13 @@ export interface CustomerRow {
   regionName: string;
 }
 
+export interface Region {
+  regionCode: string;
+  regionName: string;
+  parentCode: string;
+  regionLevel: number;
+}
+
 interface BackendCustomerRow {
   id?: string;
   customer_id?: string;
@@ -121,6 +128,24 @@ export class CustomersApiService {
         next: () => resolve(),
         error: reject
       });
+    });
+  }
+
+  fetchRegions(): Promise<Region[]> {
+    return new Promise((resolve, reject) => {
+      this.api
+        .get<Region[]>('/customers/regions')
+        .pipe(
+          map((res) =>
+            (Array.isArray(res) ? res : []).map((r: { regionCode?: string; region_code?: string; regionName?: string; region_name?: string; parentCode?: string; parent_code?: string; regionLevel?: number; region_level?: number }) => ({
+              regionCode: r.regionCode ?? r.region_code ?? '',
+              regionName: r.regionName ?? r.region_name ?? '',
+              parentCode: r.parentCode ?? r.parent_code ?? '',
+              regionLevel: r.regionLevel ?? r.region_level ?? 1,
+            }))
+          )
+        )
+        .subscribe({ next: resolve, error: reject });
     });
   }
 }

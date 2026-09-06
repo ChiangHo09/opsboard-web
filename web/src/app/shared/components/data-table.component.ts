@@ -49,6 +49,9 @@ export type SelectionType = 'single' | 'multi' | 'none';
             {{ col.label }}
           </clr-dg-column>
         }
+        @if (actionColumnTemplate()) {
+          <clr-dg-column [style.width]="'100px'">操作</clr-dg-column>
+        }
 
         <clr-dg-row
           *clrDgItems="let item of data()"
@@ -66,6 +69,14 @@ export type SelectionType = 'single' | 'multi' | 'none';
               } @else {
                 {{ item[col.field!] }}
               }
+            </clr-dg-cell>
+          }
+          @if (actionColumnTemplate()) {
+            <clr-dg-cell>
+              <ng-container
+                [ngTemplateOutlet]="actionColumnTemplate()!"
+                [ngTemplateOutletContext]="{ $implicit: item }"
+              ></ng-container>
             </clr-dg-cell>
           }
         </clr-dg-row>
@@ -126,6 +137,7 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   readonly pagination = viewChild<ClrDatagridPagination>('pagination');
 
   readonly columns = input.required<DataGridColumn<T>[]>();
+  readonly actionColumnTemplate = input<TemplateRef<{ $implicit: T }> | null | undefined>(null);
   readonly data = input.required<T[]>();
   readonly totalItems = input(0);
   readonly page = input(1);

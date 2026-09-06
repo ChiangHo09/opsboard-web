@@ -18,6 +18,9 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
 import { ChangelogApiService, ChangelogRow } from './changelog-api.service';
+import { CustomersApiService, CustomerRow } from '../customers/customers-api.service';
+import { ProjectsApiService, ProjectRow } from '../projects/projects-api.service';
+import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 
 @Component({
   selector: 'app-changelog-detail-content',
@@ -31,6 +34,14 @@ import { ChangelogApiService, ChangelogRow } from './changelog-api.service';
     .full-width { grid-column: 1 / -1; }
     .error-text { color: var(--clr-color-danger-600, #e62700); font-size: 0.75rem; margin-top: 0.25rem; }
     .button-row { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--clr-color-neutral-200, #cccccc); }
+    .combobox-list { list-style: none; margin: 0; padding: 0; max-height: 200px; overflow-y: auto; }
+    .combobox-list li { padding: 0.375rem 0.5rem; cursor: pointer; font-size: 0.875rem; }
+    .combobox-list li:hover, .combobox-list li.active { background: var(--clr-color-action-50, #e3eaf0); }
+    .combobox-wrapper { position: relative; }
+    .combobox-input { width: 100%; padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 1px solid var(--clr-color-neutral-400, #9a9a9a); border-radius: 4px; box-sizing: border-box; }
+    .combobox-input:focus { outline: none; border-color: var(--clr-color-action-600, #0072a3); }
+    .combobox-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 100; background: white; border: 1px solid var(--clr-color-neutral-400, #9a9a9a); border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); margin-top: 2px; }
+    .clear-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--clr-color-neutral-600, #6a6a6a); font-size: 14px; line-height: 1; padding: 0; }
   `],
   template: `
     <div class="detail-content">
@@ -42,22 +53,51 @@ import { ChangelogApiService, ChangelogRow } from './changelog-api.service';
       ></app-detail-header>
 
       <div class="form-grid">
-        <clr-input-container>
-          <label>客户名称 *</label>
-          <input clrInput type="text" [value]="customerName()" (input)="customerName.set(toVal($event))" placeholder="请输入客户名称" />
-        </clr-input-container>
+        <div>
+          <label class="clr-control-label">客户名称 <span class="required">*</span></label>
+          <div class="combobox-wrapper">
+            <input class="combobox-input" placeholder="搜索客户..." [value]="customerSearch()" (input)="onCustomerSearch($event)" (focus)="customerDropdownOpen.set(true)" (blur)="hideCustomerDropdown()" />
+            @if (customerDropdownOpen() && filteredCustomers().length > 0) {
+              <div class="combobox-dropdown">
+                <ul class="combobox-list">
+                  @for (c of filteredCustomers(); track c.id) {
+                    <li (mousedown)="selectCustomer(c)">{{ c.customerName }}</li>
+                  }
+                </ul>
+              </div>
+            }
+            @if (customerId()) {
+              <button class="clear-btn" (mousedown)="clearCustomer(); $event.preventDefault()">×</button>
+            }
+          </div>
+        </div>
 
-        <clr-input-container>
-          <label>项目名称 *</label>
-          <input clrInput type="text" [value]="projectName()" (input)="projectName.set(toVal($event))" placeholder="请输入项目名称" />
-        </clr-input-container>
+        <div>
+          <label class="clr-control-label">项目名称 <span class="required">*</span></label>
+          <div class="combobox-wrapper">
+            <input class="combobox-input" placeholder="{{ customerId() ? '搜索项目...' : '请先选择客户' }}" [disabled]="!customerId()" [value]="projectSearch()" (input)="onProjectSearch($event)" (focus)="projectDropdownOpen.set(true)" (blur)="hideProjectDropdown()" />
+            @if (projectDropdownOpen() && customerId() && filteredProjects().length > 0) {
+              <div class="combobox-dropdown">
+                <ul class="combobox-list">
+                  @for (p of filteredProjects(); track p.id) {
+                    <li (mousedown)="selectProject(p)">{{ p.projectName }}</li>
+                  }
+                </ul>
+              </div>
+            }
+            @if (projectId()) {
+              <button class="clear-btn" (mousedown)="clearProject(); $event.preventDefault()">×</button>
+            }
+          </div>
+        </div>
 
         <clr-select-container>
           <label>更新类型 *</label>
           <select clrSelect [value]="updateType()" (change)="updateType.set(toSelectVal($event))">
             <option value="">请选择</option>
-            <option value="备份">备份</option>
-            <option value="巡检">巡检</option>
+            @for (t of updateTypes(); track t.codeValue) {
+              <option [value]="t.codeValue">{{ t.codeLabel }}</option>
+            }
           </select>
         </clr-select-container>
 
@@ -70,8 +110,9 @@ import { ChangelogApiService, ChangelogRow } from './changelog-api.service';
           <label>状态</label>
           <select clrSelect [value]="status()" (change)="status.set(toSelectVal($event))">
             <option value="">请选择</option>
-            <option value="完成">完成</option>
-            <option value="挂起">挂起</option>
+            @for (s of taskStatuses(); track s.codeValue) {
+              <option [value]="s.codeValue">{{ s.codeLabel }}</option>
+            }
           </select>
         </clr-select-container>
 
@@ -114,6 +155,9 @@ export class ChangelogDetailContentComponent {
 
   private readonly api = inject(ChangelogApiService);
   private readonly notification = inject(NotificationService);
+  private readonly customersApi = inject(CustomersApiService);
+  private readonly projectsApi = inject(ProjectsApiService);
+  private readonly sysCodeApi = inject(SysCodeApiService);
 
   readonly saving = signal(false);
   readonly showUnsavedConfirm = signal(false);
@@ -126,6 +170,29 @@ export class ChangelogDetailContentComponent {
   readonly updateTime = signal('');
   readonly status = signal('');
   readonly updateContent = signal('');
+
+  readonly customerSearch = signal('');
+  readonly projectSearch = signal('');
+  readonly customerDropdownOpen = signal(false);
+  readonly projectDropdownOpen = signal(false);
+
+  readonly customers = signal<CustomerRow[]>([]);
+  readonly projects = signal<ProjectRow[]>([]);
+  readonly updateTypes = signal<SysCodeRow[]>([]);
+  readonly taskStatuses = signal<SysCodeRow[]>([]);
+
+  readonly filteredCustomers = computed(() => {
+    const q = this.customerSearch().toLowerCase();
+    if (!q) return this.customers();
+    return this.customers().filter(c => c.customerName.toLowerCase().includes(q));
+  });
+
+  readonly filteredProjects = computed(() => {
+    const q = this.projectSearch().toLowerCase();
+    const list = this.projects();
+    if (!q) return list;
+    return list.filter(p => p.projectName.toLowerCase().includes(q));
+  });
 
   private readonly original = signal<Record<string, string>>({});
   readonly isNew = computed(() => !this.item());
@@ -164,6 +231,83 @@ export class ChangelogDetailContentComponent {
       }
       this.validationError.set('');
     });
+
+    this.loadRefData();
+  }
+
+  private async loadRefData(): Promise<void> {
+    try {
+      const [customers, types, statuses] = await Promise.all([
+        this.customersApi.fetchAll(1, 1000, { regionName: '', customerName: '', contactPerson: '' }),
+        this.sysCodeApi.getByType('changelog_type'),
+        this.sysCodeApi.getByType('task_status'),
+      ]);
+      this.customers.set(customers.data);
+      this.updateTypes.set(types);
+      this.taskStatuses.set(statuses);
+    } catch {}
+  }
+
+  async onCustomerSearch(e: Event): Promise<void> {
+    const val = this.toVal(e);
+    this.customerSearch.set(val);
+    this.customerDropdownOpen.set(true);
+  }
+
+  selectCustomer(c: CustomerRow): void {
+    this.customerId.set(c.id);
+    this.customerName.set(c.customerName);
+    this.customerSearch.set(c.customerName);
+    this.customerDropdownOpen.set(false);
+    this.projectId.set('');
+    this.projectName.set('');
+    this.projectSearch.set('');
+    this.loadProjects(c.id);
+  }
+
+  clearCustomer(): void {
+    this.customerId.set('');
+    this.customerName.set('');
+    this.customerSearch.set('');
+    this.projectId.set('');
+    this.projectName.set('');
+    this.projectSearch.set('');
+    this.projects.set([]);
+  }
+
+  hideCustomerDropdown(): void {
+    setTimeout(() => this.customerDropdownOpen.set(false), 150);
+  }
+
+  async onProjectSearch(e: Event): Promise<void> {
+    const val = this.toVal(e);
+    this.projectSearch.set(val);
+    this.projectDropdownOpen.set(true);
+  }
+
+  selectProject(p: ProjectRow): void {
+    this.projectId.set(p.id);
+    this.projectName.set(p.projectName);
+    this.projectSearch.set(p.projectName);
+    this.projectDropdownOpen.set(false);
+  }
+
+  clearProject(): void {
+    this.projectId.set('');
+    this.projectName.set('');
+    this.projectSearch.set('');
+  }
+
+  hideProjectDropdown(): void {
+    setTimeout(() => this.projectDropdownOpen.set(false), 150);
+  }
+
+  private async loadProjects(customerId: string): Promise<void> {
+    if (!customerId) { this.projects.set([]); return; }
+    try {
+      const res = await this.projectsApi.fetchAll(1, 1000, { customerName: '', projectName: '', deploymentType: '' });
+      this.projects.set(res.data.filter(p => p.customerId === customerId));
+    } catch {}
   }
 
   toVal(e: Event): string { return (e.target as HTMLInputElement).value; }
@@ -174,8 +318,8 @@ export class ChangelogDetailContentComponent {
 
   onSave(): void {
     this.validationError.set('');
-    if (!this.customerName().trim()) { this.validationError.set('客户名称不能为空'); return; }
-    if (!this.projectName().trim()) { this.validationError.set('项目名称不能为空'); return; }
+    if (!this.customerId().trim()) { this.validationError.set('请选择客户名称'); return; }
+    if (!this.projectId().trim()) { this.validationError.set('请选择项目名称'); return; }
     if (!this.updateType()) { this.validationError.set('请选择更新类型'); return; }
     if (!this.updateTime()) { this.validationError.set('请选择发布时间'); return; }
     if (!this.updateContent().trim()) { this.validationError.set('更新内容不能为空'); return; }

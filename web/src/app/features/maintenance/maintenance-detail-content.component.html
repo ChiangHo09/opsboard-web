@@ -13,8 +13,9 @@
       <clr-select-container>
         <label>类型 <span class="required">*</span></label>
         <select clrSelect (change)="onTypeChange($event)">
-          <option value="巡检" [selected]="type() === '巡检'">巡检</option>
-          <option value="备份" [selected]="type() === '备份'">备份</option>
+          @for (opt of typeOptions(); track opt.codeValue) {
+            <option [value]="opt.codeValue" [selected]="type() === opt.codeValue">{{ opt.codeLabel }}</option>
+          }
         </select>
       </clr-select-container>
     </div>
@@ -23,8 +24,9 @@
       <clr-select-container>
         <label>状态</label>
         <select clrSelect (change)="onStatusChange($event)">
-          <option value="完成" [selected]="status() === '完成'">完成</option>
-          <option value="挂起" [selected]="status() === '挂起'">挂起</option>
+          @for (opt of statusOptions(); track opt.codeValue) {
+            <option [value]="opt.codeValue" [selected]="status() === opt.codeValue">{{ opt.codeLabel }}</option>
+          }
         </select>
       </clr-select-container>
 
@@ -34,31 +36,152 @@
       </clr-input-container>
     </div>
 
-    <div class="section-title">涉及对象</div>
-
-    <div class="form-row two-col">
-      <clr-input-container>
-        <label>区域</label>
-        <input clrInput placeholder="请输入区域" [value]="regionName()" (input)="regionName.set(toVal($event))" />
-      </clr-input-container>
-
-      <clr-input-container>
-        <label>客户 <span class="required">*</span></label>
-        <input clrInput placeholder="请输入客户名称" [value]="customerName()" (input)="customerName.set(toVal($event))" />
-      </clr-input-container>
+    <div class="section-title">
+      <div class="section-title-row">
+        <span>涉及对象 <span class="required">*</span></span>
+        <button class="btn btn-sm btn-link" (click)="addTargetGroup()">+ 添加客户</button>
+      </div>
     </div>
 
-    <div class="form-row two-col">
-      <clr-input-container>
-        <label>服务器 ID</label>
-        <input clrInput placeholder="多个用逗号分隔" [value]="serverIds()" (input)="serverIds.set(toVal($event))" />
-      </clr-input-container>
+    @for (group of targetGroups(); track group._key; let idx = $index) {
+      <div class="target-group">
+        <div class="target-group-header">
+          <span class="target-group-label">客户组 {{ idx + 1 }}</span>
+          @if (targetGroups().length > 1) {
+            <button class="btn btn-sm btn-icon btn-danger-outline" (click)="removeTargetGroup(idx)">
+              <cds-icon shape="trash" size="14"></cds-icon>
+            </button>
+          }
+        </div>
 
-      <clr-input-container>
-        <label>项目 ID</label>
-        <input clrInput placeholder="多个用逗号分隔" [value]="projectIds()" (input)="projectIds.set(toVal($event))" />
-      </clr-input-container>
-    </div>
+        <div class="form-row full-width">
+          <label class="field-label">所属地区</label>
+          <app-region-cascader
+            [regions]="regions()"
+            [provinceId]="group.provinceId"
+            [cityId]="group.cityId"
+            [districtId]="group.districtId"
+            (regionChange)="onRegionChange(idx, $event)"
+          />
+        </div>
+
+        <div class="form-row two-col">
+          <div class="combobox-field">
+            <label class="field-label">客户 <span class="required">*</span></label>
+            <div class="combobox-wrapper">
+              <input
+                type="text"
+                class="combobox-input"
+                [placeholder]="!group.provinceId ? '请先选择地区' : '搜索客户名称'"
+                [value]="group.customerSearch"
+                [disabled]="!group.provinceId"
+                (input)="onCustomerSearchInput(idx, $event)"
+                (focus)="group.customerSearch = group.customerSearch"
+              />
+              @if (group.customerId) {
+                <button class="combobox-clear" (click)="onCustomerClear(idx)">
+                  <cds-icon shape="close-circle" size="16"></cds-icon>
+                </button>
+              }
+              @if (!group.customerId && group.provinceId) {
+                <div class="combobox-dropdown">
+                  @for (c of getCustomerDropdown(group); track c.id) {
+                    <div class="combobox-option" (click)="selectCustomer(idx, c)">
+                      {{ c.customerName }}
+                    </div>
+                  } @empty {
+                    <div class="combobox-option disabled">无匹配结果</div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          @if (type() === '巡检') {
+            <div class="combobox-field">
+              <label class="field-label">服务器 <span class="required">*</span></label>
+              <div class="combobox-wrapper">
+                <input
+                  type="text"
+                  class="combobox-input"
+                  [placeholder]="!group.customerId ? '请先选择客户' : '搜索服务器'"
+                  [value]="group.serverSearch"
+                  [disabled]="!group.customerId"
+                  (input)="onServerSearchInput(idx, $event)"
+                />
+                @if (group.serverIds.length > 0 && !group.customerId) {
+                  <div class="chip-list">
+                    @for (sid of group.serverIds; track sid) {
+                      <span class="chip-tag">{{ getServerLabelById(sid) }}</span>
+                    }
+                  </div>
+                }
+                @if (group.customerId) {
+                  <div class="combobox-dropdown">
+                    @for (s of getServersForGroup(group); track s.id) {
+                      <div
+                        class="combobox-option"
+                        [class.selected]="isServerSelected(group, s)"
+                        (click)="toggleServer(idx, s)"
+                      >
+                        <span>{{ s.serverName }}</span>
+                        <span class="option-secondary">{{ s.ip }}</span>
+                        @if (isServerSelected(group, s)) {
+                          <cds-icon shape="check-circle" size="14" class="option-check"></cds-icon>
+                        }
+                      </div>
+                    } @empty {
+                      <div class="combobox-option disabled">该客户下无服务器</div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (type() === '备份') {
+            <div class="combobox-field">
+              <label class="field-label">项目 <span class="required">*</span></label>
+              <div class="combobox-wrapper">
+                <input
+                  type="text"
+                  class="combobox-input"
+                  [placeholder]="!group.customerId ? '请先选择客户' : '搜索项目'"
+                  [value]="group.projectSearch"
+                  [disabled]="!group.customerId"
+                  (input)="onProjectSearchInput(idx, $event)"
+                />
+                @if (group.projectIds.length > 0 && !group.customerId) {
+                  <div class="chip-list">
+                    @for (pid of group.projectIds; track pid) {
+                      <span class="chip-tag">{{ getProjectLabelById(pid) }}</span>
+                    }
+                  </div>
+                }
+                @if (group.customerId) {
+                  <div class="combobox-dropdown">
+                    @for (p of getProjectsForGroup(group); track p.id) {
+                      <div
+                        class="combobox-option"
+                        [class.selected]="isProjectSelected(group, p)"
+                        (click)="toggleProject(idx, p)"
+                      >
+                        <span>{{ p.projectName }}</span>
+                        @if (isProjectSelected(group, p)) {
+                          <cds-icon shape="check-circle" size="14" class="option-check"></cds-icon>
+                        }
+                      </div>
+                    } @empty {
+                      <div class="combobox-option disabled">该客户下无项目</div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
 
     @if (showBackup()) {
       <div class="section-title">备份信息</div>

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MaintenanceSearchParams } from './maintenance-api.service';
+import { SysCodeApiService, SysCodeRow } from '../../features/settings/sys-code-api.service';
 
 @Component({
   selector: 'app-maintenance-search-form',
@@ -38,14 +39,20 @@ import { MaintenanceSearchParams } from './maintenance-api.service';
       </div>
       <div class="form-group">
         <label>类型</label>
-        <input [ngModel]="values().type" (ngModelChange)="updateField('type', $event)" />
+        <select [ngModel]="values().type" (ngModelChange)="updateField('type', $event)">
+          <option value="">全部</option>
+          @for (t of taskTypes(); track t.codeValue) {
+            <option [value]="t.codeValue">{{ t.codeLabel }}</option>
+          }
+        </select>
       </div>
       <div class="form-group">
         <label>状态</label>
         <select [ngModel]="values().status" (ngModelChange)="updateField('status', $event)">
           <option value="">全部</option>
-          <option value="完成">完成</option>
-          <option value="挂起">挂起</option>
+          @for (s of taskStatuses(); track s.codeValue) {
+            <option [value]="s.codeValue">{{ s.codeLabel }}</option>
+          }
         </select>
       </div>
       <div class="form-group">
@@ -59,9 +66,23 @@ import { MaintenanceSearchParams } from './maintenance-api.service';
     </div>
   `
 })
-export class MaintenanceSearchFormComponent {
+export class MaintenanceSearchFormComponent implements OnInit {
   readonly values = input.required<MaintenanceSearchParams>();
   readonly onChange = input.required<(v: MaintenanceSearchParams) => void>();
+
+  private readonly sysCodeApi = inject(SysCodeApiService);
+
+  readonly taskTypes = signal<SysCodeRow[]>([]);
+  readonly taskStatuses = signal<SysCodeRow[]>([]);
+
+  async ngOnInit(): Promise<void> {
+    const [types, statuses] = await Promise.all([
+      this.sysCodeApi.getByType('maintenance_type'),
+      this.sysCodeApi.getByType('task_status'),
+    ]);
+    this.taskTypes.set(types);
+    this.taskStatuses.set(statuses);
+  }
 
   updateField(field: keyof MaintenanceSearchParams, value: string): void {
     this.onChange()({ ...this.values(), [field]: value });

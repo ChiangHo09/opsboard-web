@@ -11,6 +11,7 @@ import {
   input,
   output,
   signal,
+  TemplateRef,
   untracked,
   viewChild,
   ViewContainerRef,
@@ -95,6 +96,7 @@ export interface SearchFormContext<T> {
             [selectionType]="selectionType()"
             [singleSelected]="selectedRow()"
             [multiSelected]="selectedRows()"
+            [actionColumnTemplate]="actionColumnTemplate()"
             (pageChange)="onPageChange($event)"
             (rowsPerPageChange)="onRowsPerPageChange($event)"
             (rowClick)="onRowClick($event)"
@@ -225,6 +227,7 @@ export class BaseListPageComponent<
 > {
   readonly title = input.required<string>();
   readonly columns = input.required<DataGridColumn<TRow>[]>();
+  readonly actionColumnTemplate = input<TemplateRef<{ $implicit: TRow }> | null | undefined>(null);
   readonly fetchPage = input.required<
     (page: number, rowsPerPage: number, params: TSearchParams) => Promise<{ data: TRow[]; total: number }>
   >();
