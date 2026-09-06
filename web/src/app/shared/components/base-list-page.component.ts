@@ -26,6 +26,7 @@ import { DataTableComponent, DataGridColumn } from './data-table.component';
 export type { DataGridColumn } from './data-table.component';
 import { ActionButtonsComponent } from './action-buttons.component';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
+import { DetailLoadingComponent } from './detail-loading.component';
 
 export interface SearchFormContext<T> {
   values: T;
@@ -35,7 +36,7 @@ export interface SearchFormContext<T> {
 @Component({
   selector: 'app-base-list-page',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, ClrModalModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent, NgComponentOutlet],
+  imports: [ClrIcon, ClrSpinnerModule, ClrModalModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent, DetailLoadingComponent, NgComponentOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="list-page">
@@ -89,6 +90,7 @@ export interface SearchFormContext<T> {
           <app-data-table
             [columns]="columns()"
             [data]="rows()"
+            [requestDelete]="requestDelete"
             [totalItems]="totalItems()"
             [page]="page()"
             [rowsPerPage]="rowsPerPage()"
@@ -125,7 +127,13 @@ export interface SearchFormContext<T> {
           (clrModalOpenChange)="onModalClose($event)"
         >
           <h3 class="modal-title">详情</h3>
-          <div class="modal-body" #detailContainer></div>
+          <div class="modal-body" #detailContainer>
+            @if (detailLoading()) {
+              <app-detail-loading></app-detail-loading>
+            } @else if (detailError()) {
+              <div class="detail-error">{{ detailError() }}</div>
+            }
+          </div>
         </clr-modal>
       }
     </div>
@@ -208,6 +216,11 @@ export interface SearchFormContext<T> {
         position: relative;
         min-height: 200px;
       }
+      .detail-error {
+        padding: var(--clr-spacing-8, 3rem);
+        color: var(--clr-color-danger-700, #c21d00);
+        text-align: center;
+      }
       .loading-state,
       .empty-state {
         display: flex;
@@ -227,7 +240,7 @@ export class BaseListPageComponent<
 > {
   readonly title = input.required<string>();
   readonly columns = input.required<DataGridColumn<TRow>[]>();
-  readonly actionColumnTemplate = input<TemplateRef<{ $implicit: TRow }> | null | undefined>(null);
+  readonly actionColumnTemplate = input<TemplateRef<{ $implicit: TRow; requestDelete?: (row: TRow) => void }> | null | undefined>(null);
   readonly fetchPage = input.required<
     (page: number, rowsPerPage: number, params: TSearchParams) => Promise<{ data: TRow[]; total: number }>
   >();
@@ -235,6 +248,7 @@ export class BaseListPageComponent<
   readonly exportData = input<(params: TSearchParams) => Promise<Blob>>();
   readonly SearchFormComponent = input<Type<unknown>>();
   readonly DetailContentComponent = input<Type<unknown>>();
+  readonly fetchDetail = input<(id: string) => Promise<TRow | object>>();
   readonly initialSearchParams = input.required<TSearchParams>();
   readonly canAdd = input(true);
   readonly canDelete = input(true);
@@ -263,12 +277,15 @@ export class BaseListPageComponent<
   readonly selectedRow = signal<TRow | null>(null);
   readonly selectedRows = signal<TRow[]>([]);
   readonly showDetailPanel = signal(false);
+  readonly detailLoading = signal(false);
+  readonly detailError = signal('');
 
   private readonly notification = inject(NotificationService);
   private readonly appRef = inject(ApplicationRef);
   private readonly injector = inject(Injector);
   private searchFormRef?: ComponentRef<unknown>;
   private detailRef?: ComponentRef<unknown>;
+  detailVersion = 0;
 
   readonly searchFormInputs = computed(() => {
     const values = this.searchParams();
@@ -285,19 +302,25 @@ export class BaseListPageComponent<
     });
 
     let detailSub: Subscription | null = null;
-    let detailVersion = 0;
     effect(() => {
       const Component = this.DetailContentComponent();
       const row = this.selectedRow();
       const panelOpen = this.showDetailPanel();
-      const v = ++detailVersion;
+      const fetcher = this.fetchDetail();
+      const v = ++this.detailVersion;
       detailSub?.unsubscribe();
       detailSub = null;
       this.detailRef?.destroy();
       this.detailRef = undefined;
-      if (Component && (row || panelOpen) && this.detailContainer() && !this.isMobile()) {
+      this.detailLoading.set(Boolean(Component && row && fetcher && panelOpen && !this.isMobile()));
+
+      if (!Component || !panelOpen || !this.detailContainer() || this.isMobile()) return;
+
+      const createDetail = (item: unknown): void => {
+        if (v !== this.detailVersion || !this.showDetailPanel() || !this.detailContainer()) return;
+        this.detailLoading.set(false);
         this.detailRef = this.detailContainer()!.createComponent(Component);
-        this.detailRef.setInput('item', row);
+        this.detailRef.setInput('item', item);
         const instance = this.detailRef.instance as {
           saved?: { subscribe: (fn: () => void) => void };
           closed?: { subscribe: (fn: () => void) => void };
@@ -308,11 +331,25 @@ export class BaseListPageComponent<
         });
         instance.closed?.subscribe(() => this.closeDetail());
         detailSub = new Subscription(() => {
-          if (v === detailVersion) {
+          if (v === this.detailVersion) {
             this.detailRef?.destroy();
             this.detailRef = undefined;
           }
         });
+      };
+
+      if (row && fetcher) {
+        fetcher(row.id)
+          .then((detail) => createDetail(detail))
+          .catch((error) => {
+            if (v !== this.detailVersion || !this.showDetailPanel()) return;
+            this.detailLoading.set(false);
+            this.detailError.set('详情加载失败，请重试');
+            handleAsyncError(error, this.notification, '详情加载失败');
+            this.appRef.tick();
+          });
+      } else {
+        createDetail(row);
       }
     });
 
@@ -430,6 +467,9 @@ export class BaseListPageComponent<
   }
 
   closeDetail(): void {
+    this.detailVersion++;
+    this.detailLoading.set(false);
+    this.detailError.set('');
     this.showDetailPanel.set(false);
     this.selectedRow.set(null);
     if (this.detailRef) {
@@ -437,6 +477,12 @@ export class BaseListPageComponent<
       this.detailRef = undefined;
     }
   }
+
+  requestDelete = (row: TRow): void => {
+    if (!this.canDelete() || !this.deleteItem()) return;
+    this.itemToDelete.set(row);
+    this.showDeleteConfirm.set(true);
+  };
 
   confirmDelete(): void {
     const item = this.itemToDelete();

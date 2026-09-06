@@ -1,49 +1,34 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ClrInputModule } from '@clr/angular/forms/input';
+import { ClrFormsModule } from '@clr/angular/forms';
 import { CustomerSearchParams } from './customers-api.service';
 
 @Component({
   selector: 'app-customers-search-form',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ClrInputModule, ClrFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
       .search-form { padding: 0; }
-      .form-group {
-        display: flex; flex-direction: column;
-        margin-bottom: 1rem;
-      }
-      .form-group label {
-        font-size: 0.75rem; font-weight: 600;
-        margin-bottom: 0.375rem;
-        color: var(--clr-color-neutral-700, #565656);
-      }
-      .form-group input {
-        padding: 0.5rem 0.75rem; font-size: 0.875rem;
-        border: 1px solid var(--clr-color-neutral-400, #9a9a9a); border-radius: 4px;
-        background: white;
-      }
-      .form-group input:focus {
-        outline: none;
-        border-color: var(--clr-color-action-600, #0072a3);
-      }
+      .form-group { margin-bottom: 1rem; }
     `
   ],
   template: `
     <div class="search-form">
-      <div class="form-group">
+      <clr-input-container>
         <label>地区</label>
-        <input [ngModel]="values().regionName" (ngModelChange)="updateField('regionName', $event)" />
-      </div>
-      <div class="form-group">
+        <input clrInput type="text" [ngModel]="values().regionName" (ngModelChange)="updateField('regionName', $event)" />
+      </clr-input-container>
+      <clr-input-container>
         <label>客户名称</label>
-        <input [ngModel]="values().customerName" (ngModelChange)="updateField('customerName', $event)" />
-      </div>
-      <div class="form-group">
+        <input clrInput type="text" [ngModel]="values().customerName" (ngModelChange)="updateField('customerName', $event)" />
+      </clr-input-container>
+      <clr-input-container>
         <label>联系人</label>
-        <input [ngModel]="values().contactPerson" (ngModelChange)="updateField('contactPerson', $event)" />
-      </div>
+        <input clrInput type="text" [ngModel]="values().contactPerson" (ngModelChange)="updateField('contactPerson', $event)" />
+      </clr-input-container>
     </div>
   `
 })

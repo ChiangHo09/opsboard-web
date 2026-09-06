@@ -11,23 +11,44 @@ export interface ProjectRow {
   description: string;
   createdAt: string;
   updatedAt: string;
+  version?: number;
 }
 
 interface BackendProjectRow {
   id?: string;
+  projectId?: string;
+  project_id?: string;
+  ProjectId?: string;
   customerId?: string;
   customer_id?: string;
+  CustomerId?: string;
   customerName?: string;
   customer_name?: string;
+  CustomerName?: string;
   projectName?: string;
   project_name?: string;
+  ProjectName?: string;
   deploymentType?: string;
   deployment_type?: string;
+  DeploymentType?: string;
+  deploymentTypeCode?: string;
+  deployment_type_code?: string;
+  DeploymentTypeCode?: string;
   description?: string;
+  Description?: string;
   createdAt?: string;
   created_at?: string;
+  CreatedAt?: string;
   updatedAt?: string;
   updated_at?: string;
+  UpdatedAt?: string;
+  version?: number;
+  Version?: number;
+}
+
+interface BackendUpdateResponse {
+  version?: number;
+  Version?: number;
 }
 
 interface PaginatedResponse<T> {
@@ -41,58 +62,38 @@ export interface ProjectSearchParams {
   deploymentType: string;
 }
 
+const adaptProject = (r: BackendProjectRow): ProjectRow => ({
+  id: r.projectId ?? r.ProjectId ?? r.project_id ?? r.id ?? '',
+  customerId: r.customerId ?? r.CustomerId ?? r.customer_id ?? '',
+  customerName: r.customerName ?? r.CustomerName ?? r.customer_name ?? '',
+  projectName: r.projectName ?? r.ProjectName ?? r.project_name ?? '',
+  deploymentType: r.deploymentType ?? r.DeploymentType ?? r.deploymentTypeCode ?? r.DeploymentTypeCode ?? r.deployment_type ?? r.deployment_type_code ?? '',
+  description: r.description ?? r.Description ?? '',
+  createdAt: r.createdAt ?? r.CreatedAt ?? r.created_at ?? '',
+  updatedAt: r.updatedAt ?? r.UpdatedAt ?? r.updated_at ?? '',
+  version: r.version ?? r.Version
+});
+
 @Injectable({ providedIn: 'root' })
 export class ProjectsApiService {
   private readonly api = inject(ApiClient);
 
   fetchAll(page: number, pageSize: number, params: ProjectSearchParams): Promise<{ data: ProjectRow[]; total: number }> {
-    const queryParams: Record<string, string> = {
-      page: String(page),
-      pageSize: String(pageSize)
-    };
+    const queryParams: Record<string, string> = { page: String(page), pageSize: String(pageSize) };
     if (params.customerName) queryParams['customerName'] = params.customerName;
     if (params.projectName) queryParams['projectName'] = params.projectName;
     if (params.deploymentType) queryParams['deploymentType'] = params.deploymentType;
 
     return new Promise((resolve, reject) => {
-      this.api
-        .get<PaginatedResponse<BackendProjectRow>>('/projects/list', queryParams)
-        .pipe(
-          map((res) => ({
-            total: res.total,
-            data: (res.data ?? []).map((r) => ({
-              id: r.id ?? '',
-              customerId: r.customerId ?? r.customer_id ?? '',
-              customerName: r.customerName ?? r.customer_name ?? '',
-              projectName: r.projectName ?? r.project_name ?? '',
-              deploymentType: r.deploymentType ?? r.deployment_type ?? '',
-              description: r.description ?? '',
-              createdAt: r.createdAt ?? r.created_at ?? '',
-              updatedAt: r.updatedAt ?? r.updated_at ?? ''
-            }))
-          }))
-        )
-        .subscribe({ next: resolve, error: reject });
+      this.api.get<PaginatedResponse<BackendProjectRow>>('/projects/list', queryParams).pipe(
+        map((res) => ({ total: res.total, data: (res.data ?? []).map(adaptProject) }))
+      ).subscribe({ next: resolve, error: reject });
     });
   }
 
   fetchById(id: string): Promise<ProjectRow> {
     return new Promise((resolve, reject) => {
-      this.api
-        .get<BackendProjectRow>(`/projects/${id}`)
-        .pipe(
-          map((r) => ({
-            id: r.id ?? '',
-            customerId: r.customerId ?? r.customer_id ?? '',
-            customerName: r.customerName ?? r.customer_name ?? '',
-            projectName: r.projectName ?? r.project_name ?? '',
-            deploymentType: r.deploymentType ?? r.deployment_type ?? '',
-            description: r.description ?? '',
-            createdAt: r.createdAt ?? r.created_at ?? '',
-            updatedAt: r.updatedAt ?? r.updated_at ?? ''
-          }))
-        )
-        .subscribe({ next: resolve, error: reject });
+      this.api.get<BackendProjectRow>(`/projects/${id}`).pipe(map(adaptProject)).subscribe({ next: resolve, error: reject });
     });
   }
 
@@ -102,18 +103,17 @@ export class ProjectsApiService {
     });
   }
 
-  update(id: string, data: Partial<ProjectRow>): Promise<void> {
+  update(id: string, data: Partial<ProjectRow>): Promise<{ version?: number }> {
     return new Promise((resolve, reject) => {
-      this.api.put(`/projects/${id}`, data).subscribe({ next: () => resolve(), error: reject });
+      this.api.put<BackendUpdateResponse>(`/projects/${id}`, data).pipe(
+        map((res) => ({ version: res.version ?? res.Version }))
+      ).subscribe({ next: resolve, error: reject });
     });
   }
 
   deleteById(id: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.api.delete(`/projects/${id}`).subscribe({
-        next: () => resolve(),
-        error: reject
-      });
+      this.api.delete(`/projects/${id}`).subscribe({ next: () => resolve(), error: reject });
     });
   }
 }

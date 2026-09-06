@@ -75,7 +75,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
             <clr-dg-cell>
               <ng-container
                 [ngTemplateOutlet]="actionColumnTemplate()!"
-                [ngTemplateOutletContext]="{ $implicit: item }"
+                [ngTemplateOutletContext]="{ $implicit: item, requestDelete: requestDeleteRow.bind(this) }"
               ></ng-container>
             </clr-dg-cell>
           }
@@ -137,7 +137,9 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   readonly pagination = viewChild<ClrDatagridPagination>('pagination');
 
   readonly columns = input.required<DataGridColumn<T>[]>();
-  readonly actionColumnTemplate = input<TemplateRef<{ $implicit: T }> | null | undefined>(null);
+  readonly actionColumnTemplate = input<TemplateRef<{ $implicit: T; requestDelete?: (row: T) => void }> | null | undefined>(null);
+  readonly requestDelete = input<(row: T) => void>(() => undefined);
+  readonly requestDeleteRow = (row: T): void => this.requestDelete()(row);
   readonly data = input.required<T[]>();
   readonly totalItems = input(0);
   readonly page = input(1);

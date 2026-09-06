@@ -9,7 +9,7 @@ import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
   template: `
     <div class="detail-header">
       <div class="header-left">
-        <button type="button" class="btn btn-icon" (click)="closeClick.emit()">
+        <button type="button" class="btn btn-icon" aria-label="关闭详情" (click)="closeClick.emit()">
           <cds-icon shape="close" size="20"></cds-icon>
         </button>
         <h3 class="header-title">{{ title() }}</h3>
@@ -18,15 +18,20 @@ import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
         }
       </div>
       <div class="header-actions">
-        <button type="button" class="btn btn-outline" (click)="closeClick.emit()">取消</button>
-        <button
-          type="button"
-          class="btn btn-primary"
-          [disabled]="isSaving()"
-          (click)="saveClick.emit()"
-        >
-          {{ isSaving() ? '保存中...' : '保存' }}
-        </button>
+        <button type="button" class="btn btn-outline" aria-label="取消" (click)="closeClick.emit()">取消</button>
+        @if (readOnly()) {
+          <button type="button" class="btn btn-primary" aria-label="编辑" (click)="editClick.emit()">编辑</button>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-primary"
+            aria-label="保存"
+            [disabled]="isSaving()"
+            (click)="saveClick.emit()"
+          >
+            {{ isSaving() ? '保存中...' : '保存' }}
+          </button>
+        }
       </div>
     </div>
   `,
@@ -60,7 +65,9 @@ import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 export class DetailHeaderComponent {
   readonly title = input('');
   readonly isSaving = input(false);
+  readonly readOnly = input(false);
 
   readonly closeClick = output<void>();
   readonly saveClick = output<void>();
+  readonly editClick = output<void>();
 }

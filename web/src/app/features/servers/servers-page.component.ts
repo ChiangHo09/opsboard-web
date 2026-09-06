@@ -1,24 +1,55 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, TemplateRef, ViewChild, inject } from '@angular/core';
+import { ClrIcon } from '@clr/angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { BaseListPageComponent, DataGridColumn } from '../../shared/components/base-list-page.component';
+import { TooltipCellComponent } from '../../shared/components/tooltip-cell.component';
 import { ServersApiService, ServerRow, ServerSearchParams } from './servers-api.service';
 import { ServersSearchFormComponent } from './servers-search-form.component';
 import { ServerDetailContentComponent } from './server-detail-content.component';
+import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 
 @Component({
   selector: 'app-servers-page',
   standalone: true,
-  imports: [BaseListPageComponent],
+  imports: [BaseListPageComponent, ClrIcon, TooltipCellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
+      @if (auth.hasPermission('server:delete')) {
+        <button
+          type="button"
+          class="btn btn-sm btn-link"
+          title="删除"
+          aria-label="删除服务器"
+          (click)="$event.stopPropagation(); requestDelete?.(row)"
+        >
+          <cds-icon shape="trash" size="16"></cds-icon>
+        </button>
+      }
+    </ng-template>
+
+    <ng-template #statusTpl let-row>
+      <span class="label" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+    </ng-template>
+
+    <ng-template #roleTpl let-row>
+      <app-tooltip-cell [content]="roleLabel(row.role)" />
+    </ng-template>
+
+    <ng-template #noteTpl let-row>
+      <app-tooltip-cell [content]="row.note || '-'" />
+    </ng-template>
+
     <app-base-list-page
       [title]="'服务器'"
       [columns]="columns"
+      [actionColumnTemplate]="actionsTpl"
       [fetchPage]="fetchPageFn"
       [deleteItem]="deleteFn"
       [exportData]="exportFn"
       [SearchFormComponent]="SearchFormType"
       [DetailContentComponent]="DetailType"
+      [fetchDetail]="fetchDetailFn"
       [detailForNew]="true"
       [initialSearchParams]="initialParams"
       [canAdd]="auth.hasPermission('server:create')"
@@ -28,34 +59,55 @@ import { ServerDetailContentComponent } from './server-detail-content.component'
     />
   `
 })
-export class ServersPageComponent {
+export class ServersPageComponent implements AfterViewInit {
   readonly auth = inject(AuthService);
   private readonly serversApi = inject(ServersApiService);
+  private readonly sysCodeApi = inject(SysCodeApiService);
+
+  @ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<{ $implicit: ServerRow }>;
+  @ViewChild('roleTpl', { static: true }) roleTpl!: TemplateRef<{ $implicit: ServerRow }>;
+  @ViewChild('noteTpl', { static: true }) noteTpl!: TemplateRef<{ $implicit: ServerRow }>;
 
   readonly SearchFormType = ServersSearchFormComponent;
   readonly DetailType = ServerDetailContentComponent;
+  readonly initialParams: ServerSearchParams = { customerName: '', serverName: '', ip: '', role: '', status: '' };
+  private statusMap = new Map<string, SysCodeRow>();
+  private roleMap = new Map<string, SysCodeRow>();
 
-  readonly initialParams: ServerSearchParams = {
-    customerName: '',
-    serverName: '',
-    ip: '',
-    role: '',
-    status: ''
-  };
-
-  readonly columns: DataGridColumn<ServerRow>[] = [
+  columns: DataGridColumn<ServerRow>[] = [
     { id: 'serverName', label: '服务器名称', field: 'serverName', width: '350px' },
-    { id: 'status', label: '状态', field: 'status', width: '100px', template: undefined! },
+    { id: 'status', label: '状态', field: 'status', width: '100px' },
     { id: 'customerName', label: '所属客户', field: 'customerName', width: '250px' },
     { id: 'ip', label: 'IP 地址', field: 'ip', width: '130px' },
     { id: 'role', label: '角色', field: 'role', width: '100px' },
     { id: 'note', label: '使用备注', field: 'note' }
   ];
 
-  readonly fetchPageFn = (page: number, rowsPerPage: number, params: ServerSearchParams) =>
-    this.serversApi.fetchAll(page, rowsPerPage, params);
+  constructor() {
+    this.sysCodeApi.getByType('sys_status').then((items) => {
+      this.statusMap = new Map(items.map((item) => [item.codeValue, item]));
+    });
+    this.sysCodeApi.getByType('server_role').then((items) => {
+      this.roleMap = new Map(items.map((item) => [item.codeValue, item]));
+    });
+  }
 
+  ngAfterViewInit(): void {
+    this.columns = [
+      ...this.columns.slice(0, 1),
+      { ...this.columns[1], template: this.statusTpl },
+      this.columns[2],
+      this.columns[3],
+      { ...this.columns[4], template: this.roleTpl },
+      { ...this.columns[5], template: this.noteTpl }
+    ];
+  }
+
+  statusLabel(value: string): string { return (this.statusMap.get(value)?.codeLabel ?? value) || '-'; }
+  roleLabel(value: string): string { return (this.roleMap.get(value)?.codeLabel ?? value) || '-'; }
+  statusClass(value: string): string { return this.statusMap.get(value)?.listClass ? `label-${this.statusMap.get(value)!.listClass}` : 'label-default'; }
+  readonly fetchPageFn = (page: number, rowsPerPage: number, params: ServerSearchParams) => this.serversApi.fetchAll(page, rowsPerPage, params);
   readonly deleteFn = (id: string) => this.serversApi.deleteById(id);
-
+  readonly fetchDetailFn = (id: string) => this.serversApi.fetchById(id);
   readonly exportFn = (params: ServerSearchParams) => this.serversApi.export(params);
 }
