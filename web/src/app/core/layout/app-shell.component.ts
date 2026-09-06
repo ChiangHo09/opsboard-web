@@ -19,7 +19,6 @@ interface NavItem {
   permission?: string;
 }
 
-/** 主导航（对位 react-web SideNav mainNavItems：顺序、路径、权限逐字一致） */
 const MAIN_NAV_ITEMS: NavItem[] = [
   { label: '概览', path: '/app/dashboard', icon: 'dashboard', permission: PERMISSIONS.MENU_DASHBOARD },
   { label: '更新日志', path: '/app/changelog', icon: 'history', permission: PERMISSIONS.MENU_CHANGELOG },
@@ -28,16 +27,14 @@ const MAIN_NAV_ITEMS: NavItem[] = [
   { label: '客户', path: '/app/customers', icon: 'users', permission: PERMISSIONS.MENU_CUSTOMERS },
   { label: '项目', path: '/app/projects', icon: 'bundle', permission: PERMISSIONS.MENU_PROJECTS },
   { label: '服务器', path: '/app/servers', icon: 'host', permission: PERMISSIONS.MENU_SERVERS },
-  { label: '统计信息', path: '/app/stats', icon: 'bar-chart', permission: PERMISSIONS.MENU_STATS },
-  { label: '实验性功能', path: '/app/labs', icon: 'flask', permission: PERMISSIONS.MENU_LABS },
 ];
 
-/** 底部导航（对位 react-web bottomNavItems） */
 const BOTTOM_NAV_ITEMS: NavItem[] = [
+  { label: '统计信息', path: '/app/stats', icon: 'bar-chart', permission: PERMISSIONS.MENU_STATS },
+  { label: '实验性功能', path: '/app/labs', icon: 'flask', permission: PERMISSIONS.MENU_LABS },
   { label: '设置', path: '/app/settings', icon: 'cog' },
 ];
 
-/** 设置模块各 Tab 的面包屑标签（key 对齐 settings-page 的 tab 路由段） */
 const SETTINGS_TAB_LABELS: Record<string, string> = {
   users: '用户管理',
   rbac: '权限管理',
@@ -53,11 +50,6 @@ interface BreadcrumbLink {
   routerLink: string;
 }
 
-/**
- * App Shell 布局（/app 路由壳）—— vCenter 控制台风格（STYLE-06）：
- * clr-main-container + clr-header（品牌色顶栏）+ clr-vertical-nav（深色侧栏）+ clr-breadcrumbs（面包屑）。
- * 导航项、权限过滤逻辑对位 react-web MainLayout + SideNav。
- */
 @Component({
   selector: 'app-shell',
   imports: [
@@ -117,11 +109,12 @@ interface BreadcrumbLink {
               <span class="nav-link-text">{{ item.label }}</span>
             </a>
           }
-          @for (item of visibleBottomNavItems(); track item.path) {
+          @for (item of visibleBottomNavItems(); track item.path; let i = $index) {
             <a
               clrVerticalNavLink
               [routerLink]="item.path"
               routerLinkActive="active"
+              [class]="'nav-link-bottom' + (i === 0 ? ' nav-link-first-bottom' : '')"
             >
               <cds-icon clrVerticalNavIcon [shape]="item.icon"></cds-icon>
               <span class="nav-link-text">{{ item.label }}</span>
@@ -140,6 +133,10 @@ interface BreadcrumbLink {
   `,
   styles: [
     `
+      :host {
+        display: block;
+        height: 100vh;
+      }
       .header-logo {
         width: 28px;
         height: 28px;
@@ -198,7 +195,6 @@ export class AppShellComponent {
   );
   protected readonly userName = computed(() => this.auth.user()?.username || '');
 
-  /** 权限过滤（对位 react-web filterNavItems；设置入口要求任一 settings:* 权限） */
   protected readonly visibleMainNavItems = computed(() =>
     MAIN_NAV_ITEMS.filter((item) =>
       item.permission ? this.auth.hasPermission(item.permission) : true
@@ -206,12 +202,12 @@ export class AppShellComponent {
   );
 
   protected readonly visibleBottomNavItems = computed(() =>
-    BOTTOM_NAV_ITEMS.filter(() =>
-      SETTINGS_RELATED_PERMISSIONS.some((p) => this.auth.hasPermission(p))
-    )
+    BOTTOM_NAV_ITEMS.filter((item) => {
+      if (item.permission) return this.auth.hasPermission(item.permission);
+      return SETTINGS_RELATED_PERMISSIONS.some((p) => this.auth.hasPermission(p));
+    })
   );
 
-  /** 面包屑：首页 → 模块 →（设置模块时）当前 Tab（STYLE-06：clr-breadcrumbs） */
   protected readonly breadcrumbItems = computed<BreadcrumbLink[]>(() => {
     const url = this.currentUrl();
     const [, , module] = url.split('?')[0].split('/');

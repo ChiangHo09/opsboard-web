@@ -66,3 +66,22 @@
   font-style: normal;
   font-display: swap;
 }
+
+/* ───────────────── 侧边栏底部导航贴底 ───────────────── */
+/* 让 .clr-vertical-nav 占满 content-container 高度 */
+.main-container .content-container > .clr-vertical-nav {
+  height: 100%;
+}
+
+/* .nav-btn（折叠按钮）默认 flex: 1 1 auto 占满剩余空间，
+   导致底部 link 的 margin-top: auto 无可用空间。
+   固定 nav-btn 不伸缩，释放剩余空间给底部 link。 */
+.clr-vertical-nav .nav-content > .nav-btn {
+  flex: 0 0 auto;
+}
+
+/* 底部第一个 link 用 margin-top: auto 推到底部，
+   后续 link 紧跟其后。展开/收起两种状态均生效。 */
+.clr-vertical-nav .nav-content > .nav-link-first-bottom {
+  margin-top: auto;
+}
