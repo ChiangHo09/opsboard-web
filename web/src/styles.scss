@@ -175,7 +175,7 @@ $sidebar-transition-easing: ease-in-out;
   background: none;
   border: none;
   justify-content: flex-start;
-  padding: 0 var(--clr-vertical-nav-item-padding-left, 0.75rem);
+  padding: var(--clr-vertical-nav-item-padding);
   color: inherit;
 }
 
@@ -189,8 +189,3 @@ $sidebar-transition-easing: ease-in-out;
   transform: rotate(90deg);
 }
 
-/* toggle 内的 nav-text：不占剩余空间，只占内容宽度 */
-.clr-vertical-nav .nav-toggle-custom .nav-text {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
