@@ -10,7 +10,7 @@ import { ActivatedRoute } from '@angular/router';
 import { ClrTabsModule } from '@clr/angular/layout/tabs';
 import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
-import { SETTINGS_CONTEXT, SettingsContext } from '../../shared/components/settings-list-page.component';
+import { SETTINGS_CONTEXT, SettingsContext } from '../../shared/components/settings-context';
 import { VersionLogApiService } from './version-log-api.service';
 import { UserTabComponent } from './tabs/user-tab.component';
 import { PermissionTabComponent } from './tabs/permission-tab.component';

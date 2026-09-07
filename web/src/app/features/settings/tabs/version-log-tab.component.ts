@@ -17,7 +17,7 @@ import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { TooltipCellComponent } from '../../../shared/components/tooltip-cell.component';
-import { SETTINGS_CONTEXT, SettingsAction, SettingsContext } from '../../../shared/components/settings-list-page.component';
+import { SETTINGS_CONTEXT, SettingsAction, SettingsContext } from '../../../shared/components/settings-context';
 import { VersionLogApiService, VersionLogRow } from '../version-log-api.service';
 import { VersionLogSearchFormComponent, VersionLogSearchParams } from './version-log-search-form.component';
 import { VersionLogDetailContentComponent } from './version-log-detail-content.component';
@@ -45,8 +45,9 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
         justify-content: flex-end;
       }
       .table-container {
+        flex: 1;
+        min-height: 0;
         position: relative;
-        min-height: 200px;
       }
       .loading-state,
       .empty-state {

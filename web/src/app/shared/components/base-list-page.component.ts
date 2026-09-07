@@ -140,12 +140,18 @@ export interface SearchFormContext<T> {
   `,
   styles: [
     `
+      :host {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
       .list-page {
         display: flex;
         flex-direction: column;
         gap: var(--clr-spacing-4, 1rem);
         padding: var(--clr-spacing-4, 1rem);
-        height: 100%;
+        flex: 1;
+        min-height: 0;
         overflow: hidden;
       }
       .page-header {

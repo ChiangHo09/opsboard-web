@@ -15,7 +15,7 @@ import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
-import { SETTINGS_CONTEXT, SettingsAction, SettingsContext } from '../../../shared/components/settings-list-page.component';
+import { SETTINGS_CONTEXT, SettingsAction, SettingsContext } from '../../../shared/components/settings-context';
 import { UserApiService, UserRow } from '../user-api.service';
 import { PermissionApiService } from '../permission-api.service';
 import { UserSearchFormComponent, UserSearchParams } from './user-search-form.component';
@@ -83,8 +83,9 @@ function normalizeRoleCode(code: string): string {
         padding-top: var(--clr-spacing-3, 0.75rem);
       }
       .table-container {
+        flex: 1;
+        min-height: 0;
         position: relative;
-        min-height: 200px;
       }
       .loading-state,
       .empty-state {

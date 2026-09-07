@@ -79,7 +79,7 @@ import { NotificationService } from '../../core/notify/notification.service';
     </ng-template>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: flex; flex-direction: column; height: 100%; }
     .action-buttons { display: flex; gap: 4px; align-items: center; }
     .btn-success { color: var(--clr-color-success-700); }
     .btn-warning { color: var(--clr-color-warning-700); }
