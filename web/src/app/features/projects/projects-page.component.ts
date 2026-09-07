@@ -53,7 +53,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     </ng-template>
   `,
   styles: [`
-    :host { display: flex; flex-direction: column; height: 100%; }
+    :host { display: block; }
     .btn-danger { color: var(--clr-color-danger-700); }
     .btn-icon { background: none; border: none; cursor: pointer; padding: 2px; min-width: auto; min-height: auto; }
     .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; line-height: 18px; font-weight: 500; }
