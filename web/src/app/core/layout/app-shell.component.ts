@@ -103,11 +103,12 @@ interface BreadcrumbLink {
           <button
             type="button"
             class="nav-link nav-toggle-custom"
+            [class.is-collapsed]="navCollapsed()"
             (click)="navCollapsed.set(!navCollapsed())"
             [attr.aria-label]="navCollapsed() ? '展开导航' : '收起导航'"
           >
-            <cds-icon shape="angle-double" [attr.dir]="navCollapsed() ? 'right' : 'left'"></cds-icon>
-            <span class="nav-text">收起</span>
+            <cds-icon clrVerticalNavIcon shape="angle-double" class="toggle-icon" [class.rotated]="navCollapsed()"></cds-icon>
+            <span class="nav-text">{{ navCollapsed() ? '展开' : '收起' }}</span>
           </button>
           @for (item of visibleMainNavItems(); track item.path) {
             <a

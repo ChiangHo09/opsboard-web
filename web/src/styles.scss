@@ -121,16 +121,28 @@
   margin-top: auto;
 }
 
-/* 自定义 toggle 按钮：覆盖 Clarity 的 flex:0 0 32px，让它撑满 nav 宽度 */
+/* 自定义 toggle 按钮：与导航项保持一致的布局 */
 .clr-vertical-nav .nav-content > .nav-toggle-custom {
   flex: 0 0 auto !important;
   align-self: stretch;
+  display: flex;
+  align-items: center;
   cursor: pointer;
   background: none;
   border: none;
-  justify-content: center;
-  padding-left: 0;
-  padding-right: 0;
+  justify-content: flex-start;
+  padding: 0 var(--clr-vertical-nav-item-padding-left, 0.75rem);
+  color: inherit;
+}
+
+/* toggle 图标旋转动画 */
+.clr-vertical-nav .nav-toggle-custom .toggle-icon {
+  transition: transform 0.25s ease;
+  transform: rotate(-90deg);
+}
+
+.clr-vertical-nav .nav-toggle-custom .toggle-icon.rotated {
+  transform: rotate(90deg);
 }
 
 /* toggle 内的 nav-text：不占剩余空间，只占内容宽度 */
