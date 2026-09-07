@@ -96,8 +96,7 @@ interface BreadcrumbLink {
 
       <div class="content-container">
         <clr-vertical-nav
-          [clrVerticalNavCollapsible]="true"
-          [(clrVerticalNavCollapsed)]="navCollapsed"
+          [class.is-collapsed]="navCollapsed()"
         >
           @for (item of visibleMainNavItems(); track item.path) {
             <a
@@ -106,7 +105,7 @@ interface BreadcrumbLink {
               routerLinkActive="active"
             >
               <cds-icon clrVerticalNavIcon [shape]="item.icon"></cds-icon>
-              <span class="nav-link-text">{{ item.label }}</span>
+              {{ item.label }}
             </a>
           }
           @for (item of visibleBottomNavItems(); track item.path; let i = $index) {
@@ -117,9 +116,18 @@ interface BreadcrumbLink {
               [class]="'nav-link-bottom' + (i === 0 ? ' nav-link-first-bottom' : '')"
             >
               <cds-icon clrVerticalNavIcon [shape]="item.icon"></cds-icon>
-              <span class="nav-link-text">{{ item.label }}</span>
+              {{ item.label }}
             </a>
           }
+          <button
+            type="button"
+            class="nav-link nav-toggle-custom"
+            (click)="navCollapsed.set(!navCollapsed())"
+            [attr.aria-label]="navCollapsed() ? '展开导航' : '收起导航'"
+          >
+            <cds-icon shape="angle-double" [attr.dir]="navCollapsed() ? 'right' : 'left'"></cds-icon>
+            <span class="nav-text">收起</span>
+          </button>
         </clr-vertical-nav>
 
         <div class="content-area">

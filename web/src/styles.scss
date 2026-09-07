@@ -85,3 +85,60 @@
 .clr-vertical-nav .nav-content > .nav-link-first-bottom {
   margin-top: auto;
 }
+
+/* ── 侧边栏展开/收起动画（完全自定义，不走 Clarity collapsible） ── */
+
+/* nav 容器宽度过渡 + 溢出裁剪（overflow:hidden 配合 width 收缩自然裁掉文字） */
+.main-container .content-container > .clr-vertical-nav {
+  transition: width 0.25s ease-in-out;
+  overflow: hidden;
+}
+
+/* 展开态宽度 */
+.main-container .content-container > .clr-vertical-nav:not(.is-collapsed) {
+  width: var(--clr-vertical-nav-expanded-width, 240px);
+}
+
+/* 收起态宽度（覆盖 Clarity 的 max-width 避免瞬间跳跃） */
+.main-container .content-container > .clr-vertical-nav.is-collapsed {
+  width: var(--clr-vertical-nav-min-width, 48px);
+  max-width: var(--clr-vertical-nav-min-width, 48px);
+}
+
+/* nav-link：图标居中对齐，只覆盖垂直居中的 align-items */
+.clr-vertical-nav .nav-link {
+  align-items: center;
+}
+
+/* .nav-text：只做 opacity 淡出，保持 flex 占位不变
+   容器 overflow:hidden + width 收缩自然裁掉溢出文字，
+   与 opacity 淡出完全同步，无二段式 */
+.clr-vertical-nav .nav-text {
+  transition: opacity 0.25s ease-in-out;
+  opacity: 1;
+}
+
+.clr-vertical-nav.is-collapsed .nav-text {
+  opacity: 0;
+}
+
+/* 覆盖 Clarity 的 position:absolute + clip-path（has-icons 仍会被 Clarity 自动添加） */
+.clr-vertical-nav.is-collapsed.has-icons .nav-text {
+  position: static !important;
+  clip-path: none !important;
+  opacity: 0 !important;
+}
+
+/* 底部第一个 link 推到底部 */
+.clr-vertical-nav .nav-content > .nav-link-first-bottom {
+  margin-top: auto;
+}
+
+/* 自定义 toggle 按钮：紧跟底部 link，不设 margin-top: auto */
+.clr-vertical-nav .nav-toggle-custom {
+  cursor: pointer;
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+}
