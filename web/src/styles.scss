@@ -88,9 +88,13 @@
 
 /* ── 侧边栏展开/收起动画（完全自定义，不走 Clarity collapsible） ── */
 
+/* 设计令牌（SCS 变量，编译时替换） */
+$sidebar-transition-duration: 0.25s;
+$sidebar-transition-easing: ease-in-out;
+
 /* nav 容器：宽度由 Angular [style.width.px] 内联控制，CSS 只负责 transition + overflow */
 .main-container .content-container > .clr-vertical-nav {
-  transition: width 0.25s ease-in-out;
+  transition: width $sidebar-transition-duration $sidebar-transition-easing;
   overflow: hidden;
 }
 
@@ -99,21 +103,37 @@
   align-items: center;
 }
 
-/* .nav-text：只做 opacity 淡出，保持 flex 占位不变 */
-.clr-vertical-nav .nav-text {
-  transition: opacity 0.25s ease-in-out;
-  opacity: 1;
+/* 覆盖 Clarity .is-collapsed 下所有阻止动画的规则 */
+/* Clarity 会 display: none 掉 .nav-link，我们恢复为 flex 并用 opacity 控制文本 */
+.clr-vertical-nav.is-collapsed .nav-link,
+.clr-vertical-nav.is-collapsed .nav-group {
+  display: flex !important;
 }
 
+/* 覆盖 Clarity screen-reader-only：不隐藏 nav-link 本身 */
+.clr-vertical-nav.is-collapsed .nav-group-text,
 .clr-vertical-nav.is-collapsed .nav-text {
-  opacity: 0;
-}
-
-/* 覆盖 Clarity 的 position:absolute + clip-path */
-.clr-vertical-nav.is-collapsed.has-icons .nav-text {
   position: static !important;
   clip-path: none !important;
+  height: auto !important;
+  width: auto !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+  opacity: 1;
+  transition: opacity $sidebar-transition-duration $sidebar-transition-easing;
+}
+
+/* 收起时文本淡出 */
+.clr-vertical-nav.is-collapsed .nav-text {
   opacity: 0 !important;
+}
+
+/* 覆盖 Clarity .is-collapsed 下的 min-width/max-width，
+   确保宽度由内联 style 完全控制，transition 不被约束打断 */
+.clr-vertical-nav.is-collapsed {
+  min-width: 0 !important;
+  max-width: none !important;
+  cursor: default;
 }
 
 /* 底部第一个 link 推到底部 */
@@ -137,7 +157,7 @@
 
 /* toggle 图标旋转动画 */
 .clr-vertical-nav .nav-toggle-custom .toggle-icon {
-  transition: transform 0.25s ease;
+  transition: transform $sidebar-transition-duration $sidebar-transition-easing;
   transform: rotate(270deg);
 }
 
