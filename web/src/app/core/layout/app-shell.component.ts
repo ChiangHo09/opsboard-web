@@ -97,6 +97,8 @@ interface BreadcrumbLink {
       <div class="content-container">
         <clr-vertical-nav
           [class.is-collapsed]="navCollapsed()"
+          [style.width.px]="navCollapsed() ? 48 : 240"
+          [style.max-width.px]="navCollapsed() ? 48 : 240"
         >
           @for (item of visibleMainNavItems(); track item.path) {
             <a
