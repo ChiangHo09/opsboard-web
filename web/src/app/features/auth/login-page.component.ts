@@ -17,177 +17,114 @@ import { AuthApiService, ChallengeData } from './auth-api.service';
 import { Credentials } from '../../shared/models/user';
 import { ApiError } from '../../core/http/api-error';
 import { DotBackgroundComponent } from '../../shared/components/dot-background.component';
+import { ClarityModule } from '@clr/angular';
 
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [FormsModule, DotBackgroundComponent],
+  imports: [FormsModule, ClarityModule, DotBackgroundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
-      :host {
-        display: block;
+      .login-wrapper {
+        background: transparent !important;
+        background-size: 100% !important;
         position: relative;
-        min-height: 100vh;
-        overflow: hidden;
       }
-      .login-container {
-        position: relative;
+      .login-wrapper .login {
         z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 100vh;
-        padding: var(--clr-spacing-7, 2rem);
       }
-      .brand-panel {
-        flex: 1 1 60%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        color: var(--clr-color-action-700, #005f8b);
+      .login-header {
+        display: none;
       }
-      .brand-logo {
-        height: 120px;
+      .login-body .login-logo {
+        display: block;
+        height: 48px;
         width: auto;
-        margin-bottom: var(--clr-spacing-4, 1rem);
+        margin: 0 auto var(--clr-spacing-5, 1.5rem);
       }
-      .brand-title {
-        font-size: 2.5rem;
-        font-weight: 700;
-        margin: 0;
-        letter-spacing: -0.02em;
-      }
-      .login-card {
-        flex: 0 0 auto;
-        width: 100%;
-        max-width: 400px;
-        padding: var(--clr-spacing-7, 2rem);
-        background: var(--clr-color-neutral-0, #fff);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        box-shadow: var(--clr-elevation-1, 0 1px 3px rgba(0, 0, 0, 0.12));
-        z-index: 1;
-      }
-      .login-card h1 {
+      .login .login-body {
+        width: 320px;
+        margin: 0 auto;
         text-align: center;
-        margin-bottom: var(--clr-spacing-5, 1.5rem);
-        font-size: 1.5rem;
-        font-weight: 500;
       }
-      .form-group {
-        margin-bottom: var(--clr-spacing-4, 1rem);
+      .login .login-body .login-logo {
+        text-align: center;
       }
-      .form-group label {
-        display: block;
-        margin-bottom: 0.25rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-        text-transform: uppercase;
+      .login .login-body .title {
+        text-align: center;
       }
-      .form-group input {
-        width: 100%;
-        padding: 0.5rem 0.75rem;
-        font-size: 0.875rem;
-        border: 1px solid var(--clr-color-neutral-200, #cccccc);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        outline: none;
-        box-sizing: border-box;
-      }
-      .form-group input:focus {
-        border-color: var(--clr-color-action-600, #0072a3);
-        box-shadow: 0 0 0 2px var(--clr-color-action-200, #e1f0ff);
-      }
-      .error-message {
-        margin-top: var(--clr-spacing-2, 0.5rem);
-        padding: var(--clr-spacing-3, 0.75rem);
-        background: var(--clr-color-danger-100, #e627000d);
-        border-left: 3px solid var(--clr-color-danger-600, #e62700);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        color: var(--clr-color-danger-700, #a21c00);
-        font-size: 0.8125rem;
-      }
-      .login-btn {
-        width: 100%;
-        padding: 0.5rem;
-        margin-top: var(--clr-spacing-3, 0.75rem);
-        font-size: 0.875rem;
-        color: var(--clr-color-neutral-0, #fff);
-        background: var(--clr-color-action-600, #0072a3);
-        border: none;
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        cursor: pointer;
-      }
-      .login-btn:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-      .login-btn:hover:not(:disabled) {
-        background: var(--clr-color-action-700, #005f8b);
-      }
-      @media (max-width: 768px) {
-        .brand-panel {
-          display: none;
-        }
+      .login .login-footer {
+        margin-top: var(--clr-login-footer-gap);
       }
     `
   ],
   template: `
-    <app-dot-background />
-    <div class="login-container">
-      <div class="brand-panel">
-        <img src="logo.svg" alt="logo" class="brand-logo" />
-        <h1 class="brand-title">运维信息表</h1>
-      </div>
-      <div class="login-card">
-        <h1>运维信息表</h1>
-        <div class="form-group">
-          <label for="username">用户名</label>
-          <input
-            id="username"
-            #usernameInput
-            type="text"
-            [(ngModel)]="username"
-            autocomplete="username"
-            (keydown.enter)="onSubmit()"
-          />
+    <div class="login-wrapper">
+      <app-dot-background />
+      <div class="login">
+        <div class="login-header">
+        <div class="login-body">
+            <img src="logo.svg" alt="logo" class="login-logo" />
+            <h1 class="title welcome">
+            运维信息表
+          </h1>
+          <div class="login-group">
+            <clr-input-container>
+              <label for="username">用户名</label>
+              <input
+                clrInput
+                id="username"
+                #usernameInput
+                type="text"
+                name="username"
+                [(ngModel)]="username"
+                autocomplete="username"
+                (keydown.enter)="onSubmit()"
+              />
+            </clr-input-container>
+            <clr-password-container>
+              <label for="password">密码</label>
+              <input
+                clrPassword
+                id="password"
+                name="password"
+                [(ngModel)]="password"
+                autocomplete="current-password"
+                (keydown.enter)="onSubmit()"
+              />
+            </clr-password-container>
+            <div
+              aria-hidden="true"
+              style="opacity:0;position:absolute;top:-9999px;left:-9999px;height:0;overflow:hidden"
+            >
+              <label [for]="honeypotFieldName()">请勿填写此字段</label>
+              <input
+                type="text"
+                [id]="honeypotFieldName()"
+                [name]="honeypotFieldName()"
+                [tabindex]="-1"
+                autocomplete="off"
+                [ngModel]="honeypotValue()"
+                (ngModelChange)="honeypotValue.set($event)"
+              />
+            </div>
+            @if (errorMessage()) {
+              <div class="error">
+                <cds-icon shape="info-circle" class="is-solid" status="danger"></cds-icon>
+                <span>{{ errorMessage() }}</span>
+              </div>
+            }
+            <button
+              type="button"
+              class="btn btn-primary login-btn"
+              [disabled]="isSubmitting()"
+              (click)="onSubmit()"
+            >
+              {{ isSubmitting() ? '登录中...' : '登录' }}
+            </button>
+          </div>
         </div>
-        <div class="form-group">
-          <label for="password">密码</label>
-          <input
-            id="password"
-            type="password"
-            [(ngModel)]="password"
-            autocomplete="current-password"
-            (keydown.enter)="onSubmit()"
-          />
-        </div>
-        <div
-          aria-hidden="true"
-          style="opacity: 0; position: absolute; top: -9999px; left: -9999px; height: 0; overflow: hidden"
-        >
-          <label [for]="honeypotFieldName()">请勿填写此字段</label>
-          <input
-            type="text"
-            [id]="honeypotFieldName()"
-            [name]="honeypotFieldName()"
-            [tabindex]="-1"
-            autocomplete="off"
-            [ngModel]="honeypotValue()"
-            (ngModelChange)="honeypotValue.set($event)"
-          />
-        </div>
-        @if (errorMessage()) {
-          <div class="error-message">{{ errorMessage() }}</div>
-        }
-        <button
-          type="button"
-          class="login-btn"
-          [disabled]="isSubmitting()"
-          (click)="onSubmit()"
-        >
-          {{ isSubmitting() ? '登录中...' : '登录' }}
-        </button>
       </div>
     </div>
   `
