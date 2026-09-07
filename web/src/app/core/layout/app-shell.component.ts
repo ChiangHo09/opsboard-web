@@ -100,6 +100,15 @@ interface BreadcrumbLink {
           [style.width.px]="navCollapsed() ? 48 : 240"
           [style.max-width.px]="navCollapsed() ? 48 : 240"
         >
+          <button
+            type="button"
+            class="nav-link nav-toggle-custom"
+            (click)="navCollapsed.set(!navCollapsed())"
+            [attr.aria-label]="navCollapsed() ? '展开导航' : '收起导航'"
+          >
+            <cds-icon shape="angle-double" [attr.dir]="navCollapsed() ? 'right' : 'left'"></cds-icon>
+            <span class="nav-text">收起</span>
+          </button>
           @for (item of visibleMainNavItems(); track item.path) {
             <a
               clrVerticalNavLink
@@ -121,15 +130,6 @@ interface BreadcrumbLink {
               {{ item.label }}
             </a>
           }
-          <button
-            type="button"
-            class="nav-link nav-toggle-custom"
-            (click)="navCollapsed.set(!navCollapsed())"
-            [attr.aria-label]="navCollapsed() ? '展开导航' : '收起导航'"
-          >
-            <cds-icon shape="angle-double" [attr.dir]="navCollapsed() ? 'right' : 'left'"></cds-icon>
-            <span class="nav-text">收起</span>
-          </button>
         </clr-vertical-nav>
 
         <div class="content-area">
