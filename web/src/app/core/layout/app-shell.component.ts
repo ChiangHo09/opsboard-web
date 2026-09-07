@@ -99,6 +99,7 @@ interface BreadcrumbLink {
           [class.is-collapsed]="navCollapsed()"
           [style.width.px]="navCollapsed() ? 48 : 240"
           [style.max-width.px]="navCollapsed() ? 48 : 240"
+          (click)="onNavClick($event)"
         >
           <button
             type="button"
@@ -199,7 +200,7 @@ export class AppShellComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected readonly navCollapsed = signal(false);
+  protected readonly navCollapsed = signal(true);
 
   protected readonly userNickname = computed(
     () => this.auth.user()?.nickname || '未知用户'
@@ -258,5 +259,13 @@ export class AppShellComponent {
 
   protected logout(): void {
     this.auth.logout();
+  }
+
+  protected onNavClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.closest('a, button')) {
+      return;
+    }
+    this.navCollapsed.set(!this.navCollapsed());
   }
 }

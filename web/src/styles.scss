@@ -138,7 +138,7 @@
 /* toggle 图标旋转动画 */
 .clr-vertical-nav .nav-toggle-custom .toggle-icon {
   transition: transform 0.25s ease;
-  transform: rotate(-90deg);
+  transform: rotate(270deg);
 }
 
 .clr-vertical-nav .nav-toggle-custom .toggle-icon.rotated {
