@@ -26,6 +26,7 @@ manifest/config/config.yaml
 .idea/
 *.iml
 .vscode/
+.trae
 *.swp
 *.swo
 *~
