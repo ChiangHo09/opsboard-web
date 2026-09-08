@@ -122,6 +122,24 @@ apiKey = environment.apiKey; // 构建期注入，不入仓
 const apiKey = 'sk-1234567890abcdef'; // 泄露风险
 ```
 
+### K-3.5 Token 存储与会话安全
+
+- [ ] **Token 存储方案审计**：核对 token 存储位置——access token 是否在 `sessionStorage`/`localStorage`、refresh token 是否在 httpOnly Cookie。评估 `localStorage` 持久化可能被 XSS 读取的风险。
+- [ ] **更安全方案评估**：access token 内存存储 + refresh token httpOnly cookie 是否已实现或可行。
+- [ ] **登出清理**：登出时是否彻底清理所有存储的 token、权限数据、缓存状态。
+
+### K-3.6 权限前端控制
+
+- [ ] **权限组件仅为 UX 层**：前端权限控制仅是 UX 层，不得作为唯一安全边界（后端 RBAC 才是权威）。
+- [ ] **路由守卫**：未授权用户访问受保护路由时必须重定向到登录页或 403 页，不得泄漏受保护组件的任何内容。
+- [ ] **权限后门检测**：核对权限服务中的 `hasPermission` 逻辑，确认是否存在万能权限后门。
+
+### K-3.7 CSRF 与通信安全
+
+- [ ] **CSRF Token 注入**：HTTP 拦截器是否统一注入 CSRF Token；后端配合 SameSite Cookie。
+- [ ] **Token 刷新安全**：Refresh Token 使用一次后是否吊销（旋转或版本递增），防止重放。
+- [ ] **XSSI 防护**：老式 API 响应是否加 `)]}'\n` 前缀，拦截器统一剥离。
+
 ### K-4 依赖漏洞
 
 - [ ] **定期审计**：`npm audit` / `npm audit fix`；CI 阻断高危 CVE。
@@ -182,6 +200,8 @@ export class AppErrorHandler implements ErrorHandler {
 | 硬编码密钥 | `(api[_-]?key\|secret\|password\|token)\s*[:=]\s*['"][^'"]+` |
 | 敏感入日志 | `console\.log.*(token\|password\|secret)` |
 | 依赖漏洞 | `npm audit` 输出 HIGH / CRITICAL |
+| Token 存储风险 | `localStorage\|sessionStorage` 存 token/secret |
+| 权限后门 | `isAdmin\|superadmin\|manageAll` 在 hasPermission |
 
 ---
 

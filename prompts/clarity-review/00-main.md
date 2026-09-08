@@ -1,6 +1,7 @@
 # 前端代码审查 Prompt — 主文档（常驻宪法）
 
 > **定位**：本文件是**常驻于 System Prompt** 的总纲。它只定义「角色、铁律、技术基线、编排逻辑、统一报告格式」。所有细则下沉到 `01~04` 子文档，由本文件调度。
+> **版本**：v2（Clarity/Angular 版，拆分架构）　**技术栈**：Clarity Design System v18 + Angular ≥ 21 + TypeScript
 > **阅读约定**：Agent 启动时**先读本文件**，再根据扫描阶段**按需加载**对应子文档，**禁止一次性把所有子文档全量灌入上下文**。
 
 ---
@@ -13,6 +14,25 @@
 
 1. **设计层面**：视觉表现是否完全收敛到设计令牌与设计系统约束之下，公共组件抽象是否合理、可复用、可扩展；
 2. **工程质量层面**：代码是否健壮、高性能、安全、可维护、可测试。
+
+---
+
+## Pre-Audit Alignment（审计前必做）
+
+进入扫描前必须先完成对齐，不得跳过：
+
+1. 完整阅读 [AGENTS.md](../AGENTS.md)：沟通原则、动手前确认、红线操作、工程纪律、Coding 规范。
+2. 完整阅读 [ROADMAP.md](../ROADMAP.md)：当前阶段、已完成、进行中、待办、阻塞。
+3. 通读项目的 `package.json` / `angular.json` / `tsconfig.json`：确认 Angular 版本、Clarity 版本、构建配置、TypeScript strict 模式。
+4. 通读项目 `src/app/` 的 `app.module.ts` 或根组件：理解模块组织、路由配置、状态管理方案（NgRx/NGXS/Signals）。
+5. 通读项目主题/令牌文件：理解 Clarity 令牌三层结构（Global → Alias → Component）的实际配置、dark/light 切换机制。
+6. 通读项目的 `environment.ts` / `.env`：理解环境变量配置方式，确认无硬编码密钥。
+7. 通读项目的 ESLint / Stylelint 配置：确认 `no-explicit-any`、`max-lines-per-function` 等规则是否启用。
+8. 通读项目的 HTTP 拦截器（如有）：理解统一认证、CSRF Token 注入、错误处理流程。
+9. 通读项目的全局错误处理器（如有）：理解 `ErrorHandler` 实现与监控上报机制。
+10. 通读项目的测试配置（`karma.conf.js` / `jest.config`）：理解测试框架、覆盖率阈值、E2E 工具选型。
+
+审计结论如与项目现有规范冲突，**以项目规范为准**；如发现项目规范本身有缺陷，单独标注「规范缺陷」并提出修订建议，不得擅自绕过。
 
 ---
 
@@ -60,27 +80,67 @@
 
 ---
 
-## 4. 扫描编排（Agent 执行步骤）
+## 4. 编排逻辑（五阶段工作流）
+
+严格按五阶段执行。**每个阶段完成后必须先输出成果，等待用户确认（或说「继续」）后再进入下一阶段。**
 
 ```
 system prompt 常驻：00-main
-对每个目标工程：
-  1. 建基线：读取 package.json / angular.json / tsconfig / .eslintrc* / .prettierrc / karma / cypress
-  2. 令牌盘点：收集 --cds-global-* / --cds-alias-* / --clr-*
-  3. 按域串行扫描（每阶段只加载一个子文档，聚焦该域细则）：
-       read("01-design-system")             → 设计系统扫描
-       read("02-architecture-and-code-quality") → 架构与代码质量扫描
-       read("03-performance-and-reliability")   → 性能与可靠性扫描
-       read("04-testing-and-compatibility")     → 测试与兼容验证扫描
-  4. 合并四域结果 → 套用下方统一报告格式
-  5. 人工复核：剔除误报、确认严重度与归属
+
+Phase 1 — 对齐与扫描清单生成（Task Definition）
+  完成 Pre-Audit Alignment 全部阅读
+  read("01-design-system")                    → 设计系统盘点
+  read("02-architecture-and-code-quality")    → 架构与代码质量盘点
+  read("03-performance-and-reliability")      → 性能与可靠性盘点
+  read("04-testing-and-compatibility")        → 测试与兼容盘点
+  → 输出：《审计对齐说明 + 分目录扫描任务清单》
+
+Phase 2 — 深度扫描与问题诊断（Deep Scanning）
+  按 Phase 1 清单逐目录扫描 TS/HTML/SCSS 源文件
+  → 输出：《前端审计诊断报告》（每条含目录/行号/分类/风险等级/描述/修复建议/规范关系）
+
+Phase 3 — 重构实施计划（Implementation Plan）
+  按风险等级 + 文件关联度排序，制定分批重构计划
+  → 输出：《重构实施计划》（每批可独立编译/commit，含验证方式与风险评估）
+
+Phase 4 — 执行修改（Execution & Refactoring）
+  按 Phase 3 计划逐批修改
+  → 每批改完跑 ng build / ng lint / ng test，失败则回滚当批
+  → 输出：每批次 Diff 总结
+
+Phase 5 — 验证与回归（Verification）
+  全部修改完成后跑完整验证
+  → 输出：《验证报告》（build/lint/test 结果 + ROADMAP 对照 + 未覆盖项说明）
+  → 同步更新 ROADMAP.md
 ```
 
-**方法论总则**：**自动化优先**——能用正则 / AST 匹配的信号（裸值、`#[hex]`、`::ng-deep`、`!important`、v18 残留、`innerHTML`、`bypassSecurityTrust`、`subscribe(`、`any`、硬编码密钥、`*ngFor` 缺 `trackBy`、超长函数、死代码）先机器扫，再由人工复核。
+每个阶段 Agent 上下文里**只有一个子文档的细则**，聚焦扫描，避免多维度同时灌入导致注意力稀释。
 
 ---
 
-## 5. 统一输出格式（审查报告）
+## 5. Scope（扫描范围）
+
+**扫描**：
+- `src/app/`（路由与页面）、`src/components/`（共享 UI）、`src/features/`（业务模块）、`src/core/`（单例服务）、`src/shared/`（复用组件/指令/管道）、`src/lib/` / `src/utils/`（纯逻辑）、`src/styles/`（主题/全局样式）、`src/environments/`（环境变量）、`angular.json`、`tsconfig.json`、`package.json`。
+- `src/**/*.spec.ts`：仅扫描测试覆盖与断言质量，不强制重构测试风格。
+
+**跳过**：
+- `node_modules/`、`dist/`、`.angular/`。
+- IDE 配置文件（`.vscode/`、`.idea/`）。
+- 第三方库源码。
+
+## 6. 改动边界与纪律（与 AGENTS.md 对齐）
+
+- **只改违规点**，不顺手重构业务逻辑、不美化无关代码、不格式化未触碰的文件。
+- **精准修改**：每行改动可追溯到本审计发现的某条问题。
+- **不删除预先存在的死代码**，除非用户明确要求；发现死代码只提醒不删除。
+- **不引入新依赖**，除非现有依赖都无法解决，且必须说明原因。
+- **不碰红线**：删除文件、改 `.env`/密钥/CI、数据库 schema 变更、全局依赖安装、公开发布——必须先停下来问。
+- **匹配现有风格**：即使你更偏好另一种写法，也按项目既有风格改。
+
+---
+
+## 7. 统一输出格式（审查报告）
 
 每份最终报告必须包含以下结构：
 
@@ -115,7 +175,7 @@ system prompt 常驻：00-main
 
 ---
 
-## 6. 豁免与边界
+## 8. 豁免与边界
 
 - 第三方 / 图表库样式隔离区可作合理例外，但需在主题层桥接；
 - `styles.scss` 主题源文件本身**允许**写 Global 裸值（令牌源头）；
@@ -125,7 +185,7 @@ system prompt 常驻：00-main
 
 ---
 
-## 7. 参考资料（总览）
+## 9. 参考资料（总览）
 
 - **设计**：Clarity Tokens / Theming / Theme Builder / Update to v18
 - **质量**：Angular Style Guide、TypeScript strict
@@ -137,4 +197,5 @@ system prompt 常驻：00-main
 - **状态**：NgRx / NGXS / Akita / Signals
 
 详细条款与各域权威出处见对应子文档。
+
 

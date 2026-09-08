@@ -1,6 +1,6 @@
 # 前端代码审查 Prompt — 主文档（常驻宪法）
 
-> **版本**：v1（MUI 版，拆分架构）　**技术栈**：Material UI v9 + Next.js（App Router，React ≥18）
+> **版本**：v2（MUI 版，拆分架构）　**技术栈**：Material UI v9 + Next.js（App Router，React ≥18）
 > **定位**：本文件是**常驻于 System Prompt** 的总纲。它只定义「角色、铁律、技术基线、编排逻辑、统一报告格式」。所有细则下沉到 `01~04` 子文档，由本文件调度。
 > **阅读约定**：Agent 启动时**先读本文件**，再根据扫描阶段**按需加载**对应子文档，**禁止一次性把所有子文档全量灌入上下文**。
 
@@ -14,6 +14,25 @@
 
 1. **设计层面**：视觉表现是否完全收敛到设计令牌与设计系统约束之下，公共组件抽象是否合理、可复用、可扩展；
 2. **工程质量层面**：代码是否健壮、高性能、安全、可维护、可测试（含 Next.js 特有的服务端/客户端边界、SSR/SSG、流式渲染约束）。
+
+---
+
+## Pre-Audit Alignment（审计前必做）
+
+进入扫描前必须先完成对齐，不得跳过：
+
+1. 完整阅读 [AGENTS.md](../AGENTS.md)：沟通原则、动手前确认、红线操作、工程纪律、Coding 规范。
+2. 完整阅读 [ROADMAP.md](../ROADMAP.md)：当前阶段、已完成、进行中、待办、阻塞。
+3. 通读 [web/next.config.js](../web/next.config.js)：确认 `output: 'export'` 静态导出、`trailingSlash: true`、`skipTrailingSlashRedirect: true`、`images.unoptimized`。禁止任何 Next.js 服务端动态特性。
+4. 通读 [web/src/api/client.ts](../web/src/api/client.ts)：理解 API 通信架构、`ApiError` 错误体系、refresh token 自动续期。
+5. 通读 [web/src/contexts/AuthContext.tsx](../web/src/contexts/AuthContext.tsx)：理解会话管理、`sessionLocked` 持久化、`triggerSessionTimeout` 调用 `/api/auth/lock`、权限前端缓存。
+6. 通读 [web/src/components/auth/PermissionGate.tsx](../web/src/components/auth/PermissionGate.tsx) 与 [web/src/components/ProtectedRoute.tsx](../web/src/components/ProtectedRoute.tsx)：前端权限控制方案。
+7. 通读 [web/src/utils/errorHandler.ts](../web/src/utils/errorHandler.ts)、[web/src/utils/sessionManager.ts](../web/src/utils/sessionManager.ts)、[web/src/utils/animations.ts](../web/src/utils/animations.ts)：理解统一错误处理、会话管理与统一动画规范。
+8. 通读 [web/eslint.config.mjs](../web/eslint.config.mjs)：`@typescript-eslint/no-explicit-any: error`、`@typescript-eslint/no-unused-vars: warn`（`_` 前缀忽略）。
+9. 通读 [web/tsconfig.json](../web/tsconfig.json)：`strict: true`、`@/*` 路径别名。
+10. 通读 [web/src/theme.ts](../web/src/theme.ts)：理解 MUI 主题配置、设计令牌定义、`cssVariables` 启用状态。
+
+审计结论如与项目现有规范冲突，**以项目规范为准**；如发现项目规范本身有缺陷，单独标注「规范缺陷」并提出修订建议，不得擅自绕过。
 
 ---
 
@@ -63,28 +82,68 @@
 
 ---
 
-## 4. 扫描编排（Agent 执行步骤）
+## 4. 编排逻辑（五阶段工作流）
+
+严格按五阶段执行。**每个阶段完成后必须先输出成果，等待用户确认（或说「继续」）后再进入下一阶段。**
 
 ```
 system prompt 常驻：00-main
-对每个目标工程：
-  1. 建基线：读取 package.json / next.config.* / tsconfig / .eslintrc* / .prettierrc
-            / theme/*.ts / app/layout.tsx / app/global.css / playwright / jest 配置
-  2. 令牌盘点：收集 --mui-*（或自定义 cssVarPrefix） / theme.vars 引用 / createTheme 输入
-  3. 按域串行扫描（每阶段只加载一个子文档，聚焦该域细则）：
-       read(01) → 设计令牌与主题扫描
-       read(02) → 架构与代码质量扫描
-       read(03) → 性能与可靠性扫描
-       read(04) → 测试与兼容验证扫描
-  4. 合并四域结果 → 套用下方统一报告格式
-  5. 人工复核：剔除误报、确认严重度与归属
+
+Phase 1 — 对齐与扫描清单生成（Task Definition）
+  完成 Pre-Audit Alignment 全部阅读
+  read("01-design-tokens")    → 设计令牌盘点
+  read("02-architecture")     → 架构与代码质量盘点
+  read("03-reliability")      → 性能与可靠性盘点
+  read("04-testing")          → 测试与兼容盘点
+  → 输出：《审计对齐说明 + 分目录扫描任务清单》
+
+Phase 2 — 深度扫描与问题诊断（Deep Scanning）
+  按 Phase 1 清单逐目录扫描 TS/TSX 源文件
+  → 输出：《前端审计诊断报告》（每条含目录/行号/分类/风险等级/描述/修复建议/规范关系）
+
+Phase 3 — 重构实施计划（Implementation Plan）
+  按风险等级 + 文件关联度排序，制定分批重构计划
+  → 输出：《重构实施计划》（每批可独立编译/commit，含验证方式与风险评估）
+
+Phase 4 — 执行修改（Execution & Refactoring）
+  按 Phase 3 计划逐批修改
+  → 每批改完跑 tsc --noEmit / next lint / next build，失败则回滚当批
+  → 输出：每批次 Diff 总结
+
+Phase 5 — 验证与回归（Verification）
+  全部修改完成后跑完整验证
+  → 输出：《验证报告》（tsc/lint/jest/build 结果 + ROADMAP 对照 + 未覆盖项说明）
+  → 同步更新 ROADMAP.md
 ```
 
-**方法论总则**：**自动化优先**——能用正则 / AST 匹配的信号（`#[hex]`、`rgb(`、裸像素、`!important`、覆盖 `.Mui*`、`dangerouslySetInnerHTML`、`NEXT_PUBLIC_` 疑似密钥、`any`、`subscribe`、缺 `key`/`trackBy`、超长函数、死代码、`'use client'` 缺失、v9 废弃 API）先机器扫，再由人工复核。
+每个阶段 Agent 上下文里**只有一个子文档的细则**，聚焦扫描，避免多维度同时灌入导致注意力稀释。
 
 ---
 
-## 5. 统一输出格式（审查报告）
+## 5. Scope（扫描范围）
+
+**扫描**：
+- `web/src/app/`、`web/src/components/`、`web/src/features/`、`web/src/hooks/`、`web/src/contexts/`、`web/src/api/`、`web/src/utils/`、`web/src/types/`、`web/src/layouts/`、`web/src/constants/`、`web/src/workers/`、`web/next.config.js`、`web/eslint.config.mjs`、`web/tsconfig.json`、`web/src/theme.ts`。
+- `web/src/__tests__/`：仅扫描测试覆盖与断言质量，不强制重构测试风格。
+
+**跳过**：
+- `web/.next`、`web/node_modules`、`web/out`、`web/public`（静态资源）。
+- `web/jest.config.cjs`、`web/jest.setup.js`、`web/next-env.d.ts`。
+- `web/tsconfig.app.json`、`web/tsconfig.node.json`、`web/tsconfig.test.json`（非激活）。
+
+## 6. 改动边界与纪律（与 AGENTS.md 对齐）
+
+- **只改违规点**，不顺手重构业务逻辑、不美化无关代码、不格式化未触碰的文件。
+- **精准修改**：每行改动可追溯到本审计发现的某条问题。
+- **不删除预先存在的死代码**，除非用户明确要求；发现死代码只提醒不删除。
+- **不引入新依赖**，除非现有依赖都无法解决，且必须说明原因。
+- **不碰红线**：删除文件、改 `.env`/密钥/CI、公开发布——必须先停下来问。
+- **匹配现有风格**：即使你更偏好另一种写法，也按项目既有风格改。
+- **静态导出红线**：禁止任何 Next.js 服务端动态特性（getServerSideProps、API Routes、Server Actions 等）。
+
+---
+
+## 7. 统一输出格式（审查报告）
 
 每份最终报告必须包含以下结构：
 
@@ -119,7 +178,7 @@ system prompt 常驻：00-main
 
 ---
 
-## 6. 豁免与边界
+## 8. 豁免与边界
 
 - 第三方 / 图表库样式隔离区可作合理例外，但需在主题层桥接；
 - `theme/*.ts`（createTheme 输入）本身**允许**写原始色值——这是令牌源头；但应通过 `cssVariables` 暴露为变量，业务侧不再裸写；
@@ -130,7 +189,7 @@ system prompt 常驻：00-main
 
 ---
 
-## 7. 参考资料（总览）
+## 9. 参考资料（总览）
 
 - **设计**：MUI **Theming**、**CSS Theme Variables**（Usage / Customization）、**Color**、**Typography**、**Spacing**、**Shadow**、**Transitions**、**Breakpoints**、**Upgrade to v9**、各组件的 **API / Styles（CSS class / CSS variables）** 文档
 - **Next.js**：**App Router**、**Integrating with MUI**、**AppRouterCacheProvider**、**Optimizing**、**Data Fetching**、`error.tsx` / `loading.tsx` / `not-found.tsx`
@@ -142,4 +201,5 @@ system prompt 常驻：00-main
 - **a11y**：WCAG、WAI-ARIA、`prefers-reduced-motion`、MUI v9 键盘导航改进（Roving TabIndex）
 
 详细条款与各域权威出处见对应子文档。
+
 

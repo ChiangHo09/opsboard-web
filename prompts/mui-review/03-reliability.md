@@ -28,6 +28,25 @@
 - [ ] **CSRF / XSSI**：同源 API 携带凭据策略正确；`fetch` 默认 `credentials`；Token 刷新与存储安全。
 - [ ] 🚫 **敏感信息硬编码**：🔴 禁止在仓库 / 前端代码硬编码 API Key、Secret、私钥；`NEXT_PUBLIC_*` **仅用于可公开的运行时变量**（会被打入客户端包），🔴 禁止放机密；服务端密钥用 `.env.local`（不上传、不在客户端 import）。
 - [ ] **环境变量分层**：`NEXT_PUBLIC_*`（公开、客户端）vs 无前缀（仅服务端）；审查 `.env*` 是否误提交、`next.config` 是否泄漏。
+
+### K-3.5 Token 存储与会话安全
+
+- [ ] **Token 存储方案审计**：核对 token 存储位置——access token 是否在 `sessionStorage`、refresh token 是否在 `sessionStorage`。评估 `sessionStorage` 不能跨标签页共享的问题（多标签登录态不一致）和 `localStorage` 持久化可能被 XSS 读取的风险。
+- [ ] **更安全方案评估**：access token 内存存储 + refresh token httpOnly cookie 是否可行（需评估 CORS cookie 与静态导出架构的兼容性）。
+- [ ] **登出清理**：登出时是否彻底清理——`sessionStorage.clear()` + `localStorage` 指定 key 清理 + `queryClient.clear()` + `clearApiState()`。
+- [ ] **会话锁定**：`sessionLocked` 标记在 `sessionStorage`，刷新后恢复锁定态——确认无法被 DevTools 删除绕过。
+
+### K-3.6 权限前端控制
+
+- [ ] **权限组件仅为 UX 层**：前端权限控制（PermissionGate / ProtectedRoute）仅是 UX 层，不得作为唯一安全边界（后端 RBAC 才是权威）。
+- [ ] **路由守卫**：未授权用户访问受保护路由时必须重定向到登录页或 403 页，不得泄漏受保护组件的任何内容（即使是 loading 态）。
+- [ ] **权限后门检测**：核对 AuthContext 中的 `hasPermission` 逻辑，确认是否存在 `system:manage` 后门或其他万能权限。
+
+### K-3.7 加密与通信安全
+
+- [ ] **RSA + AES 加密流程**：核对 API 加密模块——RSA 公钥是否缓存（缓存是否有时效）、AES 密钥是否每次请求随机生成、加密失败是否降级为明文（评估降级是否可被中间人利用）。
+- [ ] **CSRF**：纯 JWT Header 认证天然免疫 CSRF，但需确认没有意外用 Cookie 传 token。
+- [ ] **CORS**：后端 `AllowCredentials` 为 false，前端不得启用 `credentials: 'include'`。
 - [ ] **依赖漏洞**：`npm audit` / `pnpm audit` / `yarn audit` 无高危 CVE；MUI / Emotion / Next 版本及时更新，无已知漏洞。
 - [ ] **CSP / 安全头**：`next.config` 的 `headers`（CSP、HSTS、X-Frame-Options、Referrer-Policy）；CSP 与 Emotion 的 `unsafe-inline` 样式兼容处理。
 - [ ] **认证态**：Token 存储优先 httpOnly Cookie（服务端可读、防 XSS）；避免 localStorage 存敏感 token；中间件（`middleware.ts`）做路由保护。
@@ -64,6 +83,9 @@
 | `any` | `as any` | 02-I |
 | 敏感文件提交 | `.env.local`、`.env.production` 在仓库（需结合 .gitignore 复核） | K |
 | `console.log` 残留 | `console\.(log\|debug)`（生产代码） | P |
+| Token 存储风险 | `sessionStorage\|localStorage` 存 token/secret | K-3.5 |
+| 加密降级 | RSA/AES 加密失败 fallback 明文 | K-3.7 |
+| 权限后门 | `system:manage\|admin\|superadmin` 在 hasPermission | K-3.6 |
 
 ---
 
