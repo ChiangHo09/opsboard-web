@@ -1,11 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter } from 'rxjs';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ClrMainContainerModule } from '@clr/angular/layout/main-container';
 import { ClrNavigationModule } from '@clr/angular/layout/nav';
 import { ClrVerticalNavModule } from '@clr/angular/layout/vertical-nav';
-import { ClrBreadcrumbsModule } from '@clr/angular/layout/breadcrumbs';
 import { ClrIcon } from '@clr/angular/icon';
 import { ClrDropdownModule } from '@clr/angular/popover/dropdown';
 import { IdleTimeoutService } from '../auth/idle-timeout.service';
@@ -35,20 +32,7 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
   { label: '设置', path: '/app/settings', icon: 'cog' },
 ];
 
-const SETTINGS_TAB_LABELS: Record<string, string> = {
-  users: '用户管理',
-  rbac: '权限管理',
-  syscode: '代码表维护',
-  logs: '日志',
-  dev: '开发人员选项',
-  version: '版本变更',
-  about: '关于',
-};
 
-interface BreadcrumbLink {
-  label: string;
-  routerLink: string;
-}
 
 @Component({
   selector: 'app-shell',
@@ -59,7 +43,6 @@ interface BreadcrumbLink {
     ClrMainContainerModule,
     ClrNavigationModule,
     ClrVerticalNavModule,
-    ClrBreadcrumbsModule,
     ClrIcon,
     ClrDropdownModule,
   ],
@@ -134,7 +117,6 @@ interface BreadcrumbLink {
         </clr-vertical-nav>
 
         <div class="content-area">
-          <clr-breadcrumbs [items]="breadcrumbItems()"></clr-breadcrumbs>
           <div class="content-body">
             <router-outlet />
           </div>
@@ -219,41 +201,8 @@ export class AppShellComponent {
     })
   );
 
-  protected readonly breadcrumbItems = computed<BreadcrumbLink[]>(() => {
-    const url = this.currentUrl();
-    const [, , module] = url.split('?')[0].split('/');
-    if (!module) {
-      return [{ label: '首页', routerLink: '/app/dashboard' }];
-    }
-    const items: BreadcrumbLink[] = [{ label: '首页', routerLink: '/app/dashboard' }];
-    const moduleItem = [...MAIN_NAV_ITEMS, ...BOTTOM_NAV_ITEMS].find(
-      (i) => i.path === `/app/${module}`
-    );
-    items.push({
-      label: moduleItem?.label ?? module,
-      routerLink: `/app/${module}`,
-    });
-    if (module === 'settings') {
-      const tab = url.split('?')[0].split('/')[3];
-      const tabLabel = tab ? SETTINGS_TAB_LABELS[tab] : undefined;
-      if (tabLabel) {
-        items.push({ label: tabLabel, routerLink: `/app/settings/${tab}` });
-      }
-    }
-    return items;
-  });
-
-  private readonly currentUrl = signal(this.router.url);
-
   constructor() {
     this.idleTimeout.start();
-
-    this.router.events
-      .pipe(
-        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-        takeUntilDestroyed()
-      )
-      .subscribe((e) => this.currentUrl.set(e.urlAfterRedirects));
   }
 
   protected logout(): void {
