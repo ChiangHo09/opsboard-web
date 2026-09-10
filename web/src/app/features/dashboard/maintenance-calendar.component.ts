@@ -56,15 +56,15 @@ interface CalendarDay {
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         padding: 0.25rem 0.5rem;
         cursor: pointer;
-        font-size: 0.875rem;
+        font-size: var(--clr-p0-font-size);
       }
       .calendar-nav button:hover {
         background: var(--clr-color-neutral-100, #f0f0f0);
       }
       .calendar-nav .month-label {
-        font-weight: 500;
-        font-size: 0.9375rem;
-      }
+  font-weight: var(--clr-font-weight-medium);
+  font-size: 0.9375rem;
+}
       .weekday-row {
         display: grid;
         grid-template-columns: repeat(7, 1fr);
@@ -72,11 +72,11 @@ interface CalendarDay {
         margin-bottom: 4px;
       }
       .weekday-cell {
-        text-align: center;
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: var(--clr-color-neutral-600, #565656);
-      }
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: var(--clr-font-weight-semibold);
+  color: var(--clr-color-neutral-600, #565656);
+}
       .days-grid {
         display: grid;
         grid-template-columns: repeat(7, 1fr);
@@ -103,9 +103,9 @@ interface CalendarDay {
         line-height: 1.4;
       }
       .day-cell.today .day-number {
-        font-weight: 700;
-        color: #1976d2;
-      }
+  font-weight: var(--clr-font-weight-bold);
+  color: #1976d2;
+}
       .day-indicators {
         display: flex;
         gap: 4px;

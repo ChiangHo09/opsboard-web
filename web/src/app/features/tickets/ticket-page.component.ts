@@ -35,7 +35,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
   styles: [
     `
       .print-outlet { position: absolute; top: -9999px; left: -9999px; z-index: -1; opacity: 0; pointer-events: none; width: 100%; overflow: visible; }
-      .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 500; }
+      .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: var(--clr-p2-font-size); font-weight: var(--clr-font-weight-medium); }
       .tag-success { background: var(--clr-color-success-100, #e5f5e0); color: var(--clr-color-success-900, #266900); }
       .tag-warning { background: var(--clr-color-warning-100, #fef3cd); color: var(--clr-color-warning-900, #856404); }
       .print-btn { background: none; border: none; cursor: pointer; color: var(--clr-color-action-600, #0072a3); padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center; }
@@ -76,7 +76,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
         } @else if (printData()?.ticketType?.trim() === '巡检') {
           <app-inspection-ticket-print [data]="printData()!" />
         } @else {
-          <div style="padding:40px;font-family:'Noto Sans SC',sans-serif">
+          <div style="padding:40px;font-family:var(--app-font-sans)">
             <h1>工单详情</h1>
             <p>类型: {{ printData()?.ticketType }}</p>
             <p>暂无专用打印模板</p>

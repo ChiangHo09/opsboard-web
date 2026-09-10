@@ -30,13 +30,13 @@ import { RecentActivitiesComponent } from './recent-activities.component';
         margin-bottom: var(--clr-spacing-5, 1.5rem);
       }
       .dashboard-header h2 {
-        margin: 0 0 0.25rem;
-        font-size: 1.25rem;
-        font-weight: 500;
-      }
+  margin: 0 0 0.25rem;
+  font-size: var(--clr-h3-font-size);
+  font-weight: var(--clr-font-weight-medium);
+}
       .dashboard-header .subtitle {
         color: var(--clr-color-neutral-600, #565656);
-        font-size: 0.875rem;
+        font-size: var(--clr-p0-font-size);
       }
       .panels {
         display: flex;

@@ -16,12 +16,12 @@ import { SysCodeApiService, SysCodeRow } from '../../features/settings/sys-code-
         margin-bottom: 1rem;
       }
       .form-group label {
-        font-size: 0.75rem; font-weight: 600;
+        font-size: var(--clr-p2-font-size); font-weight: var(--clr-font-weight-semibold);
         margin-bottom: 0.375rem;
         color: var(--clr-color-neutral-700, #565656);
       }
       .form-group input, .form-group select {
-        padding: 0.5rem 0.75rem; font-size: 0.875rem;
+        padding: 0.5rem 0.75rem; font-size: var(--clr-p0-font-size);
         border: 1px solid var(--clr-color-neutral-400, #9a9a9a); border-radius: 4px;
         background: white;
       }

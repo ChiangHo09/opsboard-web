@@ -17,10 +17,10 @@ import { DashboardActivity } from './dashboard-api.service';
         height: 100%;
       }
       .activities-title {
-        margin: 0 0 var(--clr-spacing-4, 1rem);
-        font-size: 1rem;
-        font-weight: 500;
-      }
+  margin: 0 0 var(--clr-spacing-4, 1rem);
+  font-size: var(--clr-h5-font-size);
+  font-weight: var(--clr-font-weight-medium);
+}
       .activities-list {
         display: flex;
         flex-direction: column;
@@ -44,14 +44,14 @@ import { DashboardActivity } from './dashboard-api.service';
         flex: 1;
       }
       .activity-customer {
-        font-size: 0.875rem;
-        font-weight: 500;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
+  font-size: var(--clr-p0-font-size);
+  font-weight: var(--clr-font-weight-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
       .activity-content {
-        font-size: 0.75rem;
+        font-size: var(--clr-p2-font-size);
         color: var(--clr-color-neutral-600, #565656);
         white-space: nowrap;
         overflow: hidden;
@@ -66,8 +66,8 @@ import { DashboardActivity } from './dashboard-api.service';
         height: 20px;
         padding: 0 var(--clr-spacing-2, 0.5rem);
         border-radius: 10px;
-        font-family: 'Roboto Mono', monospace;
-        font-size: 0.75rem;
+        font-family: var(--app-font-mono);
+        font-size: var(--clr-p2-font-size);
         white-space: nowrap;
       }
       .chip-success {
@@ -86,7 +86,7 @@ import { DashboardActivity } from './dashboard-api.service';
         text-align: center;
         padding: var(--clr-spacing-6, 2rem);
         color: var(--clr-color-neutral-600, #565656);
-        font-size: 0.875rem;
+        font-size: var(--clr-p0-font-size);
       }
     `
   ],

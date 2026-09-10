@@ -1,7 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const webRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const __fileUrl = new URL(import.meta.url);
+const __filePath = process.platform === 'win32'
+  ? __fileUrl.pathname.replace(/^\/([A-Za-z]:)/, '$1')
+  : __fileUrl.pathname;
+const webRoot = path.resolve(path.dirname(__filePath), '..');
 const srcRoot = path.join(webRoot, 'src');
 const clrCss = path.join(webRoot, 'node_modules', '@clr', 'ui', 'clr-ui.min.css');
 

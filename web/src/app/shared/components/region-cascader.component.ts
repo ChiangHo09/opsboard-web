@@ -109,7 +109,7 @@ export interface RegionSelection {
         gap: var(--clr-spacing-1, 0.25rem);
         margin-top: var(--clr-spacing-2, 0.5rem);
         color: var(--clr-color-danger-600, #e62700);
-        font-size: var(--clr-p4-font-size, 0.55rem);
+        font-size: var(--clr-p4-font-size);
       }
     `,
   ],

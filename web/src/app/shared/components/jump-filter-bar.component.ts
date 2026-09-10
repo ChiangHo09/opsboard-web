@@ -53,7 +53,7 @@ import { ClrIcon } from '@clr/angular';
         color: var(--clr-color-action-700, #005983);
       }
       .filter-text {
-        font-size: var(--clr-p2-font-size, 0.65rem);
+        font-size: var(--clr-p2-font-size);
         color: var(--clr-color-neutral-700, #313131);
       }
       .filter-chips {
@@ -69,9 +69,9 @@ import { ClrIcon } from '@clr/angular';
         background: var(--clr-color-action-100, #0072a314);
         border: 1px solid var(--clr-color-action-700, #005983);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        font-size: var(--clr-p3-font-size, 0.6rem);
+        font-size: var(--clr-p3-font-size);
         color: var(--clr-color-action-700, #004c6e);
-        font-weight: 500;
+        font-weight: var(--clr-font-weight-medium);
       }
       .chip-close {
         display: flex;

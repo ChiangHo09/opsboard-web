@@ -244,10 +244,10 @@ import { PermissionTreeComponent } from './permission-tree.component';
     }
 
     .panel-title {
-      font-weight: 600;
-      font-size: var(--clr-p2-font-size, 0.6rem);
-      color: var(--clr-color-neutral-700, #333333);
-    }
+  font-weight: var(--clr-font-weight-semibold);
+  font-size: var(--clr-p2-font-size, 0.6rem);
+  color: var(--clr-color-neutral-700, #333333);
+}
 
     .role-list {
       flex: 1;
@@ -284,12 +284,12 @@ import { PermissionTreeComponent } from './permission-tree.component';
     }
 
     .role-name {
-      font-size: var(--clr-p2-font-size, 0.6rem);
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+  font-size: var(--clr-p2-font-size, 0.6rem);
+  font-weight: var(--clr-font-weight-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
     .role-name.disabled {
       color: var(--clr-color-neutral-500, #6a6a6a);
@@ -297,13 +297,13 @@ import { PermissionTreeComponent } from './permission-tree.component';
     }
 
     .badge {
-      font-size: var(--clr-caption-font-size, 0.55rem);
-      padding: 1px 6px;
-      border-radius: 4px;
-      font-weight: 600;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
+  font-size: var(--clr-caption-font-size, 0.55rem);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: var(--clr-font-weight-semibold);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 
     .badge-停用 {
       background: var(--clr-color-neutral-200, #e0e0e0);

@@ -1,4 +1,4 @@
-import {
+﻿import {
   ChangeDetectionStrategy,
   Component,
   input,
@@ -88,14 +88,14 @@ export interface SelectOption<T> {
         border-color: var(--clr-color-action-700, #005983);
       }
       .select-label {
-        font-size: var(--clr-p4-font-size, 0.55rem);
+        font-size: var(--clr-p4-font-size);
         color: var(--clr-color-neutral-500, #666666);
       }
       .select-value {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-size: var(--clr-p2-font-size, 0.65rem);
+        font-size: var(--clr-p2-font-size);
         color: var(--clr-color-neutral-700, #313131);
       }
       .placeholder {
@@ -131,7 +131,7 @@ export interface SelectOption<T> {
         padding: var(--clr-spacing-1, 0.25rem);
         border: 1px solid var(--clr-color-neutral-300, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        font-size: var(--clr-p2-font-size, 0.65rem);
+        font-size: var(--clr-p2-font-size);
       }
       .options-list {
         overflow-y: auto;
@@ -141,20 +141,20 @@ export interface SelectOption<T> {
         padding: var(--clr-spacing-2, 0.5rem) var(--clr-spacing-4, 1rem);
         cursor: pointer;
         transition: background-color 0.15s ease;
-        font-size: var(--clr-p2-font-size, 0.65rem);
+        font-size: var(--clr-p2-font-size);
       }
       .option-item:hover {
         background-color: var(--clr-color-action-100, #0072a30a);
       }
       .option-item.selected {
         background-color: var(--clr-color-action-100, #0072a314);
-        font-weight: 500;
+        font-weight: var(--clr-font-weight-medium);
       }
       .no-results {
         padding: var(--clr-spacing-4, 1rem);
         text-align: center;
         color: var(--clr-color-neutral-400, #999999);
-        font-size: var(--clr-p2-font-size, 0.65rem);
+        font-size: var(--clr-p2-font-size);
       }
     `,
   ],

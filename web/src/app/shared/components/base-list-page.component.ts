@@ -1,4 +1,4 @@
-import {
+﻿import {
   ApplicationRef,
   ChangeDetectionStrategy,
   Component,
@@ -163,7 +163,7 @@ export interface SearchFormContext<T> {
       }
       .page-title {
         margin: 0;
-        font-size: var(--clr-h4-font-size, 1.25rem);
+        font-size: var(--clr-h4-font-size);
         font-weight: var(--clr-h4-font-weight, 600);
       }
       .search-panel-overlay {
@@ -199,7 +199,7 @@ export interface SearchFormContext<T> {
       }
       .search-panel-header h3 {
         margin: 0;
-        font-size: var(--clr-h4-font-size, 1.25rem);
+        font-size: var(--clr-h4-font-size);
         font-weight: var(--clr-h4-font-weight, 600);
       }
       .search-panel-content {
@@ -217,7 +217,7 @@ export interface SearchFormContext<T> {
         flex: 1;
         height: 48px;
         border-radius: 99px;
-        font-size: var(--clr-h6-font-size, 0.875rem);
+        font-size: var(--clr-h6-font-size);
         font-weight: var(--clr-h6-font-weight, 500);
       }
       .table-container {

@@ -26,15 +26,15 @@ interface ParsedDetails {
       .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem 0; }
       .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
       .field-item { display: flex; flex-direction: column; gap: 0.25rem; }
-      .field-label { font-size: 0.75rem; color: var(--clr-color-neutral-600, #565656); text-transform: uppercase; font-weight: 600; }
-      .field-value { font-size: 0.875rem; word-break: break-all; }
-      .section-title { font-size: 0.875rem; font-weight: 600; margin: 0.5rem 0 0.25rem; }
+      .field-label { font-size: var(--clr-p2-font-size); color: var(--clr-color-neutral-600, #565656); text-transform: uppercase; font-weight: var(--clr-font-weight-semibold); }
+      .field-value { font-size: var(--clr-p0-font-size); word-break: break-all; }
+      .section-title { font-size: var(--clr-p0-font-size); font-weight: var(--clr-font-weight-semibold); margin: 0.5rem 0 0.25rem; }
       .details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.5rem; }
       .detail-item { display: flex; flex-direction: column; gap: 0.125rem; }
-      .detail-key { font-size: 0.75rem; color: var(--clr-color-neutral-600, #565656); font-weight: 600; }
-      .detail-val { font-size: 0.8125rem; word-break: break-all; white-space: pre-wrap; }
-      .raw-toggle { cursor: pointer; color: var(--clr-color-action-600, #0072a3); font-size: 0.8125rem; background: none; border: none; padding: 0; text-decoration: underline; }
-      .raw-json { background: var(--clr-color-neutral-50, #fafafa); border: 1px solid var(--clr-color-neutral-200, #cccccc); border-radius: 4px; padding: 0.75rem; font-family: monospace; font-size: 0.75rem; white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow-y: auto; }
+      .detail-key { font-size: var(--clr-p2-font-size); color: var(--clr-color-neutral-600, #565656); font-weight: var(--clr-font-weight-semibold); }
+      .detail-val { font-size: var(--clr-p1-font-size); word-break: break-all; white-space: pre-wrap; }
+      .raw-toggle { cursor: pointer; color: var(--clr-color-action-600, #0072a3); font-size: var(--clr-p1-font-size); background: none; border: none; padding: 0; text-decoration: underline; }
+      .raw-json { background: var(--clr-color-neutral-50, #fafafa); border: 1px solid var(--clr-color-neutral-200, #cccccc); border-radius: 4px; padding: 0.75rem; font-family: var(--app-font-mono); font-size: var(--clr-p2-font-size); white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow-y: auto; }
     `
   ],
   template: `

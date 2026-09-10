@@ -159,14 +159,14 @@ interface RotateResult {
         gap: var(--clr-spacing-1, 0.25rem);
       }
       .info-label {
-        font-size: var(--clr-p6-font-size, 0.6rem);
-        font-weight: 600;
-        color: var(--clr-color-neutral-600, #565656);
-        text-transform: uppercase;
-      }
+  font-size: var(--clr-p6-font-size, 0.6rem);
+  font-weight: var(--clr-font-weight-semibold);
+  color: var(--clr-color-neutral-600, #565656);
+  text-transform: uppercase;
+}
       .info-value {
         font-size: var(--clr-p3-font-size, 0.8rem);
-        font-family: monospace;
+        font-family: var(--app-font-mono);
       }
     `,
   ],

@@ -52,7 +52,7 @@ import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
       }
       .header-title {
         margin: 0;
-        font-size: var(--clr-h4-font-size, 1.25rem);
+        font-size: var(--clr-h4-font-size);
         font-weight: var(--clr-h4-font-weight, 600);
       }
       .header-actions {

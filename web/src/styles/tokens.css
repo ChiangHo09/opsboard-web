@@ -34,6 +34,7 @@ body {
   --clr-spacing-5: 1.25rem;
   --clr-spacing-6: 1.5rem;
   --clr-spacing-7: 2rem;
+  --clr-spacing-8: 3rem;
   --clr-spacing-9: 4rem;
   --clr-spacing-10: 5rem;
 
@@ -62,22 +63,63 @@ body {
   --clr-color-action-500: #49afd0;
   --clr-color-action-600: #0072a3;
   --clr-color-action-700: #005f8b;
+  --clr-color-action-800: #006d8f;
+  --clr-color-action-900: #00394e;
   --clr-color-danger-100: #e627000d;
   --clr-color-danger-600: #e62700;
   --clr-color-danger-700: #a21c00;
+  --clr-color-warning-50: #fff3cd;
   --clr-color-warning-100: #edcb000d;
   --clr-color-warning-600: #edcb00;
   --clr-color-warning-700: #8a6d00;
+  --clr-color-warning-900: #664d03;
+  --clr-color-success-50: #e3f8e5;
   --clr-color-success-100: #2669000d;
+  --clr-color-success-600: #266900;
   --clr-color-success-700: #266900;
+  --clr-color-success-900: #1a4400;
+  --clr-color-info-50: #e5f3ff;
   --clr-color-info-100: #5674ff0d;
   --clr-color-info-600: #5674ff;
   --clr-color-info-700: #283593;
+  --clr-color-info-900: #1a237e;
 
-  /* ───────── 3. 排印 ───────── */
-  --clr-caption-font-size: 0.55rem;
-  --clr-global-typography-font-size-2: 0.666667rem;
-  --clr-typography-font-weight-bold: 600;
+  /* ───────── 3. 排印（完整体系） ───────── */
+
+  /* 3.1 字体族语义令牌 */
+  --app-font-sans: 'Roboto', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --app-font-mono: 'Roboto Mono', 'SF Mono', 'Monaco', 'Consolas', 'Liberation Mono', monospace;
+
+  /* 3.2 字重体系 */
+  --clr-font-weight-regular: 400;
+  --clr-font-weight-medium: 500;
+  --clr-font-weight-semibold: 600;
+  --clr-font-weight-bold: 700;
+
+  /* 3.3 字号 scale（覆盖 Clarity 默认值，保持与 vCenter 风格一致） */
+  /* 标题层级 */
+  --clr-h1-font-size: 2rem;        /* 32px - Display */
+  --clr-h2-font-size: 1.5rem;      /* 24px - Headline */
+  --clr-h3-font-size: 1.25rem;     /* 20px - Title */
+  --clr-h4-font-size: 1.125rem;    /* 18px - Section */
+  --clr-h5-font-size: 1rem;        /* 16px - Sub-section */
+  --clr-h6-font-size: 0.875rem;    /* 14px - Sub-section small */
+
+  /* 正文层级 */
+  --clr-p0-font-size: 0.875rem;    /* 14px - Default */
+  --clr-p1-font-size: 0.8125rem;   /* 13px - Inline */
+  --clr-p2-font-size: 0.75rem;     /* 12px - Small */
+  --clr-p3-font-size: 0.6875rem;   /* 11px - Caption */
+  --clr-p4-font-size: 0.625rem;    /* 10px - Caption small */
+
+  /* 特殊场景 */
+  --clr-caption-font-size: 0.6875rem;   /* 11px - 统一 caption */
+  --clr-global-typography-font-size-2: 0.75rem;  /* 12px - 统一小字 */
+  --clr-typography-font-weight-bold: var(--clr-font-weight-bold);
+
+  /* ───────── 3.4 表单 ───────── */
+  --clr-forms-bg-color: #ffffff;
+  --clr-forms-disabled-bg-color: #efefef;
 
   /* ───────── 4. 数据网格 ───────── */
   --clr-datagrid-row-height: 2.5rem;

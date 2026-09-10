@@ -27,7 +27,7 @@ import { NotificationService } from '../../../core/notify/notification.service';
       .form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
       .form-row > * { flex: 1; min-width: 200px; }
       .full-row { width: 100%; }
-      .readonly-field { padding: 0.5rem 0; font-size: 0.875rem; color: var(--clr-color-neutral-700, #313131); }
+      .readonly-field { padding: 0.5rem 0; font-size: var(--clr-p0-font-size); color: var(--clr-color-neutral-700, #313131); }
       textarea { min-height: 80px; resize: vertical; }
     `
   ],

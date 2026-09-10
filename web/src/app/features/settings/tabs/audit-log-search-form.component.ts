@@ -19,7 +19,7 @@ export interface AuditLogSearchParams {
         margin-bottom: 1rem;
       }
       .form-group label {
-        font-size: 0.75rem; font-weight: 600;
+        font-size: 0.75rem; font-weight: var(--clr-font-weight-semibold);
         margin-bottom: 0.375rem;
         color: var(--clr-color-neutral-700, #565656);
       }

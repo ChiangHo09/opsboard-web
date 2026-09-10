@@ -56,7 +56,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     :host { display: block; }
     .btn-danger { color: var(--clr-color-danger-700); }
     .btn-icon { background: none; border: none; cursor: pointer; padding: 2px; min-width: auto; min-height: auto; }
-    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; line-height: 18px; font-weight: 500; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: var(--clr-p2-font-size); line-height: 18px; font-weight: var(--clr-font-weight-medium); }
     .tag-primary { background: var(--clr-color-action-100, #e5f3f8); color: var(--clr-color-action-900, #004b6b); }
     .tag-info { background: var(--clr-color-info-50, #e5f3ff); color: var(--clr-color-info-900, #004b6b); }
     .tag-success { background: var(--clr-color-success-50, #e3f8e5); color: var(--clr-color-success-900, #266900); }

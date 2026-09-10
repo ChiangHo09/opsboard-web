@@ -29,7 +29,7 @@ import { ClrSpinnerModule } from '@clr/angular';
       .loading-text {
         margin-top: var(--clr-spacing-4, 1rem);
         color: var(--clr-color-neutral-700, #313131);
-        font-size: var(--clr-p1-font-size, 0.75rem);
+        font-size: var(--clr-p1-font-size);
       }
     `
   ]

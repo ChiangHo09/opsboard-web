@@ -60,17 +60,17 @@ interface StatItem {
         min-width: 0;
       }
       .stat-title {
-        font-size: 0.75rem;
+        font-size: var(--clr-p2-font-size);
         color: var(--clr-color-neutral-600, #565656);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .stat-value {
-        font-size: 1.5rem;
-        font-weight: 500;
-        line-height: 1.2;
-      }
+  font-size: var(--clr-h2-font-size);
+  font-weight: var(--clr-font-weight-medium);
+  line-height: 1.2;
+}
     `
   ],
   template: `

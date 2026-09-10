@@ -51,7 +51,7 @@ export type StorageUnit = 'GB' | 'TB';
         gap: var(--clr-spacing-1, 0.25rem);
       }
       .field-label {
-        font-size: var(--clr-p4-font-size, 0.55rem);
+        font-size: var(--clr-p4-font-size);
         color: var(--clr-color-neutral-500, #666666);
       }
       .field-input-row {
@@ -73,7 +73,7 @@ export type StorageUnit = 'GB' | 'TB';
         gap: var(--clr-spacing-1, 0.25rem);
       }
       .readonly-value {
-        font-size: var(--clr-p2-font-size, 0.65rem);
+        font-size: var(--clr-p2-font-size);
         color: var(--clr-color-neutral-800, #1a1a1a);
       }
     `,

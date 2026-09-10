@@ -87,13 +87,13 @@ import { NotificationService } from '../../core/notify/notification.service';
     .btn-icon { background: none; border: none; cursor: pointer; padding: 2px; min-width: auto; min-height: auto; }
     .btn-icon:hover { opacity: 0.7; }
     .tag {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: 12px;
-      line-height: 18px;
-      font-weight: 500;
-    }
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: var(--clr-p2-font-size);
+  line-height: 18px;
+  font-weight: var(--clr-font-weight-medium);
+}
     .tag-success {
       background-color: var(--clr-color-success-50, #e3f8e5);
       color: var(--clr-color-success-900, #266900);

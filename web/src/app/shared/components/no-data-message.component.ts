@@ -33,7 +33,7 @@ import { ClrIcon } from '@clr/angular';
         color: var(--clr-color-neutral-500, #6a6a6a);
       }
       .message {
-        font-size: var(--clr-p1-font-size, 0.75rem);
+        font-size: var(--clr-p1-font-size);
         text-align: center;
         max-width: 300px;
       }

@@ -98,7 +98,7 @@ export interface DiskPartition {
       }
       .field-label {
         font-weight: var(--clr-h5-font-weight, 600);
-        font-size: var(--clr-p2-font-size, 0.65rem);
+        font-size: var(--clr-p2-font-size);
       }
       .partition-item {
         display: flex;
@@ -113,10 +113,10 @@ export interface DiskPartition {
         display: flex;
         align-items: center;
         gap: var(--clr-spacing-3, 0.75rem);
-        font-size: var(--clr-p3-font-size, 0.6rem);
+        font-size: var(--clr-p3-font-size);
       }
       .partition-mount {
-        font-weight: 500;
+        font-weight: var(--clr-font-weight-medium);
         color: var(--clr-color-neutral-800, #1a1a1a);
       }
       .partition-fs {
@@ -162,7 +162,7 @@ export interface DiskPartition {
         padding: var(--clr-spacing-4, 1rem);
         text-align: center;
         color: var(--clr-color-neutral-400, #999999);
-        font-size: var(--clr-p3-font-size, 0.6rem);
+        font-size: var(--clr-p3-font-size);
       }
     `,
   ],
