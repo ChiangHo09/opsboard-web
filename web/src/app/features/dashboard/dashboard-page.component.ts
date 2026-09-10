@@ -11,6 +11,7 @@ import { Subscription } from 'rxjs';
 import { DashboardApiService, DashboardStats } from './dashboard-api.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
 import { NotificationService } from '../../core/notify/notification.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { StatsOverviewComponent } from './stats-overview.component';
 import { MaintenanceCalendarComponent } from './maintenance-calendar.component';
 import { RecentActivitiesComponent } from './recent-activities.component';
@@ -67,8 +68,7 @@ import { RecentActivitiesComponent } from './recent-activities.component';
   ],
   template: `
     <div class="dashboard-header">
-      <h2>运维信息表</h2>
-      <div class="subtitle">欢迎使用运维信息管理系统</div>
+      <div class="subtitle">欢迎回来，{{ auth.user()?.nickname || '用户' }}。接下来做什么？</div>
     </div>
     @if (loading()) {
       <div style="text-align: center; padding: 2rem; color: var(--clr-color-neutral-600, #565656)">
@@ -91,6 +91,7 @@ export class DashboardPageComponent implements OnInit, OnDestroy {
   private readonly dashboardApi = inject(DashboardApiService);
   private readonly notification = inject(NotificationService);
   private readonly cdr = inject(ChangeDetectorRef);
+  readonly auth = inject(AuthService);
 
   readonly stats = signal<DashboardStats | null>(null);
   readonly loading = signal(true);
