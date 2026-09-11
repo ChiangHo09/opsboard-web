@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ClrMainContainerModule } from '@clr/angular/layout/main-container';
 import { ClrNavigationModule } from '@clr/angular/layout/nav';
@@ -17,7 +18,7 @@ interface NavItem {
 }
 
 const MAIN_NAV_ITEMS: NavItem[] = [
-  { label: '概览', path: '/app/dashboard', icon: 'dashboard', permission: PERMISSIONS.MENU_DASHBOARD },
+  { label: '概览', path: '/app/dashboard', icon: 'vmw-app', permission: PERMISSIONS.MENU_DASHBOARD },
   { label: '更新日志', path: '/app/changelog', icon: 'history', permission: PERMISSIONS.MENU_CHANGELOG },
   { label: '维护任务', path: '/app/maintenance', icon: 'tasks', permission: PERMISSIONS.MENU_MAINTENANCE },
   { label: '工单', path: '/app/tickets', icon: 'clipboard', permission: PERMISSIONS.MENU_TICKETS },
@@ -37,6 +38,7 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
 @Component({
   selector: 'app-shell',
   imports: [
+    FormsModule,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -56,6 +58,16 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
             <span class="title">运维信息表</span>
           </a>
         </div>
+        <form class="search" (submit)="$event.preventDefault()">
+          <label>
+            <input
+              type="text"
+              placeholder="在此处搜索..."
+              [(ngModel)]="searchQuery"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+        </form>
         <div class="header-actions">
           <clr-dropdown class="dropdown">
             <button type="button" class="dropdown-toggle" clrDropdownTrigger>
@@ -130,6 +142,21 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
         display: block;
         height: 100vh;
       }
+      .search {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+        max-width: 400px;
+      }
+      .search label {
+        margin-bottom: 0;
+        width: 100%;
+      }
+      .search input {
+        height: var(--cds-global-space-11);
+        width: 100%;
+      }
       .header-logo {
         width: 28px;
         height: 28px;
@@ -192,6 +219,7 @@ export class AppShellComponent {
   private readonly router = inject(Router);
 
   protected readonly navCollapsed = signal(true);
+  protected readonly searchQuery = signal('');
 
   protected readonly userNickname = computed(
     () => this.auth.user()?.nickname || '未知用户'

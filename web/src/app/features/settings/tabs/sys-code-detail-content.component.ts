@@ -61,7 +61,7 @@ import { AuthService } from '../../../core/auth/auth.service';
           <div class="field-readonly"><span class="field-label">模块类别名称</span><span class="field-value">{{ formData.codeTypeName || '-' }}</span></div>
           <div class="field-readonly"><span class="field-label">显示标签</span><span class="field-value">{{ formData.codeLabel || '-' }}</span></div>
           <div class="field-readonly"><span class="field-label">存储键值</span><span class="field-value">{{ formData.codeValue || '-' }}</span></div>
-          <div class="field-readonly"><span class="field-label">层级排序</span><span class="field-value">{{ formData.sort ?? '-' }}</span></div>
+          <div class="field-readonly"><span class="field-label">层级排序</span><span class="field-value">{{ formData.sort }}</span></div>
           <div class="field-readonly"><span class="field-label">状态</span><span class="field-value">{{ formData.status === 1 ? '启用' : '停用' }}</span></div>
           <div class="field-readonly full-width"><span class="field-label">备注说明</span><span class="field-value">{{ formData.remark || '-' }}</span></div>
         </div>

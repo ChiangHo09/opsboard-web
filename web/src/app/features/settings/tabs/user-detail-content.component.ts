@@ -18,6 +18,7 @@ import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { UserApiService, UserRow } from '../user-api.service';
 import { PermissionApiService, RoleRow } from '../permission-api.service';
+import { AuthService } from '../../../core/auth/auth.service';
 
 const LEGACY_ROLE_MAP: Record<string, string> = {
   ADMIN: 'ROLE_ADMIN',
@@ -273,7 +274,7 @@ export class UserDetailContentComponent {
   private readonly userApi = inject(UserApiService);
   private readonly permApi = inject(PermissionApiService);
   private readonly notification = inject(NotificationService);
-  private readonly auth = inject(import('../../../core/auth/auth.service').then(m => m.AuthService));
+  private readonly auth = inject(AuthService);
 
   readonly roles = signal<RoleRow[]>([]);
   readonly saving = signal(false);

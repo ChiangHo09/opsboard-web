@@ -21,6 +21,7 @@ import { ChangelogApiService, ChangelogRow } from './changelog-api.service';
 import { CustomersApiService, CustomerRow } from '../customers/customers-api.service';
 import { ProjectsApiService, ProjectRow } from '../projects/projects-api.service';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-changelog-detail-content',
@@ -181,7 +182,7 @@ export class ChangelogDetailContentComponent {
   private readonly customersApi = inject(CustomersApiService);
   private readonly projectsApi = inject(ProjectsApiService);
   private readonly sysCodeApi = inject(SysCodeApiService);
-  private readonly auth = inject(import('../../core/auth/auth.service').then(m => m.AuthService)); // Will fix import
+  private readonly auth = inject(AuthService);
 
   readonly saving = signal(false);
   readonly showUnsavedConfirm = signal(false);
