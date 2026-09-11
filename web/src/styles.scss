@@ -189,3 +189,10 @@ $sidebar-transition-easing: ease-in-out;
   transform: rotate(90deg);
 }
 
+/* Ensure all routed pages inherit flex layout from content-body */
+.content-body > *:not(router-outlet) {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+}

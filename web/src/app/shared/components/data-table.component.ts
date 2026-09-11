@@ -7,7 +7,7 @@ import {
   TemplateRef,
   viewChild,
   AfterViewInit,
-  OnDestroy,
+  OnDestroy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ClrDatagrid, ClrDatagridPagination } from '@clr/angular';
@@ -39,7 +39,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
       }
       <clr-datagrid
         #datagrid
-        class="datagrid-compact"
+        class="datagrid-compact datagrid-overflow-ellipsis"
         [clrDgSelectionType]="selectionType()"
         [(clrDgSelected)]="selectedItems"
         (clrDgRefresh)="onRefresh($event)"
@@ -75,7 +75,10 @@ export type SelectionType = 'single' | 'multi' | 'none';
             <clr-dg-cell>
               <ng-container
                 [ngTemplateOutlet]="actionColumnTemplate()!"
-                [ngTemplateOutletContext]="{ $implicit: item, requestDelete: requestDeleteRow.bind(this) }"
+                [ngTemplateOutletContext]="{
+                  $implicit: item,
+                  requestDelete: requestDeleteRow.bind(this)
+                }"
               ></ng-container>
             </clr-dg-cell>
           }
@@ -86,13 +89,11 @@ export type SelectionType = 'single' | 'multi' | 'none';
             #pagination
             [clrDgPageSize]="rowsPerPage()"
             [clrDgTotalItems]="totalItems()"
-            (clrDgPageChange)="onPageChange($event)"
           >
             <clr-dg-page-size [clrPageSizeOptions]="rowsPerPageOptions()">
               每页行数
             </clr-dg-page-size>
-            {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }}
-            of {{ totalItems() }} 条
+            {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }} of {{ totalItems() }} 条
           </clr-dg-pagination>
         </clr-dg-footer>
       </clr-datagrid>
@@ -100,24 +101,35 @@ export type SelectionType = 'single' | 'multi' | 'none';
   `,
   styles: [
     `
+      :host {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 !important;
+        min-height: 0 !important;
+        height: 100% !important;
+      }
       .data-table-container {
         position: relative;
-        height: 100%;
+        flex: 1 !important;
+        min-height: 0 !important;
         display: flex;
         flex-direction: column;
+      }
+      clr-datagrid {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
       }
       :host ::ng-deep .datagrid-host {
         flex: 1;
         min-height: 0;
-        display: flex;
-        flex-direction: column;
       }
       :host ::ng-deep .datagrid {
         flex: 1;
         min-height: 0;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
+        overflow-y: auto;
       }
       .loading-overlay {
         position: absolute;
@@ -140,14 +152,6 @@ export type SelectionType = 'single' | 'multi' | 'none';
       :host ::ng-deep .datagrid-row {
         height: var(--app-datagrid-row-height);
       }
-      :host ::ng-deep .datagrid-cell {
-        white-space: nowrap;
-        display: flex;
-        align-items: center;
-        height: var(--app-datagrid-row-height);
-        padding-top: 0;
-        padding-bottom: 0;
-      }
       :host ::ng-deep .datagrid-header .datagrid-column {
         display: flex;
         align-items: center;
@@ -161,15 +165,17 @@ export type SelectionType = 'single' | 'multi' | 'none';
         top: 50%;
         transform: translateY(-50%);
       }
-    `,
-  ],
+    `
+  ]
 })
 export class DataTableComponent<T extends { id: string }> implements AfterViewInit, OnDestroy {
   readonly datagrid = viewChild<ClrDatagrid>('datagrid');
   readonly pagination = viewChild<ClrDatagridPagination>('pagination');
 
   readonly columns = input.required<DataGridColumn<T>[]>();
-  readonly actionColumnTemplate = input<TemplateRef<{ $implicit: T; requestDelete?: (row: T) => void }> | null | undefined>(null);
+  readonly actionColumnTemplate = input<
+    TemplateRef<{ $implicit: T; requestDelete?: (row: T) => void }> | null | undefined
+  >(null);
   readonly requestDelete = input<(row: T) => void>(() => undefined);
   readonly requestDeleteRow = (row: T): void => this.requestDelete()(row);
   readonly data = input.required<T[]>();
@@ -185,7 +191,6 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   readonly pageChange = output<number>();
   readonly rowsPerPageChange = output<number>();
   readonly rowClick = output<T>();
-  readonly sortChange = output<{ field: string; direction: 'asc' | 'desc' }>();
 
   readonly selectedItems: T[] = [];
 
@@ -196,23 +201,12 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
       this.page();
       this.scrollToTop();
     });
-
-    effect(() => {
-      const items = this.multiSelected();
-      this.selectedItems.splice(0, this.selectedItems.length, ...items);
-    });
-
-    effect(() => {
-      const item = this.singleSelected();
-      this.selectedItems.splice(0, this.selectedItems.length);
-      if (item) {
-        this.selectedItems.push(item);
-      }
-    });
   }
 
   ngAfterViewInit(): void {
-    this.scrollContainer = this.datagrid()?.el.nativeElement.querySelector('.datagrid') as HTMLElement;
+    this.scrollContainer = this.datagrid()?.el.nativeElement.querySelector(
+      '.datagrid'
+    ) as HTMLElement;
   }
 
   ngOnDestroy(): void {

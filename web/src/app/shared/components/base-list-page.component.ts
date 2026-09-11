@@ -1,4 +1,4 @@
-﻿import {
+import {
   ApplicationRef,
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +14,7 @@
   TemplateRef,
   untracked,
   viewChild,
-  ViewContainerRef,
+  ViewContainerRef
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
@@ -36,7 +36,16 @@ export interface SearchFormContext<T> {
 @Component({
   selector: 'app-base-list-page',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, ClrModalModule, DataTableComponent, ActionButtonsComponent, ConfirmDialogComponent, DetailLoadingComponent, NgComponentOutlet],
+  imports: [
+    ClrIcon,
+    ClrSpinnerModule,
+    ClrModalModule,
+    DataTableComponent,
+    ActionButtonsComponent,
+    ConfirmDialogComponent,
+    DetailLoadingComponent,
+    NgComponentOutlet
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="list-page">
@@ -69,8 +78,12 @@ export interface SearchFormContext<T> {
             }
           </div>
           <div class="search-panel-footer">
-            <button type="button" class="btn btn-pill btn-outline" (click)="resetSearch()">重置</button>
-            <button type="button" class="btn btn-pill btn-primary" (click)="executeSearch()">搜索</button>
+            <button type="button" class="btn btn-pill btn-outline" (click)="resetSearch()">
+              重置
+            </button>
+            <button type="button" class="btn btn-pill btn-primary" (click)="executeSearch()">
+              搜索
+            </button>
           </div>
         </div>
       }
@@ -141,17 +154,18 @@ export interface SearchFormContext<T> {
   styles: [
     `
       :host {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 !important;
+        min-height: 0 !important;
       }
       .list-page {
         display: flex;
         flex-direction: column;
         gap: var(--app-spacing-4, 1rem);
         padding: var(--app-spacing-4, 1rem);
-        flex: 1;
-        min-height: 0;
+        flex: 1 !important;
+        min-height: 0 !important;
         overflow: hidden;
       }
       .page-header {
@@ -187,8 +201,12 @@ export interface SearchFormContext<T> {
         animation: slide-in 0.28s ease-out;
       }
       @keyframes slide-in {
-        from { transform: translateX(100%); }
-        to { transform: translateX(0); }
+        from {
+          transform: translateX(100%);
+        }
+        to {
+          transform: translateX(0);
+        }
       }
       .search-panel-header {
         display: flex;
@@ -222,9 +240,11 @@ export interface SearchFormContext<T> {
       }
       .table-container {
         position: relative;
-        flex: 1;
-        min-height: 0;
+        flex: 1 !important;
+        min-height: 0 !important;
         overflow: hidden;
+        display: flex;
+        flex-direction: column;
       }
       .detail-error {
         padding: var(--app-spacing-8, 3rem);
@@ -242,19 +262,23 @@ export interface SearchFormContext<T> {
         gap: var(--app-spacing-4, 1rem);
         color: var(--cds-global-color-gray-500, #666666);
       }
-    `,
-  ],
+    `
+  ]
 })
-export class BaseListPageComponent<
-  TRow extends { id: string },
-  TSearchParams,
-> {
+export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
   readonly title = input.required<string>();
   readonly columns = input.required<DataGridColumn<TRow>[]>();
-  readonly actionColumnTemplate = input<TemplateRef<{ $implicit: TRow; requestDelete?: (row: TRow) => void }> | null | undefined>(null);
-  readonly fetchPage = input.required<
-    (page: number, rowsPerPage: number, params: TSearchParams) => Promise<{ data: TRow[]; total: number }>
-  >();
+  readonly actionColumnTemplate = input<
+    TemplateRef<{ $implicit: TRow; requestDelete?: (row: TRow) => void }> | null | undefined
+  >(null);
+  readonly fetchPage =
+    input.required<
+      (
+        page: number,
+        rowsPerPage: number,
+        params: TSearchParams
+      ) => Promise<{ data: TRow[]; total: number }>
+    >();
   readonly deleteItem = input<(id: string) => Promise<void>>();
   readonly exportData = input<(params: TSearchParams) => Promise<Blob>>();
   readonly SearchFormComponent = input<Type<unknown>>();
@@ -302,7 +326,7 @@ export class BaseListPageComponent<
     const values = this.searchParams();
     return {
       values: values,
-      onChange: (v: TSearchParams) => this.searchParams.set(v),
+      onChange: (v: TSearchParams) => this.searchParams.set(v)
     };
   });
 
@@ -430,17 +454,19 @@ export class BaseListPageComponent<
   onExportClick(): void {
     const exporter = this.exportData();
     if (exporter) {
-      exporter(this.searchParams()).then((blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${this.title()}.xlsx`;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.dataExported.emit(blob);
-      }).catch((error) => {
-        handleAsyncError(error, this.notification, '导出失败');
-      });
+      exporter(this.searchParams())
+        .then((blob) => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${this.title()}.xlsx`;
+          a.click();
+          URL.revokeObjectURL(url);
+          this.dataExported.emit(blob);
+        })
+        .catch((error) => {
+          handleAsyncError(error, this.notification, '导出失败');
+        });
     }
   }
 

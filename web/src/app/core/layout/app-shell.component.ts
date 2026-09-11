@@ -167,12 +167,20 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
       .content-area {
         display: flex;
         flex-direction: column;
+        flex: 1;
+        min-height: 0;
       }
       .content-body {
         flex: 1;
         min-height: 0;
         display: flex;
         flex-direction: column;
+      }
+      ::ng-deep .content-body > *:not(router-outlet) {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
       }
     `,
   ],
