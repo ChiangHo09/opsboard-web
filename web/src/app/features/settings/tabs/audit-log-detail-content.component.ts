@@ -25,8 +25,8 @@ interface ParsedDetails {
     `
       .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem 0; }
       .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
-      .field-item { display: flex; flex-direction: column; gap: 0.25rem; }
-      .field-label { font-size: var(--app-p2-font-size); color: var(--cds-global-color-gray-600, #565656); text-transform: uppercase; font-weight: var(--cds-alias-typography-font-weight-semibold); }
+      .field-readonly { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0; }
+      .field-label { font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-semibold); color: var(--cds-global-color-gray-600, #565656); }
       .field-value { font-size: var(--app-p0-font-size); word-break: break-all; }
       .section-title { font-size: var(--app-p0-font-size); font-weight: var(--cds-alias-typography-font-weight-semibold); margin: 0.5rem 0 0.25rem; }
       .details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.5rem; }
@@ -40,15 +40,15 @@ interface ParsedDetails {
   template: `
     <div class="detail-content">
       <div class="field-grid">
-        <div class="field-item">
+        <div class="field-readonly">
           <span class="field-label">操作用户</span>
           <span class="field-value">{{ item().userName || item().userId || '-' }}</span>
         </div>
-        <div class="field-item">
+        <div class="field-readonly">
           <span class="field-label">行为类别</span>
           <span class="field-value">{{ item().action || '-' }}</span>
         </div>
-        <div class="field-item">
+        <div class="field-readonly">
           <span class="field-label">操作时间</span>
           <span class="field-value">{{ item().createdAt | goNullTime }}</span>
         </div>

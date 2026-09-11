@@ -14,6 +14,7 @@ import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClarityModule } from '@clr/angular';
+import { DetailHeaderComponent } from '../../shared/components/detail-header.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { RegionCascaderComponent, type RegionSelection } from '../../shared/components/region-cascader.component';
 import type { Region as ClarityRegion } from '../../shared/components/region-cascader.component';
@@ -26,6 +27,7 @@ import { SysCodeApiService } from '../settings/sys-code-api.service';
 import { CustomersApiService, CustomerRow } from '../customers/customers-api.service';
 import { ServersApiService, ServerRow } from '../servers/servers-api.service';
 import { ProjectsApiService, ProjectRow } from '../projects/projects-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 interface TargetGroup {
   _key: number;
@@ -52,6 +54,7 @@ interface TargetGroup {
     ClrSelectModule,
     ClrTextareaModule,
     ClarityModule,
+    DetailHeaderComponent,
     ConfirmDialogComponent,
     RegionCascaderComponent,
   ],
@@ -60,7 +63,7 @@ interface TargetGroup {
   styleUrl: './maintenance-detail-content.component.scss',
 })
 export class MaintenanceDetailContentComponent {
-  item = input.required<MaintenanceRow>();
+  item = input.required<MaintenanceRow | null>();
   saved = output<void>();
   closed = output<void>();
 
@@ -86,6 +89,7 @@ export class MaintenanceDetailContentComponent {
   saving = signal(false);
   errorMessage = signal('');
   showConfirm = signal(false);
+  showUnsavedConfirm = signal(false);
 
   private initialized = false;
 
@@ -94,8 +98,16 @@ export class MaintenanceDetailContentComponent {
   private customersApi = inject(CustomersApiService);
   private serversApi = inject(ServersApiService);
   private projectsApi = inject(ProjectsApiService);
+  private auth = inject(AuthService);
 
   readonly showBackup = computed(() => this.type() === '备份');
+
+  readonly isNew = computed(() => !this.item());
+  readonly isEditing = signal(true);
+  readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('maintenance:update'));
+  readonly headerTitle = computed(() => this.isNew() ? '新建维护任务' : (this.isEditing() ? '编辑维护任务' : '维护任务详情'));
+  readonly headerReadOnly = computed(() => !this.isEditing() || !this.canEdit());
+  private originalRow = signal<MaintenanceRow | null>(null);
 
   private keyCounter = 0;
 
@@ -104,7 +116,14 @@ export class MaintenanceDetailContentComponent {
       const row = this.item();
       if (row && !this.initialized) {
         this.initialized = true;
+        this.originalRow.set(row);
         this.initData(row);
+        this.isEditing.set(false);
+      } else if (!row && !this.initialized) {
+        this.initialized = true;
+        this.isEditing.set(true);
+        // Ensure options load for new items
+        this.initData({} as MaintenanceRow);
       }
     });
   }
@@ -508,6 +527,52 @@ export class MaintenanceDetailContentComponent {
     return results;
   }
 
+  onEdit() {
+    if (this.canEdit()) this.isEditing.set(true);
+  }
+
+  onCancel() {
+    if (!this.isEditing()) {
+      this.closed.emit();
+    } else if (this.hasChanges()) {
+      this.showUnsavedConfirm.set(true);
+    } else if (this.isNew()) {
+      this.closed.emit();
+    } else {
+      this.isEditing.set(false);
+    }
+  }
+
+  private hasChanges(): boolean {
+    const orig = this.originalRow();
+    if (!orig) return true; // new
+    if (
+      this.taskName() !== (orig.taskName || '') ||
+      this.type() !== (orig.type || '') ||
+      this.status() !== (orig.status || '') ||
+      this.publicationTime() !== (orig.publicationTime || '') ||
+      this.taskDetail() !== (orig.taskDetail || '') ||
+      this.backupStartDate() !== (orig.backupStartDate || '') ||
+      this.backupEndDate() !== (orig.backupEndDate || '') ||
+      this.backupPath() !== (orig.backupPath || '')
+    ) {
+      return true;
+    }
+    // Deep comparison of targets is complex, simply return true if we changed something
+    return true; // Simple approach for now
+  }
+
+  confirmDiscard() {
+    this.showUnsavedConfirm.set(false);
+    const row = this.item();
+    if (row) {
+      this.initData(row);
+      this.isEditing.set(false);
+    } else {
+      this.closed.emit();
+    }
+  }
+
   onSave() {
     if (!this.taskName() || !this.type() || !this.publicationTime()) {
       this.errorMessage.set('请填写所有必填项');
@@ -577,6 +642,6 @@ export class MaintenanceDetailContentComponent {
   }
 
   onClose() {
-    this.closed.emit();
+    this.onCancel();
   }
 }

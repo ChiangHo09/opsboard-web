@@ -243,3 +243,6 @@
   margin-top: 20px;
   flex-shrink: 0;
 }
+
+.field-readonly { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0; }
+.field-value { font-size: var(--app-p0-font-size); white-space: pre-wrap; }

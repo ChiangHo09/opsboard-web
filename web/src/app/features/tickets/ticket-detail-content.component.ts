@@ -31,8 +31,8 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
       .header-chip-success { background: var(--cds-alias-status-success-tint, #e5f5e0); color: var(--cds-alias-status-success-dark, #266900); }
       .header-chip-warning { background: var(--cds-alias-status-warning-tint, #fef3cd); color: var(--cds-alias-status-warning-dark, #856404); }
       .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
-      .field-item { display: flex; flex-direction: column; gap: 0.25rem; }
-      .field-label { font-size: var(--app-p2-font-size); color: var(--cds-global-color-gray-600, #565656); text-transform: uppercase; }
+      .field-readonly { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0; }
+      .field-label { font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-semibold); color: var(--cds-global-color-gray-600, #565656); }
       .field-value { font-size: var(--app-p0-font-size); }
       .full-row { grid-column: 1 / -1; }
       .readonly-editor { border: 1px solid var(--cds-global-color-gray-200, #cccccc); border-radius: 4px; padding: 0.75rem; background: var(--cds-global-color-gray-50, #fafafa); min-height: 120px; }
@@ -74,48 +74,48 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
       </div>
 
       <div class="field-grid">
-        <div class="field-item">
+        <div class="field-readonly">
           <span class="field-label">客户名称</span>
           <span class="field-value">{{ item().customerName }}</span>
         </div>
-        <div class="field-item">
+        <div class="field-readonly">
           <span class="field-label">项目名称</span>
           <span class="field-value">{{ item().projectName }}</span>
         </div>
-        <div class="field-item">
+        <div class="field-readonly">
           <span class="field-label">工单类型</span>
           <span class="field-value">{{ item().ticketType }}</span>
         </div>
-        <div class="field-item">
+        <div class="field-readonly">
           <span class="field-label">状态</span>
           <span class="field-value">{{ item().status }}</span>
         </div>
-        <div class="field-item">
+        <div class="field-readonly">
           <span class="field-label">操作类别</span>
           <span class="field-value">{{ item().ticketType.trim() === '更新' ? (item().operationTypeName || item().operationType) : item().operationType }}</span>
         </div>
-        <div class="field-item">
+        <div class="field-readonly">
           <span class="field-label">发布时间</span>
           <span class="field-value">{{ item().publicationTime | goNullTime }}</span>
         </div>
 
         @if (item().ticketType.trim() === '备份') {
-          <div class="field-item">
+          <div class="field-readonly">
             <span class="field-label">备份起始日期</span>
             <span class="field-value">{{ item().backupStartDate | goNullTime }}</span>
           </div>
-          <div class="field-item">
+          <div class="field-readonly">
             <span class="field-label">备份截止日期</span>
             <span class="field-value">{{ item().backupEndDate | goNullTime }}</span>
           </div>
-          <div class="field-item full-row">
+          <div class="field-readonly full-row">
             <span class="field-label">备份目录</span>
             <span class="field-value">{{ item().backupPath || '-' }}</span>
           </div>
         }
 
         @if (item().ticketType.trim() === '巡检') {
-          <div class="field-item full-row">
+          <div class="field-readonly full-row">
             <span class="field-label">巡检目标</span>
             <span class="field-value">
               @for (target of item().maintenanceTargets; track target.targetName) {
@@ -128,7 +128,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
         }
       </div>
 
-      <div class="field-item full-row">
+      <div class="field-readonly full-row">
         <span class="field-label">操作内容</span>
         @if (operationHtml()) {
           <div class="readonly-editor" [innerHTML]="operationHtml() | sanitizeHtml"></div>

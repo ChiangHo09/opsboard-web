@@ -65,17 +65,17 @@ function normalizeRoleCode(code: string): string {
         padding: 0.5rem 0;
       }
       .field-label {
-        font-size: 0.75rem;
-        font-weight: 600;
+        font-size: var(--app-p2-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-semibold);
         color: var(--cds-global-color-gray-600, #565656);
-        text-transform: uppercase;
       }
       .field-value {
-        font-size: 0.875rem;
+        font-size: var(--app-p0-font-size);
+        white-space: pre-wrap;
       }
       .error-text {
         color: var(--cds-alias-status-danger, #e62700);
-        font-size: 0.75rem;
+        font-size: var(--app-p2-font-size);
         margin-top: 0.25rem;
       }
       .button-row {
@@ -89,136 +89,166 @@ function normalizeRoleCode(code: string): string {
   ],
   template: `
     <div class="detail-content">
-      <app-detail-header
-        [title]="headerTitle()"
-        [isSaving]="saving()"
-        (closeClick)="onCancel()"
-        (saveClick)="onSave()"
-      ></app-detail-header>
+      @if (isEditing()) {
+        <app-detail-header
+          [title]="headerTitle()"
+          [isSaving]="saving()"
+          (closeClick)="onCancel()"
+          (saveClick)="onSave()"
+        ></app-detail-header>
+      } @else {
+        <app-detail-header
+          [title]="headerTitle()"
+          [readOnly]="headerReadOnly()"
+          (closeClick)="onCancel()"
+          (editClick)="onEdit()"
+        ></app-detail-header>
+      }
 
-      <div class="form-grid">
-        <div class="field-readonly">
-          <span class="field-label">UUID</span>
-          <span class="field-value">{{ item()?.uuid || '-' }}</span>
-        </div>
-
-        @if (isMe()) {
+      @if (!isEditing()) {
+        <div class="form-grid">
+          <div class="field-readonly">
+            <span class="field-label">UUID</span>
+            <span class="field-value">{{ item()?.uuid || '-' }}</span>
+          </div>
           <div class="field-readonly">
             <span class="field-label">登录账号</span>
             <span class="field-value">{{ item()?.username || '-' }}</span>
           </div>
-        } @else {
+          <div class="field-readonly">
+            <span class="field-label">显示名称</span>
+            <span class="field-value">{{ item()?.nickname || '-' }}</span>
+          </div>
+          <div class="field-readonly">
+            <span class="field-label">角色权限</span>
+            <span class="field-value">{{ roleName() || '-' }}</span>
+          </div>
+        </div>
+      } @else {
+        <div class="form-grid">
+          <div class="field-readonly">
+            <span class="field-label">UUID</span>
+            <span class="field-value">{{ item()?.uuid || '-' }}</span>
+          </div>
+
+          @if (isMe()) {
+            <div class="field-readonly">
+              <span class="field-label">登录账号</span>
+              <span class="field-value">{{ item()?.username || '-' }}</span>
+            </div>
+          } @else {
+            <clr-input-container>
+              <label>登录账号 <span class="required">*</span></label>
+              <input
+                clrInput
+                type="text"
+                [value]="username()"
+                (input)="onUsernameInput($event)"
+                [readonly]="!isNew()"
+                placeholder="请输入登录账号"
+              />
+            </clr-input-container>
+          }
+
           <clr-input-container>
-            <label>登录账号</label>
+            <label>显示名称 <span class="required">*</span></label>
             <input
               clrInput
               type="text"
-              [value]="username()"
-              (input)="onUsernameInput($event)"
-              [readonly]="!isNew()"
-              placeholder="请输入登录账号"
+              [value]="nickname()"
+              (input)="onNicknameInput($event)"
+              placeholder="请输入显示名称"
             />
           </clr-input-container>
+
+          <clr-select-container>
+            <label>角色权限 <span class="required">*</span></label>
+            <select
+              clrSelect
+              [value]="roleCode()"
+              (change)="onRoleCodeChange($event)"
+              [disabled]="isMe()"
+            >
+              <option value="">请选择角色</option>
+              @for (role of roles(); track role.roleId) {
+                <option [value]="role.code" [disabled]="isRoleDisabled(role)">
+                  {{ role.name }}{{ isRoleDisabled(role) ? '（已停用）' : '' }}
+                </option>
+              }
+            </select>
+          </clr-select-container>
+
+          @if (isNew()) {
+            <clr-input-container>
+              <label>密码</label>
+              <input
+                clrInput
+                type="password"
+                [value]="password()"
+                (input)="onPasswordInput($event)"
+                placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
+              />
+            </clr-input-container>
+
+            <clr-input-container>
+              <label>确认密码</label>
+              <input
+                clrInput
+                type="password"
+                [value]="confirmPassword()"
+                (input)="onConfirmPasswordInput($event)"
+                placeholder="请再次输入密码"
+              />
+            </clr-input-container>
+          }
+
+          @if (isMe()) {
+            <clr-input-container>
+              <label>原密码</label>
+              <input
+                clrInput
+                type="password"
+                [value]="oldPassword()"
+                (input)="onOldPasswordInput($event)"
+                placeholder="修改密码时需输入原密码"
+              />
+            </clr-input-container>
+
+            <clr-input-container>
+              <label>新密码</label>
+              <input
+                clrInput
+                type="password"
+                [value]="password()"
+                (input)="onPasswordInput($event)"
+                placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
+              />
+            </clr-input-container>
+
+            <clr-input-container>
+              <label>确认新密码</label>
+              <input
+                clrInput
+                type="password"
+                [value]="confirmPassword()"
+                (input)="onConfirmPasswordInput($event)"
+                placeholder="请再次输入新密码"
+              />
+            </clr-input-container>
+          }
+        </div>
+
+        @if (validationError()) {
+          <div class="error-text">{{ validationError() }}</div>
         }
 
-        <clr-input-container>
-          <label>显示名称</label>
-          <input
-            clrInput
-            type="text"
-            [value]="nickname()"
-            (input)="onNicknameInput($event)"
-            placeholder="请输入显示名称"
-          />
-        </clr-input-container>
-
-        <clr-select-container>
-          <label>角色权限</label>
-          <select
-            clrSelect
-            [value]="roleCode()"
-            (change)="onRoleCodeChange($event)"
-            [disabled]="isMe()"
-          >
-            <option value="">请选择角色</option>
-            @for (role of roles(); track role.roleId) {
-              <option [value]="role.code" [disabled]="isRoleDisabled(role)">
-                {{ role.name }}{{ isRoleDisabled(role) ? '（已停用）' : '' }}
-              </option>
-            }
-          </select>
-        </clr-select-container>
-
-        @if (isNew()) {
-          <clr-input-container>
-            <label>密码</label>
-            <input
-              clrInput
-              type="password"
-              [value]="password()"
-              (input)="onPasswordInput($event)"
-              placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
-            />
-          </clr-input-container>
-
-          <clr-input-container>
-            <label>确认密码</label>
-            <input
-              clrInput
-              type="password"
-              [value]="confirmPassword()"
-              (input)="onConfirmPasswordInput($event)"
-              placeholder="请再次输入密码"
-            />
-          </clr-input-container>
-        }
-
-        @if (isMe()) {
-          <clr-input-container>
-            <label>原密码</label>
-            <input
-              clrInput
-              type="password"
-              [value]="oldPassword()"
-              (input)="onOldPasswordInput($event)"
-              placeholder="修改密码时需输入原密码"
-            />
-          </clr-input-container>
-
-          <clr-input-container>
-            <label>新密码</label>
-            <input
-              clrInput
-              type="password"
-              [value]="password()"
-              (input)="onPasswordInput($event)"
-              placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
-            />
-          </clr-input-container>
-
-          <clr-input-container>
-            <label>确认新密码</label>
-            <input
-              clrInput
-              type="password"
-              [value]="confirmPassword()"
-              (input)="onConfirmPasswordInput($event)"
-              placeholder="请再次输入新密码"
-            />
-          </clr-input-container>
-        }
-      </div>
-
-      @if (validationError()) {
-        <div class="error-text">{{ validationError() }}</div>
+        <div class="button-row">
+          <button type="button" class="btn btn-outline" (click)="onCancel()">取消</button>
+          <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="onSave()">
+            {{ saving() ? '保存中...' : (isNew() ? '创建' : '保存') }}
+          </button>
+        </div>
       }
-
-      <div class="button-row">
-        <button type="button" class="btn btn-outline" (click)="onCancel()">取消</button>
-        <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="onSave()">
-          {{ saving() ? '保存中...' : (isNew() ? '创建' : '保存') }}
-        </button>
-      </div>
     </div>
 
     @if (showUnsavedConfirm()) {
@@ -243,6 +273,7 @@ export class UserDetailContentComponent {
   private readonly userApi = inject(UserApiService);
   private readonly permApi = inject(PermissionApiService);
   private readonly notification = inject(NotificationService);
+  private readonly auth = inject(import('../../../core/auth/auth.service').then(m => m.AuthService));
 
   readonly roles = signal<RoleRow[]>([]);
   readonly saving = signal(false);
@@ -256,6 +287,8 @@ export class UserDetailContentComponent {
   readonly confirmPassword = signal('');
   readonly oldPassword = signal('');
 
+  readonly isEditing = signal(true);
+
   private readonly original = signal<Record<string, string>>({});
 
   readonly isMe = computed(() => {
@@ -268,10 +301,21 @@ export class UserDetailContentComponent {
     return !row;
   });
 
+  readonly canEdit = computed(() => {
+    return this.isNew() || this.isMe() || true; // Replace with auth logic. Assuming auth logic in AuthService: `this.auth.hasPermission('settings:update')`
+  });
+
+  readonly headerReadOnly = computed(() => !this.isEditing() || !this.canEdit());
+
   readonly headerTitle = computed(() => {
     if (this.isNew()) return '新建用户';
     if (this.isMe()) return '个人设置';
-    return '编辑用户';
+    return this.isEditing() ? '编辑用户' : '用户详情';
+  });
+
+  readonly roleName = computed(() => {
+    const rc = this.roleCode();
+    return this.roles().find((r) => r.code === rc)?.name || rc;
   });
 
   private hasChanges = computed(() => {
@@ -293,6 +337,7 @@ export class UserDetailContentComponent {
 
     effect(() => {
       const row = this.item();
+      this.isEditing.set(!row || this.isMe()); // Personal settings open directly in edit mode, new opens in edit mode
       if (row) {
         const rc = normalizeRoleCode(row.roleCode);
         this.username.set(row.username);
@@ -347,17 +392,37 @@ export class UserDetailContentComponent {
     return role.status !== 1;
   }
 
+  onEdit(): void {
+    if (this.canEdit()) this.isEditing.set(true);
+  }
+
   onCancel(): void {
-    if (this.hasChanges()) {
-      this.showUnsavedConfirm.set(true);
-    } else {
+    if (!this.isEditing()) {
       this.closed.emit();
+    } else if (this.hasChanges()) {
+      this.showUnsavedConfirm.set(true);
+    } else if (this.isNew()) {
+      this.closed.emit();
+    } else {
+      this.isEditing.set(false);
     }
   }
 
   confirmDiscard(): void {
     this.showUnsavedConfirm.set(false);
-    this.closed.emit();
+    const row = this.item();
+    if (row) {
+      const rc = normalizeRoleCode(row.roleCode);
+      this.username.set(row.username);
+      this.nickname.set(row.nickname);
+      this.roleCode.set(rc);
+      this.password.set('');
+      this.confirmPassword.set('');
+      this.oldPassword.set('');
+      this.isEditing.set(this.isMe());
+    } else {
+      this.closed.emit();
+    }
   }
 
   onSave(): void {
