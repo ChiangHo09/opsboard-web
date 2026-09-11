@@ -46,7 +46,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
       >
         @for (col of columns(); track col.id) {
           <clr-dg-column [style.width]="col.width ?? 'auto'">
-            {{ col.label }}
+            <span [title]="col.label">{{ col.label }}</span>
           </clr-dg-column>
         }
         @if (actionColumnTemplate()) {
@@ -67,7 +67,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
                   [ngTemplateOutletContext]="{ $implicit: item }"
                 ></ng-container>
               } @else {
-                {{ item[col.field!] }}
+                <span class="cell-text-overflow" [title]="item[col.field!]">{{ item[col.field!] }}</span>
               }
             </clr-dg-cell>
           }
@@ -157,12 +157,21 @@ export type SelectionType = 'single' | 'multi' | 'none';
         display: flex !important;
         align-items: center !important;
         height: 100%;
+        min-width: 0;
+      }
+      .cell-text-overflow {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        width: 100%;
       }
       :host ::ng-deep .datagrid-row-flex,
       :host ::ng-deep .datagrid-row-scrollable,
       :host ::ng-deep .datagrid-scrolling-cells {
         height: 100%;
         align-items: stretch !important;
+        min-width: 0;
       }
       /* Make sure the header and its inner row/columns are all identically sized */
       :host ::ng-deep .datagrid-header,
@@ -177,12 +186,23 @@ export type SelectionType = 'single' | 'multi' | 'none';
         justify-content: center !important;
         padding-top: 0 !important;
         padding-bottom: 0 !important;
+        min-width: 0;
       }
       /* Fix the inner column flex wrapper to fill the height */
       :host ::ng-deep .datagrid-header .datagrid-column-flex {
         display: flex !important;
         align-items: center !important;
         height: 100% !important;
+        min-width: 0;
+        width: 100%;
+      }
+      :host ::ng-deep .datagrid-header .datagrid-column-title {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        width: 100%;
+        text-align: center;
       }
       :host ::ng-deep .datagrid-header .datagrid-column .datagrid-column-separator::after {
         height: calc(var(--app-datagrid-row-height) * 0.375) !important;
