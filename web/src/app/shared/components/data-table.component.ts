@@ -149,21 +149,53 @@ export type SelectionType = 'single' | 'multi' | 'none';
       .clickable-row:hover {
         background-color: var(--app-color-action-100, #0072a30a);
       }
-      :host ::ng-deep .datagrid-row {
+      /* Only target data rows, NOT the header's internal row */
+      :host ::ng-deep .datagrid-rows .datagrid-row {
         height: var(--app-datagrid-row-height);
+      }
+      :host ::ng-deep .datagrid-cell {
+        display: flex !important;
+        align-items: center !important;
+        height: 100%;
+      }
+      :host ::ng-deep .datagrid-row-flex,
+      :host ::ng-deep .datagrid-row-scrollable,
+      :host ::ng-deep .datagrid-scrolling-cells {
+        height: 100%;
+        align-items: stretch !important;
+      }
+      /* Make sure the header and its inner row/columns are all identically sized */
+      :host ::ng-deep .datagrid-header,
+      :host ::ng-deep .datagrid-header .datagrid-row,
+      :host ::ng-deep .datagrid-header .datagrid-column {
+        height: calc(var(--app-datagrid-row-height) * 0.75) !important;
+        min-height: calc(var(--app-datagrid-row-height) * 0.75) !important;
       }
       :host ::ng-deep .datagrid-header .datagrid-column {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        height: var(--app-datagrid-row-height);
-        padding-top: 0;
-        padding-bottom: 0;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      /* Fix the inner column flex wrapper to fill the height */
+      :host ::ng-deep .datagrid-header .datagrid-column-flex {
+        display: flex !important;
+        align-items: center !important;
+        height: 100% !important;
       }
       :host ::ng-deep .datagrid-header .datagrid-column .datagrid-column-separator::after {
-        height: calc(var(--app-datagrid-row-height) / 2);
-        top: 50%;
-        transform: translateY(-50%);
+        height: calc(var(--app-datagrid-row-height) * 0.375) !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+      }
+      :host ::ng-deep .datagrid-footer {
+        height: calc(var(--app-datagrid-row-height) * 0.75);
+        min-height: calc(var(--app-datagrid-row-height) * 0.75);
+        padding-top: 0;
+        padding-bottom: 0;
+        display: flex;
+        align-items: center;
       }
     `
   ]
