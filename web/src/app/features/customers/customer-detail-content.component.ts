@@ -50,11 +50,11 @@ interface RegionPath {
       @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
       .full-width { grid-column: 1 / -1; }
       .field-readonly { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0; }
-      .field-label { font-size: var(--clr-p2-font-size); font-weight: var(--clr-font-weight-semibold); color: var(--clr-color-neutral-600, #565656); }
-      .field-value { font-size: var(--clr-p0-font-size); }
+      .field-label { font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-semibold); color: var(--cds-global-color-gray-600, #565656); }
+      .field-value { font-size: var(--app-p0-font-size); }
       .region-field { grid-column: 1 / -1; }
-      .error-text { color: var(--clr-color-danger-600, #e62700); font-size: var(--clr-p2-font-size); margin-top: 0.25rem; }
-      .button-row { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--clr-color-neutral-200, #cccccc); }
+      .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: var(--app-p2-font-size); margin-top: 0.25rem; }
+      .button-row { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--cds-global-color-gray-200, #cccccc); }
     `,
   ],
   template: `

@@ -11,48 +11,48 @@ import { DashboardActivity } from './dashboard-api.service';
   styles: [
     `
       .activities-container {
-        background: var(--clr-color-neutral-0, #fff);
+        background: var(--cds-global-color-gray-0, #fff);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        padding: var(--clr-spacing-4, 1rem);
+        padding: var(--app-spacing-4, 1rem);
         height: 100%;
       }
       .activities-title {
-  margin: 0 0 var(--clr-spacing-4, 1rem);
-  font-size: var(--clr-h5-font-size);
-  font-weight: var(--clr-font-weight-medium);
+  margin: 0 0 var(--app-spacing-4, 1rem);
+  font-size: var(--app-h5-font-size);
+  font-weight: var(--cds-alias-typography-font-weight-medium);
 }
       .activities-list {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
       }
       .activity-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: var(--clr-spacing-2, 0.5rem) var(--clr-spacing-3, 0.75rem);
+        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        background: var(--clr-color-neutral-50, #fafafa);
+        background: var(--cds-global-color-gray-50, #fafafa);
         cursor: pointer;
         transition: background 0.15s;
       }
       .activity-row:hover {
-        background: var(--clr-color-neutral-100, #f0f0f0);
+        background: var(--cds-global-color-gray-100, #f0f0f0);
       }
       .activity-info {
         min-width: 0;
         flex: 1;
       }
       .activity-customer {
-  font-size: var(--clr-p0-font-size);
-  font-weight: var(--clr-font-weight-medium);
+  font-size: var(--app-p0-font-size);
+  font-weight: var(--cds-alias-typography-font-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
       .activity-content {
-        font-size: var(--clr-p2-font-size);
-        color: var(--clr-color-neutral-600, #565656);
+        font-size: var(--app-p2-font-size);
+        color: var(--cds-global-color-gray-600, #565656);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -60,33 +60,33 @@ import { DashboardActivity } from './dashboard-api.service';
       }
       .activity-chip {
         flex-shrink: 0;
-        margin-left: var(--clr-spacing-3, 0.75rem);
+        margin-left: var(--app-spacing-3, 0.75rem);
         display: inline-flex;
         align-items: center;
         height: 20px;
-        padding: 0 var(--clr-spacing-2, 0.5rem);
+        padding: 0 var(--app-spacing-2, 0.5rem);
         border-radius: 10px;
         font-family: var(--app-font-mono);
-        font-size: var(--clr-p2-font-size);
+        font-size: var(--app-p2-font-size);
         white-space: nowrap;
       }
       .chip-success {
-        background: var(--clr-color-success-100, #2669000d);
-        color: var(--clr-color-success-700, #266900);
+        background: var(--cds-alias-status-success-tint, #2669000d);
+        color: var(--cds-alias-status-success-shade, #266900);
       }
       .chip-warning {
-        background: var(--clr-color-warning-100, #edcb000d);
-        color: var(--clr-color-warning-700, #8a6d00);
+        background: var(--cds-alias-status-warning-tint, #edcb000d);
+        color: var(--cds-alias-status-warning-shade, #8a6d00);
       }
       .chip-default {
-        background: var(--clr-color-neutral-200, #d9d9d9);
-        color: var(--clr-color-neutral-600, #565656);
+        background: var(--cds-global-color-gray-200, #d9d9d9);
+        color: var(--cds-global-color-gray-600, #565656);
       }
       .empty-state {
         text-align: center;
-        padding: var(--clr-spacing-6, 2rem);
-        color: var(--clr-color-neutral-600, #565656);
-        font-size: var(--clr-p0-font-size);
+        padding: var(--app-spacing-6, 2rem);
+        color: var(--cds-global-color-gray-600, #565656);
+        font-size: var(--app-p0-font-size);
       }
     `
   ],

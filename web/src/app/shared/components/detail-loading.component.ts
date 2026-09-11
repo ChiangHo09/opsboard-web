@@ -23,13 +23,13 @@ import { ClrSpinnerModule } from '@clr/angular';
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: var(--clr-spacing-9, 4rem);
+        padding: var(--app-spacing-9, 4rem);
         min-height: 200px;
       }
       .loading-text {
-        margin-top: var(--clr-spacing-4, 1rem);
-        color: var(--clr-color-neutral-700, #313131);
-        font-size: var(--clr-p1-font-size);
+        margin-top: var(--app-spacing-4, 1rem);
+        color: var(--cds-global-color-gray-700, #313131);
+        font-size: var(--app-p1-font-size);
       }
     `
   ]

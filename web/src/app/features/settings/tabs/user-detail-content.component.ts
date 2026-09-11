@@ -67,14 +67,14 @@ function normalizeRoleCode(code: string): string {
       .field-label {
         font-size: 0.75rem;
         font-weight: 600;
-        color: var(--clr-color-neutral-600, #565656);
+        color: var(--cds-global-color-gray-600, #565656);
         text-transform: uppercase;
       }
       .field-value {
         font-size: 0.875rem;
       }
       .error-text {
-        color: var(--clr-color-danger-600, #e62700);
+        color: var(--cds-alias-status-danger, #e62700);
         font-size: 0.75rem;
         margin-top: 0.25rem;
       }
@@ -83,7 +83,7 @@ function normalizeRoleCode(code: string): string {
         justify-content: flex-end;
         gap: 0.5rem;
         padding-top: 1rem;
-        border-top: 1px solid var(--clr-color-neutral-200, #cccccc);
+        border-top: 1px solid var(--cds-global-color-gray-200, #cccccc);
       }
     `,
   ],

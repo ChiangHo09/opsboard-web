@@ -89,7 +89,7 @@ export interface DiskPartition {
       .disk-capacity-field {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-3, 0.75rem);
+        gap: var(--app-spacing-3, 0.75rem);
       }
       .field-header {
         display: flex;
@@ -97,61 +97,61 @@ export interface DiskPartition {
         align-items: center;
       }
       .field-label {
-        font-weight: var(--clr-h5-font-weight, 600);
-        font-size: var(--clr-p2-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-medium, 600);
+        font-size: var(--app-p2-font-size);
       }
       .partition-item {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-1, 0.25rem);
-        padding: var(--clr-spacing-2, 0.5rem);
-        border: 1px solid var(--clr-color-neutral-200, #cccccc);
+        gap: var(--app-spacing-1, 0.25rem);
+        padding: var(--app-spacing-2, 0.5rem);
+        border: 1px solid var(--cds-global-color-gray-200, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         position: relative;
       }
       .partition-info {
         display: flex;
         align-items: center;
-        gap: var(--clr-spacing-3, 0.75rem);
-        font-size: var(--clr-p3-font-size);
+        gap: var(--app-spacing-3, 0.75rem);
+        font-size: var(--app-p3-font-size);
       }
       .partition-mount {
-        font-weight: var(--clr-font-weight-medium);
-        color: var(--clr-color-neutral-800, #1a1a1a);
+        font-weight: var(--cds-alias-typography-font-weight-medium);
+        color: var(--cds-global-color-gray-800, #1a1a1a);
       }
       .partition-fs {
-        color: var(--clr-color-neutral-500, #666666);
+        color: var(--cds-global-color-gray-500, #666666);
       }
       .partition-usage {
         margin-left: auto;
-        color: var(--clr-color-neutral-700, #313131);
+        color: var(--cds-global-color-gray-700, #313131);
       }
       .partition-bar {
         height: 6px;
-        background: var(--clr-color-neutral-200, #cccccc);
+        background: var(--cds-global-color-gray-200, #cccccc);
         border-radius: 3px;
         overflow: hidden;
       }
       .partition-bar-fill {
         height: 100%;
-        background: var(--clr-color-action-600, #005983);
+        background: var(--app-color-action-600, #005983);
         border-radius: 3px;
         transition: width 0.3s ease;
       }
       .partition-bar-fill.warning {
-        background: var(--clr-color-danger-700, #c21d00);
+        background: var(--cds-alias-status-danger-shade, #c21d00);
       }
       .partition-bar-fill.danger {
-        background: var(--clr-color-danger-600, #e62700);
+        background: var(--cds-alias-status-danger, #e62700);
       }
       .remove-btn {
         position: absolute;
-        top: var(--clr-spacing-2, 0.5rem);
-        right: var(--clr-spacing-2, 0.5rem);
+        top: var(--app-spacing-2, 0.5rem);
+        right: var(--app-spacing-2, 0.5rem);
       }
       .partition-edit-row {
         display: flex;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
         flex-wrap: wrap;
       }
       .partition-field {
@@ -159,10 +159,10 @@ export interface DiskPartition {
         min-width: 120px;
       }
       .no-partitions {
-        padding: var(--clr-spacing-4, 1rem);
+        padding: var(--app-spacing-4, 1rem);
         text-align: center;
-        color: var(--clr-color-neutral-400, #999999);
-        font-size: var(--clr-p3-font-size);
+        color: var(--cds-global-color-gray-400, #999999);
+        font-size: var(--app-p3-font-size);
       }
     `,
   ],

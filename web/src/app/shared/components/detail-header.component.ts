@@ -41,23 +41,23 @@ import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: var(--clr-spacing-3, 0.75rem) var(--clr-spacing-4, 1rem);
-        border-bottom: 1px solid var(--clr-color-neutral-200, #cccccc);
-        background: var(--clr-color-neutral-50, #fafafa);
+        padding: var(--app-spacing-3, 0.75rem) var(--app-spacing-4, 1rem);
+        border-bottom: 1px solid var(--cds-global-color-gray-200, #cccccc);
+        background: var(--cds-global-color-gray-50, #fafafa);
       }
       .header-left {
         display: flex;
         align-items: center;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
       }
       .header-title {
         margin: 0;
-        font-size: var(--clr-h4-font-size);
-        font-weight: var(--clr-h4-font-weight, 600);
+        font-size: var(--app-h4-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
       .header-actions {
         display: flex;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
       }
     `,
   ],

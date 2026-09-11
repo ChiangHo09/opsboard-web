@@ -19,18 +19,18 @@ export interface AuditLogSearchParams {
         margin-bottom: 1rem;
       }
       .form-group label {
-        font-size: 0.75rem; font-weight: var(--clr-font-weight-semibold);
+        font-size: 0.75rem; font-weight: var(--cds-alias-typography-font-weight-semibold);
         margin-bottom: 0.375rem;
-        color: var(--clr-color-neutral-700, #565656);
+        color: var(--cds-global-color-gray-700, #565656);
       }
       .form-group input {
         padding: 0.5rem 0.75rem; font-size: 0.875rem;
-        border: 1px solid var(--clr-color-neutral-400, #9a9a9a); border-radius: 4px;
+        border: 1px solid var(--cds-global-color-gray-400, #9a9a9a); border-radius: 4px;
         background: white;
       }
       .form-group input:focus {
         outline: none;
-        border-color: var(--clr-color-action-600, #0072a3);
+        border-color: var(--app-color-action-600, #0072a3);
       }
     `
   ],

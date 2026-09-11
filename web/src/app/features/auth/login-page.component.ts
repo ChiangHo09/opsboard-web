@@ -41,7 +41,7 @@ import { ClarityModule } from '@clr/angular';
         display: block;
         height: 48px;
         width: auto;
-        margin: 0 auto var(--clr-spacing-5, 1.5rem);
+        margin: 0 auto var(--app-spacing-5, 1.5rem);
       }
       .login .login-body {
         width: 320px;

@@ -213,13 +213,13 @@ import { PermissionTreeComponent } from './permission-tree.component';
       align-items: center;
       justify-content: center;
       height: 60vh;
-      gap: var(--clr-spacing-3, 0.75rem);
-      color: var(--clr-color-neutral-600, #565656);
+      gap: var(--app-spacing-3, 0.75rem);
+      color: var(--cds-global-color-gray-600, #565656);
     }
 
     .permission-page {
       display: flex;
-      gap: var(--clr-spacing-6, 1.5rem);
+      gap: var(--app-spacing-6, 1.5rem);
       height: 100%;
       min-height: 0;
     }
@@ -229,7 +229,7 @@ import { PermissionTreeComponent } from './permission-tree.component';
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      border: 1px solid var(--clr-color-neutral-200, #e0e0e0);
+      border: 1px solid var(--cds-global-color-gray-200, #e0e0e0);
       border-radius: var(--clr-basemap-border-radius, 0.25rem);
       overflow: hidden;
     }
@@ -238,28 +238,28 @@ import { PermissionTreeComponent } from './permission-tree.component';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: var(--clr-spacing-4, 1rem);
-      border-bottom: 1px solid var(--clr-color-neutral-200, #e0e0e0);
-      background: var(--clr-color-neutral-50, #f5f5f5);
+      padding: var(--app-spacing-4, 1rem);
+      border-bottom: 1px solid var(--cds-global-color-gray-200, #e0e0e0);
+      background: var(--cds-global-color-gray-50, #f5f5f5);
     }
 
     .panel-title {
-  font-weight: var(--clr-font-weight-semibold);
-  font-size: var(--clr-p2-font-size, 0.6rem);
-  color: var(--clr-color-neutral-700, #333333);
+  font-weight: var(--cds-alias-typography-font-weight-semibold);
+  font-size: var(--app-p2-font-size, 0.6rem);
+  color: var(--cds-global-color-gray-700, #333333);
 }
 
     .role-list {
       flex: 1;
       overflow-y: auto;
-      padding: var(--clr-spacing-2, 0.5rem);
+      padding: var(--app-spacing-2, 0.5rem);
     }
 
     .role-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: var(--clr-spacing-3, 0.75rem) var(--clr-spacing-3, 0.75rem);
+      padding: var(--app-spacing-3, 0.75rem) var(--app-spacing-3, 0.75rem);
       border-radius: var(--clr-basemap-border-radius, 0.25rem);
       cursor: pointer;
       transition: background-color 0.15s ease;
@@ -267,52 +267,52 @@ import { PermissionTreeComponent } from './permission-tree.component';
     }
 
     .role-item:hover {
-      background: var(--clr-color-neutral-100, #f0f0f0);
+      background: var(--cds-global-color-gray-100, #f0f0f0);
     }
 
     .role-item.selected {
-      background: var(--clr-color-action-50, #e5f1ff);
-      color: var(--clr-color-action-700, #0072a3);
+      background: var(--app-color-action-50, #e5f1ff);
+      color: var(--app-color-action-700, #0072a3);
     }
 
     .role-info {
       display: flex;
       align-items: center;
-      gap: var(--clr-spacing-2, 0.5rem);
+      gap: var(--app-spacing-2, 0.5rem);
       min-width: 0;
       flex: 1;
     }
 
     .role-name {
-  font-size: var(--clr-p2-font-size, 0.6rem);
-  font-weight: var(--clr-font-weight-medium);
+  font-size: var(--app-p2-font-size, 0.6rem);
+  font-weight: var(--cds-alias-typography-font-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
     .role-name.disabled {
-      color: var(--clr-color-neutral-500, #6a6a6a);
+      color: var(--cds-global-color-gray-500, #6a6a6a);
       text-decoration: line-through;
     }
 
     .badge {
-  font-size: var(--clr-caption-font-size, 0.55rem);
+  font-size: var(--app-caption-font-size, 0.55rem);
   padding: 1px 6px;
   border-radius: 4px;
-  font-weight: var(--clr-font-weight-semibold);
+  font-weight: var(--cds-alias-typography-font-weight-semibold);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
     .badge-停用 {
-      background: var(--clr-color-neutral-200, #e0e0e0);
-      color: var(--clr-color-neutral-600, #565656);
+      background: var(--cds-global-color-gray-200, #e0e0e0);
+      color: var(--cds-global-color-gray-600, #565656);
     }
 
     .badge-锁定 {
-      background: var(--clr-color-danger-100, #e627000d);
-      color: var(--clr-color-danger-600, #c92100);
+      background: var(--cds-alias-status-danger-tint, #e627000d);
+      color: var(--cds-alias-status-danger, #c92100);
     }
 
     .role-actions {
@@ -333,15 +333,15 @@ import { PermissionTreeComponent } from './permission-tree.component';
     }
 
     .icon-warn {
-      color: var(--clr-color-danger-600, #c92100);
+      color: var(--cds-alias-status-danger, #c92100);
     }
 
     .icon-success {
-      color: var(--clr-color-success-700, #266900);
+      color: var(--cds-alias-status-success-shade, #266900);
     }
 
     .icon-danger {
-      color: var(--clr-color-danger-600, #c92100);
+      color: var(--cds-alias-status-danger, #c92100);
     }
 
     .tree-panel {
@@ -349,7 +349,7 @@ import { PermissionTreeComponent } from './permission-tree.component';
       display: flex;
       flex-direction: column;
       min-width: 0;
-      border: 1px solid var(--clr-color-neutral-200, #e0e0e0);
+      border: 1px solid var(--cds-global-color-gray-200, #e0e0e0);
       border-radius: var(--clr-basemap-border-radius, 0.25rem);
       overflow: hidden;
     }
@@ -358,49 +358,49 @@ import { PermissionTreeComponent } from './permission-tree.component';
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      padding: var(--clr-spacing-4, 1rem);
-      border-bottom: 1px solid var(--clr-color-neutral-200, #e0e0e0);
-      background: var(--clr-color-neutral-50, #f5f5f5);
+      padding: var(--app-spacing-4, 1rem);
+      border-bottom: 1px solid var(--cds-global-color-gray-200, #e0e0e0);
+      background: var(--cds-global-color-gray-50, #f5f5f5);
       flex-shrink: 0;
     }
 
     .header-left {
       display: flex;
       align-items: center;
-      gap: var(--clr-spacing-3, 0.75rem);
+      gap: var(--app-spacing-3, 0.75rem);
       flex-wrap: wrap;
     }
 
     .role-title {
       margin: 0;
-      font-size: var(--clr-h4-font-size, 1rem);
+      font-size: var(--app-h4-font-size, 1rem);
       font-weight: 600;
     }
 
     .role-code-badge {
-      font-size: var(--clr-caption-font-size, 0.55rem);
+      font-size: var(--app-caption-font-size, 0.55rem);
       padding: 2px 8px;
       border-radius: 4px;
-      border: 1px solid var(--clr-color-neutral-300, #cccccc);
+      border: 1px solid var(--cds-global-color-gray-300, #cccccc);
       font-weight: 600;
-      color: var(--clr-color-neutral-600, #565656);
+      color: var(--cds-global-color-gray-600, #565656);
     }
 
     .admin-notice {
       display: flex;
       align-items: center;
-      gap: var(--clr-spacing-2, 0.5rem);
-      padding: var(--clr-spacing-3, 0.75rem) var(--clr-spacing-4, 1rem);
-      background: var(--clr-color-info-100, #5674ff0d);
-      color: var(--clr-color-info-700, #283593);
-      font-size: var(--clr-p3-font-size, 0.65rem);
+      gap: var(--app-spacing-2, 0.5rem);
+      padding: var(--app-spacing-3, 0.75rem) var(--app-spacing-4, 1rem);
+      background: var(--cds-alias-status-info-tint, #5674ff0d);
+      color: var(--cds-alias-status-info-shade, #283593);
+      font-size: var(--app-p3-font-size, 0.65rem);
       flex-shrink: 0;
     }
 
     .tree-body {
       flex: 1;
       overflow-y: auto;
-      padding: var(--clr-spacing-4, 1rem);
+      padding: var(--app-spacing-4, 1rem);
       position: relative;
     }
 
@@ -410,7 +410,7 @@ import { PermissionTreeComponent } from './permission-tree.component';
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      padding-top: var(--clr-spacing-10, 5rem);
+      padding-top: var(--app-spacing-10, 5rem);
       background: rgba(255, 255, 255, 0.6);
       z-index: 1;
     }
@@ -421,8 +421,8 @@ import { PermissionTreeComponent } from './permission-tree.component';
       align-items: center;
       justify-content: center;
       height: 100%;
-      color: var(--clr-color-neutral-500, #6a6a6a);
-      gap: var(--clr-spacing-3, 0.75rem);
+      color: var(--cds-global-color-gray-500, #6a6a6a);
+      gap: var(--app-spacing-3, 0.75rem);
     }
   `],
 })

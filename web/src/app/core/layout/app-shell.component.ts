@@ -134,12 +134,12 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
         width: 28px;
         height: 28px;
         vertical-align: middle;
-        margin-right: var(--clr-spacing-2, 0.5rem);
+        margin-right: var(--app-spacing-2, 0.5rem);
       }
       .header-actions .dropdown-toggle {
         display: flex;
         align-items: center;
-        gap: var(--clr-spacing-1, 0.25rem);
+        gap: var(--app-spacing-1, 0.25rem);
         color: var(--clr-header-font-color);
       }
       .user-name {
@@ -149,29 +149,30 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
         white-space: nowrap;
       }
       .dropdown-header-user {
-        padding: var(--clr-spacing-1, 0.25rem)
-          var(--clr-spacing-2, 0.5rem);
+        padding: var(--app-spacing-1, 0.25rem)
+          var(--app-spacing-2, 0.5rem);
       }
       .user-nickname {
-        font-weight: var(--clr-typography-font-weight-bold, 600);
+        font-weight: var(--cds-alias-typography-font-weight-bold, 600);
       }
       .user-username {
-        font-size: var(--clr-global-typography-font-size-2, 0.666667rem);
-        color: var(--clr-color-on-neutral-500, #666666);
+        font-size: var(--app-small-font-size, 0.666667rem);
+        color: var(--app-color-on-neutral-500, #666666);
       }
       .dropdown-divider {
         border-top: 1px solid
-          var(--clr-color-neutral-300, #dddddd);
-        margin: var(--clr-spacing-1, 0.25rem) 0;
+          var(--cds-global-color-gray-300, #dddddd);
+        margin: var(--app-spacing-1, 0.25rem) 0;
       }
       .content-area {
         display: flex;
         flex-direction: column;
-        overflow: hidden;
       }
       .content-body {
         flex: 1;
-        overflow: auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
       }
     `,
   ],

@@ -99,11 +99,11 @@ function today(): string {
       .editor-label {
         font-size: 0.75rem;
         font-weight: 600;
-        color: var(--clr-color-neutral-600, #565656);
+        color: var(--cds-global-color-gray-600, #565656);
       }
       .error-text {
         font-size: 0.75rem;
-        color: var(--clr-color-danger-700, #c21d00);
+        color: var(--cds-alias-status-danger-shade, #c21d00);
       }
       .action-row {
         display: flex;

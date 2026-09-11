@@ -57,68 +57,68 @@ interface StackGroup {
       .about-tab {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-5, 1.25rem);
+        gap: var(--app-spacing-5, 1.25rem);
         max-width: 720px;
       }
       .card {
-        border: 1px solid var(--clr-color-neutral-200, #cccccc);
+        border: 1px solid var(--cds-global-color-gray-200, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        padding: var(--clr-spacing-5, 1.25rem);
-        background: var(--clr-color-neutral-0, #ffffff);
+        padding: var(--app-spacing-5, 1.25rem);
+        background: var(--cds-global-color-gray-0, #ffffff);
       }
       .card-title {
         display: flex;
         align-items: center;
-        gap: var(--clr-spacing-2, 0.5rem);
-        margin: 0 0 var(--clr-spacing-4, 1rem);
-        font-size: var(--clr-h5-font-size, 1rem);
+        gap: var(--app-spacing-2, 0.5rem);
+        margin: 0 0 var(--app-spacing-4, 1rem);
+        font-size: var(--app-h5-font-size, 1rem);
       }
       .info-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: var(--clr-spacing-4, 1rem);
+        gap: var(--app-spacing-4, 1rem);
       }
       .info-item {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-1, 0.25rem);
+        gap: var(--app-spacing-1, 0.25rem);
       }
       .info-label {
-  font-size: var(--clr-p6-font-size, 0.6rem);
-  font-weight: var(--clr-font-weight-semibold);
-  color: var(--clr-color-neutral-600, #565656);
+  font-size: var(--app-p4-font-size, 0.6rem);
+  font-weight: var(--cds-alias-typography-font-weight-semibold);
+  color: var(--cds-global-color-gray-600, #565656);
   text-transform: uppercase;
 }
       .info-value {
-        font-size: var(--clr-p3-font-size, 0.8rem);
+        font-size: var(--app-p3-font-size, 0.8rem);
       }
       .stack-group {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-2, 0.5rem);
-        margin-bottom: var(--clr-spacing-4, 1rem);
+        gap: var(--app-spacing-2, 0.5rem);
+        margin-bottom: var(--app-spacing-4, 1rem);
       }
       .stack-group:last-child {
         margin-bottom: 0;
       }
       .stack-label {
-  font-size: var(--clr-p6-font-size, 0.6rem);
-  font-weight: var(--clr-font-weight-semibold);
-  color: var(--clr-color-neutral-600, #565656);
+  font-size: var(--app-p4-font-size, 0.6rem);
+  font-weight: var(--cds-alias-typography-font-weight-semibold);
+  color: var(--cds-global-color-gray-600, #565656);
   text-transform: uppercase;
 }
       .stack-items {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
       }
       .stack-chip {
-        font-size: var(--clr-p5-font-size, 0.7rem);
+        font-size: var(--app-p3-font-size, 0.7rem);
         padding: 0.125rem 0.625rem;
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        border: 1px solid var(--clr-color-action-500, #49afd0);
-        color: var(--clr-color-action-700, #004f74);
-        background: var(--clr-color-action-50, #e1f1f6);
+        border: 1px solid var(--app-color-action-500, #49afd0);
+        color: var(--app-color-action-700, #004f74);
+        background: var(--app-color-action-50, #e1f1f6);
       }
     `,
   ],

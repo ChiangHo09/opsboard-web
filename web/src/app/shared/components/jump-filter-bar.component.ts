@@ -39,39 +39,39 @@ import { ClrIcon } from '@clr/angular';
       .filter-bar {
         display: flex;
         align-items: center;
-        padding: var(--clr-spacing-2, 0.5rem) var(--clr-spacing-4, 1rem);
-        background: var(--clr-color-action-100, #0072a30a);
-        border-bottom: 1px solid var(--clr-color-neutral-200, #cccccc);
+        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-4, 1rem);
+        background: var(--app-color-action-100, #0072a30a);
+        border-bottom: 1px solid var(--cds-global-color-gray-200, #cccccc);
       }
       .filter-content {
         display: flex;
         align-items: center;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
         flex-wrap: wrap;
       }
       .filter-icon {
-        color: var(--clr-color-action-700, #005983);
+        color: var(--app-color-action-700, #005983);
       }
       .filter-text {
-        font-size: var(--clr-p2-font-size);
-        color: var(--clr-color-neutral-700, #313131);
+        font-size: var(--app-p2-font-size);
+        color: var(--cds-global-color-gray-700, #313131);
       }
       .filter-chips {
         display: flex;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
         flex-wrap: wrap;
       }
       .filter-chip {
         display: inline-flex;
         align-items: center;
-        gap: var(--clr-spacing-1, 0.25rem);
-        padding: var(--clr-spacing-1, 0.25rem) var(--clr-spacing-2, 0.5rem);
-        background: var(--clr-color-action-100, #0072a314);
-        border: 1px solid var(--clr-color-action-700, #005983);
+        gap: var(--app-spacing-1, 0.25rem);
+        padding: var(--app-spacing-1, 0.25rem) var(--app-spacing-2, 0.5rem);
+        background: var(--app-color-action-100, #0072a314);
+        border: 1px solid var(--app-color-action-700, #005983);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        font-size: var(--clr-p3-font-size);
-        color: var(--clr-color-action-700, #004c6e);
-        font-weight: var(--clr-font-weight-medium);
+        font-size: var(--app-p3-font-size);
+        color: var(--app-color-action-700, #004c6e);
+        font-weight: var(--cds-alias-typography-font-weight-medium);
       }
       .chip-close {
         display: flex;
@@ -84,11 +84,11 @@ import { ClrIcon } from '@clr/angular';
         border: none;
         border-radius: 50%;
         cursor: pointer;
-        color: var(--clr-color-action-700, #005983);
+        color: var(--app-color-action-700, #005983);
         transition: background-color 0.15s ease;
       }
       .chip-close:hover {
-        background: var(--clr-color-action-100, #0072a30a);
+        background: var(--app-color-action-100, #0072a30a);
       }
     `,
   ],

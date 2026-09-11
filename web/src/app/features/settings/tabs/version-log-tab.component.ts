@@ -38,7 +38,7 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
       .version-log-tab {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-4, 1rem);
+        gap: var(--app-spacing-4, 1rem);
       }
       .toolbar {
         display: flex;
@@ -55,9 +55,9 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: var(--clr-spacing-9, 4rem);
-        gap: var(--clr-spacing-4, 1rem);
-        color: var(--clr-color-neutral-500, #666666);
+        padding: var(--app-spacing-9, 4rem);
+        gap: var(--app-spacing-4, 1rem);
+        color: var(--cds-global-color-gray-500, #666666);
       }
       .detail-panel {
         position: fixed;
@@ -66,8 +66,8 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
         bottom: 0;
         width: 560px;
         max-width: 92vw;
-        background: var(--clr-color-neutral-0, #ffffff);
-        border-left: 1px solid var(--clr-color-neutral-200, #cccccc);
+        background: var(--cds-global-color-gray-0, #ffffff);
+        border-left: 1px solid var(--cds-global-color-gray-200, #cccccc);
         box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
         z-index: 100;
         display: flex;
@@ -77,33 +77,33 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: var(--clr-spacing-3, 0.75rem) var(--clr-spacing-4, 1rem);
-        border-bottom: 1px solid var(--clr-color-neutral-200, #cccccc);
+        padding: var(--app-spacing-3, 0.75rem) var(--app-spacing-4, 1rem);
+        border-bottom: 1px solid var(--cds-global-color-gray-200, #cccccc);
       }
       .detail-panel-header h3 {
         margin: 0;
-        font-size: var(--clr-h5-font-size, 1rem);
+        font-size: var(--app-h5-font-size, 1rem);
       }
       .detail-panel-actions {
         display: flex;
         align-items: center;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
       }
       .detail-panel-content {
         flex: 1;
         overflow-y: auto;
-        padding: var(--clr-spacing-4, 1rem);
+        padding: var(--app-spacing-4, 1rem);
       }
       .search-section {
-        background: var(--clr-color-neutral-50, #fafafa);
-        border: 1px solid var(--clr-color-neutral-200, #cccccc);
+        background: var(--cds-global-color-gray-50, #fafafa);
+        border: 1px solid var(--cds-global-color-gray-200, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
       }
       .search-footer {
         display: flex;
         justify-content: flex-end;
-        gap: var(--clr-spacing-2, 0.5rem);
-        padding: 0 var(--clr-spacing-4, 1rem) var(--clr-spacing-3, 0.75rem);
+        gap: var(--app-spacing-2, 0.5rem);
+        padding: 0 var(--app-spacing-4, 1rem) var(--app-spacing-3, 0.75rem);
       }
     `,
   ],

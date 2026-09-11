@@ -44,19 +44,19 @@ function normalizeRoleCode(code: string): string {
       .user-tab {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-4, 1rem);
+        gap: var(--app-spacing-4, 1rem);
       }
       .search-section {
-        background: var(--clr-color-neutral-50, #fafafa);
-        border: 1px solid var(--clr-color-neutral-200, #cccccc);
+        background: var(--cds-global-color-gray-50, #fafafa);
+        border: 1px solid var(--cds-global-color-gray-200, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         overflow: hidden;
       }
       .search-toggle {
         display: flex;
         align-items: center;
-        gap: var(--clr-spacing-2, 0.5rem);
-        padding: var(--clr-spacing-2, 0.5rem) var(--clr-spacing-4, 1rem);
+        gap: var(--app-spacing-2, 0.5rem);
+        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-4, 1rem);
         cursor: pointer;
         font-size: 0.875rem;
         font-weight: 500;
@@ -66,7 +66,7 @@ function normalizeRoleCode(code: string): string {
         text-align: left;
       }
       .search-toggle:hover {
-        background: var(--clr-color-neutral-100, #f0f0f0);
+        background: var(--cds-global-color-gray-100, #f0f0f0);
       }
       .search-toggle cds-icon {
         transition: transform 0.2s ease;
@@ -77,10 +77,10 @@ function normalizeRoleCode(code: string): string {
       .search-footer {
         display: flex;
         justify-content: flex-end;
-        gap: var(--clr-spacing-2, 0.5rem);
-        padding: 0 var(--clr-spacing-4, 1rem) var(--clr-spacing-3, 0.75rem);
-        border-top: 1px solid var(--clr-color-neutral-200, #cccccc);
-        padding-top: var(--clr-spacing-3, 0.75rem);
+        gap: var(--app-spacing-2, 0.5rem);
+        padding: 0 var(--app-spacing-4, 1rem) var(--app-spacing-3, 0.75rem);
+        border-top: 1px solid var(--cds-global-color-gray-200, #cccccc);
+        padding-top: var(--app-spacing-3, 0.75rem);
       }
       .table-container {
         flex: 1;
@@ -93,9 +93,9 @@ function normalizeRoleCode(code: string): string {
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: var(--clr-spacing-9, 4rem);
-        gap: var(--clr-spacing-4, 1rem);
-        color: var(--clr-color-neutral-500, #666666);
+        padding: var(--app-spacing-9, 4rem);
+        gap: var(--app-spacing-4, 1rem);
+        color: var(--cds-global-color-gray-500, #666666);
       }
       .detail-panel {
         position: fixed;
@@ -104,7 +104,7 @@ function normalizeRoleCode(code: string): string {
         bottom: 0;
         width: 480px;
         background: white;
-        border-left: 1px solid var(--clr-color-neutral-200, #cccccc);
+        border-left: 1px solid var(--cds-global-color-gray-200, #cccccc);
         box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
         z-index: 100;
         display: flex;

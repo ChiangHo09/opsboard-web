@@ -48,15 +48,15 @@ export type StorageUnit = 'GB' | 'TB';
       .unit-select-field {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-1, 0.25rem);
+        gap: var(--app-spacing-1, 0.25rem);
       }
       .field-label {
-        font-size: var(--clr-p4-font-size);
-        color: var(--clr-color-neutral-500, #666666);
+        font-size: var(--app-p4-font-size);
+        color: var(--cds-global-color-gray-500, #666666);
       }
       .field-input-row {
         display: flex;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
         align-items: flex-end;
       }
       clr-input-container.value-container {
@@ -70,11 +70,11 @@ export type StorageUnit = 'GB' | 'TB';
       .readonly-value-row {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-1, 0.25rem);
+        gap: var(--app-spacing-1, 0.25rem);
       }
       .readonly-value {
-        font-size: var(--clr-p2-font-size);
-        color: var(--clr-color-neutral-800, #1a1a1a);
+        font-size: var(--app-p2-font-size);
+        color: var(--cds-global-color-gray-800, #1a1a1a);
       }
     `,
   ],

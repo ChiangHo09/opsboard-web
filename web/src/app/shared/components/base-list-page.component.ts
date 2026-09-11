@@ -148,8 +148,8 @@ export interface SearchFormContext<T> {
       .list-page {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-4, 1rem);
-        padding: var(--clr-spacing-4, 1rem);
+        gap: var(--app-spacing-4, 1rem);
+        padding: var(--app-spacing-4, 1rem);
         flex: 1;
         min-height: 0;
         overflow: hidden;
@@ -159,12 +159,12 @@ export interface SearchFormContext<T> {
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
       }
       .page-title {
         margin: 0;
-        font-size: var(--clr-h4-font-size);
-        font-weight: var(--clr-h4-font-weight, 600);
+        font-size: var(--app-h4-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
       .search-panel-overlay {
         position: fixed;
@@ -179,7 +179,7 @@ export interface SearchFormContext<T> {
         bottom: 0;
         width: 360px;
         background: white;
-        border-left: 1px solid var(--clr-color-neutral-200, #cccccc);
+        border-left: 1px solid var(--cds-global-color-gray-200, #cccccc);
         box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
         z-index: 100;
         display: flex;
@@ -194,31 +194,31 @@ export interface SearchFormContext<T> {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: var(--clr-spacing-4, 1rem);
-        border-bottom: 1px solid var(--clr-color-neutral-200, #cccccc);
+        padding: var(--app-spacing-4, 1rem);
+        border-bottom: 1px solid var(--cds-global-color-gray-200, #cccccc);
       }
       .search-panel-header h3 {
         margin: 0;
-        font-size: var(--clr-h4-font-size);
-        font-weight: var(--clr-h4-font-weight, 600);
+        font-size: var(--app-h4-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
       .search-panel-content {
         flex: 1;
         overflow-y: auto;
-        padding: var(--clr-spacing-4, 1rem);
+        padding: var(--app-spacing-4, 1rem);
       }
       .search-panel-footer {
         display: flex;
-        gap: var(--clr-spacing-2, 0.5rem);
-        padding: var(--clr-spacing-4, 1rem);
-        border-top: 1px solid var(--clr-color-neutral-200, #cccccc);
+        gap: var(--app-spacing-2, 0.5rem);
+        padding: var(--app-spacing-4, 1rem);
+        border-top: 1px solid var(--cds-global-color-gray-200, #cccccc);
       }
       .btn-pill {
         flex: 1;
         height: 48px;
         border-radius: 99px;
-        font-size: var(--clr-h6-font-size);
-        font-weight: var(--clr-h6-font-weight, 500);
+        font-size: var(--app-h6-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-medium, 500);
       }
       .table-container {
         position: relative;
@@ -227,8 +227,8 @@ export interface SearchFormContext<T> {
         overflow: hidden;
       }
       .detail-error {
-        padding: var(--clr-spacing-8, 3rem);
-        color: var(--clr-color-danger-700, #c21d00);
+        padding: var(--app-spacing-8, 3rem);
+        color: var(--cds-alias-status-danger-shade, #c21d00);
         text-align: center;
       }
       .loading-state,
@@ -238,9 +238,9 @@ export interface SearchFormContext<T> {
         align-items: center;
         justify-content: center;
         flex: 1;
-        padding: var(--clr-spacing-9, 4rem);
-        gap: var(--clr-spacing-4, 1rem);
-        color: var(--clr-color-neutral-500, #666666);
+        padding: var(--app-spacing-9, 4rem);
+        gap: var(--app-spacing-4, 1rem);
+        color: var(--cds-global-color-gray-500, #666666);
       }
     `,
   ],

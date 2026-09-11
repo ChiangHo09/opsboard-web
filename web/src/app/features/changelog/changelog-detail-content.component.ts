@@ -32,16 +32,16 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
     .full-width { grid-column: 1 / -1; }
-    .error-text { color: var(--clr-color-danger-600, #e62700); font-size: var(--clr-p2-font-size); margin-top: 0.25rem; }
-    .button-row { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--clr-color-neutral-200, #cccccc); }
+    .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: var(--app-p2-font-size); margin-top: 0.25rem; }
+    .button-row { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--cds-global-color-gray-200, #cccccc); }
     .combobox-list { list-style: none; margin: 0; padding: 0; max-height: 200px; overflow-y: auto; }
-    .combobox-list li { padding: 0.375rem 0.5rem; cursor: pointer; font-size: var(--clr-p0-font-size); }
-    .combobox-list li:hover, .combobox-list li.active { background: var(--clr-color-action-50, #e3eaf0); }
+    .combobox-list li { padding: 0.375rem 0.5rem; cursor: pointer; font-size: var(--app-p0-font-size); }
+    .combobox-list li:hover, .combobox-list li.active { background: var(--app-color-action-50, #e3eaf0); }
     .combobox-wrapper { position: relative; }
-    .combobox-input { width: 100%; padding: 0.5rem 0.75rem; font-size: var(--clr-p0-font-size); border: 1px solid var(--clr-color-neutral-400, #9a9a9a); border-radius: 4px; box-sizing: border-box; }
-    .combobox-input:focus { outline: none; border-color: var(--clr-color-action-600, #0072a3); }
-    .combobox-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 100; background: white; border: 1px solid var(--clr-color-neutral-400, #9a9a9a); border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); margin-top: 2px; }
-    .clear-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--clr-color-neutral-600, #6a6a6a); font-size: var(--clr-p0-font-size); line-height: 1; padding: 0; }
+    .combobox-input { width: 100%; padding: 0.5rem 0.75rem; font-size: var(--app-p0-font-size); border: 1px solid var(--cds-global-color-gray-400, #9a9a9a); border-radius: 4px; box-sizing: border-box; }
+    .combobox-input:focus { outline: none; border-color: var(--app-color-action-600, #0072a3); }
+    .combobox-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 100; background: white; border: 1px solid var(--cds-global-color-gray-400, #9a9a9a); border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); margin-top: 2px; }
+    .clear-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--cds-global-color-gray-600, #6a6a6a); font-size: var(--app-p0-font-size); line-height: 1; padding: 0; }
   `],
   template: `
     <div class="detail-content">

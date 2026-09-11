@@ -35,7 +35,7 @@ for (const m of fs.readFileSync(clrCss, 'utf8').matchAll(/(--[a-zA-Z0-9-]+)\s*:/
 const missing = [...refs.entries()].filter(([k]) => !defined.has(k));
 
 if (missing.length > 0) {
-  console.error('FAIL: 未登记的自定义属性引用（须先在 src/styles/_tokens.scss 定义）:');
+  console.error('FAIL: 未登记的自定义属性引用（须先在 src/styles/tokens.css 定义）:');
   for (const [token, count] of missing.sort((a, b) => b[1] - a[1])) {
     console.error(`  ${token} ×${count}`);
   }

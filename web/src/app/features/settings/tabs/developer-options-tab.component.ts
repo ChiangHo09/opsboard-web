@@ -107,65 +107,65 @@ interface RotateResult {
       .dev-options-tab {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-5, 1.25rem);
+        gap: var(--app-spacing-5, 1.25rem);
         max-width: 720px;
       }
       .card {
-        border: 1px solid var(--clr-color-neutral-200, #cccccc);
+        border: 1px solid var(--cds-global-color-gray-200, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        padding: var(--clr-spacing-5, 1.25rem);
-        background: var(--clr-color-neutral-0, #ffffff);
+        padding: var(--app-spacing-5, 1.25rem);
+        background: var(--cds-global-color-gray-0, #ffffff);
       }
       .card-title {
         display: flex;
         align-items: center;
-        gap: var(--clr-spacing-2, 0.5rem);
-        margin: 0 0 var(--clr-spacing-4, 1rem);
-        font-size: var(--clr-h5-font-size, 1rem);
+        gap: var(--app-spacing-2, 0.5rem);
+        margin: 0 0 var(--app-spacing-4, 1rem);
+        font-size: var(--app-h5-font-size, 1rem);
       }
       .section-desc {
-        margin: 0 0 var(--clr-spacing-3, 0.75rem);
-        font-size: var(--clr-p4-font-size, 0.55rem);
-        color: var(--clr-color-neutral-600, #565656);
+        margin: 0 0 var(--app-spacing-3, 0.75rem);
+        font-size: var(--app-p4-font-size, 0.55rem);
+        color: var(--cds-global-color-gray-600, #565656);
       }
       .button-row {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
       }
       .result-box {
-        margin-top: var(--clr-spacing-4, 1rem);
-        border: 1px solid var(--clr-color-neutral-200, #cccccc);
+        margin-top: var(--app-spacing-4, 1rem);
+        border: 1px solid var(--cds-global-color-gray-200, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        padding: var(--clr-spacing-4, 1rem);
+        padding: var(--app-spacing-4, 1rem);
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-1, 0.25rem);
+        gap: var(--app-spacing-1, 0.25rem);
       }
       .result-row {
-        font-size: var(--clr-p4-font-size, 0.55rem);
+        font-size: var(--app-p4-font-size, 0.55rem);
       }
       .result-message {
-        color: var(--clr-color-neutral-600, #565656);
+        color: var(--cds-global-color-gray-600, #565656);
       }
       .info-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: var(--clr-spacing-4, 1rem);
+        gap: var(--app-spacing-4, 1rem);
       }
       .info-item {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-1, 0.25rem);
+        gap: var(--app-spacing-1, 0.25rem);
       }
       .info-label {
-  font-size: var(--clr-p6-font-size, 0.6rem);
-  font-weight: var(--clr-font-weight-semibold);
-  color: var(--clr-color-neutral-600, #565656);
+  font-size: var(--app-p4-font-size, 0.6rem);
+  font-weight: var(--cds-alias-typography-font-weight-semibold);
+  color: var(--cds-global-color-gray-600, #565656);
   text-transform: uppercase;
 }
       .info-value {
-        font-size: var(--clr-p3-font-size, 0.8rem);
+        font-size: var(--app-p3-font-size, 0.8rem);
         font-family: var(--app-font-mono);
       }
     `,

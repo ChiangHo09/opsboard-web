@@ -77,29 +77,29 @@ export interface SelectOption<T> {
       .select-input {
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-1, 0.25rem);
-        padding: var(--clr-spacing-2, 0.5rem);
-        border: 1px solid var(--clr-color-neutral-400, #999999);
+        gap: var(--app-spacing-1, 0.25rem);
+        padding: var(--app-spacing-2, 0.5rem);
+        border: 1px solid var(--cds-global-color-gray-400, #999999);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         cursor: pointer;
         transition: border-color 0.15s ease;
       }
       .select-input:hover {
-        border-color: var(--clr-color-action-700, #005983);
+        border-color: var(--app-color-action-700, #005983);
       }
       .select-label {
-        font-size: var(--clr-p4-font-size);
-        color: var(--clr-color-neutral-500, #666666);
+        font-size: var(--app-p4-font-size);
+        color: var(--cds-global-color-gray-500, #666666);
       }
       .select-value {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-size: var(--clr-p2-font-size);
-        color: var(--clr-color-neutral-700, #313131);
+        font-size: var(--app-p2-font-size);
+        color: var(--cds-global-color-gray-700, #313131);
       }
       .placeholder {
-        color: var(--clr-color-neutral-400, #999999);
+        color: var(--cds-global-color-gray-400, #999999);
       }
       .select-icon {
         transition: transform 0.2s ease;
@@ -112,49 +112,49 @@ export interface SelectOption<T> {
         top: 100%;
         left: 0;
         right: 0;
-        background: var(--clr-color-neutral-0, #ffffff);
-        border: 1px solid var(--clr-color-neutral-400, #999999);
+        background: var(--cds-global-color-gray-0, #ffffff);
+        border: 1px solid var(--cds-global-color-gray-400, #999999);
         border-radius: 0 0 var(--clr-basemap-border-radius, 0.25rem) var(--clr-basemap-border-radius, 0.25rem);
         z-index: 100;
         max-height: 300px;
         overflow: hidden;
         display: flex;
         flex-direction: column;
-        box-shadow: var(--clr-app-level-shadow, 0 0 0 0);
+        box-shadow: var(--app-level-shadow, 0 0 0 0);
       }
       .search-box {
-        padding: var(--clr-spacing-2, 0.5rem);
-        border-bottom: 1px solid var(--clr-color-neutral-200, #cccccc);
+        padding: var(--app-spacing-2, 0.5rem);
+        border-bottom: 1px solid var(--cds-global-color-gray-200, #cccccc);
       }
       .search-input {
         width: 100%;
-        padding: var(--clr-spacing-1, 0.25rem);
-        border: 1px solid var(--clr-color-neutral-300, #cccccc);
+        padding: var(--app-spacing-1, 0.25rem);
+        border: 1px solid var(--cds-global-color-gray-300, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        font-size: var(--clr-p2-font-size);
+        font-size: var(--app-p2-font-size);
       }
       .options-list {
         overflow-y: auto;
         flex: 1;
       }
       .option-item {
-        padding: var(--clr-spacing-2, 0.5rem) var(--clr-spacing-4, 1rem);
+        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-4, 1rem);
         cursor: pointer;
         transition: background-color 0.15s ease;
-        font-size: var(--clr-p2-font-size);
+        font-size: var(--app-p2-font-size);
       }
       .option-item:hover {
-        background-color: var(--clr-color-action-100, #0072a30a);
+        background-color: var(--app-color-action-100, #0072a30a);
       }
       .option-item.selected {
-        background-color: var(--clr-color-action-100, #0072a314);
-        font-weight: var(--clr-font-weight-medium);
+        background-color: var(--app-color-action-100, #0072a314);
+        font-weight: var(--cds-alias-typography-font-weight-medium);
       }
       .no-results {
-        padding: var(--clr-spacing-4, 1rem);
+        padding: var(--app-spacing-4, 1rem);
         text-align: center;
-        color: var(--clr-color-neutral-400, #999999);
-        font-size: var(--clr-p2-font-size);
+        color: var(--cds-global-color-gray-400, #999999);
+        font-size: var(--app-p2-font-size);
       }
     `,
   ],

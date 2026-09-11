@@ -81,30 +81,30 @@ import { NotificationService } from '../../core/notify/notification.service';
   styles: [`
     :host { display: block; }
     .action-buttons { display: flex; gap: 4px; align-items: center; }
-    .btn-success { color: var(--clr-color-success-700); }
-    .btn-warning { color: var(--clr-color-warning-700); }
-    .btn-danger { color: var(--clr-color-danger-700); }
+    .btn-success { color: var(--cds-alias-status-success-shade); }
+    .btn-warning { color: var(--cds-alias-status-warning-shade); }
+    .btn-danger { color: var(--cds-alias-status-danger-shade); }
     .btn-icon { background: none; border: none; cursor: pointer; padding: 2px; min-width: auto; min-height: auto; }
     .btn-icon:hover { opacity: 0.7; }
     .tag {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: var(--clr-p2-font-size);
+  font-size: var(--app-p2-font-size);
   line-height: 18px;
-  font-weight: var(--clr-font-weight-medium);
+  font-weight: var(--cds-alias-typography-font-weight-medium);
 }
     .tag-success {
-      background-color: var(--clr-color-success-50, #e3f8e5);
-      color: var(--clr-color-success-900, #266900);
+      background-color: var(--app-color-success-50, #e3f8e5);
+      color: var(--cds-alias-status-success-dark, #266900);
     }
     .tag-warning {
-      background-color: var(--clr-color-warning-50, #fff3cd);
-      color: var(--clr-color-warning-900, #664d03);
+      background-color: var(--app-color-warning-50, #fff3cd);
+      color: var(--cds-alias-status-warning-dark, #664d03);
     }
     .tag-info {
-      background-color: var(--clr-color-action-50, #e3eaf0);
-      color: var(--clr-color-action-900, #00394e);
+      background-color: var(--app-color-action-50, #e3eaf0);
+      color: var(--app-color-action-900, #00394e);
     }
   `],
 })

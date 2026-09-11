@@ -28,47 +28,47 @@ interface StatItem {
     `
       .stats-row {
         display: flex;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
       }
       .stat-card {
         flex: 1 1 0;
         min-width: 0;
         display: flex;
         align-items: center;
-        gap: var(--clr-spacing-3, 0.75rem);
-        padding: var(--clr-spacing-3, 0.75rem) var(--clr-spacing-4, 1rem);
-        background: var(--clr-color-neutral-50, #fafafa);
+        gap: var(--app-spacing-3, 0.75rem);
+        padding: var(--app-spacing-3, 0.75rem) var(--app-spacing-4, 1rem);
+        background: var(--cds-global-color-gray-50, #fafafa);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         text-decoration: none;
         color: inherit;
         transition: background 0.15s;
       }
       .stat-card:hover {
-        background: var(--clr-color-neutral-100, #f0f0f0);
+        background: var(--cds-global-color-gray-100, #f0f0f0);
       }
       .stat-icon {
         font-size: 1.9em;
         line-height: 1;
       }
       .stat-icon.updates {
-        color: var(--clr-color-warning-600, #edcb00);
+        color: var(--cds-alias-status-warning, #edcb00);
       }
       .stat-icon.tickets {
-        color: var(--clr-color-danger-600, #e62700);
+        color: var(--cds-alias-status-danger, #e62700);
       }
       .stat-text {
         min-width: 0;
       }
       .stat-title {
-        font-size: var(--clr-p2-font-size);
-        color: var(--clr-color-neutral-600, #565656);
+        font-size: var(--app-p2-font-size);
+        color: var(--cds-global-color-gray-600, #565656);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .stat-value {
-  font-size: var(--clr-h2-font-size);
-  font-weight: var(--clr-font-weight-medium);
+  font-size: var(--app-h2-font-size);
+  font-weight: var(--cds-alias-typography-font-weight-medium);
   line-height: 1.2;
 }
     `

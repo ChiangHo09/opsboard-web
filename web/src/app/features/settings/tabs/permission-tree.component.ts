@@ -56,7 +56,7 @@ export interface PermissionNode extends PermissionRow {
     .permission-tree {
       display: flex;
       flex-direction: column;
-      gap: var(--clr-spacing-5, 1.25rem);
+      gap: var(--app-spacing-5, 1.25rem);
     }
 
     .permission-tree.disabled {
@@ -65,7 +65,7 @@ export interface PermissionNode extends PermissionRow {
     }
 
     .tree-group {
-      border: 1px solid var(--clr-color-neutral-200, #e0e0e0);
+      border: 1px solid var(--cds-global-color-gray-200, #e0e0e0);
       border-radius: var(--clr-basemap-border-radius, 0.25rem);
       overflow: hidden;
     }
@@ -73,13 +73,13 @@ export interface PermissionNode extends PermissionRow {
     .group-header {
       display: flex;
       align-items: center;
-      gap: var(--clr-spacing-3, 0.75rem);
-      padding: var(--clr-spacing-3, 0.75rem) var(--clr-spacing-4, 1rem);
-      background: var(--clr-color-neutral-50, #f5f5f5);
-      border-bottom: 1px solid var(--clr-color-neutral-200, #e0e0e0);
+      gap: var(--app-spacing-3, 0.75rem);
+      padding: var(--app-spacing-3, 0.75rem) var(--app-spacing-4, 1rem);
+      background: var(--cds-global-color-gray-50, #f5f5f5);
+      border-bottom: 1px solid var(--cds-global-color-gray-200, #e0e0e0);
       font-weight: 600;
-      font-size: var(--clr-p3-font-size, 0.65rem);
-      color: var(--clr-color-neutral-700, #333333);
+      font-size: var(--app-p3-font-size, 0.65rem);
+      color: var(--cds-global-color-gray-700, #333333);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
@@ -91,8 +91,8 @@ export interface PermissionNode extends PermissionRow {
     .node-content {
       display: flex;
       align-items: center;
-      gap: var(--clr-spacing-3, 0.75rem);
-      padding: var(--clr-spacing-1, 0.25rem) 0;
+      gap: var(--app-spacing-3, 0.75rem);
+      padding: var(--app-spacing-1, 0.25rem) 0;
     }
 
     .node-checkbox {
@@ -113,15 +113,15 @@ export interface PermissionNode extends PermissionRow {
     }
 
     .node-name {
-      font-size: var(--clr-p2-font-size, 0.6rem);
+      font-size: var(--app-p2-font-size, 0.6rem);
       font-weight: 500;
-      color: var(--clr-color-neutral-800, #222222);
+      color: var(--cds-global-color-gray-800, #222222);
       line-height: 1.3;
     }
 
     .node-code {
-      font-size: var(--clr-caption-font-size, 0.55rem);
-      color: var(--clr-color-neutral-500, #6a6a6a);
+      font-size: var(--app-caption-font-size, 0.55rem);
+      color: var(--cds-global-color-gray-500, #6a6a6a);
       line-height: 1.3;
     }
   `],

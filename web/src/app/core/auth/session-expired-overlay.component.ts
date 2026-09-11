@@ -72,12 +72,12 @@ import { ApiError } from '../http/api-error';
         display: flex;
         align-items: center;
         justify-content: center;
-        background: var(--clr-color-neutral-700, #313131);
+        background: var(--cds-global-color-gray-700, #313131);
         z-index: 9999;
       }
       .panel {
-        background: var(--clr-color-neutral-0, #ffffff);
-        padding: var(--clr-spacing-7, 2rem);
+        background: var(--cds-global-color-gray-0, #ffffff);
+        padding: var(--app-spacing-7, 2rem);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         text-align: center;
         width: 100%;
@@ -89,14 +89,14 @@ import { ApiError } from '../http/api-error';
       }
       .panel p {
         margin: 0 0 1.5rem;
-        color: var(--clr-color-neutral-600, #565656);
+        color: var(--cds-global-color-gray-600, #565656);
         font-size: 0.875rem;
       }
       .reauth-form {
         text-align: left;
       }
       .form-group {
-        margin-bottom: var(--clr-spacing-3, 0.75rem);
+        margin-bottom: var(--app-spacing-3, 0.75rem);
       }
       .form-group label {
         display: block;
@@ -109,34 +109,34 @@ import { ApiError } from '../http/api-error';
         width: 100%;
         padding: 0.5rem 0.75rem;
         font-size: 0.875rem;
-        border: 1px solid var(--clr-color-neutral-600, #6a6a6a);
+        border: 1px solid var(--cds-global-color-gray-600, #6a6a6a);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         outline: none;
         box-sizing: border-box;
       }
       .form-group input:focus {
-        border-color: var(--clr-color-action-600, #0072a3);
-        box-shadow: 0 0 0 2px var(--clr-color-action-200, #e1f0ff);
+        border-color: var(--app-color-action-600, #0072a3);
+        box-shadow: 0 0 0 2px var(--app-color-action-200, #e1f0ff);
       }
       .error-message {
-        margin-bottom: var(--clr-spacing-3, 0.75rem);
-        padding: var(--clr-spacing-2, 0.5rem);
-        background: var(--clr-color-danger-100, #e627000d);
-        border-left: 3px solid var(--clr-color-danger-600, #e62700);
-        color: var(--clr-color-danger-700, #a21c00);
+        margin-bottom: var(--app-spacing-3, 0.75rem);
+        padding: var(--app-spacing-2, 0.5rem);
+        background: var(--cds-alias-status-danger-tint, #e627000d);
+        border-left: 3px solid var(--cds-alias-status-danger, #e62700);
+        color: var(--cds-alias-status-danger-shade, #a21c00);
         font-size: 0.8125rem;
       }
       .actions {
         display: flex;
-        gap: var(--clr-spacing-3, 0.75rem);
+        gap: var(--app-spacing-3, 0.75rem);
         justify-content: center;
-        margin-top: var(--clr-spacing-4, 1rem);
+        margin-top: var(--app-spacing-4, 1rem);
       }
       .btn-primary {
         padding: 0.5rem 1.5rem;
         font-size: 0.875rem;
-        color: var(--clr-color-neutral-0, #fff);
-        background: var(--clr-color-action-600, #0072a3);
+        color: var(--cds-global-color-gray-0, #fff);
+        background: var(--app-color-action-600, #0072a3);
         border: none;
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         cursor: pointer;
@@ -146,14 +146,14 @@ import { ApiError } from '../http/api-error';
         cursor: not-allowed;
       }
       .btn-primary:hover:not(:disabled) {
-        background: var(--clr-color-action-700, #005f8b);
+        background: var(--app-color-action-700, #005f8b);
       }
       .btn-outline {
         padding: 0.5rem 1.5rem;
         font-size: 0.875rem;
-        color: var(--clr-color-neutral-600, #565656);
-        background: var(--clr-color-neutral-0, #fff);
-        border: 1px solid var(--clr-color-neutral-400, #9a9a9a);
+        color: var(--cds-global-color-gray-600, #565656);
+        background: var(--cds-global-color-gray-0, #fff);
+        border: 1px solid var(--cds-global-color-gray-400, #9a9a9a);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         cursor: pointer;
       }
@@ -162,7 +162,7 @@ import { ApiError } from '../http/api-error';
         cursor: not-allowed;
       }
       .btn-outline:hover:not(:disabled) {
-        background: var(--clr-color-neutral-100, #f0f0f0);
+        background: var(--cds-global-color-gray-100, #f0f0f0);
       }
     `
   ]

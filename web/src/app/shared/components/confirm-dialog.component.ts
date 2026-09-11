@@ -25,20 +25,20 @@ import { ClrModalModule } from '@clr/angular';
   styles: [
     `
       .content {
-        padding: var(--clr-spacing-4, 1rem);
+        padding: var(--app-spacing-4, 1rem);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
       }
       .error {
-        background: var(--clr-color-danger-100, #e627000d);
-        border-left: 3px solid var(--clr-color-danger-600, #e62700);
+        background: var(--cds-alias-status-danger-tint, #e627000d);
+        border-left: 3px solid var(--cds-alias-status-danger, #e62700);
       }
       .warning {
-        background: var(--clr-color-warning-100, #edcb000d);
-        border-left: 3px solid var(--clr-color-warning-600, #edcb00);
+        background: var(--cds-alias-status-warning-tint, #edcb000d);
+        border-left: 3px solid var(--cds-alias-status-warning, #edcb00);
       }
       .info {
-        background: var(--clr-color-info-100, #5674ff0d);
-        border-left: 3px solid var(--clr-color-info-600, #5674ff);
+        background: var(--cds-alias-status-info-tint, #5674ff0d);
+        border-left: 3px solid var(--cds-alias-status-info, #5674ff);
       }
     `
   ]

@@ -40,29 +40,29 @@ interface CalendarDay {
   styles: [
     `
       .calendar-container {
-        background: var(--clr-color-neutral-0, #fff);
+        background: var(--cds-global-color-gray-0, #fff);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        padding: var(--clr-spacing-4, 1rem);
+        padding: var(--app-spacing-4, 1rem);
       }
       .calendar-nav {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: var(--clr-spacing-3, 0.75rem);
+        margin-bottom: var(--app-spacing-3, 0.75rem);
       }
       .calendar-nav button {
         background: none;
-        border: 1px solid var(--clr-color-neutral-400, #9a9a9a);
+        border: 1px solid var(--cds-global-color-gray-400, #9a9a9a);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         padding: 0.25rem 0.5rem;
         cursor: pointer;
-        font-size: var(--clr-p0-font-size);
+        font-size: var(--app-p0-font-size);
       }
       .calendar-nav button:hover {
-        background: var(--clr-color-neutral-100, #f0f0f0);
+        background: var(--cds-global-color-gray-100, #f0f0f0);
       }
       .calendar-nav .month-label {
-  font-weight: var(--clr-font-weight-medium);
+  font-weight: var(--cds-alias-typography-font-weight-medium);
   font-size: 0.9375rem;
 }
       .weekday-row {
@@ -74,8 +74,8 @@ interface CalendarDay {
       .weekday-cell {
   text-align: center;
   font-size: 0.75rem;
-  font-weight: var(--clr-font-weight-semibold);
-  color: var(--clr-color-neutral-600, #565656);
+  font-weight: var(--cds-alias-typography-font-weight-semibold);
+  color: var(--cds-global-color-gray-600, #565656);
 }
       .days-grid {
         display: grid;
@@ -103,7 +103,7 @@ interface CalendarDay {
         line-height: 1.4;
       }
       .day-cell.today .day-number {
-  font-weight: var(--clr-font-weight-bold);
+  font-weight: var(--cds-alias-typography-font-weight-bold);
   color: #1976d2;
 }
       .day-indicators {

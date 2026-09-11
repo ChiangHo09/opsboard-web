@@ -74,7 +74,7 @@ interface CustomerGroup {
     .customer-group { grid-column: 1 / -1; display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }
     .customer-group app-region-cascader { flex: 1; min-width: 360px; }
     .customer-group app-searchable-select { flex: 1; min-width: 220px; }
-    .error-text { color: var(--clr-color-danger-600, #e62700); }
+    .error-text { color: var(--cds-alias-status-danger, #e62700); }
     @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
   `]
 })

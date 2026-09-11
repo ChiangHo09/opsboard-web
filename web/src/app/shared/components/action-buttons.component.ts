@@ -36,13 +36,13 @@ import { ClrIcon } from '@clr/angular';
     `
       .action-buttons {
         display: flex;
-        gap: var(--clr-spacing-2, 0.5rem);
+        gap: var(--app-spacing-2, 0.5rem);
         flex-wrap: wrap;
       }
       button {
         display: flex;
         align-items: center;
-        gap: var(--clr-spacing-1, 0.25rem);
+        gap: var(--app-spacing-1, 0.25rem);
       }
     `
   ]

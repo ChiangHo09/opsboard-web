@@ -25,15 +25,15 @@ import { ClrIcon } from '@clr/angular';
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: var(--clr-spacing-9, 4rem);
-        color: var(--clr-color-neutral-600, #565656);
+        padding: var(--app-spacing-9, 4rem);
+        color: var(--cds-global-color-gray-600, #565656);
       }
       .icon-wrapper {
-        margin-bottom: var(--clr-spacing-4, 1rem);
-        color: var(--clr-color-neutral-500, #6a6a6a);
+        margin-bottom: var(--app-spacing-4, 1rem);
+        color: var(--cds-global-color-gray-500, #6a6a6a);
       }
       .message {
-        font-size: var(--clr-p1-font-size);
+        font-size: var(--app-p1-font-size);
         text-align: center;
         max-width: 300px;
       }

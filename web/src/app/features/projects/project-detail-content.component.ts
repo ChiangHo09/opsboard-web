@@ -33,9 +33,9 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
     .full-width { grid-column: 1 / -1; }
-    .error-text { color: var(--clr-color-danger-600, #e62700); font-size: 0.75rem; margin-top: 0.25rem; }
-    .button-row { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--clr-color-neutral-200, #cccccc); }
-    .readonly-value { min-height: 2.25rem; padding: 0.5rem 0.75rem; border: 1px solid var(--clr-color-neutral-300, #cccccc); border-radius: 4px; }
+    .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: 0.75rem; margin-top: 0.25rem; }
+    .button-row { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--cds-global-color-gray-200, #cccccc); }
+    .readonly-value { min-height: 2.25rem; padding: 0.5rem 0.75rem; border: 1px solid var(--cds-global-color-gray-300, #cccccc); border-radius: 4px; }
   `],
   template: `
     <div class="detail-content">

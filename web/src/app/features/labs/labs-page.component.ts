@@ -17,17 +17,17 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   styles: [
     `
       .page-content {
-        padding: var(--clr-spacing-7);
+        padding: var(--app-spacing-7);
       }
       .page-title {
-        margin: 0 0 var(--clr-spacing-4) 0;
-        font-size: var(--clr-h5-font-size, 1.25rem);
-        font-weight: var(--clr-h5-font-weight, 500);
-        color: var(--clr-color-neutral-800);
+        margin: 0 0 var(--app-spacing-4) 0;
+        font-size: var(--app-h5-font-size, 1.25rem);
+        font-weight: var(--cds-alias-typography-font-weight-medium, 500);
+        color: var(--cds-global-color-gray-800);
       }
       .page-desc {
-        color: var(--clr-color-neutral-600);
-        font-size: var(--clr-p3-font-size, 0.875rem);
+        color: var(--cds-global-color-gray-600);
+        font-size: var(--app-p3-font-size, 0.875rem);
       }
     `
   ]

@@ -25,30 +25,30 @@ import { RecentActivitiesComponent } from './recent-activities.component';
     `
       :host {
         display: block;
-        padding: var(--clr-spacing-5, 1.5rem);
+        padding: var(--app-spacing-5, 1.5rem);
       }
       .dashboard-header {
-        margin-bottom: var(--clr-spacing-5, 1.5rem);
+        margin-bottom: var(--app-spacing-5, 1.5rem);
       }
       .dashboard-header h2 {
   margin: 0 0 0.25rem;
-  font-size: var(--clr-h3-font-size);
-  font-weight: var(--clr-font-weight-medium);
+  font-size: var(--app-h3-font-size);
+  font-weight: var(--cds-alias-typography-font-weight-medium);
 }
       .dashboard-header .subtitle {
-        color: var(--clr-color-neutral-600, #565656);
-        font-size: var(--clr-p0-font-size);
+        color: var(--cds-global-color-gray-600, #565656);
+        font-size: var(--app-p0-font-size);
       }
       .panels {
         display: flex;
-        gap: var(--clr-spacing-5, 1.5rem);
+        gap: var(--app-spacing-5, 1.5rem);
         min-height: 0;
       }
       .panel-left {
         flex: 45;
         display: flex;
         flex-direction: column;
-        gap: var(--clr-spacing-4, 1rem);
+        gap: var(--app-spacing-4, 1rem);
         min-width: 0;
       }
       .panel-right {
@@ -71,7 +71,7 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       <div class="subtitle">欢迎回来，{{ auth.user()?.nickname || '用户' }}。接下来做什么？</div>
     </div>
     @if (loading()) {
-      <div style="text-align: center; padding: 2rem; color: var(--clr-color-neutral-600, #565656)">
+      <div style="text-align: center; padding: 2rem; color: var(--cds-global-color-gray-600, #565656)">
         加载中...
       </div>
     } @else {
