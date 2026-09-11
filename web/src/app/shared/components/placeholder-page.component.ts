@@ -15,7 +15,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   styles: [
     `
       .placeholder {
-        padding: var(--app-spacing-7, 2rem);
       }
     `
   ]

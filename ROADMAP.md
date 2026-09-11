@@ -42,6 +42,8 @@
 
 * refreshToken 可吊销机制（session\_version 方案）：数据库 users 表新增 `session_version` 字段（INT NOT NULL DEFAULT 0），通过 GoFrame CLI 重新映射 entity/dao/do。`GenerateRefreshToken` 增加 sessionVersion 参数，写入 `sv` claim；登录/Reauth 成功后递增 session\_version 使旧 refresh token 失效；refresh/reauth 接口校验 token 中 `sv` 与用户当前版本是否一致。新增 `POST /api/auth/lock` 接口（幂等），前端 triggerSessionTimeout 超时锁定时调用，服务端递增 session\_version，彻底阻断有 Console 权限的攻击者使用旧 refresh token 续命。已通过 go build / go vet / JWT 单测 / tsc / eslint 验证。
 
+* 前端 UI 内容区留白一致性：修复了 Angular 迁移后主要内容区上方留白过大的问题。原因是 Clarity 的 `.content-area` 默认带有内边距，而各业务页面级组件（如 BaseListPage、DashboardPage 等）又各自重复定义了 padding，导致双重留白。已在 `web/src/styles/tokens.css` 中引入设计令牌 `--app-content-padding: var(--app-spacing-6, 1.5rem) clamp(var(--app-spacing-6, 1.5rem), 6vw, 8rem)`，不仅统一了上下留白高度，更使左右留白能根据浏览器窗口宽度在 1.5rem 到 8rem 之间动态平滑缩放；在 `app-shell.component.ts` 的 `.content-area` 统一应用该令牌，并移除了所有页面的硬编码 padding。现已保证内容区留白规范，避免双重间距叠加。
+
 ## 待办 / 阻塞
 
 ### 前端代码审计

@@ -163,7 +163,6 @@ export interface SearchFormContext<T> {
         display: flex;
         flex-direction: column;
         gap: var(--app-spacing-4, 1rem);
-        padding: var(--app-spacing-4, 1rem);
         flex: 1 !important;
         min-height: 0 !important;
         overflow: hidden;

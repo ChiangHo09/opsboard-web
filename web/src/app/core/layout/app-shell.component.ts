@@ -169,6 +169,7 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
         flex-direction: column;
         flex: 1;
         min-height: 0;
+        padding: var(--app-content-padding) !important;
       }
       .content-body {
         flex: 1;

@@ -88,7 +88,6 @@ interface TabDef {
   styles: [
     `
       .settings-page {
-        padding: var(--app-spacing-7, 2rem);
       }
     `,
   ],

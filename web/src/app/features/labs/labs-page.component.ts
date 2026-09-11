@@ -17,7 +17,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   styles: [
     `
       .page-content {
-        padding: var(--app-spacing-7);
       }
       .page-title {
         margin: 0 0 var(--app-spacing-4) 0;

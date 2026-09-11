@@ -25,7 +25,6 @@ import { RecentActivitiesComponent } from './recent-activities.component';
     `
       :host {
         display: block;
-        padding: var(--app-spacing-5, 1.5rem);
       }
       .dashboard-header {
         margin-bottom: var(--app-spacing-5, 1.5rem);
