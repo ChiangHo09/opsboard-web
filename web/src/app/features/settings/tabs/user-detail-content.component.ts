@@ -12,8 +12,8 @@ import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrFormsModule } from '@clr/angular/forms';
+import { ClrModalModule } from '@clr/angular/modal';
 
-import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { UserApiService, UserRow } from '../user-api.service';
@@ -39,7 +39,7 @@ function normalizeRoleCode(code: string): string {
     ClrInputModule,
     ClrSelectModule,
     ClrFormsModule,
-    ConfirmDialogComponent,
+    ClrModalModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
@@ -58,187 +58,146 @@ function normalizeRoleCode(code: string): string {
       .full-width {
         grid-column: 1 / -1;
       }
-      .field-readonly {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-        padding: 0.5rem 0;
-      }
-      .field-label {
-        font-size: var(--app-p2-font-size);
-        font-weight: var(--cds-alias-typography-font-weight-semibold);
-        color: var(--cds-global-color-gray-600, #565656);
-      }
-      .field-value {
+      .readonly-value {
+        min-height: 2.25rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--cds-global-color-gray-300, #cccccc);
+        border-radius: 4px;
+        background: var(--cds-global-color-gray-50, #f9f9f9);
         font-size: var(--app-p0-font-size);
-        white-space: pre-wrap;
       }
       .error-text {
         color: var(--cds-alias-status-danger, #e62700);
         font-size: var(--app-p2-font-size);
         margin-top: 0.25rem;
       }
-      .button-row {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.5rem;
-        padding-top: 1rem;
-        border-top: 1px solid var(--cds-global-color-gray-200, #cccccc);
-      }
     `,
   ],
   template: `
     <div class="detail-content">
-      @if (!isEditing()) {
-        <div class="form-grid">
-          <div class="field-readonly">
-            <span class="field-label">UUID</span>
-            <span class="field-value">{{ item()?.uuid || '-' }}</span>
-          </div>
-          <div class="field-readonly">
-            <span class="field-label">登录账号</span>
-            <span class="field-value">{{ item()?.username || '-' }}</span>
-          </div>
-          <div class="field-readonly">
-            <span class="field-label">显示名称</span>
-            <span class="field-value">{{ item()?.nickname || '-' }}</span>
-          </div>
-          <div class="field-readonly">
-            <span class="field-label">角色权限</span>
-            <span class="field-value">{{ roleName() || '-' }}</span>
-          </div>
+      <div class="form-grid">
+        <div>
+          <label class="clr-control-label">UUID</label>
+          <input class="readonly-value" type="text" [value]="item()?.uuid || '-'" disabled />
         </div>
-      } @else {
-        <div class="form-grid">
-          <div class="field-readonly">
-            <span class="field-label">UUID</span>
-            <span class="field-value">{{ item()?.uuid || '-' }}</span>
-          </div>
 
+        <div>
+          <label class="clr-control-label">登录账号{{ (!isMe() && isNew()) ? ' *' : '' }}</label>
           @if (isMe()) {
-            <div class="field-readonly">
-              <span class="field-label">登录账号</span>
-              <span class="field-value">{{ item()?.username || '-' }}</span>
-            </div>
+            <input class="readonly-value" type="text" [value]="item()?.username || '-'" disabled />
           } @else {
-            <clr-input-container>
-              <label>登录账号 <span class="required">*</span></label>
-              <input
-                clrInput
-                type="text"
-                [value]="username()"
-                (input)="onUsernameInput($event)"
-                [readonly]="!isNew()"
-                placeholder="请输入登录账号"
-              />
-            </clr-input-container>
+            <input clrInput type="text" [disabled]="!isEditing()" [readonly]="!isNew()" [value]="username()" (input)="onUsernameInput($event)" placeholder="请输入登录账号" />
           }
+        </div>
 
+        <clr-input-container>
+          <label>显示名称 <span class="required">*</span></label>
+          <input
+            clrInput
+            type="text"
+            [disabled]="!isEditing()"
+            [value]="nickname()"
+            (input)="onNicknameInput($event)"
+            placeholder="请输入显示名称"
+          />
+        </clr-input-container>
+
+        <clr-select-container>
+          <label>角色权限 <span class="required">*</span></label>
+          <select
+            clrSelect
+            [value]="roleCode()"
+            (change)="onRoleCodeChange($event)"
+            [disabled]="isMe() || !isEditing()"
+          >
+            <option value="">请选择角色</option>
+            @for (role of roles(); track role.roleId) {
+              <option [value]="role.code" [disabled]="isRoleDisabled(role)">
+                {{ role.name }}{{ isRoleDisabled(role) ? '（已停用）' : '' }}
+              </option>
+            }
+          </select>
+        </clr-select-container>
+
+        @if (isNew()) {
           <clr-input-container>
-            <label>显示名称 <span class="required">*</span></label>
+            <label>密码</label>
             <input
               clrInput
-              type="text"
-              [value]="nickname()"
-              (input)="onNicknameInput($event)"
-              placeholder="请输入显示名称"
+              type="password"
+              [disabled]="!isEditing()"
+              [value]="password()"
+              (input)="onPasswordInput($event)"
+              placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
             />
           </clr-input-container>
 
-          <clr-select-container>
-            <label>角色权限 <span class="required">*</span></label>
-            <select
-              clrSelect
-              [value]="roleCode()"
-              (change)="onRoleCodeChange($event)"
-              [disabled]="isMe()"
-            >
-              <option value="">请选择角色</option>
-              @for (role of roles(); track role.roleId) {
-                <option [value]="role.code" [disabled]="isRoleDisabled(role)">
-                  {{ role.name }}{{ isRoleDisabled(role) ? '（已停用）' : '' }}
-                </option>
-              }
-            </select>
-          </clr-select-container>
-
-          @if (isNew()) {
-            <clr-input-container>
-              <label>密码</label>
-              <input
-                clrInput
-                type="password"
-                [value]="password()"
-                (input)="onPasswordInput($event)"
-                placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
-              />
-            </clr-input-container>
-
-            <clr-input-container>
-              <label>确认密码</label>
-              <input
-                clrInput
-                type="password"
-                [value]="confirmPassword()"
-                (input)="onConfirmPasswordInput($event)"
-                placeholder="请再次输入密码"
-              />
-            </clr-input-container>
-          }
-
-          @if (isMe()) {
-            <clr-input-container>
-              <label>原密码</label>
-              <input
-                clrInput
-                type="password"
-                [value]="oldPassword()"
-                (input)="onOldPasswordInput($event)"
-                placeholder="修改密码时需输入原密码"
-              />
-            </clr-input-container>
-
-            <clr-input-container>
-              <label>新密码</label>
-              <input
-                clrInput
-                type="password"
-                [value]="password()"
-                (input)="onPasswordInput($event)"
-                placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
-              />
-            </clr-input-container>
-
-            <clr-input-container>
-              <label>确认新密码</label>
-              <input
-                clrInput
-                type="password"
-                [value]="confirmPassword()"
-                (input)="onConfirmPasswordInput($event)"
-                placeholder="请再次输入新密码"
-              />
-            </clr-input-container>
-          }
-        </div>
-
-        @if (validationError()) {
-          <div class="error-text">{{ validationError() }}</div>
+          <clr-input-container>
+            <label>确认密码</label>
+            <input
+              clrInput
+              type="password"
+              [disabled]="!isEditing()"
+              [value]="confirmPassword()"
+              (input)="onConfirmPasswordInput($event)"
+              placeholder="请再次输入密码"
+            />
+          </clr-input-container>
         }
+
+        @if (isMe()) {
+          <clr-input-container>
+            <label>原密码</label>
+            <input
+              clrInput
+              type="password"
+              [disabled]="!isEditing()"
+              [value]="oldPassword()"
+              (input)="onOldPasswordInput($event)"
+              placeholder="修改密码时需输入原密码"
+            />
+          </clr-input-container>
+
+          <clr-input-container>
+            <label>新密码</label>
+            <input
+              clrInput
+              type="password"
+              [disabled]="!isEditing()"
+              [value]="password()"
+              (input)="onPasswordInput($event)"
+              placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
+            />
+          </clr-input-container>
+
+          <clr-input-container>
+            <label>确认新密码</label>
+            <input
+              clrInput
+              type="password"
+              [disabled]="!isEditing()"
+              [value]="confirmPassword()"
+              (input)="onConfirmPasswordInput($event)"
+              placeholder="请再次输入新密码"
+            />
+          </clr-input-container>
+        }
+      </div>
+
+      @if (validationError()) {
+        <div class="error-text">{{ validationError() }}</div>
       }
     </div>
 
     @if (showUnsavedConfirm()) {
-      <app-confirm-dialog
-        [open]="true"
-        [title]="'未保存的更改'"
-        [content]="'当前有未保存的更改，确定要放弃吗？'"
-        [severity]="'warning'"
-        [confirmText]="'放弃'"
-        [cancelText]="'继续编辑'"
-        (confirmed)="confirmDiscard()"
-        (cancelled)="showUnsavedConfirm.set(false)"
-      ></app-confirm-dialog>
+      <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
+        <h3 class="modal-title">未保存的更改</h3>
+        <div class="modal-body">当前有未保存的更改，确定要放弃吗？</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
+          <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
+        </div>
+      </clr-modal>
     }
   `,
 })

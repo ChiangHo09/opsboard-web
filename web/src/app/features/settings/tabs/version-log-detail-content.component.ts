@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
+import { ClrModalModule } from '@clr/angular/modal';
 import { RichTextEditorComponent } from '../../../shared/components/rich-text-editor.component';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
@@ -27,72 +28,63 @@ function today(): string {
 }
 
 
-import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-version-log-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, RichTextEditorComponent, ConfirmDialogComponent],
+  imports: [FormsModule, ClrInputModule, ClrModalModule, RichTextEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="detail-content">
-      @if (!isEditing()) {
-        <div class="field-grid">
-          <div class="field-readonly"><span class="field-label">版本号</span><span class="field-value">{{ formVersion() || '-' }}</span></div>
-          <div class="field-readonly"><span class="field-label">构建日期</span><span class="field-value">{{ formBuildDate() || '-' }}</span></div>
-          <div class="field-readonly full-width">
-            <span class="field-label">变更内容</span>
-            <div class="field-value rich-text-content" [innerHTML]="formLogContent() || '-'"></div>
-          </div>
-        </div>
-      } @else {
-        <div class="field-grid">
-          <clr-input-container>
-            <label>版本号</label>
-            <input
-              clrInput
-              name="version"
-              [(ngModel)]="formVersion"
-              placeholder="如 Build 1.0.0"
-            />
-            @if (formVersion().trim() === '') {
-              <clr-control-error>请输入版本号</clr-control-error>
-            }
-          </clr-input-container>
-          <clr-input-container>
-            <label>构建日期</label>
-            <input clrInput type="date" name="buildDate" [(ngModel)]="formBuildDate" />
-            @if (formBuildDate() === '') {
-              <clr-control-error>请选择构建日期</clr-control-error>
-            }
-          </clr-input-container>
-        </div>
+      <div class="field-grid">
+        <clr-input-container>
+          <label>版本号</label>
+          <input
+            clrInput
+            name="version"
+            [(ngModel)]="formVersion"
+            [disabled]="!isEditing()"
+            placeholder="如 Build 1.0.0"
+          />
+          @if (formVersion().trim() === '') {
+            <clr-control-error>请输入版本号</clr-control-error>
+          }
+        </clr-input-container>
+        <clr-input-container>
+          <label>构建日期</label>
+          <input clrInput type="date" name="buildDate" [(ngModel)]="formBuildDate" [disabled]="!isEditing()" />
+          @if (formBuildDate() === '') {
+            <clr-control-error>请选择构建日期</clr-control-error>
+          }
+        </clr-input-container>
+      </div>
 
-        <div class="editor-field">
-          <label class="editor-label">变更内容</label>
+      <div class="editor-field">
+        <label class="editor-label">变更内容</label>
+        @if (isEditing()) {
           <app-rich-text-editor
             [content]="formLogContent()"
             (contentChange)="onLogContentChange($event)"
           />
-          @if (logContentEmpty()) {
-            <span class="error-text">请输入变更内容</span>
-          }
-        </div>
-      }
+        } @else {
+          <div class="rich-text-content" [innerHTML]="formLogContent() || '-'"></div>
+        }
+        @if (logContentEmpty()) {
+          <span class="error-text">请输入变更内容</span>
+        }
+      </div>
     </div>
 
     @if (showUnsavedConfirm()) {
-      <app-confirm-dialog
-        [open]="true"
-        [title]="'未保存的更改'"
-        [content]="'当前有未保存的更改，确定要放弃吗？'"
-        [severity]="'warning'"
-        [confirmText]="'放弃'"
-        [cancelText]="'继续编辑'"
-        (confirmed)="confirmDiscard()"
-        (cancelled)="showUnsavedConfirm.set(false)"
-      ></app-confirm-dialog>
+      <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
+        <h3 class="modal-title">未保存的更改</h3>
+        <div class="modal-body">当前有未保存的更改，确定要放弃吗？</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
+          <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
+        </div>
+      </clr-modal>
     }
   `,
   styles: [
@@ -110,21 +102,6 @@ import { AuthService } from '../../../core/auth/auth.service';
       }
       .full-width {
         grid-column: 1 / -1;
-      }
-      .field-readonly {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-        padding: 0.5rem 0;
-      }
-      .field-label {
-        font-size: var(--app-p2-font-size);
-        font-weight: var(--cds-alias-typography-font-weight-semibold);
-        color: var(--cds-global-color-gray-600, #565656);
-      }
-      .field-value {
-        font-size: var(--app-p0-font-size);
-        white-space: pre-wrap;
       }
       .rich-text-content {
         border: 1px solid var(--cds-global-color-gray-200, #cccccc);

@@ -12,8 +12,8 @@ import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
+import { ClrModalModule } from '@clr/angular/modal';
 
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import {
   RegionCascaderComponent,
   RegionSelection,
@@ -38,7 +38,7 @@ interface RegionPath {
     ClrInputModule,
     ClrTextareaModule,
     ClrFormsModule,
-    ConfirmDialogComponent,
+    ClrModalModule,
     RegionCascaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,77 +48,60 @@ interface RegionPath {
       .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
       @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
       .full-width { grid-column: 1 / -1; }
-      .field-readonly { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0; }
-      .field-label { font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-semibold); color: var(--cds-global-color-gray-600, #565656); }
-      .field-value { font-size: var(--app-p0-font-size); }
       .region-field { grid-column: 1 / -1; }
       .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: var(--app-p2-font-size); margin-top: 0.25rem; }
-      .button-row { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--cds-global-color-gray-200, #cccccc); }
     `,
   ],
   template: `
     <div class="detail-content">
-      @if (!isEditing()) {
-        <div class="form-grid">
-          <div class="field-readonly"><span class="field-label">客户名称</span><span class="field-value">{{ customerName() || '-' }}</span></div>
-          <div class="field-readonly"><span class="field-label">地区</span><span class="field-value">{{ regionName() || '-' }}</span></div>
-          <div class="field-readonly"><span class="field-label">行政区域代码</span><span class="field-value">{{ regionCode() || '-' }}</span></div>
-          <div class="field-readonly"><span class="field-label">联系人</span><span class="field-value">{{ contactPerson() || '-' }}</span></div>
-          <div class="field-readonly"><span class="field-label">联系电话</span><span class="field-value">{{ contactPhone() || '-' }}</span></div>
-          <div class="field-readonly full-width"><span class="field-label">备注</span><span class="field-value">{{ note() || '-' }}</span></div>
-        </div>
-      } @else {
-        <div class="form-grid">
-          <clr-input-container>
-            <label>客户名称 *</label>
-            <input clrInput type="text" [value]="customerName()" (input)="customerName.set(toVal($event))" placeholder="请输入客户名称" />
-          </clr-input-container>
+      <div class="form-grid">
+        <clr-input-container>
+          <label>客户名称 *</label>
+          <input clrInput type="text" [disabled]="!isEditing()" [value]="customerName()" (input)="customerName.set(toVal($event))" placeholder="请输入客户名称" />
+        </clr-input-container>
 
-          <div class="region-field">
-            <app-region-cascader
-              [regions]="regions()"
-              [provinceId]="regionPath().provinceId"
-              [cityId]="regionPath().cityId"
-              [districtId]="regionPath().districtId"
-              [error]="regionError()"
-              [disabled]="regionsLoading()"
-              (regionChange)="onRegionChange($event)"
-            ></app-region-cascader>
-          </div>
-
-          <clr-input-container>
-            <label>联系人</label>
-            <input clrInput type="text" [value]="contactPerson()" (input)="contactPerson.set(toVal($event))" placeholder="请输入联系人" />
-          </clr-input-container>
-
-          <clr-input-container>
-            <label>联系电话</label>
-            <input clrInput type="text" [value]="contactPhone()" (input)="contactPhone.set(toVal($event))" placeholder="请输入联系电话" />
-          </clr-input-container>
-
-          <clr-textarea-container class="full-width">
-            <label>备注</label>
-            <textarea clrTextarea [value]="note()" (input)="note.set(toVal($event))" placeholder="请输入备注" rows="3"></textarea>
-          </clr-textarea-container>
+        <div class="region-field">
+          <app-region-cascader
+            [regions]="regions()"
+            [provinceId]="regionPath().provinceId"
+            [cityId]="regionPath().cityId"
+            [districtId]="regionPath().districtId"
+            [error]="regionError()"
+            [disabled]="regionsLoading() || !isEditing()"
+            (regionChange)="onRegionChange($event)"
+          ></app-region-cascader>
         </div>
 
-        @if (validationError()) {
-          <div class="error-text">{{ validationError() }}</div>
-        }
+        <clr-input-container>
+          <label>联系人</label>
+          <input clrInput type="text" [disabled]="!isEditing()" [value]="contactPerson()" (input)="contactPerson.set(toVal($event))" placeholder="请输入联系人" />
+        </clr-input-container>
+
+        <clr-input-container>
+          <label>联系电话</label>
+          <input clrInput type="text" [disabled]="!isEditing()" [value]="contactPhone()" (input)="contactPhone.set(toVal($event))" placeholder="请输入联系电话" />
+        </clr-input-container>
+
+        <clr-textarea-container class="full-width">
+          <label>备注</label>
+          <textarea clrTextarea [disabled]="!isEditing()" [value]="note()" (input)="note.set(toVal($event))" placeholder="请输入备注" rows="3"></textarea>
+        </clr-textarea-container>
+      </div>
+
+      @if (validationError()) {
+        <div class="error-text">{{ validationError() }}</div>
       }
     </div>
 
     @if (showUnsavedConfirm()) {
-      <app-confirm-dialog
-        [open]="true"
-        [title]="'未保存的更改'"
-        [content]="'当前有未保存的更改，确定要放弃吗？'"
-        [severity]="'warning'"
-        [confirmText]="'放弃'"
-        [cancelText]="'继续编辑'"
-        (confirmed)="confirmDiscard()"
-        (cancelled)="showUnsavedConfirm.set(false)"
-      ></app-confirm-dialog>
+      <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
+        <h3 class="modal-title">未保存的更改</h3>
+        <div class="modal-body">当前有未保存的更改，确定要放弃吗？</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
+          <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
+        </div>
+      </clr-modal>
     }
   `,
 })

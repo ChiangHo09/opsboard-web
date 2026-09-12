@@ -3,9 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
+import { ClrModalModule } from '@clr/angular/modal';
 
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
-import { SearchableSelectComponent, SelectOption } from '../../shared/components/searchable-select.component';
+import { SelectOption } from '../../shared/components/searchable-select.component';
 import { RegionCascaderComponent, RegionSelection, Region as CascaderRegion } from '../../shared/components/region-cascader.component';
 import { DiskCapacityFieldComponent, DiskPartition } from '../../shared/components/disk-capacity-field.component';
 import { UnitSelectFieldComponent, StorageUnit } from '../../shared/components/unit-select-field.component';
@@ -27,7 +27,7 @@ interface CustomerGroup {
 @Component({
   selector: 'app-server-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ConfirmDialogComponent, SearchableSelectComponent, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrModalModule, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="detail-content">
@@ -43,7 +43,17 @@ interface CustomerGroup {
         @for (group of customerGroups(); track group.key; let i = $index) {
           <div class="customer-group">
             <app-region-cascader [regions]="regions()" [provinceId]="group.provinceId" [cityId]="group.cityId" [districtId]="group.districtId" [disabled]="!editing()" (regionChange)="onRegionChange(i, $event)" />
-            <app-searchable-select [label]="'客户'" [options]="customerOptions(i)" [value]="group.customerId" [disabled]="!editing()" [compareWith]="compareIds" (valueChange)="onCustomerChange(i, $event)" />
+            <div class="customer-select">
+              <clr-select-container>
+                <label>客户 *</label>
+                <select clrSelect [disabled]="!editing()" [value]="group.customerId ?? ''" (change)="onCustomerChange(i, toSelectNumVal($event))">
+                  <option value="">请选择客户</option>
+                  @for (opt of customerOptions(i); track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </clr-select-container>
+            </div>
             @if (editing()) { <button type="button" class="btn btn-sm btn-link" (click)="removeCustomerGroup(i)">删除</button> }
           </div>
         }
@@ -58,7 +68,14 @@ interface CustomerGroup {
       </div>
       @if (validationError()) { <div class="error-text">{{ validationError() }}</div> }
       @if (showUnsavedConfirm()) {
-        <app-confirm-dialog [open]="true" [title]="'未保存的更改'" [content]="'当前有未保存的更改，确定要放弃吗？'" [severity]="'warning'" [confirmText]="'放弃'" [cancelText]="'继续编辑'" (confirmed)="discard()" (cancelled)="showUnsavedConfirm.set(false)" />
+        <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
+          <h3 class="modal-title">未保存的更改</h3>
+          <div class="modal-body">当前有未保存的更改，确定要放弃吗？</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
+            <button type="button" class="btn btn-primary" (click)="discard()">放弃</button>
+          </div>
+        </clr-modal>
       }
     </div>
   `,
@@ -68,7 +85,7 @@ interface CustomerGroup {
     .form-grid h4, .full-width, app-disk-capacity-field { grid-column: 1 / -1; }
     .customer-group { grid-column: 1 / -1; display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }
     .customer-group app-region-cascader { flex: 1; min-width: 360px; }
-    .customer-group app-searchable-select { flex: 1; min-width: 220px; }
+    .customer-group .customer-select { flex: 1; min-width: 220px; }
     .error-text { color: var(--cds-alias-status-danger, #e62700); }
     @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
   `]
@@ -108,7 +125,6 @@ export class ServerDetailContentComponent {
   private readonly notification = inject(NotificationService);
   private original = signal('');
   private key = 0;
-  readonly compareIds = (a: number | null, b: number | null) => a === b;
 
   constructor() {
     this.editing.set(this.isNew());
@@ -139,6 +155,7 @@ export class ServerDetailContentComponent {
   removeCustomerGroup(index: number): void { this.customerGroups.update((groups) => groups.filter((_, i) => i !== index)); }
   onRegionChange(index: number, selection: RegionSelection): void { this.customerGroups.update((groups) => groups.map((group, i) => i === index ? { ...group, ...selection, customerId: null } : group)); }
   onCustomerChange(index: number, id: number | null): void { this.customerGroups.update((groups) => groups.map((group, i) => i === index ? { ...group, customerId: id } : group)); }
+  toSelectNumVal(event: Event): number | null { const val = (event.target as HTMLSelectElement).value; return val ? Number(val) : null; }
   addPartition(): void { this.partitions.update((items) => [...items, { mountPoint: '/', totalBytes: 0, usedBytes: 0, fsType: '' }]); }
   removePartition(index: number): void { this.partitions.update((items) => items.filter((_, i) => i !== index)); }
   updatePartition(event: { index: number; partition: DiskPartition }): void { this.partitions.update((items) => items.map((item, i) => i === event.index ? event.partition : item)); }

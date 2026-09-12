@@ -11,7 +11,6 @@ import { ClrFormsModule } from '@clr/angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
-import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { PermissionApiService, RoleRow, PermissionRow } from '../permission-api.service';
 import { PermissionTreeComponent } from './permission-tree.component';
 
@@ -24,7 +23,6 @@ import { PermissionTreeComponent } from './permission-tree.component';
     ClrInputModule,
     ClrFormsModule,
     FormsModule,
-    ConfirmDialogComponent,
     PermissionTreeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -153,17 +151,19 @@ import { PermissionTreeComponent } from './permission-tree.component';
       </div>
 
       @if (showDeleteConfirm()) {
-        <app-confirm-dialog
-          [open]="true"
-          [title]="'确认删除角色'"
-          [content]="deleteDialogContent()"
-          [severity]="'error'"
-          [confirmText]="deleting() ? '删除中...' : '确认删除'"
-          [confirmColor]="'btn-danger'"
-          [cancelText]="'取消'"
-          (confirmed)="confirmDelete()"
-          (cancelled)="cancelDelete()"
-        ></app-confirm-dialog>
+        <clr-modal [clrModalOpen]="showDeleteConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="cancelDelete()">
+          <h3 class="modal-title">确认删除角色</h3>
+          <div class="modal-body" [innerHTML]="deleteDialogContent()"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" (click)="cancelDelete()">取消</button>
+            <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="confirmDelete()">
+              @if (deleting()) {
+                <span class="spinner spinner-inline spinner-sm"></span>
+              }
+              {{ deleting() ? '删除中...' : '确认删除' }}
+            </button>
+          </div>
+        </clr-modal>
       }
 
       <clr-modal

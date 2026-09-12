@@ -14,7 +14,6 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
-import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { SETTINGS_CONTEXT, SettingsAction, SettingsContext } from '../../../shared/components/settings-context';
 import { UserApiService, UserRow } from '../user-api.service';
 import { PermissionApiService } from '../permission-api.service';
@@ -37,7 +36,7 @@ function normalizeRoleCode(code: string): string {
 @Component({
   selector: 'app-user-tab',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ConfirmDialogComponent, ClrModalModule],
+  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ClrModalModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -170,16 +169,14 @@ function normalizeRoleCode(code: string): string {
       </div>
 
       @if (showDeleteConfirm()) {
-        <app-confirm-dialog
-          [open]="true"
-          [title]="'确认删除'"
-          [content]="'确定要删除用户「' + (itemToDelete()?.nickname ?? '') + '」吗？此操作不可撤销。'"
-          [severity]="'warning'"
-          [confirmText]="'删除'"
-          [cancelText]="'取消'"
-          (confirmed)="confirmDelete()"
-          (cancelled)="cancelDelete()"
-        ></app-confirm-dialog>
+        <clr-modal [clrModalOpen]="showDeleteConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="cancelDelete()">
+          <h3 class="modal-title">确认删除</h3>
+          <div class="modal-body">确定要删除用户「{{ itemToDelete()?.nickname ?? '' }}」吗？此操作不可撤销。</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" (click)="cancelDelete()">取消</button>
+            <button type="button" class="btn btn-primary" (click)="confirmDelete()">删除</button>
+          </div>
+        </clr-modal>
       }
 
       @if (showDetailPanel()) {

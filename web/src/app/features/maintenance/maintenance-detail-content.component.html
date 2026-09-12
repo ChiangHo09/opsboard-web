@@ -253,15 +253,13 @@
   }
 
   @if (showUnsavedConfirm()) {
-    <app-confirm-dialog
-      [open]="true"
-      [title]="'未保存的更改'"
-      [content]="'确认放弃未保存的修改吗？'"
-      [severity]="'warning'"
-      [confirmText]="'放弃'"
-      [cancelText]="'继续编辑'"
-      (confirmed)="confirmDiscard()"
-      (cancelled)="onCancelConfirm()"
-    />
+    <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
+      <h3 class="modal-title">未保存的更改</h3>
+      <div class="modal-body">确认放弃未保存的修改吗？</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="onCancelConfirm()">继续编辑</button>
+        <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
+      </div>
+    </clr-modal>
   }
 </div>

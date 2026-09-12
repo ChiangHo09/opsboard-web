@@ -13,8 +13,8 @@ import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
+import { ClrModalModule } from '@clr/angular/modal';
 
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { SearchableSelectComponent, SelectOption } from '../../shared/components/searchable-select.component';
 import { NotificationService } from '../../core/notify/notification.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -26,7 +26,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
 @Component({
   selector: 'app-project-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, ConfirmDialogComponent, SearchableSelectComponent],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, ClrModalModule, SearchableSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
@@ -34,40 +34,41 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
     .full-width { grid-column: 1 / -1; }
     .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: 0.75rem; margin-top: 0.25rem; }
-    .button-row { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--cds-global-color-gray-200, #cccccc); }
-    .readonly-value { min-height: 2.25rem; padding: 0.5rem 0.75rem; border: 1px solid var(--cds-global-color-gray-300, #cccccc); border-radius: 4px; }
   `],
   template: `
     <div class="detail-content">
       <div class="form-grid">
         <clr-input-container>
           <label>项目名称{{ isEditing() ? ' *' : '' }}</label>
-          @if (isEditing()) { <input clrInput type="text" [value]="projectName()" (input)="projectName.set(toVal($event))" /> } @else { <div class="readonly-value">{{ projectName() || '未设置' }}</div> }
+          <input clrInput type="text" [disabled]="!isEditing()" [value]="projectName()" (input)="projectName.set(toVal($event))" />
         </clr-input-container>
         <div>
-          <label>所属客户{{ isEditing() ? ' *' : '' }}</label>
-          @if (isEditing()) {
-            <app-searchable-select [label]="''" [options]="customerOptions()" [value]="customerId()" [loading]="customersLoading()" (valueChange)="onCustomerChange($event)"></app-searchable-select>
-          } @else { <div class="readonly-value">{{ customerName() || '未设置' }}</div> }
+          <label class="clr-control-label">所属客户{{ isEditing() ? ' *' : '' }}</label>
+          <app-searchable-select [label]="''" [options]="customerOptions()" [value]="customerId()" [loading]="customersLoading()" [disabled]="!isEditing()" (valueChange)="onCustomerChange($event)"></app-searchable-select>
         </div>
         <clr-select-container>
           <label>部署类型{{ isEditing() ? ' *' : '' }}</label>
-          @if (isEditing()) {
-            <select clrSelect [value]="deploymentType()" (change)="deploymentType.set(toSelectVal($event))">
-              <option value="">请选择</option>
-              @for (type of deploymentTypes(); track type.codeValue) { <option [value]="type.codeValue">{{ type.codeLabel }}</option> }
-            </select>
-          } @else { <div class="readonly-value">{{ deploymentTypeLabel() }}</div> }
+          <select clrSelect [disabled]="!isEditing()" [value]="deploymentType()" (change)="deploymentType.set(toSelectVal($event))">
+            <option value="">请选择</option>
+            @for (type of deploymentTypes(); track type.codeValue) { <option [value]="type.codeValue">{{ type.codeLabel }}</option> }
+          </select>
         </clr-select-container>
         <clr-textarea-container class="full-width">
           <label>项目描述</label>
-          @if (isEditing()) { <textarea clrTextarea [value]="description()" (input)="description.set(toVal($event))" rows="3"></textarea> } @else { <div class="readonly-value">{{ description() || '未设置' }}</div> }
+          <textarea clrTextarea [disabled]="!isEditing()" [value]="description()" (input)="description.set(toVal($event))" rows="3"></textarea>
         </clr-textarea-container>
       </div>
       @if (validationError()) { <div class="error-text">{{ validationError() }}</div> }
     </div>
     @if (showUnsavedConfirm()) {
-      <app-confirm-dialog [open]="true" [title]="'未保存的更改'" [content]="'当前有未保存的更改，确定要放弃吗？'" [severity]="'warning'" [confirmText]="'放弃'" [cancelText]="'继续编辑'" (confirmed)="confirmDiscard()" (cancelled)="showUnsavedConfirm.set(false)"></app-confirm-dialog>
+      <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
+        <h3 class="modal-title">未保存的更改</h3>
+        <div class="modal-body">当前有未保存的更改，确定要放弃吗？</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
+          <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
+        </div>
+      </clr-modal>
     }
   `,
 })

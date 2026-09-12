@@ -15,7 +15,6 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
-import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { TooltipCellComponent } from '../../../shared/components/tooltip-cell.component';
 import { SETTINGS_CONTEXT, SettingsAction, SettingsContext } from '../../../shared/components/settings-context';
 import { VersionLogApiService, VersionLogRow } from '../version-log-api.service';
@@ -29,9 +28,8 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
     ClrIcon,
     ClrSpinnerModule,
     DataTableComponent,
-    ConfirmDialogComponent,
     TooltipCellComponent,
-  ClrModalModule],
+    ClrModalModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -163,16 +161,14 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
       </div>
 
       @if (showDeleteConfirm()) {
-        <app-confirm-dialog
-          [open]="true"
-          [title]="'确认删除'"
-          [content]="'确定要删除版本「' + (itemToDelete()?.version ?? '') + '」吗？此操作不可撤销。'"
-          [severity]="'warning'"
-          [confirmText]="'删除'"
-          [cancelText]="'取消'"
-          (confirmed)="confirmDelete()"
-          (cancelled)="cancelDelete()"
-        ></app-confirm-dialog>
+        <clr-modal [clrModalOpen]="showDeleteConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="cancelDelete()">
+          <h3 class="modal-title">确认删除</h3>
+          <div class="modal-body">确定要删除版本「{{ itemToDelete()?.version ?? '' }}」吗？此操作不可撤销。</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" (click)="cancelDelete()">取消</button>
+            <button type="button" class="btn btn-primary" (click)="confirmDelete()">删除</button>
+          </div>
+        </clr-modal>
       }
 
       @if (showDetailPanel()) {

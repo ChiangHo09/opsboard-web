@@ -5,11 +5,11 @@ import {
   signal,
 } from '@angular/core';
 import { ClrButtonModule, ClrIcon } from '@clr/angular';
+import { ClrModalModule } from '@clr/angular/modal';
 import { environment } from '../../../../environments/environment';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { SecurityApiService } from '../security-api.service';
-import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 
 interface RotateResult {
   total: number;
@@ -22,7 +22,7 @@ interface RotateResult {
 @Component({
   selector: 'app-developer-options-tab',
   standalone: true,
-  imports: [ClrIcon, ClrButtonModule, ConfirmDialogComponent],
+  imports: [ClrIcon, ClrButtonModule, ClrModalModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="dev-options-tab">
@@ -90,16 +90,14 @@ interface RotateResult {
     </div>
 
     @if (showRotateConfirm()) {
-      <app-confirm-dialog
-        [open]="true"
-        [title]="'确认执行密钥轮转'"
-        [content]="'密钥轮转会遍历全部历史工单并使用当前密钥重新加密，数据量大时耗时较长。确定继续吗？'"
-        [severity]="'warning'"
-        [confirmText]="'执行轮转'"
-        [cancelText]="'取消'"
-        (confirmed)="executeRotate()"
-        (cancelled)="showRotateConfirm.set(false)"
-      ></app-confirm-dialog>
+      <clr-modal [clrModalOpen]="showRotateConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showRotateConfirm.set($event)">
+        <h3 class="modal-title">确认执行密钥轮转</h3>
+        <div class="modal-body">密钥轮转会遍历全部历史工单并使用当前密钥重新加密，数据量大时耗时较长。确定继续吗？</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" (click)="showRotateConfirm.set(false)">取消</button>
+          <button type="button" class="btn btn-primary" (click)="executeRotate()">执行轮转</button>
+        </div>
+      </clr-modal>
     }
   `,
   styles: [

@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { ClrModalModule } from '@clr/angular';
 
 /**
- * 确认对话框组件
- * 封装 ClrModal，提供标准的确认/取消交互
+ * @deprecated 详情页确认对话框已由原生 Clarity modal 的 modal-title + modal-footer 统一管理，
+ * 该组件不再被任何详情页使用，保留待后续清理。
  */
 @Component({
   selector: 'app-confirm-dialog',

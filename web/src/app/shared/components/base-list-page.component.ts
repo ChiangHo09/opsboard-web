@@ -25,7 +25,6 @@ import { handleAsyncError } from '../utils/error-handler';
 import { DataTableComponent, DataGridColumn } from './data-table.component';
 export type { DataGridColumn } from './data-table.component';
 import { ActionButtonsComponent } from './action-buttons.component';
-import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { DetailLoadingComponent } from './detail-loading.component';
 
 export interface SearchFormContext<T> {
@@ -42,7 +41,6 @@ export interface SearchFormContext<T> {
     ClrModalModule,
     DataTableComponent,
     ActionButtonsComponent,
-    ConfirmDialogComponent,
     DetailLoadingComponent,
     NgComponentOutlet
   ],
@@ -120,16 +118,14 @@ export interface SearchFormContext<T> {
       </div>
 
       @if (showDeleteConfirm()) {
-        <app-confirm-dialog
-          [open]="true"
-          [title]="'确认删除'"
-          [content]="'确定要删除这条记录吗？此操作不可撤销。'"
-          [severity]="'warning'"
-          [confirmText]="'删除'"
-          [cancelText]="'取消'"
-          (confirmed)="confirmDelete()"
-          (cancelled)="cancelDelete()"
-        ></app-confirm-dialog>
+        <clr-modal [clrModalOpen]="showDeleteConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="cancelDelete()">
+          <h3 class="modal-title">确认删除</h3>
+          <div class="modal-body">确定要删除这条记录吗？此操作不可撤销。</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" (click)="cancelDelete()">取消</button>
+            <button type="button" class="btn btn-primary" (click)="confirmDelete()">删除</button>
+          </div>
+        </clr-modal>
       }
 
       @if (showDetailPanel()) {

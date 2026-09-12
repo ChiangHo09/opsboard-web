@@ -14,8 +14,8 @@ import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClarityModule } from '@clr/angular';
+import { ClrModalModule } from '@clr/angular/modal';
 
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { RegionCascaderComponent, type RegionSelection } from '../../shared/components/region-cascader.component';
 import type { Region as ClarityRegion } from '../../shared/components/region-cascader.component';
 import {
@@ -54,7 +54,7 @@ interface TargetGroup {
     ClrSelectModule,
     ClrTextareaModule,
     ClarityModule,
-    ConfirmDialogComponent,
+    ClrModalModule,
     RegionCascaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
