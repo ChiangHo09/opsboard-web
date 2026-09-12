@@ -141,7 +141,7 @@ export interface SearchFormContext<T> {
               <span class="edit-tag">编辑中</span>
             }
           </h3>
-          <div class="modal-body">
+          <div class="modal-body detail-modal-body">
             @if (detailLoading()) {
               <app-detail-loading></app-detail-loading>
             } @else if (detailError()) {

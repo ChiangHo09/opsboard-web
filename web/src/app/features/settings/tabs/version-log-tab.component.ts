@@ -184,7 +184,7 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
               <span class="edit-tag">编辑中</span>
             }
           </h3>
-          <div class="modal-body">
+          <div class="modal-body detail-modal-body">
             <ng-container #detailContainer></ng-container>
           </div>
           <div class="modal-footer">

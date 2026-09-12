@@ -196,3 +196,41 @@ $sidebar-transition-easing: ease-in-out;
   flex: 1 !important;
   min-height: 0 !important;
 }
+
+/* 详情页 Modal 固定高度与内部活动组件（文本框）限制 */
+
+/* 详情页 Modal 固定高度，不允许 modal 内部出现滚动 */
+.detail-modal-body {
+  height: 65vh;
+  max-height: 65vh;
+  overflow: hidden !important; 
+  display: flex;
+  flex-direction: column;
+}
+
+/* 防止内部的大容器产生意外的滚动条 */
+.detail-modal-body .detail-content,
+.detail-modal-body .form-grid {
+  overflow: hidden;
+}
+
+/* 内部活动组件（文本框）不允许超出预留给它的空间，且只有它内部可以滚动 */
+.detail-modal-body textarea,
+.detail-modal-body .clr-textarea {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  resize: none !important;
+  overflow-y: auto !important;
+}
+
+
+/* 移除详情页内部包装层的额外边距，并适当减小 modal-body 默认的上下边界，使整体更紧凑 */
+.detail-modal-body {
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;
+}
+
+.detail-modal-body .detail-content,
+.detail-modal-body .detail-form {
+  padding: 0 !important;
+}
