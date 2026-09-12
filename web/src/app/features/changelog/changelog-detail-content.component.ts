@@ -37,7 +37,7 @@ import { AuthService } from '../../core/auth/auth.service';
     @media (max-width: 600px) { .three-col-row { grid-template-columns: 1fr; } }
     .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: var(--app-p2-font-size); margin-top: 0.25rem; }
     .searchable-wrapper { position: relative; }
-    ::ng-deep .searchable-wrapper .clr-input-wrapper { position: relative; padding-right: 28px; }
+    ::ng-deep .searchable-wrapper .clr-input { padding-right: 28px !important; }
     .search-clear { position: absolute; right: 6px; bottom: 8px; background: none; border: none; cursor: pointer; color: var(--cds-global-color-gray-600, #6a6a6a); font-size: 16px; line-height: 1; padding: 2px 4px; z-index: 10; }
     .search-clear:hover { color: var(--cds-global-color-gray-800, #313131); }
     .search-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 100; background: white; border: 1px solid var(--cds-global-color-gray-400, #9a9a9a); border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); margin-top: 2px; max-height: 200px; overflow-y: auto; }
@@ -50,8 +50,8 @@ import { AuthService } from '../../core/auth/auth.service';
     ::ng-deep .form-grid .clr-input-wrapper,
     ::ng-deep .form-grid .clr-input-group,
     ::ng-deep .form-grid .clr-select-wrapper {
-      width: 100%;
-      max-width: 100%;
+      width: 100% !important;
+      max-width: 100% !important;
     }
     ::ng-deep .form-grid .clr-input,
     ::ng-deep .form-grid .clr-select {
