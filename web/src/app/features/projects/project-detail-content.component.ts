@@ -13,7 +13,7 @@ import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
-import { DetailHeaderComponent } from '../../shared/components/detail-header.component';
+
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { SearchableSelectComponent, SelectOption } from '../../shared/components/searchable-select.component';
 import { NotificationService } from '../../core/notify/notification.service';
@@ -26,7 +26,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
 @Component({
   selector: 'app-project-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, DetailHeaderComponent, ConfirmDialogComponent, SearchableSelectComponent],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, ConfirmDialogComponent, SearchableSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
@@ -39,11 +39,6 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
   `],
   template: `
     <div class="detail-content">
-      @if (isEditing()) {
-        <app-detail-header [title]="headerTitle()" [isSaving]="saving()" (closeClick)="onCancel()" (saveClick)="onSave()"></app-detail-header>
-      } @else {
-        <app-detail-header [title]="headerTitle()" [readOnly]="headerReadOnly()" (closeClick)="onCancel()" (editClick)="onEdit()"></app-detail-header>
-      }
       <div class="form-grid">
         <clr-input-container>
           <label>项目名称{{ isEditing() ? ' *' : '' }}</label>
@@ -70,12 +65,6 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
         </clr-textarea-container>
       </div>
       @if (validationError()) { <div class="error-text">{{ validationError() }}</div> }
-      <div class="button-row">
-        @if (isEditing()) {
-          <button type="button" class="btn btn-outline" (click)="onCancel()">取消</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="onSave()">{{ saving() ? '保存中...' : (isNew() ? '创建' : '保存') }}</button>
-        }
-      </div>
     </div>
     @if (showUnsavedConfirm()) {
       <app-confirm-dialog [open]="true" [title]="'未保存的更改'" [content]="'当前有未保存的更改，确定要放弃吗？'" [severity]="'warning'" [confirmText]="'放弃'" [cancelText]="'继续编辑'" (confirmed)="confirmDiscard()" (cancelled)="showUnsavedConfirm.set(false)"></app-confirm-dialog>
@@ -108,8 +97,6 @@ export class ProjectDetailContentComponent {
   readonly isEditing = signal(false);
   readonly isNew = computed(() => !this.item());
   readonly canEdit = computed(() => this.auth.hasPermission('project:update'));
-  readonly headerTitle = computed(() => this.isNew() ? '新建项目' : (this.isEditing() ? '编辑项目' : '项目详情'));
-  readonly headerReadOnly = computed(() => !this.isNew() && !this.isEditing());
   readonly customerOptions = computed<SelectOption<string>[]>(() => this.customers().map((customer) => ({ value: customer.id, label: customer.customerName })));
   readonly deploymentTypeLabel = computed(() => this.deploymentTypes().find((type) => type.codeValue === this.deploymentType())?.codeLabel ?? this.deploymentType());
   private readonly original = signal({ projectName: '', customerId: '', customerName: '', deploymentType: '', description: '', version: undefined as number | undefined });

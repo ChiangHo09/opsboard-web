@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
-import { DetailHeaderComponent } from '../../shared/components/detail-header.component';
+
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { SearchableSelectComponent, SelectOption } from '../../shared/components/searchable-select.component';
 import { RegionCascaderComponent, RegionSelection, Region as CascaderRegion } from '../../shared/components/region-cascader.component';
@@ -27,15 +27,10 @@ interface CustomerGroup {
 @Component({
   selector: 'app-server-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, DetailHeaderComponent, ConfirmDialogComponent, SearchableSelectComponent, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ConfirmDialogComponent, SearchableSelectComponent, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="detail-content">
-      @if (editing()) {
-        <app-detail-header [title]="headerTitle()" [isSaving]="saving()" (closeClick)="onCancel()" (saveClick)="onSave()" />
-      } @else {
-        <app-detail-header [title]="headerTitle()" [readOnly]="headerReadOnly()" (closeClick)="onCancel()" (editClick)="startEdit()" />
-      }
       @if (missingHardware()) { <div class="alert alert-warning">该服务器尚未录入硬件信息</div> }
       @if (missingDisks()) { <div class="alert alert-warning">该服务器尚未录入磁盘分区信息</div> }
       <div class="form-grid">
@@ -105,8 +100,6 @@ export class ServerDetailContentComponent {
   readonly version = signal<number | undefined>(undefined);
   readonly isNew = computed(() => !this.item());
   readonly canEdit = inject(AuthService).hasPermission('server:update');
-  readonly headerTitle = computed(() => this.isNew() ? '新建服务器' : this.item()!.serverName);
-  readonly headerReadOnly = computed(() => !this.isNew() && !this.editing());
   readonly missingHardware = computed(() => !this.isNew() && this.item()?.hasHardware === false);
   readonly missingDisks = computed(() => !this.isNew() && this.item()?.hasDisks === false);
   private readonly api = inject(ServersApiService);

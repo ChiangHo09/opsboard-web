@@ -14,7 +14,7 @@ import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClarityModule } from '@clr/angular';
-import { DetailHeaderComponent } from '../../shared/components/detail-header.component';
+
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { RegionCascaderComponent, type RegionSelection } from '../../shared/components/region-cascader.component';
 import type { Region as ClarityRegion } from '../../shared/components/region-cascader.component';
@@ -54,7 +54,6 @@ interface TargetGroup {
     ClrSelectModule,
     ClrTextareaModule,
     ClarityModule,
-    DetailHeaderComponent,
     ConfirmDialogComponent,
     RegionCascaderComponent,
   ],
@@ -105,8 +104,7 @@ export class MaintenanceDetailContentComponent {
   readonly isNew = computed(() => !this.item());
   readonly isEditing = signal(true);
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('maintenance:update'));
-  readonly headerTitle = computed(() => this.isNew() ? '新建维护任务' : (this.isEditing() ? '编辑维护任务' : '维护任务详情'));
-  readonly headerReadOnly = computed(() => !this.isEditing() || !this.canEdit());
+
   private originalRow = signal<MaintenanceRow | null>(null);
 
   private keyCounter = 0;

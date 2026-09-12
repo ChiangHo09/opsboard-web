@@ -12,7 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
-import { DetailHeaderComponent } from '../../shared/components/detail-header.component';
+
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import {
   RegionCascaderComponent,
@@ -38,7 +38,6 @@ interface RegionPath {
     ClrInputModule,
     ClrTextareaModule,
     ClrFormsModule,
-    DetailHeaderComponent,
     ConfirmDialogComponent,
     RegionCascaderComponent,
   ],
@@ -59,22 +58,6 @@ interface RegionPath {
   ],
   template: `
     <div class="detail-content">
-      @if (isEditing()) {
-        <app-detail-header
-          [title]="headerTitle()"
-          [isSaving]="saving()"
-          (closeClick)="onCancel()"
-          (saveClick)="onSave()"
-        ></app-detail-header>
-      } @else {
-        <app-detail-header
-          [title]="headerTitle()"
-          [readOnly]="headerReadOnly()"
-          (closeClick)="onCancel()"
-          (editClick)="onEdit()"
-        ></app-detail-header>
-      }
-
       @if (!isEditing()) {
         <div class="form-grid">
           <div class="field-readonly"><span class="field-label">客户名称</span><span class="field-value">{{ customerName() || '-' }}</span></div>
@@ -122,13 +105,6 @@ interface RegionPath {
         @if (validationError()) {
           <div class="error-text">{{ validationError() }}</div>
         }
-
-        <div class="button-row">
-          <button type="button" class="btn btn-outline" (click)="onCancel()">取消</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving() || regionsLoading()" (click)="onSave()">
-            {{ saving() ? '保存中...' : (isNew() ? '创建' : '保存') }}
-          </button>
-        </div>
       }
     </div>
 
@@ -179,8 +155,6 @@ export class CustomerDetailContentComponent {
   readonly isNew = computed(() => !this.source());
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('customer:update'));
   readonly isEditing = signal(true);
-  readonly headerTitle = computed(() => this.isNew() ? '新建客户' : (this.isEditing() ? '编辑客户' : '客户详情'));
-  readonly headerReadOnly = computed(() => !this.isEditing() || !this.canEdit());
 
   private hasChanges = computed(() => {
     const o = this.original();
@@ -196,7 +170,7 @@ export class CustomerDetailContentComponent {
     effect(() => {
       const row = this.source();
       this.resetForm(row);
-      this.isEditing.set(!row || this.auth.hasPermission('customer:update'));
+      this.isEditing.set(!row);
       if (!this.regions().length) this.loadRegions();
     });
   }
@@ -275,7 +249,7 @@ export class CustomerDetailContentComponent {
   confirmDiscard(): void {
     this.showUnsavedConfirm.set(false);
     this.resetForm(this.source());
-    this.isEditing.set(!this.source() || this.auth.hasPermission('customer:update'));
+    this.isEditing.set(!this.source());
     if (this.source()) this.isEditing.set(false);
     else this.closed.emit();
   }

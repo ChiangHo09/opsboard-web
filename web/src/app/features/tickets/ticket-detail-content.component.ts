@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { DetailHeaderComponent } from '../../shared/components/detail-header.component';
+
 import { SanitizeHtmlPipe } from '../../shared/pipes/sanitize-html.pipe';
 import { GoNullTimePipe } from '../../shared/pipes/go-null-time.pipe';
 import { TicketApiService, TicketDetail } from './ticket-api.service';
@@ -14,7 +14,6 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
   standalone: true,
   imports: [
     CommonModule,
-    DetailHeaderComponent,
     SanitizeHtmlPipe,
     GoNullTimePipe,
     BackupTicketPrintComponent,
@@ -61,17 +60,11 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
 
     <div class="detail-content">
       <div class="header-row">
-        <app-detail-header [title]="'工单详情'" (closeClick)="closeClick.emit()" />
         <span class="header-chip header-chip-primary">{{ item().ticketType }}</span>
         <span class="header-chip" [class]="item().status === '完成' ? 'header-chip-success' : 'header-chip-warning'">{{ item().status }}</span>
       </div>
 
-      <div class="button-row">
-        @if (canJumpToSource()) {
-          <button type="button" class="btn btn-outline btn-sm" (click)="handleJumpToSource()">跳转到源</button>
-        }
-        <button type="button" class="btn btn-outline btn-sm" (click)="handlePrint()">打印工单</button>
-      </div>
+      
 
       <div class="field-grid">
         <div class="field-readonly">

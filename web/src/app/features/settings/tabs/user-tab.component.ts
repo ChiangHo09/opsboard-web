@@ -9,7 +9,7 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
+import {  ClrIcon, ClrSpinnerModule , ClrModalModule } from '@clr/angular';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
@@ -37,7 +37,7 @@ function normalizeRoleCode(code: string): string {
 @Component({
   selector: 'app-user-tab',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ConfirmDialogComponent],
+  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ConfirmDialogComponent, ClrModalModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -114,6 +114,15 @@ function normalizeRoleCode(code: string): string {
         flex: 1;
         overflow-y: auto;
       }
+      .edit-tag {
+        margin-left: 8px;
+        font-size: 12px;
+        background: var(--cds-alias-status-info-shade, #007cbb);
+        color: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        vertical-align: middle;
+      }
     `,
   ],
   template: `
@@ -174,9 +183,34 @@ function normalizeRoleCode(code: string): string {
       }
 
       @if (showDetailPanel()) {
-        <div class="detail-panel">
-          <div class="detail-panel-content" #detailContainer></div>
-        </div>
+        <clr-modal
+          [clrModalOpen]="showDetailPanel()"
+          [clrModalSize]="'lg'"
+          [clrModalClosable]="true"
+          (clrModalOpenChange)="closeDetail()"
+        >
+          <h3 class="modal-title">
+            {{ detailInstance()?.headerTitle?.() || '详情' }}
+            @if (detailInstance()?.isEditing?.() && !detailInstance()?.isNew?.()) {
+              <span class="edit-tag">编辑中</span>
+            }
+          </h3>
+          <div class="modal-body">
+            <ng-container #detailContainer></ng-container>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" (click)="detailInstance()?.onCancel ? detailInstance().onCancel() : closeDetail()">取消</button>
+            @if (detailInstance()?.isEditing?.()) {
+               <button type="button" class="btn btn-primary" 
+                       [disabled]="detailInstance()?.saving?.()" 
+                       (click)="detailInstance().onSave()">
+                 {{ detailInstance()?.saving?.() ? '保存中...' : (detailInstance()?.isNew?.() ? '创建' : '保存') }}
+               </button>
+            } @else if (detailInstance()?.canEdit?.()) {
+               <button type="button" class="btn btn-primary" (click)="detailInstance().onEdit()">编辑</button>
+            }
+          </div>
+        </clr-modal>
       }
     </div>
   `,
@@ -202,6 +236,7 @@ export class UserTabComponent {
   readonly itemToDelete = signal<UserRowWithId | null>(null);
   readonly selectedRow = signal<UserRowWithId | null>(null);
   readonly showDetailPanel = signal(false);
+  readonly detailInstance = signal<any>(null);
 
   private roleNameMap = new Map<string, string>();
   private searchFormRef?: ComponentRef<UserSearchFormComponent>;
@@ -248,7 +283,8 @@ export class UserTabComponent {
       this.detailRef = undefined;
       if (container) {
         this.detailRef = container.createComponent(UserDetailContentComponent);
-        this.detailRef.setInput('item', row);
+        this.detailRef.setInput('item', row); 
+        this.detailInstance.set(this.detailRef.instance);
         const sub = new Subscription(() => {
           this.detailRef?.destroy();
           this.detailRef = undefined;
@@ -346,6 +382,7 @@ export class UserTabComponent {
 
   closeDetail(): void {
     this.showDetailPanel.set(false);
+    this.detailInstance.set(null);
     this.selectedRow.set(null);
     this.detailSub?.unsubscribe();
     this.detailSub = null;

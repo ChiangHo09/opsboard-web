@@ -1,20 +1,4 @@
 <div class="detail-content">
-  @if (isEditing()) {
-    <app-detail-header
-      [title]="headerTitle()"
-      [isSaving]="saving()"
-      (closeClick)="onCancel()"
-      (saveClick)="onSave()"
-    ></app-detail-header>
-  } @else {
-    <app-detail-header
-      [title]="headerTitle()"
-      [readOnly]="headerReadOnly()"
-      (closeClick)="onCancel()"
-      (editClick)="onEdit()"
-    ></app-detail-header>
-  }
-
   @if (!isEditing()) {
     <div class="form-grid">
       <div class="field-readonly"><span class="field-label">任务名称</span><span class="field-value">{{ taskName() || '-' }}</span></div>
@@ -265,13 +249,6 @@
       @if (errorMessage()) {
         <div class="error-text full-width">{{ errorMessage() }}</div>
       }
-
-      <div class="button-row full-width">
-        <button class="btn btn-outline" (click)="onCancel()">取消</button>
-        <button class="btn btn-primary" (click)="onSave()" [disabled]="saving()">
-          {{ saving() ? '保存中...' : (isNew() ? '创建' : '保存') }}
-        </button>
-      </div>
     </div>
   }
 

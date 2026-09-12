@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 
+/**
+ * @deprecated 详情页标题栏已由 Clarity modal 的 modal-title + modal-footer 统一管理，
+ * 该组件不再被任何 DetailContent 使用，保留待后续清理。
+ */
 @Component({
   selector: 'app-detail-header',
   standalone: true,

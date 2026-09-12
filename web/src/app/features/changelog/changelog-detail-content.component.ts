@@ -13,7 +13,7 @@ import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
-import { DetailHeaderComponent } from '../../shared/components/detail-header.component';
+
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
@@ -26,7 +26,7 @@ import { AuthService } from '../../core/auth/auth.service';
 @Component({
   selector: 'app-changelog-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, DetailHeaderComponent, ConfirmDialogComponent],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
@@ -49,22 +49,6 @@ import { AuthService } from '../../core/auth/auth.service';
   `],
   template: `
     <div class="detail-content">
-      @if (isEditing()) {
-        <app-detail-header
-          [title]="headerTitle()"
-          [isSaving]="saving()"
-          (closeClick)="onCancel()"
-          (saveClick)="onSave()"
-        ></app-detail-header>
-      } @else {
-        <app-detail-header
-          [title]="headerTitle()"
-          [readOnly]="headerReadOnly()"
-          (closeClick)="onCancel()"
-          (editClick)="onEdit()"
-        ></app-detail-header>
-      }
-
       @if (!isEditing()) {
         <div class="form-grid">
           <div class="field-readonly"><span class="field-label">客户名称</span><span class="field-value">{{ customerName() || '-' }}</span></div>
@@ -148,13 +132,6 @@ import { AuthService } from '../../core/auth/auth.service';
         @if (validationError()) {
           <div class="error-text">{{ validationError() }}</div>
         }
-
-        <div class="button-row">
-          <button type="button" class="btn btn-outline" (click)="onCancel()">取消</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="onSave()">
-            {{ saving() ? '保存中...' : (isNew() ? '创建' : '保存') }}
-          </button>
-        </div>
       }
     </div>
 
@@ -228,9 +205,6 @@ export class ChangelogDetailContentComponent {
     return this.isNew() || true; // For now, allow edit. We will replace this with proper AuthService.
   });
   
-  readonly headerTitle = computed(() => this.isNew() ? '新建更新日志' : (this.isEditing() ? '编辑更新日志' : '更新日志详情'));
-  readonly headerReadOnly = computed(() => !this.isEditing() || !this.canEdit());
-
   readonly updateTypeLabel = computed(() => this.updateTypes().find((t) => t.codeValue === this.updateType())?.codeLabel ?? this.updateType());
   readonly statusLabel = computed(() => this.taskStatuses().find((s) => s.codeValue === this.status())?.codeLabel ?? this.status());
 
@@ -247,7 +221,7 @@ export class ChangelogDetailContentComponent {
   constructor() {
     effect(() => {
       const row = this.item();
-      this.isEditing.set(!row || this.auth.hasPermission('changelog:update')); // Assuming if you have update permission, you can edit. Actually, let's just use `!row`.
+      this.isEditing.set(!row); // Assuming if you have update permission, you can edit. Actually, let's just use `!row`.
       if (row) {
         this.customerName.set(row.customerName);
         this.updateType.set(row.updateType);
@@ -376,7 +350,7 @@ export class ChangelogDetailContentComponent {
       this.updateTime.set(row.updateTime);
       this.updateContent.set(row.updateContent);
     }
-    this.isEditing.set(!row || this.auth.hasPermission('changelog:update'));
+    this.isEditing.set(!row);
     if (row) this.isEditing.set(false);
     else this.closed.emit();
   }

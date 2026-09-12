@@ -12,7 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrFormsModule } from '@clr/angular/forms';
-import { DetailHeaderComponent } from '../../../shared/components/detail-header.component';
+
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
@@ -39,7 +39,6 @@ function normalizeRoleCode(code: string): string {
     ClrInputModule,
     ClrSelectModule,
     ClrFormsModule,
-    DetailHeaderComponent,
     ConfirmDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,22 +89,6 @@ function normalizeRoleCode(code: string): string {
   ],
   template: `
     <div class="detail-content">
-      @if (isEditing()) {
-        <app-detail-header
-          [title]="headerTitle()"
-          [isSaving]="saving()"
-          (closeClick)="onCancel()"
-          (saveClick)="onSave()"
-        ></app-detail-header>
-      } @else {
-        <app-detail-header
-          [title]="headerTitle()"
-          [readOnly]="headerReadOnly()"
-          (closeClick)="onCancel()"
-          (editClick)="onEdit()"
-        ></app-detail-header>
-      }
-
       @if (!isEditing()) {
         <div class="form-grid">
           <div class="field-readonly">
@@ -242,13 +225,6 @@ function normalizeRoleCode(code: string): string {
         @if (validationError()) {
           <div class="error-text">{{ validationError() }}</div>
         }
-
-        <div class="button-row">
-          <button type="button" class="btn btn-outline" (click)="onCancel()">取消</button>
-          <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="onSave()">
-            {{ saving() ? '保存中...' : (isNew() ? '创建' : '保存') }}
-          </button>
-        </div>
       }
     </div>
 
@@ -306,14 +282,6 @@ export class UserDetailContentComponent {
     return this.isNew() || this.isMe() || true; // Replace with auth logic. Assuming auth logic in AuthService: `this.auth.hasPermission('settings:update')`
   });
 
-  readonly headerReadOnly = computed(() => !this.isEditing() || !this.canEdit());
-
-  readonly headerTitle = computed(() => {
-    if (this.isNew()) return '新建用户';
-    if (this.isMe()) return '个人设置';
-    return this.isEditing() ? '编辑用户' : '用户详情';
-  });
-
   readonly roleName = computed(() => {
     const rc = this.roleCode();
     return this.roles().find((r) => r.code === rc)?.name || rc;
@@ -338,7 +306,7 @@ export class UserDetailContentComponent {
 
     effect(() => {
       const row = this.item();
-      this.isEditing.set(!row || this.isMe()); // Personal settings open directly in edit mode, new opens in edit mode
+      this.isEditing.set(!row); // Personal settings open directly in edit mode, new opens in edit mode
       if (row) {
         const rc = normalizeRoleCode(row.roleCode);
         this.username.set(row.username);
@@ -420,7 +388,7 @@ export class UserDetailContentComponent {
       this.password.set('');
       this.confirmPassword.set('');
       this.oldPassword.set('');
-      this.isEditing.set(this.isMe());
+      this.isEditing.set(false);
     } else {
       this.closed.emit();
     }

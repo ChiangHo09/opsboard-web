@@ -139,12 +139,30 @@ export interface SearchFormContext<T> {
           [clrModalClosable]="true"
           (clrModalOpenChange)="onModalClose($event)"
         >
-          <h3 class="modal-title">详情</h3>
-          <div class="modal-body" #detailContainer>
+          <h3 class="modal-title">
+            {{ detailInstance()?.headerTitle?.() || '详情' }}
+            @if (detailInstance()?.isEditing?.() && !detailInstance()?.isNew?.()) {
+              <span class="edit-tag">编辑中</span>
+            }
+          </h3>
+          <div class="modal-body">
             @if (detailLoading()) {
               <app-detail-loading></app-detail-loading>
             } @else if (detailError()) {
               <div class="detail-error">{{ detailError() }}</div>
+            }
+            <ng-container #detailContainer></ng-container>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" (click)="detailInstance()?.onCancel ? detailInstance()!.onCancel!() : closeDetail()">取消</button>
+            @if (detailInstance()?.isEditing?.()) {
+              <button type="button" class="btn btn-primary"
+                      [disabled]="detailInstance()?.saving?.()"
+                      (click)="detailInstance()!.onSave!()">
+                {{ detailInstance()?.saving?.() ? '保存中...' : (detailInstance()?.isNew?.() ? '创建' : '保存') }}
+              </button>
+            } @else if (detailInstance()?.canEdit?.()) {
+              <button type="button" class="btn btn-primary" (click)="detailInstance()!.onEdit!()">编辑</button>
             }
           </div>
         </clr-modal>
@@ -250,6 +268,15 @@ export interface SearchFormContext<T> {
         color: var(--cds-alias-status-danger-shade, #c21d00);
         text-align: center;
       }
+      .edit-tag {
+        margin-left: 8px;
+        font-size: 12px;
+        background: var(--cds-alias-status-info-shade, #007cbb);
+        color: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        vertical-align: middle;
+      }
       .loading-state,
       .empty-state {
         display: flex;
@@ -313,6 +340,16 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
   readonly showDetailPanel = signal(false);
   readonly detailLoading = signal(false);
   readonly detailError = signal('');
+  readonly detailInstance = signal<{
+    headerTitle?: () => string;
+    isEditing?: () => boolean;
+    isNew?: () => boolean;
+    canEdit?: () => boolean;
+    saving?: () => boolean;
+    onEdit?: () => void;
+    onCancel?: () => void;
+    onSave?: () => void;
+  } | null>(null);
 
   private readonly notification = inject(NotificationService);
   private readonly appRef = inject(ApplicationRef);
@@ -358,7 +395,25 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
         const instance = this.detailRef.instance as {
           saved?: { subscribe: (fn: () => void) => void };
           closed?: { subscribe: (fn: () => void) => void };
+          headerTitle?: { (): string };
+          isEditing?: { (): boolean };
+          isNew?: { (): boolean };
+          canEdit?: { (): boolean };
+          saving?: { (): boolean };
+          onEdit?: { (): void };
+          onCancel?: { (): void };
+          onSave?: { (): void };
         };
+        this.detailInstance.set({
+          headerTitle: instance.headerTitle?.bind(instance),
+          isEditing: instance.isEditing?.bind(instance),
+          isNew: instance.isNew?.bind(instance),
+          canEdit: instance.canEdit?.bind(instance),
+          saving: instance.saving?.bind(instance),
+          onEdit: instance.onEdit?.bind(instance),
+          onCancel: instance.onCancel?.bind(instance),
+          onSave: instance.onSave?.bind(instance),
+        });
         instance.saved?.subscribe(() => {
           this.closeDetail();
           this.loadData();
@@ -506,6 +561,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
     this.detailVersion++;
     this.detailLoading.set(false);
     this.detailError.set('');
+    this.detailInstance.set(null);
     this.showDetailPanel.set(false);
     this.selectedRow.set(null);
     if (this.detailRef) {

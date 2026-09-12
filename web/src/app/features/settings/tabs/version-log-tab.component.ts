@@ -10,7 +10,7 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
+import {  ClrIcon, ClrSpinnerModule , ClrModalModule } from '@clr/angular';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
@@ -31,7 +31,7 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
     DataTableComponent,
     ConfirmDialogComponent,
     TooltipCellComponent,
-  ],
+  ClrModalModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -105,6 +105,15 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
         gap: var(--app-spacing-2, 0.5rem);
         padding: 0 var(--app-spacing-4, 1rem) var(--app-spacing-3, 0.75rem);
       }
+      .edit-tag {
+        margin-left: 8px;
+        font-size: 12px;
+        background: var(--cds-alias-status-info-shade, #007cbb);
+        color: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        vertical-align: middle;
+      }
     `,
   ],
   template: `
@@ -167,25 +176,34 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
       }
 
       @if (showDetailPanel()) {
-        <div class="detail-panel">
-          <div class="detail-panel-header">
-            <h3>{{ selectedRow()?.id ? '编辑版本日志' : '新建版本日志' }}</h3>
-            <div class="detail-panel-actions">
-              @if (canDelete()) {
-                @if (selectedRow(); as row) {
-                  <button type="button" class="btn btn-danger btn-sm" (click)="requestDelete(row)">
-                    <cds-icon shape="trash" size="16"></cds-icon>
-                    删除
-                  </button>
-                }
-              }
-              <button type="button" class="btn btn-icon btn-sm" (click)="closeDetail()">
-                <cds-icon shape="close" size="16"></cds-icon>
-              </button>
-            </div>
+        <clr-modal
+          [clrModalOpen]="showDetailPanel()"
+          [clrModalSize]="'lg'"
+          [clrModalClosable]="true"
+          (clrModalOpenChange)="closeDetail()"
+        >
+          <h3 class="modal-title">
+            {{ detailInstance()?.headerTitle?.() || '详情' }}
+            @if (detailInstance()?.isEditing?.() && !detailInstance()?.isNew?.()) {
+              <span class="edit-tag">编辑中</span>
+            }
+          </h3>
+          <div class="modal-body">
+            <ng-container #detailContainer></ng-container>
           </div>
-          <div class="detail-panel-content" #detailContainer></div>
-        </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" (click)="detailInstance()?.onCancel ? detailInstance().onCancel() : closeDetail()">取消</button>
+            @if (detailInstance()?.isEditing?.()) {
+               <button type="button" class="btn btn-primary" 
+                       [disabled]="detailInstance()?.saving?.()" 
+                       (click)="detailInstance().onSave()">
+                 {{ detailInstance()?.saving?.() ? '保存中...' : (detailInstance()?.isNew?.() ? '创建' : '保存') }}
+               </button>
+            } @else if (detailInstance()?.canEdit?.()) {
+               <button type="button" class="btn btn-primary" (click)="detailInstance().onEdit()">编辑</button>
+            }
+          </div>
+        </clr-modal>
       }
     </div>
 
@@ -219,6 +237,7 @@ export class VersionLogTabComponent {
   readonly itemToDelete = signal<VersionLogRow | null>(null);
   readonly selectedRow = signal<VersionLogRow | null>(null);
   readonly showDetailPanel = signal(false);
+  readonly detailInstance = signal<any>(null);
 
   private searchFormRef?: ComponentRef<VersionLogSearchFormComponent>;
   private detailRef?: ComponentRef<VersionLogDetailContentComponent>;
@@ -348,6 +367,7 @@ export class VersionLogTabComponent {
 
   closeDetail(): void {
     this.showDetailPanel.set(false);
+    this.detailInstance.set(null);
     this.selectedRow.set(null);
     this.detailSub?.unsubscribe();
     this.detailSub = null;

@@ -16,14 +16,14 @@ import { ClrFormsModule } from '@clr/angular/forms';
 import { SysCodeApiService, SysCodeRow } from '../sys-code-api.service';
 import { NotificationService } from '../../../core/notify/notification.service';
 
-import { DetailHeaderComponent } from '../../../shared/components/detail-header.component';
+
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-sys-code-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, DetailHeaderComponent, ConfirmDialogComponent],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -39,22 +39,6 @@ import { AuthService } from '../../../core/auth/auth.service';
   ],
   template: `
     <div class="detail-form">
-      @if (isEditing()) {
-        <app-detail-header
-          [title]="headerTitle()"
-          [isSaving]="isSaving()"
-          (closeClick)="onCancel()"
-          (saveClick)="save()"
-        ></app-detail-header>
-      } @else {
-        <app-detail-header
-          [title]="headerTitle()"
-          [readOnly]="headerReadOnly()"
-          (closeClick)="onCancel()"
-          (editClick)="onEdit()"
-        ></app-detail-header>
-      }
-
       @if (!isEditing()) {
         <div class="form-grid">
           <div class="field-readonly"><span class="field-label">代码类别</span><span class="field-value">{{ formData.codeType || '-' }}</span></div>
@@ -126,13 +110,6 @@ import { AuthService } from '../../../core/auth/auth.service';
             </clr-textarea-container>
           </div>
         </div>
-
-        <div class="button-row">
-          <button type="button" class="btn btn-outline" (click)="onCancel()">取消</button>
-          <button type="button" class="btn btn-primary" [disabled]="isSaving()" (click)="save()">
-            {{ isSaving() ? '保存中...' : (isNew() ? '创建' : '保存') }}
-          </button>
-        </div>
       }
     </div>
 
@@ -185,8 +162,6 @@ export class SysCodeDetailContentComponent {
 
   readonly isNew = computed(() => !this.item());
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('settings:update'));
-  readonly headerTitle = computed(() => this.isNew() ? '新建数据字典' : (this.isEditing() ? '编辑数据字典' : '数据字典详情'));
-  readonly headerReadOnly = computed(() => !this.isEditing() || !this.canEdit());
 
   private loaded = false;
 

@@ -26,33 +26,17 @@ function today(): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-import { DetailHeaderComponent } from '../../../shared/components/detail-header.component';
+
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-version-log-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, RichTextEditorComponent, DetailHeaderComponent, ConfirmDialogComponent],
+  imports: [FormsModule, ClrInputModule, RichTextEditorComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="detail-content">
-      @if (isEditing()) {
-        <app-detail-header
-          [title]="headerTitle()"
-          [isSaving]="saving()"
-          (closeClick)="onCancel()"
-          (saveClick)="save()"
-        ></app-detail-header>
-      } @else {
-        <app-detail-header
-          [title]="headerTitle()"
-          [readOnly]="headerReadOnly()"
-          (closeClick)="onCancel()"
-          (editClick)="onEdit()"
-        ></app-detail-header>
-      }
-
       @if (!isEditing()) {
         <div class="field-grid">
           <div class="field-readonly"><span class="field-label">版本号</span><span class="field-value">{{ formVersion() || '-' }}</span></div>
@@ -94,18 +78,6 @@ import { AuthService } from '../../../core/auth/auth.service';
           @if (logContentEmpty()) {
             <span class="error-text">请输入变更内容</span>
           }
-        </div>
-
-        <div class="action-row">
-          <button type="button" class="btn btn-outline" (click)="onCancel()">取消</button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            [disabled]="saving()"
-            (click)="save()"
-          >
-            {{ item()?.id ? '更新' : '创建' }}
-          </button>
         </div>
       }
     </div>
@@ -174,13 +146,6 @@ import { AuthService } from '../../../core/auth/auth.service';
         font-size: var(--app-p2-font-size);
         color: var(--cds-alias-status-danger-shade, #c21d00);
       }
-      .action-row {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.5rem;
-        padding-top: 1rem;
-        border-top: 1px solid var(--cds-global-color-gray-200, #cccccc);
-      }
     `,
   ],
 })
@@ -204,8 +169,6 @@ export class VersionLogDetailContentComponent {
   readonly isEditing = signal(true);
   readonly isNew = computed(() => !this.item());
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('settings:update'));
-  readonly headerTitle = computed(() => this.isNew() ? '新建版本日志' : (this.isEditing() ? '编辑版本日志' : '版本日志详情'));
-  readonly headerReadOnly = computed(() => !this.isEditing() || !this.canEdit());
 
   private readonly original = signal<Record<string, string>>({});
 
@@ -271,7 +234,7 @@ export class VersionLogDetailContentComponent {
     }
   }
 
-  save(): void {
+  onSave(): void {
     const version = this.formVersion().trim();
     const buildDate = this.formBuildDate();
     if (!version || !buildDate || this.logContentEmpty()) {
