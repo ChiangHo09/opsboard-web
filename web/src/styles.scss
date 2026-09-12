@@ -208,11 +208,7 @@ $sidebar-transition-easing: ease-in-out;
   flex-direction: column;
 }
 
-/* 防止内部的大容器产生意外的滚动条 */
-.detail-modal-body .detail-content,
-.detail-modal-body .form-grid {
-  overflow: hidden;
-}
+
 
 /* 内部活动组件（文本框）不允许超出预留给它的空间，且只有它内部可以滚动 */
 .detail-modal-body textarea,

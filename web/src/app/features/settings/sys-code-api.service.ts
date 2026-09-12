@@ -56,7 +56,7 @@ export class SysCodeApiService {
       this.api
         .get<PaginatedResponse<BackendSysCodeRow>>('/sys-codes', { page: '1', size: '3000', type: codeType })
         .pipe(
-          map((res) => (res.data ?? []).map(adaptSysCode).filter(r => r.status === 1))
+          map((res) => (res.data ?? []).map(adaptSysCode))
         )
         .subscribe({ next: resolve, error: reject });
     });
@@ -170,7 +170,7 @@ function adaptSysCode(r: BackendSysCodeRow): SysCodeRow {
     sort: r.sort ?? 0,
     cssClass: r.cssClass ?? r.css_class ?? '',
     listClass: r.listClass ?? r.list_class ?? '',
-    status: r.status ?? 1,
+    status: (r.status !== undefined && r.status !== null) ? Number(r.status) : 0,
     remark: r.remark ?? '',
     createdAt: r.createdAt ?? r.created_at ?? '',
     updatedAt: r.updatedAt ?? r.updated_at ?? '',
