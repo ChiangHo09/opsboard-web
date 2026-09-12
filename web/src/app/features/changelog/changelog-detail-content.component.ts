@@ -22,11 +22,12 @@ import { CustomersApiService, CustomerRow } from '../customers/customers-api.ser
 import { ProjectsApiService, ProjectRow } from '../projects/projects-api.service';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { CustomSelectComponent } from '../../shared/components/custom-select.component';
 
 @Component({
   selector: 'app-changelog-detail-content',
   standalone: true,
-  imports: [CommonModule, FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, ClrModalModule],
+  imports: [CommonModule, FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, ClrModalModule, CustomSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
@@ -60,7 +61,8 @@ import { AuthService } from '../../core/auth/auth.service';
     }
     ::ng-deep .form-grid clr-input-container,
     ::ng-deep .form-grid clr-select-container,
-    ::ng-deep .form-grid clr-textarea-container {
+    ::ng-deep .form-grid clr-textarea-container,
+    .custom-field {
       display: flex;
       flex-direction: column;
       align-items: stretch;
@@ -108,30 +110,24 @@ import { AuthService } from '../../core/auth/auth.service';
         </div>
 
         <div class="three-col-row">
-          <clr-select-container>
-            <label>更新类型 *</label>
-            <select clrSelect [disabled]="!isEditing()" [value]="updateType()" (change)="updateType.set(toSelectVal($event))">
-              <option value="">请选择</option>
-              @for (t of updateTypes(); track t.codeValue) {
-                <option [value]="t.codeValue">{{ t.codeLabel }}</option>
-              }
-            </select>
-          </clr-select-container>
+          <div class="clr-form-control custom-field">
+            <label class="clr-control-label">更新类型 *</label>
+            <div class="clr-control-container">
+              <app-custom-select [options]="updateTypes()" valueKey="codeValue" labelKey="codeLabel" [value]="updateType()" (valueChange)="updateType.set($event)" [disabled]="!isEditing()" placeholder="请选择"></app-custom-select>
+            </div>
+          </div>
 
           <clr-input-container>
             <label>发布时间 *</label>
             <input clrInput type="datetime-local" [disabled]="!isEditing()" [value]="updateTime()" (input)="updateTime.set(toVal($event))" />
           </clr-input-container>
 
-          <clr-select-container>
-            <label>状态</label>
-            <select clrSelect [disabled]="!isEditing()" [value]="status()" (change)="status.set(toSelectVal($event))">
-              <option value="">请选择</option>
-              @for (s of taskStatuses(); track s.codeValue) {
-                <option [value]="s.codeValue">{{ s.codeLabel }}</option>
-              }
-            </select>
-          </clr-select-container>
+          <div class="clr-form-control custom-field">
+            <label class="clr-control-label">状态</label>
+            <div class="clr-control-container">
+              <app-custom-select [options]="taskStatuses()" valueKey="codeValue" labelKey="codeLabel" [value]="status()" (valueChange)="status.set($event)" [disabled]="!isEditing()" placeholder="请选择"></app-custom-select>
+            </div>
+          </div>
         </div>
 
         <clr-textarea-container class="full-width">
