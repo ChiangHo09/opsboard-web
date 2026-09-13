@@ -45,7 +45,9 @@ export type SelectionType = 'single' | 'multi' | 'none';
         (clrDgRefresh)="onRefresh($event)"
       >
         @for (col of columns(); track col.id) {
-          <clr-dg-column [style.width]="col.width ?? 'auto'">
+          <clr-dg-column
+            [style.width]="col.width ?? 'auto'"
+            [style.flex]="col.width ? '0 0 ' + col.width : '1 1 0'">
             <span [title]="col.label">{{ col.label }}</span>
           </clr-dg-column>
         }
@@ -60,7 +62,9 @@ export type SelectionType = 'single' | 'multi' | 'none';
           class="clickable-row"
         >
           @for (col of columns(); track col.id) {
-            <clr-dg-cell>
+            <clr-dg-cell
+              [style.width]="col.width ?? 'auto'"
+              [style.flex]="col.width ? '0 0 ' + col.width : '1 1 0'">
               @if (col.template) {
                 <ng-container
                   [ngTemplateOutlet]="col.template"
@@ -158,6 +162,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
         align-items: center !important;
         height: 100%;
         min-width: 0;
+        flex-shrink: 0;
       }
       .cell-text-overflow {
         display: block;
@@ -186,14 +191,12 @@ export type SelectionType = 'single' | 'multi' | 'none';
         justify-content: center !important;
         padding-top: 0 !important;
         padding-bottom: 0 !important;
-        min-width: 0;
       }
       /* Fix the inner column flex wrapper to fill the height */
       :host ::ng-deep .datagrid-header .datagrid-column-flex {
         display: flex !important;
         align-items: center !important;
         height: 100% !important;
-        min-width: 0;
         width: 100%;
       }
       :host ::ng-deep .datagrid-header .datagrid-column-title {

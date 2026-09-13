@@ -13,12 +13,11 @@ import { ChangelogApiService, ChangelogRow, ChangelogSearchParams } from './chan
 import { ChangelogSearchFormComponent } from './changelog-search-form.component';
 import { ChangelogDetailContentComponent } from './changelog-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
-import { RowActionsComponent } from '../../shared/components/row-actions.component';
 
 @Component({
   selector: 'app-changelog-page',
   standalone: true,
-  imports: [BaseListPageComponent, DatePipe, RowActionsComponent],
+  imports: [BaseListPageComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-base-list-page
@@ -35,22 +34,7 @@ import { RowActionsComponent } from '../../shared/components/row-actions.compone
       [canDelete]="auth.hasPermission('changelog:delete')"
       [canViewDetail]="auth.hasPermission('changelog:view_detail')"
       [canExport]="auth.hasPermission('changelog:export')"
-      [actionColumnTemplate]="rowActionsTpl()"
     />
-
-    <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
-      <app-row-actions
-        [showToggle]="auth.hasPermission('changelog:update')"
-        [toggleTitle]="row.status === '完成' ? '取消完成' : '标记为完成'"
-        [toggleIcon]="row.status === '完成' ? 'close' : 'check'"
-        [toggleColorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
-        [showDelete]="auth.hasPermission('changelog:delete')"
-        [deleteTitle]="'删除'"
-        [deleteAriaLabel]="'删除更新日志'"
-        (toggleClick)="toggleStatus(row)"
-        (deleteClick)="requestDelete?.(row)"
-      />
-    </ng-template>
 
     <ng-template #statusTpl let-row>
       @if (row.status === '完成') {
@@ -105,7 +89,6 @@ export class ChangelogPageComponent {
   readonly SearchFormType = ChangelogSearchFormComponent;
   readonly DetailType = ChangelogDetailContentComponent;
 
-  readonly rowActionsTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('actionsTpl');
   readonly rowStatusTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('statusTpl');
   readonly rowTimeTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('timeTpl');
   readonly rowContentTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('contentTpl');
@@ -120,10 +103,10 @@ export class ChangelogPageComponent {
   };
 
   readonly columns: DataGridColumn<ChangelogRow>[] = [
-    { id: 'customerName', label: '客户名称', field: 'customerName', width: '200px' },
-    { id: 'updateType', label: '更新类型', field: 'updateType', width: '100px' },
-    { id: 'status', label: '状态', width: '80px' },
-    { id: 'updateTime', label: '发布时间', width: '100px' },
+    { id: 'customerName', label: '客户名称', field: 'customerName', width: '22%' },
+    { id: 'updateType', label: '更新类型', field: 'updateType', width: '12%' },
+    { id: 'status', label: '状态', width: '10%' },
+    { id: 'updateTime', label: '发布时间', width: '14%' },
     { id: 'updateContent', label: '更新内容' }
   ];
 
@@ -152,17 +135,5 @@ export class ChangelogPageComponent {
         if (col) col.template = ct;
       }
     });
-  }
-
-  async toggleStatus(row: ChangelogRow): Promise<void> {
-    try {
-      if (row.status === '完成') {
-        await this.api.markAsPending(row.id);
-      } else {
-        await this.api.markAsCompleted(row.id);
-      }
-    } catch {
-      /* error handled by notification in BaseListPage if needed */
-    }
   }
 }
