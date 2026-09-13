@@ -13,6 +13,7 @@ import { CommonModule } from '@angular/common';
 import { ClrDatagrid, ClrDatagridPagination } from '@clr/angular';
 import { ClrDatagridModule } from '@clr/angular/data/datagrid';
 import { ClrSpinnerModule } from '@clr/angular';
+import { StripHtmlPipe } from '../pipes/strip-html.pipe';
 
 export interface DataGridColumn<T = unknown> {
   id: string;
@@ -28,7 +29,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
 @Component({
   selector: 'app-data-table',
   standalone: true,
-  imports: [CommonModule, ClrDatagridModule, ClrSpinnerModule],
+  imports: [CommonModule, ClrDatagridModule, ClrSpinnerModule, StripHtmlPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="data-table-container">
@@ -71,7 +72,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
                   [ngTemplateOutletContext]="{ $implicit: item }"
                 ></ng-container>
               } @else {
-                <span class="cell-text-overflow" [title]="item[col.field!]">{{ item[col.field!] }}</span>
+                <span class="cell-text-overflow" [title]="item[col.field!] | stripHtml">{{ item[col.field!] | stripHtml }}</span>
               }
             </clr-dg-cell>
           }

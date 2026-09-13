@@ -13,11 +13,12 @@ import { ChangelogApiService, ChangelogRow, ChangelogSearchParams } from './chan
 import { ChangelogSearchFormComponent } from './changelog-search-form.component';
 import { ChangelogDetailContentComponent } from './changelog-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
+import { StripHtmlPipe } from '../../shared/pipes/strip-html.pipe';
 
 @Component({
   selector: 'app-changelog-page',
   standalone: true,
-  imports: [BaseListPageComponent, DatePipe],
+  imports: [BaseListPageComponent, DatePipe, StripHtmlPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-base-list-page
@@ -51,7 +52,7 @@ import { BaseListPageComponent } from '../../shared/components/base-list-page.co
     </ng-template>
 
     <ng-template #contentTpl let-row>
-      <span class="cell-tooltip" [title]="row.updateContent">{{ row.updateContent }}</span>
+      <span class="cell-tooltip" [title]="row.updateContent | stripHtml">{{ row.updateContent | stripHtml }}</span>
     </ng-template>
   `,
   styles: [`

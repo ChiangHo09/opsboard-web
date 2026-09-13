@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ClrTooltipModule } from '@clr/angular/popover/tooltip';
+import { StripHtmlPipe } from '../pipes/strip-html.pipe';
 
 /**
  * 工具提示单元格组件
@@ -17,12 +18,12 @@ import { ClrTooltipModule } from '@clr/angular/popover/tooltip';
 @Component({
   selector: 'app-tooltip-cell',
   standalone: true,
-  imports: [ClrTooltipModule],
+  imports: [ClrTooltipModule, StripHtmlPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="tooltip-cell" #container>
       @if (isHtml()) {
-        <span [innerHTML]="content()"></span>
+        <span>{{ content() | stripHtml }}</span>
       } @else {
         <span>{{ content() }}</span>
       }
@@ -33,7 +34,7 @@ import { ClrTooltipModule } from '@clr/angular/popover/tooltip';
           </span>
           <clr-tooltip-content *clrIfOpen clrPosition="bottom-left">
             @if (isHtml()) {
-              <span [innerHTML]="content()"></span>
+              <span>{{ content() | stripHtml }}</span>
             } @else {
               {{ content() }}
             }
