@@ -98,7 +98,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
             <clr-dg-page-size [clrPageSizeOptions]="rowsPerPageOptions()">
               每页行数
             </clr-dg-page-size>
-            {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }} of {{ totalItems() }} 条
+            {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }} 共 {{ totalItems() }} 条
           </clr-dg-pagination>
         </clr-dg-footer>
       </clr-datagrid>
