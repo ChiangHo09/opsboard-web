@@ -1,16 +1,23 @@
-import { ChangeDetectionStrategy, Component, input, output, TemplateRef } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ClrIcon } from '@clr/angular';
 
 @Component({
   selector: 'app-row-actions',
   standalone: true,
-  imports: [ClrIcon, NgTemplateOutlet],
+  imports: [ClrIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="row-actions">
-      @if (customAction()) {
-        <ng-container [ngTemplateOutlet]="customAction()!"></ng-container>
+      @if (showCustom()) {
+        <button
+          type="button"
+          class="row-action-btn"
+          [class]="customColorClass()"
+          [title]="customTitle()"
+          (click)="customClick.emit(); $event.stopPropagation()"
+        >
+          <cds-icon [shape]="customIcon()" [size]="iconSize()"></cds-icon>
+        </button>
       }
       @if (showToggle()) {
         <button
@@ -41,16 +48,16 @@ import { ClrIcon } from '@clr/angular';
     .row-actions { display: flex; gap: var(--app-action-btn-gap, 0.375rem); align-items: center; }
     .row-action-btn {
       background: none;
-      border: var(--app-action-btn-border-width, 2px) solid currentColor;
+      border: none;
       cursor: pointer;
-      width: var(--app-action-btn-size, 2rem);
-      height: var(--app-action-btn-size, 2rem);
+      width: var(--app-action-btn-size, 1.5rem);
+      height: var(--app-action-btn-size, 1.5rem);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       border-radius: var(--app-action-btn-radius, 0.25rem);
       line-height: 1;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.15s ease;
     }
     .row-action-btn:hover {
       background-color: var(--app-action-btn-bg-hover, var(--cds-global-color-gray-50, #fafafa));
@@ -73,7 +80,10 @@ import { ClrIcon } from '@clr/angular';
   `],
 })
 export class RowActionsComponent {
-  readonly customAction = input<TemplateRef<unknown> | null>(null);
+  readonly showCustom = input(false);
+  readonly customIcon = input('');
+  readonly customTitle = input('');
+  readonly customColorClass = input('row-action-btn--action');
 
   readonly showToggle = input(false);
   readonly toggleTitle = input('');
@@ -86,6 +96,7 @@ export class RowActionsComponent {
 
   readonly iconSize = input('16');
 
+  readonly customClick = output<void>();
   readonly toggleClick = output<void>();
   readonly deleteClick = output<void>();
 }

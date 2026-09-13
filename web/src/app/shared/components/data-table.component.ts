@@ -50,7 +50,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
           </clr-dg-column>
         }
         @if (actionColumnTemplate()) {
-          <clr-dg-column [style.width]="'100px'">操作</clr-dg-column>
+          <clr-dg-column class="action-column-header"></clr-dg-column>
         }
 
         <clr-dg-row
@@ -72,7 +72,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
             </clr-dg-cell>
           }
           @if (actionColumnTemplate()) {
-            <clr-dg-cell>
+            <clr-dg-cell class="action-cell">
               <ng-container
                 [ngTemplateOutlet]="actionColumnTemplate()!"
                 [ngTemplateOutletContext]="{
@@ -216,6 +216,42 @@ export type SelectionType = 'single' | 'multi' | 'none';
         padding-bottom: 0;
         display: flex;
         align-items: center;
+      }
+      .action-column-header {
+        width: 80px;
+      }
+      :host ::ng-deep .datagrid-row {
+        position: relative;
+      }
+      .action-cell {
+        position: absolute !important;
+        /* 距行右缘与距行上下缘保持一致（垂直居中时上下边距自动相等） */
+        right: var(--app-action-overlay-margin, 0.25rem);
+        top: 50%;
+        transform: translateY(-50%);
+        /* 覆盖上方 ng-deep .datagrid-cell 的 height:100%，使背景收缩为贴合按钮组 */
+        height: auto;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity var(--app-action-overlay-transition, 0.2s ease),
+                    visibility var(--app-action-overlay-transition, 0.2s ease);
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: var(--app-action-btn-gap, 0.375rem);
+        /* 四边等距包裹按钮组 */
+        padding: var(--app-action-overlay-padding, 0.375rem);
+        background-color: var(--app-action-overlay-bg, #ffffff);
+        border-radius: var(--app-action-btn-radius, 0.25rem);
+        /* 覆盖 Clarity 单元格固定列宽，使背景宽度贴合按钮组 */
+        width: max-content !important;
+        min-width: auto !important;
+      }
+      .clickable-row:hover .action-cell {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
       }
     `
   ]
