@@ -23,19 +23,25 @@ import { ProjectsApiService, ProjectRow } from '../projects/projects-api.service
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomSelectComponent } from '../../shared/components/custom-select.component';
+import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
 
 @Component({
   selector: 'app-changelog-detail-content',
   standalone: true,
-  imports: [CommonModule, FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, ClrModalModule, CustomSelectComponent],
+  imports: [CommonModule, FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, ClrModalModule, CustomSelectComponent, RichTextEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    :host { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; flex: 1; min-height: 0; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; flex: 1; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; grid-template-rows: auto auto auto minmax(0, 1fr); } }
     .full-width { grid-column: 1 / -1; }
     .three-col-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; grid-column: 1 / -1; }
     @media (max-width: 600px) { .three-col-row { grid-template-columns: 1fr; } }
+    .rtf-container { display: flex; flex-direction: column; min-height: 0; }
+    
+    .rtf-container .clr-control-container { flex: 1; display: flex; flex-direction: column; min-height: 0; margin-top: 0.25rem; }
+    .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: var(--app-p2-font-size); margin-top: 0.25rem; flex-shrink: 0; }
     .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: var(--app-p2-font-size); margin-top: 0.25rem; }
     .searchable-wrapper { position: relative; }
     ::ng-deep .searchable-wrapper .clr-input { padding-right: 28px !important; }
@@ -130,10 +136,19 @@ import { CustomSelectComponent } from '../../shared/components/custom-select.com
           </div>
         </div>
 
-        <clr-textarea-container class="full-width">
-          <label>更新内容 *</label>
-          <textarea clrTextarea [disabled]="!isEditing()" [value]="updateContent()" (input)="updateContent.set(toVal($event))" placeholder="请输入更新内容" rows="4"></textarea>
-        </clr-textarea-container>
+        <div class="clr-form-control custom-field full-width rtf-container">
+          <label class="clr-control-label">更新内容 *</label>
+          <div class="clr-control-container">
+            <app-rich-text-editor
+              [content]="updateContent()"
+              (contentChange)="updateContent.set($event)"
+              [readOnly]="!isEditing()"
+              [hideToolbar]="!isEditing()"
+              [minHeight]="0"
+              placeholder="请输入更新内容">
+            </app-rich-text-editor>
+          </div>
+        </div>
       </div>
 
       @if (validationError()) {

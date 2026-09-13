@@ -251,6 +251,11 @@ export interface SearchFormContext<T> {
         font-size: var(--app-h6-font-size);
         font-weight: var(--cds-alias-typography-font-weight-medium, 500);
       }
+      .detail-modal-body {
+        display: flex !important;
+        flex-direction: column !important;
+        min-height: 0 !important;
+      }
       .table-container {
         position: relative;
         flex: 1 !important;

@@ -68,7 +68,7 @@ import { AuthService } from '../../../core/auth/auth.service';
             (contentChange)="onLogContentChange($event)"
           />
         } @else {
-          <div class="rich-text-content" [innerHTML]="formLogContent() || '-'"></div>
+          <app-rich-text-editor [content]="formLogContent()" [readOnly]="true" [hideToolbar]="true"></app-rich-text-editor>
         }
         @if (logContentEmpty()) {
           <span class="error-text">请输入变更内容</span>
