@@ -1,5 +1,4 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, TemplateRef, ViewChild, inject } from '@angular/core';
-import { ClrIcon } from '@clr/angular';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomersApiService, CustomerRow, CustomerSearchParams } from './customers-api.service';
@@ -7,25 +6,21 @@ import { CustomersSearchFormComponent } from './customers-search-form.component'
 import { CustomerDetailContentComponent } from './customer-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 import { TooltipCellComponent } from '../../shared/components/tooltip-cell.component';
+import { RowActionsComponent } from '../../shared/components/row-actions.component';
 
 @Component({
   selector: 'app-customers-page',
   standalone: true,
-  imports: [BaseListPageComponent, ClrIcon, TooltipCellComponent],
+  imports: [BaseListPageComponent, TooltipCellComponent, RowActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
-      @if (auth.hasPermission('customer:delete')) {
-        <button
-          type="button"
-          class="btn btn-sm btn-link"
-          title="删除"
-          aria-label="删除客户"
-          (click)="$event.stopPropagation(); requestDelete?.(row)"
-        >
-          <cds-icon shape="trash" size="16"></cds-icon>
-        </button>
-      }
+      <app-row-actions
+        [showDelete]="auth.hasPermission('customer:delete')"
+        [deleteTitle]="'删除'"
+        [deleteAriaLabel]="'删除客户'"
+        (deleteClick)="requestDelete?.(row)"
+      />
     </ng-template>
 
     <ng-template #noteTpl let-row>

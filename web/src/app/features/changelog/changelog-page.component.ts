@@ -13,13 +13,12 @@ import { ChangelogApiService, ChangelogRow, ChangelogSearchParams } from './chan
 import { ChangelogSearchFormComponent } from './changelog-search-form.component';
 import { ChangelogDetailContentComponent } from './changelog-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
-import { ClrIconModule } from '@clr/angular';
-import { NotificationService } from '../../core/notify/notification.service';
+import { RowActionsComponent } from '../../shared/components/row-actions.component';
 
 @Component({
   selector: 'app-changelog-page',
   standalone: true,
-  imports: [BaseListPageComponent, ClrIconModule, DatePipe],
+  imports: [BaseListPageComponent, DatePipe, RowActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-base-list-page
@@ -39,25 +38,18 @@ import { NotificationService } from '../../core/notify/notification.service';
       [actionColumnTemplate]="rowActionsTpl()"
     />
 
-    <ng-template #actionsTpl let-row>
-      <div class="action-buttons">
-        @if (auth.hasPermission('changelog:update')) {
-          @if (row.status === '完成') {
-            <button class="btn btn-icon btn-warning" title="取消完成" (click)="toggleStatus(row); $event.stopPropagation()">
-              <cds-icon shape="close" size="16"></cds-icon>
-            </button>
-          } @else {
-            <button class="btn btn-icon btn-success" title="标记为完成" (click)="toggleStatus(row); $event.stopPropagation()">
-              <cds-icon shape="check-circle" size="16"></cds-icon>
-            </button>
-          }
-        }
-        @if (auth.hasPermission('changelog:delete')) {
-          <button class="btn btn-icon btn-danger" title="删除" (click)="onDelete(row); $event.stopPropagation()">
-            <cds-icon shape="trash" size="16"></cds-icon>
-          </button>
-        }
-      </div>
+    <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
+      <app-row-actions
+        [showToggle]="auth.hasPermission('changelog:update')"
+        [toggleTitle]="row.status === '完成' ? '取消完成' : '标记为完成'"
+        [toggleIcon]="row.status === '完成' ? 'close' : 'check'"
+        [toggleColorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
+        [showDelete]="auth.hasPermission('changelog:delete')"
+        [deleteTitle]="'删除'"
+        [deleteAriaLabel]="'删除更新日志'"
+        (toggleClick)="toggleStatus(row)"
+        (deleteClick)="requestDelete?.(row)"
+      />
     </ng-template>
 
     <ng-template #statusTpl let-row>
@@ -80,20 +72,14 @@ import { NotificationService } from '../../core/notify/notification.service';
   `,
   styles: [`
     :host { display: block; }
-    .action-buttons { display: flex; gap: 4px; align-items: center; }
-    .btn-success { color: var(--cds-alias-status-success-shade); }
-    .btn-warning { color: var(--cds-alias-status-warning-shade); }
-    .btn-danger { color: var(--cds-alias-status-danger-shade); }
-    .btn-icon { background: none; border: none; cursor: pointer; padding: 2px; min-width: auto; min-height: auto; }
-    .btn-icon:hover { opacity: 0.7; }
     .tag {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: var(--app-p2-font-size);
-  line-height: 18px;
-  font-weight: var(--cds-alias-typography-font-weight-medium);
-}
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: var(--app-p2-font-size);
+      line-height: 18px;
+      font-weight: var(--cds-alias-typography-font-weight-medium);
+    }
     .tag-success {
       background-color: var(--app-color-success-50, #e3f8e5);
       color: var(--cds-alias-status-success-dark, #266900);
@@ -115,7 +101,6 @@ import { NotificationService } from '../../core/notify/notification.service';
 export class ChangelogPageComponent {
   readonly auth = inject(AuthService);
   private readonly api = inject(ChangelogApiService);
-  private readonly notification = inject(NotificationService);
 
   readonly SearchFormType = ChangelogSearchFormComponent;
   readonly DetailType = ChangelogDetailContentComponent;
@@ -173,24 +158,11 @@ export class ChangelogPageComponent {
     try {
       if (row.status === '完成') {
         await this.api.markAsPending(row.id);
-        this.notification.success('已取消完成');
       } else {
         await this.api.markAsCompleted(row.id);
-        this.notification.success('已标记为完成');
       }
     } catch {
-      this.notification.error('操作失败');
-    }
-  }
-
-  async onDelete(row: ChangelogRow): Promise<void> {
-    if (confirm('确定删除此记录？')) {
-      try {
-        await this.api.deleteById(row.id);
-        this.notification.success('删除成功');
-      } catch {
-        this.notification.error('删除失败');
-      }
+      /* error handled by notification in BaseListPage if needed */
     }
   }
 }

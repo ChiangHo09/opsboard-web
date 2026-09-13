@@ -6,19 +6,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ClrIcon } from '@clr/angular';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { ProjectsApiService, ProjectRow, ProjectSearchParams } from './projects-api.service';
 import { ProjectsSearchFormComponent } from './projects-search-form.component';
 import { ProjectDetailContentComponent } from './project-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
+import { RowActionsComponent } from '../../shared/components/row-actions.component';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 
 @Component({
   selector: 'app-projects-page',
   standalone: true,
-  imports: [BaseListPageComponent, ClrIcon],
+  imports: [BaseListPageComponent, RowActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-base-list-page
@@ -39,11 +39,12 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     />
 
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
-      @if (auth.hasPermission('project:delete')) {
-        <button class="btn btn-icon btn-danger" type="button" title="删除" (click)="requestDelete?.(row); $event.stopPropagation()">
-          <cds-icon shape="trash" size="16"></cds-icon>
-        </button>
-      }
+      <app-row-actions
+        [showDelete]="auth.hasPermission('project:delete')"
+        [deleteTitle]="'删除'"
+        [deleteAriaLabel]="'删除项目'"
+        (deleteClick)="requestDelete?.(row)"
+      />
     </ng-template>
 
     <ng-template #deploymentTypeTpl let-row>
@@ -54,8 +55,6 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
   `,
   styles: [`
     :host { display: block; }
-    .btn-danger { color: var(--cds-alias-status-danger-shade); }
-    .btn-icon { background: none; border: none; cursor: pointer; padding: 2px; min-width: auto; min-height: auto; }
     .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: var(--app-p2-font-size); line-height: 18px; font-weight: var(--cds-alias-typography-font-weight-medium); }
     .tag-primary { background: var(--app-color-action-100, #e5f3f8); color: var(--app-color-action-900, #004b6b); }
     .tag-info { background: var(--app-color-info-50, #e5f3ff); color: var(--cds-alias-status-info-dark, #004b6b); }

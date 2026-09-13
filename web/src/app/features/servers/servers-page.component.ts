@@ -1,5 +1,4 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, TemplateRef, ViewChild, inject } from '@angular/core';
-import { ClrIcon } from '@clr/angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { BaseListPageComponent, DataGridColumn } from '../../shared/components/base-list-page.component';
 import { TooltipCellComponent } from '../../shared/components/tooltip-cell.component';
@@ -7,25 +6,21 @@ import { ServersApiService, ServerRow, ServerSearchParams } from './servers-api.
 import { ServersSearchFormComponent } from './servers-search-form.component';
 import { ServerDetailContentComponent } from './server-detail-content.component';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
+import { RowActionsComponent } from '../../shared/components/row-actions.component';
 
 @Component({
   selector: 'app-servers-page',
   standalone: true,
-  imports: [BaseListPageComponent, ClrIcon, TooltipCellComponent],
+  imports: [BaseListPageComponent, TooltipCellComponent, RowActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
-      @if (auth.hasPermission('server:delete')) {
-        <button
-          type="button"
-          class="btn btn-sm btn-link"
-          title="删除"
-          aria-label="删除服务器"
-          (click)="$event.stopPropagation(); requestDelete?.(row)"
-        >
-          <cds-icon shape="trash" size="16"></cds-icon>
-        </button>
-      }
+      <app-row-actions
+        [showDelete]="auth.hasPermission('server:delete')"
+        [deleteTitle]="'删除'"
+        [deleteAriaLabel]="'删除服务器'"
+        (deleteClick)="requestDelete?.(row)"
+      />
     </ng-template>
 
     <ng-template #statusTpl let-row>

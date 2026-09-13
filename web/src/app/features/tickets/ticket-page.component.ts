@@ -8,7 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ClrIconModule } from '@clr/angular/icon';
+import { ClrIcon } from '@clr/angular';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { TicketApiService, TicketDetail, TicketRow, TicketSearchParams } from './ticket-api.service';
@@ -26,22 +26,34 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
   imports: [
     BaseListPageComponent,
     GoNullTimePipe,
-    ClrIconModule,
+    ClrIcon,
     BackupTicketPrintComponent,
     UpdateTicketPrintComponent,
-    InspectionTicketPrintComponent
+    InspectionTicketPrintComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [
-    `
-      .print-outlet { position: absolute; top: -9999px; left: -9999px; z-index: -1; opacity: 0; pointer-events: none; width: 100%; overflow: visible; }
-      .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-medium); }
-      .tag-success { background: var(--cds-alias-status-success-tint, #e5f5e0); color: var(--cds-alias-status-success-dark, #266900); }
-      .tag-warning { background: var(--cds-alias-status-warning-tint, #fef3cd); color: var(--cds-alias-status-warning-dark, #856404); }
-      .print-btn { background: none; border: none; cursor: pointer; color: var(--app-color-action-600, #0072a3); padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center; }
-      .print-btn:hover { background: var(--app-color-action-50, #e1f1f6); }
-    `
-  ],
+  styles: [`
+    .print-outlet { position: absolute; top: -9999px; left: -9999px; z-index: -1; opacity: 0; pointer-events: none; width: 100%; overflow: visible; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-medium); }
+    .tag-success { background: var(--cds-alias-status-success-tint, #e5f5e0); color: var(--cds-alias-status-success-dark, #266900); }
+    .tag-warning { background: var(--cds-alias-status-warning-tint, #fef3cd); color: var(--cds-alias-status-warning-dark, #856404); }
+    .row-action-btn {
+      background: none;
+      border: var(--app-action-btn-border-width, 2px) solid currentColor;
+      cursor: pointer;
+      width: var(--app-action-btn-size, 2rem);
+      height: var(--app-action-btn-size, 2rem);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--app-action-btn-radius, 0.25rem);
+      line-height: 1;
+      color: var(--app-color-action-600);
+      transition: background-color 0.15s ease;
+    }
+    .row-action-btn:hover { background-color: var(--app-color-action-50, #e1f1f6); }
+    .row-action-btn:active { background-color: var(--app-color-action-600); color: #fff; }
+  `],
   template: `
     <ng-template #publicationTimeTpl let-row>
       <span>{{ row.publicationTime | goNullTime }}</span>
@@ -62,7 +74,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
     </ng-template>
 
     <ng-template #printActionTpl let-row>
-      <button class="print-btn" title="打印工单" (click)="onPrintRow(row); $event.stopPropagation()">
+      <button type="button" class="row-action-btn" title="打印工单" (click)="onPrintRow(row); $event.stopPropagation()">
         <cds-icon shape="printer" size="16"></cds-icon>
       </button>
     </ng-template>
