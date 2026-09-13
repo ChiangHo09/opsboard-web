@@ -6,11 +6,11 @@ export interface AppNotification {
   message: string;
   severity: NotificationSeverity;
   createdAt: number;
+  duration: number | null;
 }
 
 /**
  * 全局通知状态（对位 react-web NotificationContext / client.ts 的 API_ERROR_EVENT）
- * t01 仅提供 signal 存储；UI 呈现（Toast 容器）由 t03 共享组件层补全
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
@@ -18,25 +18,32 @@ export class NotificationService {
 
   readonly notifications = this._notifications.asReadonly();
 
-  notify(message: string, severity: NotificationSeverity = 'error'): void {
-    const notification: AppNotification = { message, severity, createdAt: Date.now() };
+  notify(message: string, severity: NotificationSeverity = 'error', duration: number | null = 4000): void {
+    const createdAt = Date.now();
+    const notification: AppNotification = { message, severity, createdAt, duration };
     this._notifications.update((list) => [...list, notification]);
+
+    if (duration !== null && duration > 0) {
+      setTimeout(() => {
+        this.dismiss(createdAt);
+      }, duration);
+    }
   }
 
-  error(message: string): void {
-    this.notify(message, 'error');
+  error(message: string, duration: number | null = 4000): void {
+    this.notify(message, 'error', duration);
   }
 
-  warning(message: string): void {
-    this.notify(message, 'warning');
+  warning(message: string, duration: number | null = 4000): void {
+    this.notify(message, 'warning', duration);
   }
 
-  info(message: string): void {
-    this.notify(message, 'info');
+  info(message: string, duration: number | null = 4000): void {
+    this.notify(message, 'info', duration);
   }
 
-  success(message: string): void {
-    this.notify(message, 'success');
+  success(message: string, duration: number | null = 4000): void {
+    this.notify(message, 'success', duration);
   }
 
   dismiss(createdAt: number): void {

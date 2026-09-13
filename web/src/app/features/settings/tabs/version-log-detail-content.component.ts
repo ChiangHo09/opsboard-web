@@ -47,16 +47,10 @@ import { AuthService } from '../../../core/auth/auth.service';
             [disabled]="!isEditing()"
             placeholder="如 Build 1.0.0"
           />
-          @if (formVersion().trim() === '') {
-            <clr-control-error>请输入版本号</clr-control-error>
-          }
         </clr-input-container>
         <clr-input-container>
           <label>构建日期</label>
           <input clrInput type="date" name="buildDate" [(ngModel)]="formBuildDate" [disabled]="!isEditing()" />
-          @if (formBuildDate() === '') {
-            <clr-control-error>请选择构建日期</clr-control-error>
-          }
         </clr-input-container>
       </div>
 
@@ -69,9 +63,6 @@ import { AuthService } from '../../../core/auth/auth.service';
           />
         } @else {
           <app-rich-text-editor [content]="formLogContent()" [readOnly]="true" [hideToolbar]="true"></app-rich-text-editor>
-        }
-        @if (logContentEmpty()) {
-          <span class="error-text">请输入变更内容</span>
         }
       </div>
     </div>
@@ -118,10 +109,6 @@ import { AuthService } from '../../../core/auth/auth.service';
         font-size: var(--app-p2-font-size);
         font-weight: 600;
         color: var(--cds-global-color-gray-600, #565656);
-      }
-      .error-text {
-        font-size: var(--app-p2-font-size);
-        color: var(--cds-alias-status-danger-shade, #c21d00);
       }
     `,
   ],

@@ -66,11 +66,6 @@ function normalizeRoleCode(code: string): string {
         background: var(--cds-global-color-gray-50, #f9f9f9);
         font-size: var(--app-p0-font-size);
       }
-      .error-text {
-        color: var(--cds-alias-status-danger, #e62700);
-        font-size: var(--app-p2-font-size);
-        margin-top: 0.25rem;
-      }
     `,
   ],
   template: `
@@ -184,9 +179,6 @@ function normalizeRoleCode(code: string): string {
         }
       </div>
 
-      @if (validationError()) {
-        <div class="error-text">{{ validationError() }}</div>
-      }
     </div>
 
     @if (showUnsavedConfirm()) {
@@ -214,7 +206,6 @@ export class UserDetailContentComponent {
   readonly roles = signal<RoleRow[]>([]);
   readonly saving = signal(false);
   readonly showUnsavedConfirm = signal(false);
-  readonly validationError = signal('');
 
   readonly username = signal('');
   readonly nickname = signal('');
@@ -288,7 +279,6 @@ export class UserDetailContentComponent {
         this.oldPassword.set('');
         this.original.set({});
       }
-      this.validationError.set('');
     });
   }
 
@@ -354,34 +344,33 @@ export class UserDetailContentComponent {
   }
 
   onSave(): void {
-    this.validationError.set('');
 
     if (!this.isMe() && this.isNew() && !this.username().trim()) {
-      this.validationError.set('登录账号不能为空');
+      this.notification.warning('登录账号不能为空');
       return;
     }
     if (!this.nickname().trim()) {
-      this.validationError.set('显示名称不能为空');
+      this.notification.warning('显示名称不能为空');
       return;
     }
     if (!this.roleCode()) {
-      this.validationError.set('请选择角色权限');
+      this.notification.warning('请选择角色权限');
       return;
     }
 
     if (this.isNew() || this.password()) {
       if (!PASSWORD_PATTERN.test(this.password())) {
-        this.validationError.set('密码需 8-30 位，且至少包含大写字母、小写字母、数字、特殊字符中的三种');
+        this.notification.warning('密码需 8-30 位，且至少包含大写字母、小写字母、数字、特殊字符中的三种');
         return;
       }
       if (this.password() !== this.confirmPassword()) {
-        this.validationError.set('两次输入的密码不一致');
+        this.notification.warning('两次输入的密码不一致');
         return;
       }
     }
 
     if (this.isMe() && this.password() && !this.oldPassword()) {
-      this.validationError.set('修改密码时需输入原密码');
+      this.notification.warning('修改密码时需输入原密码');
       return;
     }
 

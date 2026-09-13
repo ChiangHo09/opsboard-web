@@ -49,7 +49,6 @@ interface RegionPath {
       @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
       .full-width { grid-column: 1 / -1; }
       .region-field { grid-column: 1 / -1; }
-      .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: var(--app-p2-font-size); margin-top: 0.25rem; }
     `,
   ],
   template: `
@@ -66,7 +65,6 @@ interface RegionPath {
             [provinceId]="regionPath().provinceId"
             [cityId]="regionPath().cityId"
             [districtId]="regionPath().districtId"
-            [error]="regionError()"
             [disabled]="regionsLoading() || !isEditing()"
             (regionChange)="onRegionChange($event)"
           ></app-region-cascader>
@@ -88,9 +86,6 @@ interface RegionPath {
         </clr-textarea-container>
       </div>
 
-      @if (validationError()) {
-        <div class="error-text">{{ validationError() }}</div>
-      }
     </div>
 
     @if (showUnsavedConfirm()) {
@@ -118,8 +113,6 @@ export class CustomerDetailContentComponent {
   readonly saving = signal(false);
   readonly regionsLoading = signal(false);
   readonly showUnsavedConfirm = signal(false);
-  readonly validationError = signal('');
-  readonly regionError = signal('');
   readonly regions = signal<ClarityRegion[]>([]);
 
   readonly customerName = signal('');
@@ -176,8 +169,6 @@ export class CustomerDetailContentComponent {
       contactPhone: row?.contactPhone ?? '',
       note: row?.note ?? '',
     });
-    this.validationError.set('');
-    this.regionError.set('');
   }
 
   private loadRegions(): void {
@@ -208,7 +199,6 @@ export class CustomerDetailContentComponent {
     const selectedRegion = this.regions().find((region) => region.code === selectedCode);
     this.regionCode.set(selectedCode);
     this.regionName.set(selectedRegion?.name ?? '');
-    this.regionError.set('');
   }
 
   onEdit(): void {
@@ -238,13 +228,12 @@ export class CustomerDetailContentComponent {
   }
 
   onSave(): void {
-    this.validationError.set('');
     if (!this.customerName().trim()) {
-      this.validationError.set('客户名称不能为空');
+      this.notification.warning('客户名称不能为空');
       return;
     }
     if (!this.regionCode()) {
-      this.regionError.set('请选择地区');
+      this.notification.warning('请选择地区');
       return;
     }
 

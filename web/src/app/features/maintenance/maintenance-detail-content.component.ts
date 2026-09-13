@@ -28,6 +28,8 @@ import { CustomersApiService, CustomerRow } from '../customers/customers-api.ser
 import { ServersApiService, ServerRow } from '../servers/servers-api.service';
 import { ProjectsApiService, ProjectRow } from '../projects/projects-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { NotificationService } from '../../core/notify/notification.service';
+import { handleAsyncError } from '../../shared/utils/error-handler';
 
 interface TargetGroup {
   _key: number;
@@ -86,7 +88,6 @@ export class MaintenanceDetailContentComponent {
   allProjects = signal<ProjectRow[]>([]);
 
   saving = signal(false);
-  errorMessage = signal('');
   showConfirm = signal(false);
   showUnsavedConfirm = signal(false);
 
@@ -98,6 +99,7 @@ export class MaintenanceDetailContentComponent {
   private serversApi = inject(ServersApiService);
   private projectsApi = inject(ProjectsApiService);
   private auth = inject(AuthService);
+  private notification = inject(NotificationService);
 
   readonly showBackup = computed(() => this.type() === '备份');
 
@@ -573,12 +575,12 @@ export class MaintenanceDetailContentComponent {
 
   onSave() {
     if (!this.taskName() || !this.type() || !this.publicationTime()) {
-      this.errorMessage.set('请填写所有必填项');
+      this.notification.error('请填写所有必填项');
       return;
     }
     const groups = this.targetGroups();
     if (groups.length === 0) {
-      this.errorMessage.set('请至少添加一个涉及对象');
+      this.notification.error('请至少添加一个涉及对象');
       return;
     }
     const hasInvalid = groups.some(g => {
@@ -588,21 +590,19 @@ export class MaintenanceDetailContentComponent {
       return baseMissing;
     });
     if (hasInvalid) {
-      this.errorMessage.set('请完善涉及对象的必填项（区域、客户、服务器/项目）');
+      this.notification.error('请完善涉及对象的必填项（区域、客户、服务器/项目）');
       return;
     }
     if (this.showBackup() && (!this.backupStartDate() || !this.backupEndDate() || !this.backupPath())) {
-      this.errorMessage.set('备份类型下请填写完整备份信息');
+      this.notification.error('备份类型下请填写完整备份信息');
       return;
     }
-    this.errorMessage.set('');
     this.showConfirm.set(true);
   }
 
   onConfirmSave() {
     this.showConfirm.set(false);
     this.saving.set(true);
-    this.errorMessage.set('');
 
     const payload: Partial<MaintenanceRow> = {
       taskName: this.taskName(),
@@ -631,7 +631,7 @@ export class MaintenanceDetailContentComponent {
       })
       .catch((err: unknown) => {
         this.saving.set(false);
-        this.errorMessage.set((err as Error)?.message || '保存失败');
+        handleAsyncError(err, this.notification);
       });
   }
 

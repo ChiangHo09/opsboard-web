@@ -26,7 +26,7 @@ export interface RegionSelection {
 @Component({
   selector: 'app-region-cascader',
   standalone: true,
-  imports: [ClrIcon, ClrSelectModule],
+  imports: [ClrSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="region-cascader" [class.disabled]="disabled()">
@@ -77,12 +77,6 @@ export interface RegionSelection {
         </clr-select-container>
       </div>
 
-      @if (error()) {
-        <div class="cascader-error">
-          <cds-icon shape="exclamation-circle" size="16"></cds-icon>
-          {{ error() }}
-        </div>
-      }
     </div>
   `,
   styles: [
@@ -103,14 +97,6 @@ export interface RegionSelection {
         flex: 1;
         min-width: 160px;
       }
-      .cascader-error {
-        display: flex;
-        align-items: center;
-        gap: var(--app-spacing-1, 0.25rem);
-        margin-top: var(--app-spacing-2, 0.5rem);
-        color: var(--cds-alias-status-danger, #e62700);
-        font-size: var(--app-p4-font-size);
-      }
     `,
   ],
 })
@@ -119,7 +105,6 @@ export class RegionCascaderComponent {
   readonly provinceId = input('');
   readonly cityId = input('');
   readonly districtId = input('');
-  readonly error = input('');
   readonly disabled = input(false);
 
   readonly regionChange = output<RegionSelection>();

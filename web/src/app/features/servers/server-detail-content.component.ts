@@ -66,7 +66,6 @@ interface CustomerGroup {
         <app-unit-select-field [label]="'磁盘总容量'" [value]="diskTotalValue()" [unit]="diskTotalUnit()" [isEditing]="editing()" (valueChange)="diskTotalValue.set($event)" (unitChange)="diskTotalUnit.set($event)" />
         <app-disk-capacity-field [partitions]="partitions()" [isEditing]="editing()" (addPartition)="addPartition()" (removePartition)="removePartition($event)" (updatePartition)="updatePartition($event)" />
       </div>
-      @if (validationError()) { <div class="error-text">{{ validationError() }}</div> }
       @if (showUnsavedConfirm()) {
         <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
           <h3 class="modal-title">未保存的更改</h3>
@@ -86,7 +85,6 @@ interface CustomerGroup {
     .customer-group { grid-column: 1 / -1; display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }
     .customer-group app-region-cascader { flex: 1; min-width: 360px; }
     .customer-group .customer-select { flex: 1; min-width: 220px; }
-    .error-text { color: var(--cds-alias-status-danger, #e62700); }
     @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
   `]
 })
@@ -97,7 +95,6 @@ export class ServerDetailContentComponent {
   readonly saving = signal(false);
   readonly editing = signal(false);
   readonly showUnsavedConfirm = signal(false);
-  readonly validationError = signal('');
   readonly serverName = signal('');
   readonly ipAddress = signal('');
   readonly status = signal('');
@@ -164,8 +161,8 @@ export class ServerDetailContentComponent {
   discard(): void { this.showUnsavedConfirm.set(false); this.load(this.item()); }
   onSave(): void {
     if (!this.editing()) return;
-    this.validationError.set(''); const groups = this.customerGroups();
-    if (!this.serverName().trim() || !this.ipAddress().trim() || !this.role() || !groups.length || groups.some((group) => !group.customerId)) { this.validationError.set('请检查服务器名称、IP 地址、角色和所属客户'); return; }
+    const groups = this.customerGroups();
+    if (!this.serverName().trim() || !this.ipAddress().trim() || !this.role() || !groups.length || groups.some((group) => !group.customerId)) { this.notification.warning('请检查服务器名称、IP 地址、角色和所属客户'); return; }
     const payload: Partial<ServerDetail> = { serverName: this.serverName().trim(), ipAddress: this.ipAddress().trim(), customerIds: groups.map((group) => group.customerId!).filter(Boolean), role: this.role(), status: this.status() || '0', usageNote: this.usageNote().trim(), processorModel: this.processorModel().trim() || undefined, memory: { value: this.memoryValue(), unit: this.memoryUnit() }, diskCapacity: { total: { value: this.diskTotalValue(), unit: this.diskTotalUnit() }, partitions: this.partitions().map(this.fromDiskPartition) }, version: this.version() };
     this.saving.set(true); const request = this.isNew() ? this.api.create(payload) : this.api.update(String(this.item()!.id), payload);
     request.then((result) => { if (!this.isNew() && typeof result === 'object' && result) this.version.set(result.version); this.notification.success(this.isNew() ? '服务器创建成功' : '服务器信息已更新'); this.saving.set(false); this.saved.emit(); }).catch((error: unknown) => { handleAsyncError(error, this.notification); this.saving.set(false); });

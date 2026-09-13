@@ -33,7 +33,6 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
     .full-width { grid-column: 1 / -1; }
-    .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: 0.75rem; margin-top: 0.25rem; }
   `],
   template: `
     <div class="detail-content">
@@ -58,7 +57,6 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
           <textarea clrTextarea [disabled]="!isEditing()" [value]="description()" (input)="description.set(toVal($event))" rows="3"></textarea>
         </clr-textarea-container>
       </div>
-      @if (validationError()) { <div class="error-text">{{ validationError() }}</div> }
     </div>
     @if (showUnsavedConfirm()) {
       <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
@@ -85,7 +83,6 @@ export class ProjectDetailContentComponent {
 
   readonly saving = signal(false);
   readonly showUnsavedConfirm = signal(false);
-  readonly validationError = signal('');
   readonly projectName = signal('');
   readonly customerName = signal('');
   readonly customerId = signal<string | null>(null);
@@ -114,8 +111,7 @@ export class ProjectDetailContentComponent {
       this.description.set(row?.description ?? '');
       this.version.set(row?.version);
       this.original.set({ projectName: row?.projectName ?? '', customerId: row?.customerId ?? '', customerName: row?.customerName ?? '', deploymentType: row?.deploymentType ?? '', description: row?.description ?? '', version: row?.version });
-      this.validationError.set('');
-    });
+      });
     Promise.all([
       this.customersApi.fetchAll(1, 1000, { regionName: '', customerName: '', contactPerson: '' }),
       this.sysCodeApi.getByType('project_deployment_type'),
@@ -158,15 +154,13 @@ export class ProjectDetailContentComponent {
     this.description.set(original.description);
     this.version.set(original.version);
     this.showUnsavedConfirm.set(false);
-    this.validationError.set('');
     this.isEditing.set(false);
   }
 
   onSave(): void {
-    this.validationError.set('');
-    if (!this.projectName().trim()) { this.validationError.set('项目名称不能为空'); return; }
-    if (!this.customerId()) { this.validationError.set('请选择所属客户'); return; }
-    if (!this.deploymentType()) { this.validationError.set('请选择部署类型'); return; }
+    if (!this.projectName().trim()) { this.notification.warning('项目名称不能为空'); return; }
+    if (!this.customerId()) { this.notification.warning('请选择所属客户'); return; }
+    if (!this.deploymentType()) { this.notification.warning('请选择部署类型'); return; }
     this.saving.set(true);
     const payload: Partial<ProjectRow> = { projectName: this.projectName().trim(), customerId: this.customerId()!, deploymentType: this.deploymentType(), description: this.description().trim(), version: this.version() };
     const row = this.item();

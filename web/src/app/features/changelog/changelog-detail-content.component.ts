@@ -41,8 +41,6 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
     .rtf-container { display: flex; flex-direction: column; min-height: 0; }
     
     .rtf-container .clr-control-container { flex: 1; display: flex; flex-direction: column; min-height: 0; margin-top: 0.25rem; }
-    .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: var(--app-p2-font-size); margin-top: 0.25rem; flex-shrink: 0; }
-    .error-text { color: var(--cds-alias-status-danger, #e62700); font-size: var(--app-p2-font-size); margin-top: 0.25rem; }
     .searchable-wrapper { position: relative; }
     ::ng-deep .searchable-wrapper .clr-input { padding-right: 28px !important; }
     .search-clear { position: absolute; right: 6px; bottom: 8px; background: none; border: none; cursor: pointer; color: var(--cds-global-color-gray-600, #6a6a6a); font-size: 16px; line-height: 1; padding: 2px 4px; z-index: 10; }
@@ -151,9 +149,6 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
         </div>
       </div>
 
-      @if (validationError()) {
-        <div class="error-text">{{ validationError() }}</div>
-      }
     </div>
 
     @if (showUnsavedConfirm()) {
@@ -182,7 +177,6 @@ export class ChangelogDetailContentComponent {
 
   readonly saving = signal(false);
   readonly showUnsavedConfirm = signal(false);
-  readonly validationError = signal('');
   readonly customerName = signal('');
   readonly customerId = signal('');
   readonly projectName = signal('');
@@ -259,8 +253,7 @@ export class ChangelogDetailContentComponent {
         this.updateContent.set('');
         this.original.set({});
       }
-      this.validationError.set('');
-    });
+      });
 
     this.loadRefData();
   }
@@ -375,12 +368,11 @@ export class ChangelogDetailContentComponent {
   }
 
   onSave(): void {
-    this.validationError.set('');
-    if (!this.customerId().trim()) { this.validationError.set('请选择客户名称'); return; }
-    if (!this.projectId().trim()) { this.validationError.set('请选择项目名称'); return; }
-    if (!this.updateType()) { this.validationError.set('请选择更新类型'); return; }
-    if (!this.updateTime()) { this.validationError.set('请选择发布时间'); return; }
-    if (!this.updateContent().trim()) { this.validationError.set('更新内容不能为空'); return; }
+    if (!this.customerId().trim()) { this.notification.warning('请选择客户名称'); return; }
+    if (!this.projectId().trim()) { this.notification.warning('请选择项目名称'); return; }
+    if (!this.updateType()) { this.notification.warning('请选择更新类型'); return; }
+    if (!this.updateTime()) { this.notification.warning('请选择发布时间'); return; }
+    if (!this.updateContent().trim()) { this.notification.warning('更新内容不能为空'); return; }
 
     this.saving.set(true);
     const data: Partial<ChangelogRow> = {
