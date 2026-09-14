@@ -77,7 +77,7 @@
                   type="text"
                   class="combobox-input"
                   [placeholder]="!isEditing() ? '' : (!group.provinceId ? '请先选择地区' : '搜索客户名称')"
-                  [value]="group.customerSearch"
+                  [value]="isEditing() ? group.customerSearch : group.customerName"
                   [disabled]="!isEditing() || !group.provinceId"
                   (input)="onCustomerSearchInput(idx, $event)"
                   (focus)="group.customerSearch = group.customerSearch"
@@ -114,20 +114,10 @@
                     type="text"
                     class="combobox-input"
                     [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索服务器')"
-                    [value]="group.serverSearch"
+                    [value]="isEditing() ? group.serverSearch : getServerLabel(group)"
                     [disabled]="!isEditing() || !group.customerId"
                     (input)="onServerSearchInput(idx, $event)"
                   />
-                  @if (group.serverIds.length > 0 && (!group.customerId || !isEditing())) {
-                    <div class="chip-list">
-                      @for (sid of group.serverIds; track sid) {
-                        <span class="chip-tag">
-                          <cds-icon shape="server" size="12"></cds-icon>
-                          {{ getServerLabelById(sid) }}
-                        </span>
-                      }
-                    </div>
-                  }
                   @if (isEditing() && group.customerId) {
                     <div class="combobox-dropdown">
                       @for (s of getServersForGroup(group); track s.id) {
@@ -166,20 +156,10 @@
                     type="text"
                     class="combobox-input"
                     [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索项目')"
-                    [value]="group.projectSearch"
+                    [value]="isEditing() ? group.projectSearch : getProjectLabel(group)"
                     [disabled]="!isEditing() || !group.customerId"
                     (input)="onProjectSearchInput(idx, $event)"
                   />
-                  @if (group.projectIds.length > 0 && (!group.customerId || !isEditing())) {
-                    <div class="chip-list">
-                      @for (pid of group.projectIds; track pid) {
-                        <span class="chip-tag">
-                          <cds-icon shape="folder" size="12"></cds-icon>
-                          {{ getProjectLabelById(pid) }}
-                        </span>
-                      }
-                    </div>
-                  }
                   @if (isEditing() && group.customerId) {
                     <div class="combobox-dropdown">
                       @for (p of getProjectsForGroup(group); track p.id) {

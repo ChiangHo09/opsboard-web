@@ -88,6 +88,18 @@
   max-width: 100% !important;
 }
 
+/* 修复 detail-content 中直接子 clr-input-container（如发布日期）的输入框宽度 */
+::ng-deep .detail-content > clr-input-container .clr-form-control,
+::ng-deep .detail-content > clr-input-container .clr-control-container,
+::ng-deep .detail-content > clr-input-container .clr-input-wrapper {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+::ng-deep .detail-content > clr-input-container .clr-input {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
 .form-row {
   display: grid;
   gap: 16px;
@@ -109,7 +121,7 @@
   font-size: var(--app-p0-font-size);
   font-weight: var(--cds-alias-typography-font-weight-semibold);
   color: var(--clr-p6-color, #565656);
-  padding: 8px 0 4px;
+  padding: 8px 0 0;
   margin-top: 4px;
 }
 
@@ -146,13 +158,10 @@
 }
 
 .target-group-card {
-  border: 1px solid var(--clr-table-border-color, #e0e0e0);
-  border-radius: 8px;
-  padding: 16px;
+  padding: 8px 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: var(--cds-global-color-white, #fff);
 }
 
 .target-group-header {

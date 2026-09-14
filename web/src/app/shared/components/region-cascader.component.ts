@@ -89,7 +89,7 @@ export interface RegionSelection {
   styles: [
     `
       .region-cascader { width: 100%; }
-      .region-cascader.disabled { opacity: 0.6; pointer-events: none; }
+      .region-cascader.disabled { pointer-events: none; }
       .cascader-row { display: flex; gap: var(--app-spacing-3, 0.75rem); flex-wrap: wrap; }
       .cascader-field { flex: 1; min-width: 160px; }
       
