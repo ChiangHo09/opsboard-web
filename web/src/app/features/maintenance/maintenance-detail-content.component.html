@@ -2,9 +2,11 @@
   @if (!isEditing()) {
     <div class="form-grid">
       <div class="field-readonly"><span class="field-label">任务名称</span><span class="field-value">{{ taskName() || '-' }}</span></div>
-      <div class="field-readonly"><span class="field-label">类型</span><span class="field-value">{{ type() || '-' }}</span></div>
-      <div class="field-readonly"><span class="field-label">状态</span><span class="field-value">{{ status() || '-' }}</span></div>
-      <div class="field-readonly"><span class="field-label">发布日期</span><span class="field-value">{{ publicationTime() || '-' }}</span></div>
+      <div class="three-col-row">
+        <div class="field-readonly"><span class="field-label">类型</span><span class="field-value">{{ type() || '-' }}</span></div>
+        <div class="field-readonly"><span class="field-label">发布日期</span><span class="field-value">{{ publicationTime() || '-' }}</span></div>
+        <div class="field-readonly"><span class="field-label">状态</span><span class="field-value">{{ status() || '-' }}</span></div>
+      </div>
     </div>
     
     <div class="section-title">涉及对象</div>
@@ -39,36 +41,32 @@
     </div>
   } @else {
     <div class="form-grid">
-      <div class="form-row two-col full-width">
+      <div class="full-width">
         <clr-input-container>
           <label>任务名称 <span class="required">*</span></label>
           <input clrInput placeholder="请输入任务名称" [value]="taskName()" (input)="taskName.set(toVal($event))" />
         </clr-input-container>
-
-        <clr-select-container>
-          <label>类型 <span class="required">*</span></label>
-          <select clrSelect (change)="onTypeChange($event)">
-            @for (opt of typeOptions(); track opt.codeValue) {
-              <option [value]="opt.codeValue" [selected]="type() === opt.codeValue">{{ opt.codeLabel }}</option>
-            }
-          </select>
-        </clr-select-container>
       </div>
 
-      <div class="form-row two-col full-width">
-        <clr-select-container>
-          <label>状态</label>
-          <select clrSelect (change)="onStatusChange($event)">
-            @for (opt of statusOptions(); track opt.codeValue) {
-              <option [value]="opt.codeValue" [selected]="status() === opt.codeValue">{{ opt.codeLabel }}</option>
-            }
-          </select>
-        </clr-select-container>
+      <div class="three-col-row">
+        <div class="clr-form-control custom-field">
+          <label class="clr-control-label">类型 <span class="required">*</span></label>
+          <div class="clr-control-container">
+            <app-custom-select [options]="typeOptions()" valueKey="codeValue" labelKey="codeLabel" [value]="type()" (valueChange)="type.set($event)" placeholder="请选择"></app-custom-select>
+          </div>
+        </div>
 
         <clr-input-container>
           <label>发布日期 <span class="required">*</span></label>
           <input clrInput type="datetime-local" [value]="publicationTime()" (input)="publicationTime.set(toVal($event))" />
         </clr-input-container>
+
+        <div class="clr-form-control custom-field">
+          <label class="clr-control-label">状态</label>
+          <div class="clr-control-container">
+            <app-custom-select [options]="statusOptions()" valueKey="codeValue" labelKey="codeLabel" [value]="status()" (valueChange)="status.set($event)" placeholder="请选择"></app-custom-select>
+          </div>
+        </div>
       </div>
 
       <div class="section-title full-width">

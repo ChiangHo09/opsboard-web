@@ -18,6 +18,7 @@ import { ClrModalModule } from '@clr/angular/modal';
 
 import { RegionCascaderComponent, type RegionSelection } from '../../shared/components/region-cascader.component';
 import type { Region as ClarityRegion } from '../../shared/components/region-cascader.component';
+import { CustomSelectComponent } from '../../shared/components/custom-select.component';
 import {
   MaintenanceApiService,
   MaintenanceRow,
@@ -58,6 +59,7 @@ interface TargetGroup {
     ClarityModule,
     ClrModalModule,
     RegionCascaderComponent,
+    CustomSelectComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maintenance-detail-content.component.html',
@@ -285,9 +287,6 @@ export class MaintenanceDetailContentComponent {
   toVal(e: Event): string {
     return (e.target as HTMLInputElement | HTMLSelectElement).value;
   }
-
-  onTypeChange(e: Event): void { this.type.set(this.toVal(e)); }
-  onStatusChange(e: Event): void { this.status.set(this.toVal(e)); }
 
   onRegionChange(index: number, sel: RegionSelection): void {
     this.targetGroups.update(groups => {
