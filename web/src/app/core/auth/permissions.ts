@@ -12,6 +12,7 @@ export const PERMISSIONS = {
   MENU_SERVERS: 'menu:servers',
   MENU_STATS: 'menu:stats',
   MENU_LABS: 'menu:labs',
+  MENU_TODOS: 'menu:todos',
   MENU_SETTINGS: 'menu:settings',
 
   SETTINGS_USER: 'settings:user',
@@ -57,5 +58,6 @@ export const ROUTE_PERMISSION_MAP: Record<string, string> = {
   '/app/servers': PERMISSIONS.MENU_SERVERS,
   '/app/stats': PERMISSIONS.MENU_STATS,
   '/app/labs': PERMISSIONS.MENU_LABS,
+  '/app/todos': PERMISSIONS.MENU_TODOS,
   '/app/settings': PERMISSIONS.MENU_SETTINGS
 };

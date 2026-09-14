@@ -1,4 +1,4 @@
-﻿import {
+import {
   ChangeDetectionStrategy,
   Component,
   input,
@@ -115,7 +115,7 @@ export interface SelectOption<T> {
         background: var(--cds-global-color-gray-0, #ffffff);
         border: 1px solid var(--cds-global-color-gray-400, #999999);
         border-radius: 0 0 var(--clr-basemap-border-radius, 0.25rem) var(--clr-basemap-border-radius, 0.25rem);
-        z-index: 100;
+        z-index: 1060;
         max-height: 300px;
         overflow: hidden;
         display: flex;

@@ -62,6 +62,13 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'todos',
+        loadComponent: () =>
+          import('./features/todos/todos-page.component').then(
+            (m) => m.TodosPageComponent
+          )
+      },
+      {
         path: 'changelog',
         loadComponent: () =>
           import('./features/changelog/changelog-page.component').then(

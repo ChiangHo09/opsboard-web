@@ -21,6 +21,7 @@ const MAIN_NAV_ITEMS: NavItem[] = [
   { label: '概览', path: '/app/dashboard', icon: 'vmw-app', permission: PERMISSIONS.MENU_DASHBOARD },
   { label: '更新日志', path: '/app/changelog', icon: 'history', permission: PERMISSIONS.MENU_CHANGELOG },
   { label: '维护任务', path: '/app/maintenance', icon: 'tasks', permission: PERMISSIONS.MENU_MAINTENANCE },
+  { label: '待办事项', path: '/app/todos', icon: 'script-schedule', permission: PERMISSIONS.MENU_TODOS },
   { label: '工单', path: '/app/tickets', icon: 'clipboard', permission: PERMISSIONS.MENU_TICKETS },
   { label: '客户', path: '/app/customers', icon: 'users', permission: PERMISSIONS.MENU_CUSTOMERS },
   { label: '项目', path: '/app/projects', icon: 'bundle', permission: PERMISSIONS.MENU_PROJECTS },

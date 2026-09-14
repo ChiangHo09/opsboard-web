@@ -105,7 +105,7 @@ function normalizeRoleCode(code: string): string {
         background: white;
         border-left: 1px solid var(--cds-global-color-gray-200, #cccccc);
         box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
-        z-index: 100;
+        z-index: 1050;
         display: flex;
         flex-direction: column;
       }

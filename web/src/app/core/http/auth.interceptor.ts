@@ -8,6 +8,7 @@ import { ApiError, isSessionLocked, SKIP_TOKEN_REFRESH } from './api-error';
 /**
  * 认证拦截器（对位 client.ts api() 的 token 注入 + 401 刷新重放）：
  * - 携带 token 的请求注入 Authorization: Bearer <accessToken>
+ * - token 即将过期（5 分钟内）时主动刷新，避免 401 重试开销
  * - 401 → refreshOnce() 单飞刷新 → 重放原请求
  * - 认证端点（SKIP_TOKEN_REFRESH）与锁屏态不触发刷新，避免死循环
  */
@@ -25,6 +26,17 @@ export const authInterceptor: HttpInterceptorFn = (
   }
   const authReq = req.clone({ headers });
 
+  if (token && !skipRefresh && !isSessionLocked() && authService.isTokenExpiringSoon()) {
+    return authService.refreshOnce().pipe(
+      switchMap((newToken) => {
+        const refreshedReq = req.clone({
+          headers: req.headers.set('Authorization', `Bearer ${newToken}`)
+        });
+        return next(refreshedReq) as Observable<never>;
+      })
+    );
+  }
+
   return next(authReq).pipe(
     catchError((error: unknown) => {
       if (
@@ -38,8 +50,8 @@ export const authInterceptor: HttpInterceptorFn = (
 
       return authService.refreshOnce().pipe(
         switchMap((newToken) => {
-          const retryReq = req.clone({
-            headers: req.headers.set('Authorization', `Bearer ${newToken}`)
+          const retryReq = authReq.clone({
+            headers: authReq.headers.set('Authorization', `Bearer ${newToken}`)
           });
           return next(retryReq) as Observable<never>;
         })

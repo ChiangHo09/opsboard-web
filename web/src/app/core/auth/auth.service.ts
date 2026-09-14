@@ -1,8 +1,8 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, of, share, throwError } from 'rxjs';
-import { catchError, finalize, map } from 'rxjs/operators';
+import { Observable, BehaviorSubject, of, throwError } from 'rxjs';
+import { catchError, filter, map, take, tap, switchMap } from 'rxjs/operators';
 import { ENVIRONMENT } from '../../../environments/environment';
 import { ApiResponse } from '../../shared/models/api';
 import { STORAGE_KEYS } from '../../shared/constants/storage-keys';
@@ -29,7 +29,9 @@ export class AuthService {
   private readonly _isSessionLocked = signal<boolean>(false);
   private readonly _isLoading = signal<boolean>(true);
 
-  private refresh$: Observable<string> | null = null;
+  private refreshState: 'idle' | 'refreshing' | 'failed' = 'idle';
+  private refreshTokenSubject = new BehaviorSubject<string | null>(null);
+  private authChannel: BroadcastChannel | null = null;
 
   readonly user = this._user.asReadonly();
   readonly permissions = this._permissions.asReadonly();
@@ -98,11 +100,35 @@ export class AuthService {
    * 失败时清空会话并硬跳转 /login（保持 client.ts 的 location.assign 语义，彻底重置应用状态）。
    */
   refreshOnce(): Observable<string> {
-    this.refresh$ ??= this.doRefresh().pipe(
-      finalize(() => (this.refresh$ = null)),
-      share()
+    if (this.refreshState === 'refreshing') {
+      // 正在刷新，等待结果
+      return this.refreshTokenSubject.pipe(
+        filter((token): token is string => token !== null),
+        take(1)
+      );
+    }
+
+    if (this.refreshState === 'failed') {
+      // 刷新失败，直接返回错误
+      return throwError(() => new Error('Token refresh failed'));
+    }
+
+    this.refreshState = 'refreshing';
+    return this.doRefresh().pipe(
+      tap({
+        next: (token) => {
+          this.refreshState = 'idle';
+          this.refreshTokenSubject.next(token);
+        },
+        error: () => {
+          this.refreshState = 'failed';
+          this.refreshTokenSubject.next(null);
+        },
+        complete: () => {
+          this.refreshState = 'idle';
+        }
+      })
     );
-    return this.refresh$;
   }
 
   logout(): void {
@@ -146,6 +172,8 @@ export class AuthService {
 
   /** 应用初始化恢复：锁定态 + 权限缓存 + 当前用户（对位 AuthContext 挂载逻辑） */
   initialize(): Observable<User | null> {
+    this.initAuthChannel();
+
     const token = this.accessToken;
     if (!token) {
       try {
@@ -178,17 +206,27 @@ export class AuthService {
 
     return this.loadCurrentUser().pipe(
       catchError(() => {
-        this._user.set(null);
-        // 锁定态下不自动登出（对位 Bug 1 修复：避免刷新恢复锁定后被踢回登录页）
-        if (sessionStorage.getItem(STORAGE_KEYS.sessionLocked) !== '1') {
-          this.clearSession();
-        }
-        return of(null);
+        // 尝试刷新 token
+        return this.refreshOnce().pipe(
+          switchMap(() => {
+            // 刷新成功，重试加载用户
+            return this.loadCurrentUser();
+          }),
+          catchError(() => {
+            // 刷新失败，清空会话
+            this._user.set(null);
+            if (sessionStorage.getItem(STORAGE_KEYS.sessionLocked) !== '1') {
+              this.clearSession();
+            }
+            return of(null);
+          })
+        );
       })
     );
   }
 
   clearSession(): void {
+    this.broadcastSessionCleared();
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.removeItem(STORAGE_KEYS.accessToken);
       sessionStorage.removeItem(STORAGE_KEYS.refreshToken);
@@ -198,7 +236,8 @@ export class AuthService {
     localStorage.removeItem(STORAGE_KEYS.accessToken);
     localStorage.removeItem(STORAGE_KEYS.refreshToken);
     localStorage.removeItem(STORAGE_KEYS.permissions);
-    this.refresh$ = null;
+    this.refreshState = 'idle';
+    this.refreshTokenSubject.next(null);
     this._user.set(null);
     this._permissions.set([]);
   }
@@ -226,11 +265,15 @@ export class AuthService {
             throw new Error('Invalid token response');
           }
           sessionStorage.setItem(STORAGE_KEYS.accessToken, newAccessToken);
+          this.broadcastTokenRefresh(newAccessToken);
           return newAccessToken;
         }),
         catchError((error: unknown) => {
-          this.clearSession();
-          this.navigateToLogin();
+          // 延迟处理，让所有并发请求都收到错误
+          setTimeout(() => {
+            this.clearSession();
+            this.navigateToLogin();
+          }, 100);
           return throwError(() => error);
         })
       );
@@ -241,5 +284,62 @@ export class AuthService {
     if (window.location.pathname !== '/login') {
       window.location.assign('/login');
     }
+  }
+
+  /** 检查 token 是否即将过期（5 分钟内），用于拦截器主动刷新 */
+  isTokenExpiringSoon(): boolean {
+    const token = this.accessToken;
+    if (!token) return false;
+
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const exp = payload.exp * 1000;
+      const now = Date.now();
+      return exp - now < 5 * 60 * 1000;
+    } catch {
+      return false;
+    }
+  }
+
+  private initAuthChannel(): void {
+    if (this.authChannel || typeof BroadcastChannel === 'undefined') return;
+    this.authChannel = new BroadcastChannel('auth');
+    this.authChannel.onmessage = (event: MessageEvent) => {
+      if (event.data?.type === 'token_refreshed' && event.data.accessToken) {
+        sessionStorage.setItem(STORAGE_KEYS.accessToken, event.data.accessToken);
+      } else if (event.data?.type === 'session_cleared') {
+        this.resetState();
+        this.navigateToLogin();
+      }
+    };
+  }
+
+  private broadcastTokenRefresh(accessToken: string): void {
+    try {
+      this.authChannel?.postMessage({ type: 'token_refreshed', accessToken });
+    } catch {
+      // BroadcastChannel 不可用或已关闭时静默忽略
+    }
+  }
+
+  private broadcastSessionCleared(): void {
+    try {
+      this.authChannel?.postMessage({ type: 'session_cleared' });
+    } catch {
+      // BroadcastChannel 不可用或已关闭时静默忽略
+    }
+  }
+
+  private resetState(): void {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(STORAGE_KEYS.accessToken);
+      sessionStorage.removeItem(STORAGE_KEYS.refreshToken);
+      sessionStorage.removeItem(STORAGE_KEYS.permissions);
+      sessionStorage.removeItem(STORAGE_KEYS.sessionLocked);
+    }
+    this.refreshState = 'idle';
+    this.refreshTokenSubject.next(null);
+    this._user.set(null);
+    this._permissions.set([]);
   }
 }
