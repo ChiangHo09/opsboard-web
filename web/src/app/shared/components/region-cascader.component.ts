@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ClrIcon } from '@clr/angular';
-import { ClrSelectModule } from '@clr/angular/forms/select';
+import { ClrInputModule } from '@clr/angular/forms/input';
 
 export interface Region {
   code: string;
@@ -26,77 +26,80 @@ export interface RegionSelection {
 @Component({
   selector: 'app-region-cascader',
   standalone: true,
-  imports: [ClrSelectModule],
+  imports: [ClrInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="region-cascader" [class.disabled]="disabled()">
       <div class="cascader-row">
-        <clr-select-container class="cascader-field">
-          <label>省/直辖市</label>
-          <select
-            clrSelect
-            [value]="selectedProvinceId()"
-            (change)="onProvinceChange($event)"
-            [disabled]="disabled()"
-          >
-            <option value="">请选择省份</option>
-            @for (p of provinces(); track p.code) {
-              <option [value]="p.code">{{ p.name }}</option>
-            }
-          </select>
-        </clr-select-container>
+        
+        <div class="searchable-wrapper cascader-field">
+          <clr-input-container>
+            <label>省/直辖市</label>
+            <input clrInput type="text" [disabled]="disabled()" placeholder="搜索省份..." [value]="provinceSearch()" (input)="onProvinceInput($event)" (focus)="onProvinceFocus()" (blur)="onProvinceBlur()" />
+          </clr-input-container>
+          @if (!disabled() && selectedProvinceId()) {
+            <button type="button" class="search-clear" (click)="clearProvince()" title="清除省份">×</button>
+          }
+          @if (provinceDropdownOpen() && filteredProvinces().length > 0) {
+            <ul class="app-dropdown-menu">
+              @for (p of filteredProvinces(); track p.code) {
+                <li class="app-dropdown-item" (mousedown)="selectProvince(p)" [class.selected]="p.code === selectedProvinceId()">{{ p.name }}</li>
+              }
+            </ul>
+          }
+        </div>
 
-        <clr-select-container class="cascader-field">
-          <label>市</label>
-          <select
-            clrSelect
-            [value]="selectedCityId()"
-            (change)="onCityChange($event)"
-            [disabled]="disabled() || !selectedProvinceId()"
-          >
-            <option value="">请选择城市</option>
-            @for (c of cities(); track c.code) {
-              <option [value]="c.code">{{ c.name }}</option>
-            }
-          </select>
-        </clr-select-container>
+        <div class="searchable-wrapper cascader-field">
+          <clr-input-container>
+            <label>市</label>
+            <input clrInput type="text" [disabled]="disabled() || !selectedProvinceId()" placeholder="搜索城市..." [value]="citySearch()" (input)="onCityInput($event)" (focus)="onCityFocus()" (blur)="onCityBlur()" />
+          </clr-input-container>
+          @if (!disabled() && selectedCityId()) {
+            <button type="button" class="search-clear" (click)="clearCity()" title="清除城市">×</button>
+          }
+          @if (cityDropdownOpen() && filteredCities().length > 0) {
+            <ul class="app-dropdown-menu">
+              @for (c of filteredCities(); track c.code) {
+                <li class="app-dropdown-item" (mousedown)="selectCity(c)" [class.selected]="c.code === selectedCityId()">{{ c.name }}</li>
+              }
+            </ul>
+          }
+        </div>
 
-        <clr-select-container class="cascader-field">
-          <label>区/县</label>
-          <select
-            clrSelect
-            [value]="selectedDistrictId()"
-            (change)="onDistrictChange($event)"
-            [disabled]="disabled() || !selectedCityId()"
-          >
-            <option value="">请选择区县</option>
-            @for (d of districts(); track d.code) {
-              <option [value]="d.code">{{ d.name }}</option>
-            }
-          </select>
-        </clr-select-container>
+        <div class="searchable-wrapper cascader-field">
+          <clr-input-container>
+            <label>区/县</label>
+            <input clrInput type="text" [disabled]="disabled() || !selectedCityId()" placeholder="搜索区县..." [value]="districtSearch()" (input)="onDistrictInput($event)" (focus)="onDistrictFocus()" (blur)="onDistrictBlur()" />
+          </clr-input-container>
+          @if (!disabled() && selectedDistrictId()) {
+            <button type="button" class="search-clear" (click)="clearDistrict()" title="清除区县">×</button>
+          }
+          @if (districtDropdownOpen() && filteredDistricts().length > 0) {
+            <ul class="app-dropdown-menu">
+              @for (d of filteredDistricts(); track d.code) {
+                <li class="app-dropdown-item" (mousedown)="selectDistrict(d)" [class.selected]="d.code === selectedDistrictId()">{{ d.name }}</li>
+              }
+            </ul>
+          }
+        </div>
+
       </div>
-
     </div>
   `,
   styles: [
     `
-      .region-cascader {
-        width: 100%;
-      }
-      .region-cascader.disabled {
-        opacity: 0.6;
-        pointer-events: none;
-      }
-      .cascader-row {
-        display: flex;
-        gap: var(--app-spacing-3, 0.75rem);
-        flex-wrap: wrap;
-      }
-      .cascader-field {
-        flex: 1;
-        min-width: 160px;
-      }
+      .region-cascader { width: 100%; }
+      .region-cascader.disabled { opacity: 0.6; pointer-events: none; }
+      .cascader-row { display: flex; gap: var(--app-spacing-3, 0.75rem); flex-wrap: wrap; }
+      .cascader-field { flex: 1; min-width: 160px; }
+      
+      .searchable-wrapper { position: relative; }
+      ::ng-deep .searchable-wrapper .clr-input { padding-right: 28px !important; width: 100% !important; max-width: 100% !important; }
+      .search-clear { position: absolute; right: 6px; bottom: 8px; background: none; border: none; cursor: pointer; color: var(--cds-global-color-gray-600, #6a6a6a); font-size: 16px; line-height: 1; padding: 2px 4px; z-index: 10; }
+      .search-clear:hover { color: var(--cds-global-color-gray-800, #313131); }
+      
+      ::ng-deep .cascader-field clr-input-container { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
+      ::ng-deep .cascader-field .clr-control-container, ::ng-deep .cascader-field .clr-input-wrapper { width: 100% !important; max-width: 100% !important; }
     `,
   ],
 })
@@ -113,56 +116,160 @@ export class RegionCascaderComponent {
   readonly selectedCityId = signal('');
   readonly selectedDistrictId = signal('');
 
-  readonly provinces = computed(() =>
-    this.regions().filter((r) => r.regionLevel === 1)
-  );
+  readonly provinceSearch = signal('');
+  readonly citySearch = signal('');
+  readonly districtSearch = signal('');
 
+  readonly provinceDropdownOpen = signal(false);
+  readonly cityDropdownOpen = signal(false);
+  readonly districtDropdownOpen = signal(false);
+
+  readonly provinces = computed(() => this.regions().filter((r) => r.regionLevel === 1));
   readonly cities = computed(() => {
     const pid = this.selectedProvinceId();
     if (!pid) return [];
-    return this.regions().filter(
-      (r) => r.regionLevel === 2 && r.parentCode === pid
-    );
+    return this.regions().filter((r) => r.regionLevel === 2 && r.parentCode === pid);
   });
-
   readonly districts = computed(() => {
     const cid = this.selectedCityId();
     if (!cid) return [];
-    return this.regions().filter(
-      (r) => r.regionLevel === 3 && r.parentCode === cid
-    );
+    return this.regions().filter((r) => r.regionLevel === 3 && r.parentCode === cid);
+  });
+
+  readonly filteredProvinces = computed(() => {
+    const q = this.provinceSearch().toLowerCase();
+    if (!q) return this.provinces();
+    return this.provinces().filter(p => p.name.toLowerCase().includes(q));
+  });
+
+  readonly filteredCities = computed(() => {
+    const q = this.citySearch().toLowerCase();
+    if (!q) return this.cities();
+    return this.cities().filter(c => c.name.toLowerCase().includes(q));
+  });
+
+  readonly filteredDistricts = computed(() => {
+    const q = this.districtSearch().toLowerCase();
+    if (!q) return this.districts();
+    return this.districts().filter(d => d.name.toLowerCase().includes(q));
   });
 
   constructor() {
     effect(() => {
-      this.selectedProvinceId.set(this.provinceId());
+      const pid = this.provinceId();
+      this.selectedProvinceId.set(pid);
+      if (pid) {
+        const p = this.provinces().find(x => x.code === pid);
+        if (p) this.provinceSearch.set(p.name);
+      } else {
+        this.provinceSearch.set('');
+      }
     });
     effect(() => {
-      this.selectedCityId.set(this.cityId());
+      const cid = this.cityId();
+      this.selectedCityId.set(cid);
+      if (cid) {
+        const c = this.cities().find(x => x.code === cid);
+        if (c) this.citySearch.set(c.name);
+      } else {
+        this.citySearch.set('');
+      }
     });
     effect(() => {
-      this.selectedDistrictId.set(this.districtId());
+      const did = this.districtId();
+      this.selectedDistrictId.set(did);
+      if (did) {
+        const d = this.districts().find(x => x.code === did);
+        if (d) this.districtSearch.set(d.name);
+      } else {
+        this.districtSearch.set('');
+      }
     });
   }
 
-  onProvinceChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectedProvinceId.set(value);
+  toVal(e: Event): string { return (e.target as HTMLInputElement).value; }
+
+  onProvinceInput(e: Event): void {
+    this.provinceSearch.set(this.toVal(e));
+    this.provinceDropdownOpen.set(true);
+    this.selectedProvinceId.set('');
+    this.clearCity();
+    this.emitChange();
+  }
+  onProvinceFocus(): void { if (!this.disabled()) this.provinceDropdownOpen.set(true); }
+  onProvinceBlur(): void {
+    setTimeout(() => {
+      this.provinceDropdownOpen.set(false);
+      const p = this.provinces().find(x => x.code === this.selectedProvinceId());
+      this.provinceSearch.set(p ? p.name : '');
+    }, 150);
+  }
+  selectProvince(p: Region): void {
+    this.selectedProvinceId.set(p.code);
+    this.provinceSearch.set(p.name);
+    this.provinceDropdownOpen.set(false);
+    this.clearCity();
+    this.emitChange();
+  }
+  clearProvince(): void {
+    this.selectedProvinceId.set('');
+    this.provinceSearch.set('');
+    this.clearCity();
+    this.emitChange();
+  }
+
+  onCityInput(e: Event): void {
+    this.citySearch.set(this.toVal(e));
+    this.cityDropdownOpen.set(true);
     this.selectedCityId.set('');
-    this.selectedDistrictId.set('');
+    this.clearDistrict();
+    this.emitChange();
+  }
+  onCityFocus(): void { if (!this.disabled() && this.selectedProvinceId()) this.cityDropdownOpen.set(true); }
+  onCityBlur(): void {
+    setTimeout(() => {
+      this.cityDropdownOpen.set(false);
+      const c = this.cities().find(x => x.code === this.selectedCityId());
+      this.citySearch.set(c ? c.name : '');
+    }, 150);
+  }
+  selectCity(c: Region): void {
+    this.selectedCityId.set(c.code);
+    this.citySearch.set(c.name);
+    this.cityDropdownOpen.set(false);
+    this.clearDistrict();
+    this.emitChange();
+  }
+  clearCity(): void {
+    this.selectedCityId.set('');
+    this.citySearch.set('');
+    this.clearDistrict();
     this.emitChange();
   }
 
-  onCityChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectedCityId.set(value);
+  onDistrictInput(e: Event): void {
+    this.districtSearch.set(this.toVal(e));
+    this.districtDropdownOpen.set(true);
     this.selectedDistrictId.set('');
     this.emitChange();
   }
-
-  onDistrictChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectedDistrictId.set(value);
+  onDistrictFocus(): void { if (!this.disabled() && this.selectedCityId()) this.districtDropdownOpen.set(true); }
+  onDistrictBlur(): void {
+    setTimeout(() => {
+      this.districtDropdownOpen.set(false);
+      const d = this.districts().find(x => x.code === this.selectedDistrictId());
+      this.districtSearch.set(d ? d.name : '');
+    }, 150);
+  }
+  selectDistrict(d: Region): void {
+    this.selectedDistrictId.set(d.code);
+    this.districtSearch.set(d.name);
+    this.districtDropdownOpen.set(false);
+    this.emitChange();
+  }
+  clearDistrict(): void {
+    this.selectedDistrictId.set('');
+    this.districtSearch.set('');
     this.emitChange();
   }
 

@@ -67,6 +67,7 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
       flex-direction: column;
       align-items: stretch;
       width: 100%;
+      margin-top: 0 !important;
     }
     ::ng-deep input[type="date"] {
       position: relative;
