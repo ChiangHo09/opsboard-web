@@ -7,20 +7,26 @@ import { ServersSearchFormComponent } from './servers-search-form.component';
 import { ServerDetailContentComponent } from './server-detail-content.component';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
+import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 
 @Component({
   selector: 'app-servers-page',
   standalone: true,
-  imports: [BaseListPageComponent, TooltipCellComponent, RowActionsComponent],
+  imports: [BaseListPageComponent, TooltipCellComponent, RowActionsComponent, RowActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
-      <app-row-actions
-        [showDelete]="auth.hasPermission('server:delete')"
-        [deleteTitle]="'删除'"
-        [deleteAriaLabel]="'删除服务器'"
-        (deleteClick)="requestDelete?.(row)"
-      />
+      <app-row-actions>
+        @if (auth.hasPermission('server:delete')) {
+          <app-row-action-btn
+            icon="trash"
+            title="删除"
+            ariaLabel="删除服务器"
+            colorClass="row-action-btn--danger"
+            (btnClick)="requestDelete?.(row)"
+          ></app-row-action-btn>
+        }
+      </app-row-actions>
     </ng-template>
 
     <ng-template #statusTpl let-row>

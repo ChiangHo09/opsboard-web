@@ -15,6 +15,7 @@ import { TicketSearchFormComponent } from './ticket-search-form.component';
 import { TicketDetailContentComponent } from './ticket-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
+import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 import { GoNullTimePipe } from '../../shared/pipes/go-null-time.pipe';
 import { BackupTicketPrintComponent } from './print/backup-ticket-print.component';
 import { UpdateTicketPrintComponent } from './print/update-ticket-print.component';
@@ -27,6 +28,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
     BaseListPageComponent,
     GoNullTimePipe,
     RowActionsComponent,
+    RowActionButtonComponent,
     BackupTicketPrintComponent,
     UpdateTicketPrintComponent,
     InspectionTicketPrintComponent,
@@ -58,12 +60,14 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
     </ng-template>
 
     <ng-template #printActionTpl let-row>
-      <app-row-actions
-        [showCustom]="true"
-        [customIcon]="'printer'"
-        [customTitle]="'打印工单'"
-        (customClick)="onPrintRow(row)"
-      />
+      <app-row-actions>
+        <app-row-action-btn
+          icon="printer"
+          title="打印工单"
+          colorClass="row-action-btn--action"
+          (btnClick)="onPrintRow(row)"
+        ></app-row-action-btn>
+      </app-row-actions>
     </ng-template>
 
     <div class="print-outlet">

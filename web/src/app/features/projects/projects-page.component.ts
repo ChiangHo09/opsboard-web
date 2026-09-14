@@ -13,12 +13,13 @@ import { ProjectsSearchFormComponent } from './projects-search-form.component';
 import { ProjectDetailContentComponent } from './project-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
+import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 
 @Component({
   selector: 'app-projects-page',
   standalone: true,
-  imports: [BaseListPageComponent, RowActionsComponent],
+  imports: [BaseListPageComponent, RowActionsComponent, RowActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-base-list-page
@@ -39,12 +40,17 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     />
 
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
-      <app-row-actions
-        [showDelete]="auth.hasPermission('project:delete')"
-        [deleteTitle]="'删除'"
-        [deleteAriaLabel]="'删除项目'"
-        (deleteClick)="requestDelete?.(row)"
-      />
+      <app-row-actions>
+        @if (auth.hasPermission('project:delete')) {
+          <app-row-action-btn
+            icon="trash"
+            title="删除"
+            ariaLabel="删除项目"
+            colorClass="row-action-btn--danger"
+            (btnClick)="requestDelete?.(row)"
+          ></app-row-action-btn>
+        }
+      </app-row-actions>
     </ng-template>
 
     <ng-template #deploymentTypeTpl let-row>

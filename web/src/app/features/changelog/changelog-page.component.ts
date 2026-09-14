@@ -17,30 +17,40 @@ import { ChangelogDetailContentComponent } from './changelog-detail-content.comp
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 import { StripHtmlPipe } from '../../shared/pipes/strip-html.pipe';
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
+import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 
 @Component({
   selector: 'app-changelog-page',
   standalone: true,
-  imports: [BaseListPageComponent, DatePipe, StripHtmlPipe, RowActionsComponent],
+  imports: [BaseListPageComponent, DatePipe, StripHtmlPipe, RowActionsComponent, RowActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete" let-openDetail="openDetail" let-reloadData="reloadData">
-      <app-row-actions
-        [showCustom]="auth.hasPermission('changelog:update')"
-        [customIcon]="row.status === '完成' ? 'minus-circle' : 'success-standard'"
-        [customTitle]="row.status === '完成' ? '取消完成' : '标记为完成'"
-        [customColorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
-        (customClick)="toggleStatus(row, reloadData)"
-        [showToggle]="auth.hasPermission('changelog:update')"
-        [toggleIcon]="'pencil'"
-        [toggleTitle]="'编辑'"
-        [toggleColorClass]="'row-action-btn--action'"
-        (toggleClick)="openDetail?.(row)"
-        [showDelete]="auth.hasPermission('changelog:delete')"
-        [deleteTitle]="'删除'"
-        [deleteAriaLabel]="'删除更新日志'"
-        (deleteClick)="requestDelete?.(row)"
-      />
+      <app-row-actions>
+        @if (auth.hasPermission('changelog:update')) {
+          <app-row-action-btn
+            [icon]="row.status === '完成' ? 'minus-circle' : 'success-standard'"
+            [title]="row.status === '完成' ? '取消完成' : '标记为完成'"
+            [colorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
+            (btnClick)="toggleStatus(row, reloadData)"
+          ></app-row-action-btn>
+          <app-row-action-btn
+            icon="pencil"
+            title="编辑"
+            colorClass="row-action-btn--action"
+            (btnClick)="openDetail?.(row)"
+          ></app-row-action-btn>
+        }
+        @if (auth.hasPermission('changelog:delete')) {
+          <app-row-action-btn
+            icon="trash"
+            title="删除"
+            ariaLabel="删除更新日志"
+            colorClass="row-action-btn--danger"
+            (btnClick)="requestDelete?.(row)"
+          ></app-row-action-btn>
+        }
+      </app-row-actions>
     </ng-template>
 
     <app-base-list-page

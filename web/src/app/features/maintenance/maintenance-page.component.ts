@@ -14,11 +14,12 @@ import { MaintenanceSearchFormComponent } from './maintenance-search-form.compon
 import { MaintenanceDetailContentComponent } from './maintenance-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
+import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 
 @Component({
   selector: 'app-maintenance-page',
   standalone: true,
-  imports: [BaseListPageComponent, DatePipe, RowActionsComponent],
+  imports: [BaseListPageComponent, DatePipe, RowActionsComponent, RowActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-base-list-page
@@ -39,17 +40,25 @@ import { RowActionsComponent } from '../../shared/components/row-actions.compone
     />
 
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
-      <app-row-actions
-        [showToggle]="auth.hasPermission('maintenance:complete')"
-        [toggleTitle]="row.status === '完成' ? '取消完成' : '标记为完成'"
-        [toggleIcon]="row.status === '完成' ? 'close' : 'check'"
-        [toggleColorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
-        [showDelete]="auth.hasPermission('maintenance:delete')"
-        [deleteTitle]="'删除'"
-        [deleteAriaLabel]="'删除维护任务'"
-        (toggleClick)="toggleStatus(row)"
-        (deleteClick)="requestDelete?.(row)"
-      />
+      <app-row-actions>
+        @if (auth.hasPermission('maintenance:complete')) {
+          <app-row-action-btn
+            [icon]="row.status === '完成' ? 'minus-circle' : 'success-standard'"
+            [title]="row.status === '完成' ? '取消完成' : '标记为完成'"
+            [colorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
+            (btnClick)="toggleStatus(row)"
+          ></app-row-action-btn>
+        }
+        @if (auth.hasPermission('maintenance:delete')) {
+          <app-row-action-btn
+            icon="trash"
+            title="删除"
+            ariaLabel="删除维护任务"
+            colorClass="row-action-btn--danger"
+            (btnClick)="requestDelete?.(row)"
+          ></app-row-action-btn>
+        }
+      </app-row-actions>
     </ng-template>
 
     <ng-template #statusTpl let-row>

@@ -7,20 +7,26 @@ import { CustomerDetailContentComponent } from './customer-detail-content.compon
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 import { TooltipCellComponent } from '../../shared/components/tooltip-cell.component';
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
+import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 
 @Component({
   selector: 'app-customers-page',
   standalone: true,
-  imports: [BaseListPageComponent, TooltipCellComponent, RowActionsComponent],
+  imports: [BaseListPageComponent, TooltipCellComponent, RowActionsComponent, RowActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
-      <app-row-actions
-        [showDelete]="auth.hasPermission('customer:delete')"
-        [deleteTitle]="'删除'"
-        [deleteAriaLabel]="'删除客户'"
-        (deleteClick)="requestDelete?.(row)"
-      />
+      <app-row-actions>
+        @if (auth.hasPermission('customer:delete')) {
+          <app-row-action-btn
+            icon="trash"
+            title="删除"
+            ariaLabel="删除客户"
+            colorClass="row-action-btn--danger"
+            (btnClick)="requestDelete?.(row)"
+          ></app-row-action-btn>
+        }
+      </app-row-actions>
     </ng-template>
 
     <ng-template #noteTpl let-row>
