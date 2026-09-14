@@ -1,13 +1,19 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
+  ElementRef,
+  EmbeddedViewRef,
+  NgZone,
+  OnDestroy,
+  TemplateRef,
+  ViewContainerRef,
   effect,
+  inject,
   input,
   output,
-  TemplateRef,
   viewChild,
-  AfterViewInit,
-  OnDestroy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ClrDatagrid, ClrDatagridPagination } from '@clr/angular';
@@ -52,9 +58,6 @@ export type SelectionType = 'single' | 'multi' | 'none';
             <span [title]="col.label">{{ col.label }}</span>
           </clr-dg-column>
         }
-        @if (actionColumnTemplate()) {
-          <clr-dg-column class="action-column-header"></clr-dg-column>
-        }
 
         <clr-dg-row
           *clrDgItems="let item of data()"
@@ -76,17 +79,6 @@ export type SelectionType = 'single' | 'multi' | 'none';
               }
             </clr-dg-cell>
           }
-          @if (actionColumnTemplate()) {
-            <clr-dg-cell class="action-cell">
-              <ng-container
-                [ngTemplateOutlet]="actionColumnTemplate()!"
-                [ngTemplateOutletContext]="{
-                  $implicit: item,
-                  requestDelete: requestDeleteRow.bind(this)
-                }"
-              ></ng-container>
-            </clr-dg-cell>
-          }
         </clr-dg-row>
 
         <clr-dg-footer>
@@ -103,6 +95,18 @@ export type SelectionType = 'single' | 'multi' | 'none';
           </clr-dg-pagination>
         </clr-dg-footer>
       </clr-datagrid>
+
+      <!-- Floating action overlay: rendered outside clr-dg-cell to escape overflow:hidden -->
+      <div
+        #actionOverlay
+        class="row-action-overlay"
+        [class.row-action-overlay--visible]="overlayVisible"
+        (mouseenter)="onOverlayEnter()"
+        (mouseleave)="onOverlayLeave()"
+        (click)="$event.stopPropagation()"
+      >
+        <ng-container #overlayOutlet></ng-container>
+      </div>
     </div>
   `,
   styles: [
@@ -152,7 +156,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
       .clickable-row {
         cursor: pointer;
       }
-      .clickable-row:hover {
+      :host ::ng-deep .clickable-row:hover {
         background-color: var(--app-color-action-100, #0072a30a);
       }
       /* Only target data rows, NOT the header's internal row */
@@ -222,39 +226,29 @@ export type SelectionType = 'single' | 'multi' | 'none';
         display: flex;
         align-items: center;
       }
-      .action-column-header {
-        width: 80px;
-      }
-      :host ::ng-deep .datagrid-row {
-        position: relative;
-      }
-      .action-cell {
-        position: sticky !important;
-        /* 距行右缘与距行上下缘保持一致（垂直居中时上下边距自动相等） */
-        right: var(--app-action-overlay-margin, 0.25rem);
-        /* sticky 下不需要 translateY，flex 会自动居中，但由于是在单元格内，可能需要调整 */
-        height: auto;
+
+      /* Floating action overlay */
+      .row-action-overlay {
+        position: fixed;
+        /* position set dynamically via JS */
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
-        transition: opacity var(--app-action-overlay-transition, 0.2s ease),
-                    visibility var(--app-action-overlay-transition, 0.2s ease);
-        z-index: 2;
+        z-index: 100;
+        transition: opacity var(--app-action-overlay-transition, 0.15s ease),
+                    visibility var(--app-action-overlay-transition, 0.15s ease);
         display: flex;
         align-items: center;
         gap: var(--app-action-btn-gap, 0.375rem);
-        /* 四边等距包裹按钮组 */
-        padding: var(--app-action-overlay-padding, 0.375rem);
+        padding: var(--app-action-overlay-padding, 0.25rem 0.375rem);
         background-color: var(--app-action-overlay-bg, #ffffff);
         border-radius: var(--app-action-btn-radius, 0.25rem);
-        /* 覆盖 Clarity 单元格固定列宽，使背景宽度贴合按钮组 */
-        width: max-content !important;
-        min-width: auto !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.1);
       }
-      :host ::ng-deep .clickable-row:hover .action-cell {
-        opacity: 1 !important;
-        visibility: visible !important;
-        pointer-events: auto !important;
+      .row-action-overlay--visible {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
       }
     `
   ]
@@ -262,6 +256,8 @@ export type SelectionType = 'single' | 'multi' | 'none';
 export class DataTableComponent<T extends { id: string }> implements AfterViewInit, OnDestroy {
   readonly datagrid = viewChild<ClrDatagrid>('datagrid');
   readonly pagination = viewChild<ClrDatagridPagination>('pagination');
+  private readonly actionOverlay = viewChild<ElementRef<HTMLElement>>('actionOverlay');
+  private readonly overlayOutlet = viewChild('overlayOutlet', { read: ViewContainerRef });
 
   readonly columns = input.required<DataGridColumn<T>[]>();
   readonly actionColumnTemplate = input<
@@ -285,7 +281,16 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
 
   readonly selectedItems: T[] = [];
 
+  overlayVisible = false;
+
+  private readonly el = inject(ElementRef) as ElementRef<HTMLElement>;
+  private readonly ngZone = inject(NgZone);
+  private readonly cdr = inject(ChangeDetectorRef);
   private scrollContainer?: HTMLElement;
+  private datagridEl?: HTMLElement;
+  private currentEmbeddedView?: EmbeddedViewRef<unknown>;
+  private currentItem?: T;
+  private hideTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     effect(() => {
@@ -298,10 +303,21 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
     this.scrollContainer = this.datagrid()?.el.nativeElement.querySelector(
       '.datagrid'
     ) as HTMLElement;
+    this.datagridEl = this.datagrid()?.el.nativeElement as HTMLElement;
+
+    this.setupRowHoverListeners();
   }
 
   ngOnDestroy(): void {
     this.scrollContainer = undefined;
+    if (this.currentEmbeddedView) {
+      this.currentEmbeddedView.destroy();
+      this.currentEmbeddedView = undefined;
+    }
+    if (this.datagridEl) {
+      this.datagridEl.removeEventListener('mouseover', this.handleMouseOver);
+      this.datagridEl.removeEventListener('mouseout', this.handleMouseOut);
+    }
   }
 
   onRefresh(event: { page?: { current?: number; size?: number } }): void {
@@ -321,6 +337,121 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
 
   onRowClick(item: T): void {
     this.rowClick.emit(item);
+  }
+
+  onOverlayEnter(): void {
+    if (this.hideTimer) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = undefined;
+    }
+  }
+
+  onOverlayLeave(): void {
+    this.scheduleHide();
+  }
+
+  private scheduleHide(): void {
+    this.hideTimer = setTimeout(() => {
+      this.ngZone.run(() => {
+        this.overlayVisible = false;
+        this.cdr.markForCheck();
+      });
+    }, 80);
+  }
+
+  private setupRowHoverListeners(): void {
+    if (!this.datagridEl) return;
+
+    // Use event delegation on the datagrid element
+    this.ngZone.runOutsideAngular(() => {
+      this.datagridEl!.addEventListener('mouseover', this.handleMouseOver, { passive: true });
+      this.datagridEl!.addEventListener('mouseout', this.handleMouseOut, { passive: true });
+    });
+  }
+
+  private readonly handleMouseOver = (event: MouseEvent): void => {
+    const tpl = this.actionColumnTemplate();
+    if (!tpl) return;
+
+    // Find the closest clr-dg-row (the host element for the row)
+    const target = event.target as HTMLElement;
+    const rowEl = target.closest('clr-dg-row.clickable-row') as HTMLElement | null;
+    if (!rowEl) return;
+
+    if (this.hideTimer) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = undefined;
+    }
+
+    // Find item by row index in the data array
+    const allRows = Array.from(this.datagridEl!.querySelectorAll('clr-dg-row.clickable-row'));
+    const rowIndex = allRows.indexOf(rowEl);
+    if (rowIndex < 0 || rowIndex >= this.data().length) return;
+
+    const item = this.data()[rowIndex];
+    if (item === this.currentItem && this.overlayVisible) {
+      // Already showing for this row, just reposition
+      this.positionOverlay(rowEl);
+      return;
+    }
+
+    this.currentItem = item;
+
+    // Recreate embedded view for this item
+    this.ngZone.run(() => {
+      const outlet = this.overlayOutlet();
+      if (!outlet) return;
+
+      outlet.clear();
+      this.currentEmbeddedView?.destroy();
+      this.currentEmbeddedView = outlet.createEmbeddedView(tpl, {
+        $implicit: item,
+        requestDelete: this.requestDeleteRow.bind(this),
+      });
+      this.currentEmbeddedView.detectChanges();
+
+      this.overlayVisible = true;
+      this.cdr.markForCheck();
+
+      // Use rAF so the overlay is visible (rendered) before measuring its size
+      requestAnimationFrame(() => this.positionOverlay(rowEl));
+    });
+  };
+
+  private readonly handleMouseOut = (event: MouseEvent): void => {
+    const tpl = this.actionColumnTemplate();
+    if (!tpl) return;
+
+    const relatedTarget = event.relatedTarget as HTMLElement | null;
+    // Don't hide if moving to the overlay itself
+    const overlayEl = this.actionOverlay()?.nativeElement;
+    if (relatedTarget && overlayEl && (overlayEl === relatedTarget || overlayEl.contains(relatedTarget))) {
+      return;
+    }
+    // Don't hide if still within the same row
+    const fromRow = (event.target as HTMLElement).closest('clr-dg-row.clickable-row');
+    const toRow = relatedTarget?.closest('clr-dg-row.clickable-row');
+    if (fromRow && fromRow === toRow) return;
+
+    this.scheduleHide();
+  };
+
+  private positionOverlay(rowEl: HTMLElement): void {
+    const overlayEl = this.actionOverlay()?.nativeElement;
+    if (!overlayEl) return;
+
+    const rowRect = rowEl.getBoundingClientRect();
+    const overlayRect = overlayEl.getBoundingClientRect();
+
+    // Position at visual right edge of the table viewport
+    const datagridRect = this.datagridEl!.getBoundingClientRect();
+    const rightEdge = datagridRect.right;
+
+    const top = rowRect.top + (rowRect.height - overlayRect.height) / 2;
+    const right = window.innerWidth - rightEdge + 8; // 8px from table edge
+
+    overlayEl.style.top = `${top}px`;
+    overlayEl.style.right = `${right}px`;
   }
 
   private scrollToTop(): void {
