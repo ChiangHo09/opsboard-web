@@ -14,16 +14,27 @@ import { ChangelogSearchFormComponent } from './changelog-search-form.component'
 import { ChangelogDetailContentComponent } from './changelog-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 import { StripHtmlPipe } from '../../shared/pipes/strip-html.pipe';
+import { RowActionsComponent } from '../../shared/components/row-actions.component';
 
 @Component({
   selector: 'app-changelog-page',
   standalone: true,
-  imports: [BaseListPageComponent, DatePipe, StripHtmlPipe],
+  imports: [BaseListPageComponent, DatePipe, StripHtmlPipe, RowActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
+      <app-row-actions
+        [showDelete]="auth.hasPermission('changelog:delete')"
+        [deleteTitle]="'删除'"
+        [deleteAriaLabel]="'删除更新日志'"
+        (deleteClick)="requestDelete?.(row)"
+      />
+    </ng-template>
+
     <app-base-list-page
       [title]="'更新日志'"
       [columns]="columns"
+      [actionColumnTemplate]="actionsTpl"
       [fetchPage]="fetchPageFn"
       [deleteItem]="deleteFn"
       [exportData]="exportFn"

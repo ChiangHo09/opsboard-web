@@ -1,5 +1,4 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -14,6 +13,7 @@ import {
   input,
   output,
   viewChild,
+  AfterViewInit
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ClrDatagrid, ClrDatagridPagination } from '@clr/angular';
@@ -38,7 +38,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
   imports: [CommonModule, ClrDatagridModule, ClrSpinnerModule, StripHtmlPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="data-table-container">
+    <div class="data-table-container" #container>
       @if (loading()) {
         <div class="loading-overlay">
           <clr-spinner clrSmall></clr-spinner>
@@ -96,7 +96,6 @@ export type SelectionType = 'single' | 'multi' | 'none';
         </clr-dg-footer>
       </clr-datagrid>
 
-      <!-- Floating action overlay: rendered outside clr-dg-cell to escape overflow:hidden -->
       <div
         #actionOverlay
         class="row-action-overlay"
@@ -159,7 +158,6 @@ export type SelectionType = 'single' | 'multi' | 'none';
       :host ::ng-deep .clickable-row:hover {
         background-color: var(--app-color-action-100, #0072a30a);
       }
-      /* Only target data rows, NOT the header's internal row */
       :host ::ng-deep .datagrid-rows .datagrid-row {
         height: var(--app-datagrid-row-height);
       }
@@ -184,7 +182,6 @@ export type SelectionType = 'single' | 'multi' | 'none';
         align-items: stretch !important;
         min-width: 0;
       }
-      /* Make sure the header and its inner row/columns are all identically sized */
       :host ::ng-deep .datagrid-header,
       :host ::ng-deep .datagrid-header .datagrid-row,
       :host ::ng-deep .datagrid-header .datagrid-column {
@@ -198,7 +195,6 @@ export type SelectionType = 'single' | 'multi' | 'none';
         padding-top: 0 !important;
         padding-bottom: 0 !important;
       }
-      /* Fix the inner column flex wrapper to fill the height */
       :host ::ng-deep .datagrid-header .datagrid-column-flex {
         display: flex !important;
         align-items: center !important;
@@ -227,10 +223,8 @@ export type SelectionType = 'single' | 'multi' | 'none';
         align-items: center;
       }
 
-      /* Floating action overlay */
       .row-action-overlay {
-        position: fixed;
-        /* position set dynamically via JS */
+        position: absolute;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
@@ -256,6 +250,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
 export class DataTableComponent<T extends { id: string }> implements AfterViewInit, OnDestroy {
   readonly datagrid = viewChild<ClrDatagrid>('datagrid');
   readonly pagination = viewChild<ClrDatagridPagination>('pagination');
+  private readonly container = viewChild<ElementRef<HTMLElement>>('container');
   private readonly actionOverlay = viewChild<ElementRef<HTMLElement>>('actionOverlay');
   private readonly overlayOutlet = viewChild('overlayOutlet', { read: ViewContainerRef });
 
@@ -283,7 +278,6 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
 
   overlayVisible = false;
 
-  private readonly el = inject(ElementRef) as ElementRef<HTMLElement>;
   private readonly ngZone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
   private scrollContainer?: HTMLElement;
@@ -362,7 +356,6 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   private setupRowHoverListeners(): void {
     if (!this.datagridEl) return;
 
-    // Use event delegation on the datagrid element
     this.ngZone.runOutsideAngular(() => {
       this.datagridEl!.addEventListener('mouseover', this.handleMouseOver, { passive: true });
       this.datagridEl!.addEventListener('mouseout', this.handleMouseOut, { passive: true });
@@ -373,7 +366,6 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
     const tpl = this.actionColumnTemplate();
     if (!tpl) return;
 
-    // Find the closest clr-dg-row (the host element for the row)
     const target = event.target as HTMLElement;
     const rowEl = target.closest('clr-dg-row.clickable-row') as HTMLElement | null;
     if (!rowEl) return;
@@ -383,21 +375,18 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
       this.hideTimer = undefined;
     }
 
-    // Find item by row index in the data array
     const allRows = Array.from(this.datagridEl!.querySelectorAll('clr-dg-row.clickable-row'));
     const rowIndex = allRows.indexOf(rowEl);
     if (rowIndex < 0 || rowIndex >= this.data().length) return;
 
     const item = this.data()[rowIndex];
     if (item === this.currentItem && this.overlayVisible) {
-      // Already showing for this row, just reposition
       this.positionOverlay(rowEl);
       return;
     }
 
     this.currentItem = item;
 
-    // Recreate embedded view for this item
     this.ngZone.run(() => {
       const outlet = this.overlayOutlet();
       if (!outlet) return;
@@ -413,7 +402,6 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
       this.overlayVisible = true;
       this.cdr.markForCheck();
 
-      // Use rAF so the overlay is visible (rendered) before measuring its size
       requestAnimationFrame(() => this.positionOverlay(rowEl));
     });
   };
@@ -423,12 +411,10 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
     if (!tpl) return;
 
     const relatedTarget = event.relatedTarget as HTMLElement | null;
-    // Don't hide if moving to the overlay itself
     const overlayEl = this.actionOverlay()?.nativeElement;
     if (relatedTarget && overlayEl && (overlayEl === relatedTarget || overlayEl.contains(relatedTarget))) {
       return;
     }
-    // Don't hide if still within the same row
     const fromRow = (event.target as HTMLElement).closest('clr-dg-row.clickable-row');
     const toRow = relatedTarget?.closest('clr-dg-row.clickable-row');
     if (fromRow && fromRow === toRow) return;
@@ -438,20 +424,22 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
 
   private positionOverlay(rowEl: HTMLElement): void {
     const overlayEl = this.actionOverlay()?.nativeElement;
-    if (!overlayEl) return;
+    const containerEl = this.container()?.nativeElement;
+    if (!overlayEl || !containerEl) return;
 
     const rowRect = rowEl.getBoundingClientRect();
+    const containerRect = containerEl.getBoundingClientRect();
     const overlayRect = overlayEl.getBoundingClientRect();
 
-    // Position at visual right edge of the table viewport
-    const datagridRect = this.datagridEl!.getBoundingClientRect();
-    const rightEdge = datagridRect.right;
+    const datagrid = this.datagrid()?.el.nativeElement.querySelector('.datagrid') as HTMLElement;
+    const scrollWidth = datagrid ? datagrid.offsetWidth - datagrid.clientWidth : 0;
+    const availableWidth = containerRect.width - scrollWidth;
 
-    const top = rowRect.top + (rowRect.height - overlayRect.height) / 2;
-    const right = window.innerWidth - rightEdge + 8; // 8px from table edge
+    const left = availableWidth - overlayRect.width - 20;
+    const top = rowRect.top - containerRect.top + (rowRect.height - overlayRect.height) / 2;
 
+    overlayEl.style.left = `${Math.max(0, left)}px`;
     overlayEl.style.top = `${top}px`;
-    overlayEl.style.right = `${right}px`;
   }
 
   private scrollToTop(): void {
