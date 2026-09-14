@@ -127,13 +127,27 @@
   margin-left: 2px;
 }
 
-.target-group {
-  border: 1px dashed var(--clr-table-border-color, #ccc);
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: var(--cds-global-color-gray-500, #999);
+  background: var(--cds-global-color-gray-50, #f5f5f5);
   border-radius: 6px;
+  margin-top: 8px;
+}
+
+.target-group-card {
+  border: 1px solid var(--clr-table-border-color, #e0e0e0);
+  border-radius: 8px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  background: var(--cds-global-color-white, #fff);
 }
 
 .target-group-header {
@@ -143,6 +157,9 @@
 }
 
 .target-group-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--app-p1-font-size);
   font-weight: var(--cds-alias-typography-font-weight-semibold);
   color: var(--clr-p6-color, #565656);
@@ -151,6 +168,12 @@
 .btn-danger-outline {
   color: var(--cds-alias-status-danger, #e62700);
   border-color: var(--cds-alias-status-danger, #e62700);
+}
+
+.option-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .combobox-field {

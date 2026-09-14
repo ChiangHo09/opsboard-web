@@ -1,87 +1,57 @@
 <div class="detail-content">
-  @if (!isEditing()) {
-    <div class="form-grid">
-      <div class="field-readonly"><span class="field-label">任务名称</span><span class="field-value">{{ taskName() || '-' }}</span></div>
-      <div class="three-col-row">
-        <div class="field-readonly"><span class="field-label">类型</span><span class="field-value">{{ type() || '-' }}</span></div>
-        <div class="field-readonly"><span class="field-label">发布日期</span><span class="field-value">{{ publicationTime() || '-' }}</span></div>
-        <div class="field-readonly"><span class="field-label">状态</span><span class="field-value">{{ status() || '-' }}</span></div>
-      </div>
-    </div>
-    
-    <div class="section-title">涉及对象</div>
-    <div class="form-grid">
-      @for (group of targetGroups(); track group._key; let idx = $index) {
-        <div class="field-readonly full-width">
-          <span class="field-label">客户组 {{ idx + 1 }}</span>
-          <span class="field-value">
-            {{ group.customerName || '-' }}
-            @if (type() === '巡检') {
-              / {{ getServerLabel(group) || '无服务器' }}
-            }
-            @if (type() === '备份') {
-              / {{ getProjectLabel(group) || '无项目' }}
-            }
-          </span>
-        </div>
-      }
+  <div class="form-grid">
+    <div class="full-width">
+      <clr-input-container>
+        <label>任务名称 <span class="required">*</span></label>
+        <input clrInput placeholder="请输入任务名称" [disabled]="!isEditing()" [value]="taskName()" (input)="taskName.set(toVal($event))" />
+      </clr-input-container>
     </div>
 
-    @if (showBackup()) {
-      <div class="section-title">备份信息</div>
-      <div class="form-grid">
-        <div class="field-readonly"><span class="field-label">备份开始日期</span><span class="field-value">{{ backupStartDate() || '-' }}</span></div>
-        <div class="field-readonly"><span class="field-label">备份结束日期</span><span class="field-value">{{ backupEndDate() || '-' }}</span></div>
-        <div class="field-readonly full-width"><span class="field-label">备份路径</span><span class="field-value">{{ backupPath() || '-' }}</span></div>
-      </div>
-    }
-
-    <div class="form-grid">
-      <div class="field-readonly full-width"><span class="field-label">任务详情</span><span class="field-value">{{ taskDetail() || '-' }}</span></div>
-    </div>
-  } @else {
-    <div class="form-grid">
-      <div class="full-width">
-        <clr-input-container>
-          <label>任务名称 <span class="required">*</span></label>
-          <input clrInput placeholder="请输入任务名称" [value]="taskName()" (input)="taskName.set(toVal($event))" />
-        </clr-input-container>
-      </div>
-
-      <div class="three-col-row">
-        <div class="clr-form-control custom-field">
-          <label class="clr-control-label">类型 <span class="required">*</span></label>
-          <div class="clr-control-container">
-            <app-custom-select [options]="typeOptions()" valueKey="codeValue" labelKey="codeLabel" [value]="type()" (valueChange)="type.set($event)" placeholder="请选择"></app-custom-select>
-          </div>
-        </div>
-
-        <clr-input-container>
-          <label>发布日期 <span class="required">*</span></label>
-          <input clrInput type="datetime-local" [value]="publicationTime()" (input)="publicationTime.set(toVal($event))" />
-        </clr-input-container>
-
-        <div class="clr-form-control custom-field">
-          <label class="clr-control-label">状态</label>
-          <div class="clr-control-container">
-            <app-custom-select [options]="statusOptions()" valueKey="codeValue" labelKey="codeLabel" [value]="status()" (valueChange)="status.set($event)" placeholder="请选择"></app-custom-select>
-          </div>
+    <div class="three-col-row">
+      <div class="clr-form-control custom-field">
+        <label class="clr-control-label">类型 <span class="required">*</span></label>
+        <div class="clr-control-container">
+          <app-custom-select [options]="typeOptions()" valueKey="codeValue" labelKey="codeLabel" [value]="type()" (valueChange)="type.set($event)" [disabled]="!isEditing()" placeholder="请选择"></app-custom-select>
         </div>
       </div>
 
-      <div class="section-title full-width">
-        <div class="section-title-row">
-          <span>涉及对象 <span class="required">*</span></span>
+      <clr-input-container>
+        <label>发布日期 <span class="required">*</span></label>
+        <input clrInput type="datetime-local" [disabled]="!isEditing()" [value]="publicationTime()" (input)="publicationTime.set(toVal($event))" />
+      </clr-input-container>
+
+      <div class="clr-form-control custom-field">
+        <label class="clr-control-label">状态</label>
+        <div class="clr-control-container">
+          <app-custom-select [options]="statusOptions()" valueKey="codeValue" labelKey="codeLabel" [value]="status()" (valueChange)="status.set($event)" [disabled]="!isEditing()" placeholder="请选择"></app-custom-select>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title full-width">
+      <div class="section-title-row">
+        <span>涉及对象 <span class="required">*</span></span>
+        @if (isEditing()) {
           <button class="btn btn-sm btn-link" (click)="addTargetGroup()">+ 添加客户</button>
-        </div>
+        }
       </div>
+    </div>
 
+    @if (targetGroups().length === 0) {
+      <div class="empty-state full-width">
+        <cds-icon shape="info-circle" size="24"></cds-icon>
+        <span>无关联客户信息</span>
+      </div>
+    } @else {
       @for (group of targetGroups(); track group._key; let idx = $index) {
-        <div class="target-group full-width">
+        <div class="target-group-card full-width">
           <div class="target-group-header">
-            <span class="target-group-label">客户组 {{ idx + 1 }}</span>
-            @if (targetGroups().length > 1) {
-              <button class="btn btn-sm btn-icon btn-danger-outline" (click)="removeTargetGroup(idx)">
+            <span class="target-group-label">
+              <cds-icon shape="user" size="16"></cds-icon>
+              客户组 {{ idx + 1 }}
+            </span>
+            @if (isEditing() && targetGroups().length > 1) {
+              <button class="btn btn-sm btn-icon btn-danger-outline" (click)="removeTargetGroup(idx)" title="删除客户组">
                 <cds-icon shape="trash" size="14"></cds-icon>
               </button>
             }
@@ -94,6 +64,7 @@
               [provinceId]="group.provinceId"
               [cityId]="group.cityId"
               [districtId]="group.districtId"
+              [disabled]="!isEditing()"
               (regionChange)="onRegionChange(idx, $event)"
             />
           </div>
@@ -105,25 +76,29 @@
                 <input
                   type="text"
                   class="combobox-input"
-                  [placeholder]="!group.provinceId ? '请先选择地区' : '搜索客户名称'"
+                  [placeholder]="!isEditing() ? '' : (!group.provinceId ? '请先选择地区' : '搜索客户名称')"
                   [value]="group.customerSearch"
-                  [disabled]="!group.provinceId"
+                  [disabled]="!isEditing() || !group.provinceId"
                   (input)="onCustomerSearchInput(idx, $event)"
                   (focus)="group.customerSearch = group.customerSearch"
                 />
-                @if (group.customerId) {
-                  <button class="combobox-clear" (click)="onCustomerClear(idx)">
+                @if (isEditing() && group.customerId) {
+                  <button class="combobox-clear" (click)="onCustomerClear(idx)" title="清除客户">
                     <cds-icon shape="close-circle" size="16"></cds-icon>
                   </button>
                 }
-                @if (!group.customerId && group.provinceId) {
+                @if (isEditing() && !group.customerId && group.provinceId) {
                   <div class="combobox-dropdown">
                     @for (c of getCustomerDropdown(group); track c.id) {
                       <div class="combobox-option" (click)="selectCustomer(idx, c)">
+                        <cds-icon shape="user" size="14"></cds-icon>
                         {{ c.customerName }}
                       </div>
                     } @empty {
-                      <div class="combobox-option disabled">无匹配结果</div>
+                      <div class="combobox-option disabled">
+                        <cds-icon shape="exclamation-circle" size="14"></cds-icon>
+                        无匹配结果
+                      </div>
                     }
                   </div>
                 }
@@ -137,19 +112,22 @@
                   <input
                     type="text"
                     class="combobox-input"
-                    [placeholder]="!group.customerId ? '请先选择客户' : '搜索服务器'"
+                    [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索服务器')"
                     [value]="group.serverSearch"
-                    [disabled]="!group.customerId"
+                    [disabled]="!isEditing() || !group.customerId"
                     (input)="onServerSearchInput(idx, $event)"
                   />
-                  @if (group.serverIds.length > 0 && !group.customerId) {
+                  @if (group.serverIds.length > 0 && (!group.customerId || !isEditing())) {
                     <div class="chip-list">
                       @for (sid of group.serverIds; track sid) {
-                        <span class="chip-tag">{{ getServerLabelById(sid) }}</span>
+                        <span class="chip-tag">
+                          <cds-icon shape="server" size="12"></cds-icon>
+                          {{ getServerLabelById(sid) }}
+                        </span>
                       }
                     </div>
                   }
-                  @if (group.customerId) {
+                  @if (isEditing() && group.customerId) {
                     <div class="combobox-dropdown">
                       @for (s of getServersForGroup(group); track s.id) {
                         <div
@@ -157,14 +135,20 @@
                           [class.selected]="isServerSelected(group, s)"
                           (click)="toggleServer(idx, s)"
                         >
-                          <span>{{ s.serverName }}</span>
+                          <span class="option-content">
+                            <cds-icon shape="server" size="14"></cds-icon>
+                            {{ s.serverName }}
+                          </span>
                           <span class="option-secondary">{{ s.ip }}</span>
                           @if (isServerSelected(group, s)) {
                             <cds-icon shape="check-circle" size="14" class="option-check"></cds-icon>
                           }
                         </div>
                       } @empty {
-                        <div class="combobox-option disabled">该客户下无服务器</div>
+                        <div class="combobox-option disabled">
+                          <cds-icon shape="exclamation-circle" size="14"></cds-icon>
+                          该客户下无服务器
+                        </div>
                       }
                     </div>
                   }
@@ -179,19 +163,22 @@
                   <input
                     type="text"
                     class="combobox-input"
-                    [placeholder]="!group.customerId ? '请先选择客户' : '搜索项目'"
+                    [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索项目')"
                     [value]="group.projectSearch"
-                    [disabled]="!group.customerId"
+                    [disabled]="!isEditing() || !group.customerId"
                     (input)="onProjectSearchInput(idx, $event)"
                   />
-                  @if (group.projectIds.length > 0 && !group.customerId) {
+                  @if (group.projectIds.length > 0 && (!group.customerId || !isEditing())) {
                     <div class="chip-list">
                       @for (pid of group.projectIds; track pid) {
-                        <span class="chip-tag">{{ getProjectLabelById(pid) }}</span>
+                        <span class="chip-tag">
+                          <cds-icon shape="folder" size="12"></cds-icon>
+                          {{ getProjectLabelById(pid) }}
+                        </span>
                       }
                     </div>
                   }
-                  @if (group.customerId) {
+                  @if (isEditing() && group.customerId) {
                     <div class="combobox-dropdown">
                       @for (p of getProjectsForGroup(group); track p.id) {
                         <div
@@ -199,13 +186,19 @@
                           [class.selected]="isProjectSelected(group, p)"
                           (click)="toggleProject(idx, p)"
                         >
-                          <span>{{ p.projectName }}</span>
+                          <span class="option-content">
+                            <cds-icon shape="folder" size="14"></cds-icon>
+                            {{ p.projectName }}
+                          </span>
                           @if (isProjectSelected(group, p)) {
                             <cds-icon shape="check-circle" size="14" class="option-check"></cds-icon>
                           }
                         </div>
                       } @empty {
-                        <div class="combobox-option disabled">该客户下无项目</div>
+                        <div class="combobox-option disabled">
+                          <cds-icon shape="exclamation-circle" size="14"></cds-icon>
+                          该客户下无项目
+                        </div>
                       }
                     </div>
                   }
@@ -215,37 +208,37 @@
           </div>
         </div>
       }
+    }
 
-      @if (showBackup()) {
-        <div class="section-title full-width">备份信息</div>
+    @if (showBackup()) {
+      <div class="section-title full-width">备份信息</div>
 
-        <div class="form-row three-col full-width">
-          <clr-input-container>
-            <label>备份开始日期 <span class="required">*</span></label>
-            <input clrInput type="date" [value]="backupStartDate()" (input)="backupStartDate.set(toVal($event))" />
-          </clr-input-container>
+      <div class="form-row three-col full-width">
+        <clr-input-container>
+          <label>备份开始日期 <span class="required">*</span></label>
+          <input clrInput type="date" [disabled]="!isEditing()" [value]="backupStartDate()" (input)="backupStartDate.set(toVal($event))" />
+        </clr-input-container>
 
-          <clr-input-container>
-            <label>备份结束日期 <span class="required">*</span></label>
-            <input clrInput type="date" [value]="backupEndDate()" (input)="backupEndDate.set(toVal($event))" />
-          </clr-input-container>
+        <clr-input-container>
+          <label>备份结束日期 <span class="required">*</span></label>
+          <input clrInput type="date" [disabled]="!isEditing()" [value]="backupEndDate()" (input)="backupEndDate.set(toVal($event))" />
+        </clr-input-container>
 
-          <clr-input-container>
-            <label>备份路径 <span class="required">*</span></label>
-            <input clrInput placeholder="请输入备份路径" [value]="backupPath()" (input)="backupPath.set(toVal($event))" />
-          </clr-input-container>
-        </div>
-      }
-
-      <div class="form-row full-width">
-        <clr-textarea-container>
-          <label>任务详情</label>
-          <textarea clrTextarea rows="6" placeholder="请输入任务详情" [value]="taskDetail()" (input)="taskDetail.set(toVal($event))"></textarea>
-        </clr-textarea-container>
+        <clr-input-container>
+          <label>备份路径 <span class="required">*</span></label>
+          <input clrInput placeholder="请输入备份路径" [disabled]="!isEditing()" [value]="backupPath()" (input)="backupPath.set(toVal($event))" />
+        </clr-input-container>
       </div>
+    }
 
+    <div class="form-row full-width">
+      <clr-textarea-container>
+        <label>任务详情</label>
+        <textarea clrTextarea rows="6" placeholder="请输入任务详情" [disabled]="!isEditing()" [value]="taskDetail()" (input)="taskDetail.set(toVal($event))"></textarea>
+      </clr-textarea-container>
     </div>
-  }
+
+  </div>
 
   @if (showUnsavedConfirm()) {
     <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">

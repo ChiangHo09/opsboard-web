@@ -40,6 +40,7 @@ interface TargetGroup {
   regionCode: string;
   customerId: string;
   customerName: string;
+  regionName: string;
   serverIds: number[];
   projectIds: string[];
   customerSearch: string;
@@ -233,6 +234,7 @@ export class MaintenanceDetailContentComponent {
         regionCode: customer.regionCode || '',
         customerId: cid,
         customerName: customer.customerName,
+        regionName: this.getRegionPathName(provinceId, cityId, districtId),
         serverIds: data.servers,
         projectIds: data.projects,
         customerSearch: customer.customerName,
@@ -276,6 +278,7 @@ export class MaintenanceDetailContentComponent {
       regionCode: '',
       customerId: '',
       customerName: '',
+      regionName: '',
       serverIds: [],
       projectIds: [],
       customerSearch: '',
@@ -295,6 +298,7 @@ export class MaintenanceDetailContentComponent {
       g.cityId = sel.cityId;
       g.districtId = sel.districtId;
       g.regionCode = sel.districtId || sel.cityId || sel.provinceId;
+      g.regionName = this.getRegionPathName(sel.provinceId, sel.cityId, sel.districtId);
       const next = [...groups];
       next[index] = g;
       return next;
@@ -346,6 +350,7 @@ export class MaintenanceDetailContentComponent {
         g.cityId = path.cityId;
         g.districtId = path.districtId;
         g.regionCode = customer.regionCode;
+        g.regionName = this.getRegionPathName(path.provinceId, path.cityId, path.districtId);
       }
       const next = [...groups];
       next[index] = g;
@@ -381,6 +386,7 @@ export class MaintenanceDetailContentComponent {
       g.customerSearch = '';
       g.customerId = '';
       g.customerName = '';
+      g.regionName = '';
       g.serverIds = [];
       g.projectIds = [];
       const next = [...groups];
@@ -422,6 +428,28 @@ export class MaintenanceDetailContentComponent {
       .filter(s => group.serverIds.includes(Number(s.id)))
       .map(s => s.serverName)
       .join(', ');
+  }
+
+  getRegionName(group: TargetGroup): string {
+    if (group.regionName) return group.regionName;
+    return this.getRegionPathName(group.provinceId, group.cityId, group.districtId);
+  }
+
+  private getRegionPathName(provinceId: string, cityId: string, districtId: string): string {
+    const parts: string[] = [];
+    if (provinceId) {
+      const province = this.regions().find(r => r.code === provinceId);
+      if (province) parts.push(province.name);
+    }
+    if (cityId) {
+      const city = this.regions().find(r => r.code === cityId);
+      if (city) parts.push(city.name);
+    }
+    if (districtId) {
+      const district = this.regions().find(r => r.code === districtId);
+      if (district) parts.push(district.name);
+    }
+    return parts.join(' ') || '-';
   }
 
   getServerLabelById(sid: number): string {
