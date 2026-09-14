@@ -46,9 +46,19 @@ import { ClrIconModule } from '@clr/angular';
       width: 100% !important;
       background-image: none !important;
     }
+    .clr-select-wrapper select:disabled {
+      opacity: 1 !important;
+      color: var(--clr-forms-text-disabled-color) !important;
+      -webkit-text-fill-color: var(--clr-forms-text-disabled-color) !important;
+      border-bottom-color: var(--clr-forms-text-disabled-color) !important;
+      cursor: not-allowed !important;
+    }
     .clr-select-wrapper.disabled {
-      pointer-events: none;
-      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .clr-select-wrapper.disabled cds-icon {
+      opacity: 1 !important;
+      --color: var(--clr-forms-text-disabled-color) !important;
     }
     .app-dropdown-item.disabled {
       color: var(--cds-global-color-gray-500, #999);

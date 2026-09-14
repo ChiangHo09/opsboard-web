@@ -92,6 +92,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
         <clr-dg-footer>
           <clr-dg-pagination
             #pagination
+            [clrDgPage]="page()"
             [clrDgPageSize]="rowsPerPage()"
             [clrDgTotalItems]="totalItems()"
           >
@@ -189,7 +190,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
       :host ::ng-deep .datagrid-header .datagrid-column {
         display: flex !important;
         align-items: center !important;
-        justify-content: center !important;
+        justify-content: flex-start !important;
         padding-top: 0 !important;
         padding-bottom: 0 !important;
       }
@@ -206,7 +207,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
         overflow: hidden;
         text-overflow: ellipsis;
         width: 100%;
-        text-align: center;
+        text-align: left;
       }
       :host ::ng-deep .datagrid-header .datagrid-column .datagrid-column-separator::after {
         height: calc(var(--app-datagrid-row-height) * 0.375) !important;
