@@ -102,6 +102,8 @@ export interface SearchFormContext<T> {
             [columns]="columns()"
             [data]="rows()"
             [requestDelete]="requestDelete"
+            [openDetailRow]="onRowClick.bind(this)"
+            [reloadDataFn]="loadData.bind(this)"
             [totalItems]="totalItems()"
             [page]="page()"
             [rowsPerPage]="rowsPerPage()"
@@ -296,7 +298,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
   readonly title = input.required<string>();
   readonly columns = input.required<DataGridColumn<TRow>[]>();
   readonly actionColumnTemplate = input<
-    TemplateRef<{ $implicit: TRow; requestDelete?: (row: TRow) => void }> | null | undefined
+    TemplateRef<{ $implicit: TRow; requestDelete?: (row: TRow) => void; openDetail?: (row: TRow) => void; reloadData?: () => void }> | null | undefined
   >(null);
   readonly fetchPage =
     input.required<

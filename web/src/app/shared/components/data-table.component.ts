@@ -256,10 +256,13 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
 
   readonly columns = input.required<DataGridColumn<T>[]>();
   readonly actionColumnTemplate = input<
-    TemplateRef<{ $implicit: T; requestDelete?: (row: T) => void }> | null | undefined
+    TemplateRef<{ $implicit: T; requestDelete?: (row: T) => void; openDetail?: (row: T) => void; reloadData?: () => void }> | null | undefined
   >(null);
   readonly requestDelete = input<(row: T) => void>(() => undefined);
   readonly requestDeleteRow = (row: T): void => this.requestDelete()(row);
+  readonly openDetailRow = input<(row: T) => void>(() => undefined);
+  readonly openDetailRowFn = (row: T): void => this.openDetailRow()(row);
+  readonly reloadDataFn = input<() => void>(() => undefined);
   readonly data = input.required<T[]>();
   readonly totalItems = input(0);
   readonly page = input(1);
@@ -396,6 +399,8 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
       this.currentEmbeddedView = outlet.createEmbeddedView(tpl, {
         $implicit: item,
         requestDelete: this.requestDeleteRow.bind(this),
+        openDetail: this.openDetailRowFn.bind(this),
+        reloadData: this.reloadDataFn().bind(this),
       });
       this.currentEmbeddedView.detectChanges();
 

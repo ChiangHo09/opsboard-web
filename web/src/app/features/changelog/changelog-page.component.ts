@@ -9,6 +9,8 @@ import {
 import { DatePipe } from '@angular/common';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
 import { AuthService } from '../../core/auth/auth.service';
+import { NotificationService } from '../../core/notify/notification.service';
+import { handleAsyncError } from '../../shared/utils/error-handler';
 import { ChangelogApiService, ChangelogRow, ChangelogSearchParams } from './changelog-api.service';
 import { ChangelogSearchFormComponent } from './changelog-search-form.component';
 import { ChangelogDetailContentComponent } from './changelog-detail-content.component';
@@ -22,8 +24,18 @@ import { RowActionsComponent } from '../../shared/components/row-actions.compone
   imports: [BaseListPageComponent, DatePipe, StripHtmlPipe, RowActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
+    <ng-template #actionsTpl let-row let-requestDelete="requestDelete" let-openDetail="openDetail" let-reloadData="reloadData">
       <app-row-actions
+        [showCustom]="auth.hasPermission('changelog:update')"
+        [customIcon]="row.status === '完成' ? 'minus-circle' : 'success-standard'"
+        [customTitle]="row.status === '完成' ? '取消完成' : '标记为完成'"
+        [customColorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
+        (customClick)="toggleStatus(row, reloadData)"
+        [showToggle]="auth.hasPermission('changelog:update')"
+        [toggleIcon]="'pencil'"
+        [toggleTitle]="'编辑'"
+        [toggleColorClass]="'row-action-btn--action'"
+        (toggleClick)="openDetail?.(row)"
         [showDelete]="auth.hasPermission('changelog:delete')"
         [deleteTitle]="'删除'"
         [deleteAriaLabel]="'删除更新日志'"
@@ -97,9 +109,19 @@ import { RowActionsComponent } from '../../shared/components/row-actions.compone
 export class ChangelogPageComponent {
   readonly auth = inject(AuthService);
   private readonly api = inject(ChangelogApiService);
+  private readonly notification = inject(NotificationService);
 
   readonly SearchFormType = ChangelogSearchFormComponent;
   readonly DetailType = ChangelogDetailContentComponent;
+
+  toggleStatus(row: ChangelogRow, reloadData?: () => void): void {
+    const isCompleted = row.status === '完成';
+    const action = isCompleted ? this.api.markAsPending(row.id) : this.api.markAsCompleted(row.id);
+    action.then(() => {
+      this.notification.success(isCompleted ? '已取消完成' : '已标记为完成');
+      reloadData?.();
+    }).catch((err) => handleAsyncError(err, this.notification));
+  }
 
   readonly rowStatusTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('statusTpl');
   readonly rowTimeTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('timeTpl');
