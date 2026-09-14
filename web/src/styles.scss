@@ -271,6 +271,11 @@ $sidebar-transition-easing: ease-in-out;
 
 /* Fix for Clarity form controls inside custom grids (prevent margin-top stacking) */
 .form-grid .clr-form-control,
-.field-grid .clr-form-control {
+.field-grid .clr-form-control,
+.form-row .clr-form-control {
   margin-top: 0 !important;
+  width: 100%;
+}
+.form-row .clr-control-container {
+  width: 100%;
 }

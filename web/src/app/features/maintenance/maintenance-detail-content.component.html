@@ -17,7 +17,7 @@
 
       <clr-input-container>
         <label>发布日期 <span class="required">*</span></label>
-        <input clrInput type="datetime-local" [disabled]="!isEditing()" [value]="publicationTime()" (input)="publicationTime.set(toVal($event))" />
+        <input clrInput type="date" [disabled]="!isEditing()" [value]="formatDate(publicationTime())" (input)="publicationTime.set(toVal($event))" />
       </clr-input-container>
 
       <div class="clr-form-control custom-field">
@@ -48,7 +48,7 @@
           <div class="target-group-header">
             <span class="target-group-label">
               <cds-icon shape="user" size="16"></cds-icon>
-              客户组 {{ idx + 1 }}
+              客户 {{ idx + 1 }}
             </span>
             @if (isEditing() && targetGroups().length > 1) {
               <button class="btn btn-sm btn-icon btn-danger-outline" (click)="removeTargetGroup(idx)" title="删除客户组">
@@ -58,7 +58,6 @@
           </div>
 
           <div class="form-row full-width">
-            <label class="field-label">所属地区</label>
             <app-region-cascader
               [regions]="regions()"
               [provinceId]="group.provinceId"
@@ -69,7 +68,7 @@
             />
           </div>
 
-          <div class="form-row two-col full-width">
+          <div class="form-row two-col">
             <clr-input-container class="combobox-field">
               <label>客户 <span class="required">*</span></label>
               <div class="combobox-wrapper clr-input-wrapper">
@@ -223,8 +222,8 @@
         </clr-input-container>
 
         <clr-input-container>
-          <label>备份结束日期 <span class="required">*</span></label>
-          <input clrInput type="date" [disabled]="!isEditing()" [value]="backupEndDate()" (input)="backupEndDate.set(toVal($event))" />
+          <label>备份有效日期 <span class="required">*</span></label>
+          <input clrInput type="date" [disabled]="!isEditing()" [value]="formatDate(backupEndDate())" (input)="backupEndDate.set(toVal($event))" />
         </clr-input-container>
 
         <clr-input-container>

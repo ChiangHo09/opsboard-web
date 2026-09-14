@@ -287,6 +287,11 @@ export class MaintenanceDetailContentComponent {
     };
   }
 
+  formatDate(dateStr: string): string {
+    if (!dateStr) return '';
+    return dateStr.replace(/\//g, '-').split(' ')[0].split('T')[0];
+  }
+
   toVal(e: Event): string {
     return (e.target as HTMLInputElement | HTMLSelectElement).value;
   }

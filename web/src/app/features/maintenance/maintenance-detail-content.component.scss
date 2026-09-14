@@ -72,6 +72,22 @@
   max-width: 100% !important;
 }
 
+::ng-deep .form-row .clr-form-control {
+  width: 100%;
+  max-width: 100%;
+  margin-top: 0 !important;
+}
+::ng-deep .form-row .clr-control-container,
+::ng-deep .form-row .clr-input-wrapper,
+::ng-deep .form-row .clr-input-group {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+::ng-deep .form-row .clr-input {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
 .form-row {
   display: grid;
   gap: 16px;
