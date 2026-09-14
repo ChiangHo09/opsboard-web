@@ -174,6 +174,20 @@ body {
   /* 外边距：矩形距行右缘 = 距行上下缘（(行高 2.5rem − 按钮高 1.5rem − 2×内边距 0.5rem)/2 = 0.25rem） */
   --app-action-overlay-margin: 0.25rem;
 
+  /* ─── 3.14 自定义下拉菜单（原生风格 Dropdowns） ─── */
+  --app-dropdown-bg: var(--cds-global-color-gray-0, #ffffff);
+  --app-dropdown-border-color: #767676;
+  --app-dropdown-border: 1px solid var(--app-dropdown-border-color);
+  --app-dropdown-radius: 0;
+  --app-dropdown-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+  --app-dropdown-margin-top: 1px;
+  --app-dropdown-max-height: 200px;
+  --app-dropdown-item-padding: 2px 6px;
+  --app-dropdown-item-font-size: var(--app-small-font-size, 12px);
+  --app-dropdown-item-color: var(--cds-global-color-gray-800, #1a1a1a);
+  --app-dropdown-item-bg-hover: #0078d7;
+  --app-dropdown-item-color-hover: var(--cds-global-color-gray-0, #ffffff);
+
   /* ═══════════════════════════════════════════════════════════════════════
      4. 组件级覆盖（Clarity v18 组件 token，直接覆盖默认值）
      ═══════════════════════════════════════════════════════════════════════ */

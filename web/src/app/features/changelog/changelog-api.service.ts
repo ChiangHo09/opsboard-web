@@ -4,17 +4,26 @@ import { ApiClient } from '../../core/http/api-client.service';
 
 export interface ChangelogRow {
   id: string;
+  customerId: string;
   customerName: string;
+  projectId: string;
+  projectName: string;
   updateType: string;
   status: string;
   updateTime: string;
   updateContent: string;
+  version?: number;
 }
 
 interface BackendChangelogRow {
   id?: string;
+  logId?: number;
+  customerId?: number;
+  projectId?: number;
   customerName?: string;
   customer_name?: string;
+  projectName?: string;
+  project_name?: string;
   updateType?: string;
   update_type?: string;
   status?: string;
@@ -22,6 +31,7 @@ interface BackendChangelogRow {
   update_time?: string;
   updateContent?: string;
   update_content?: string;
+  version?: number;
 }
 
 interface PaginatedResponse<T> {
@@ -61,12 +71,15 @@ export class ChangelogApiService {
           map((res) => ({
             total: res.total,
             data: (res.data ?? []).map((r) => ({
-              id: r.id ?? '',
+              id: r.id ?? String(r.logId ?? ''),
+              customerId: String(r.customerId ?? ''),
               customerName: r.customerName ?? r.customer_name ?? '',
+              projectId: String(r.projectId ?? ''),
+              projectName: r.projectName ?? r.project_name ?? '',
               updateType: r.updateType ?? r.update_type ?? '',
               status: r.status ?? '',
               updateTime: r.updateTime ?? r.update_time ?? '',
-              updateContent: r.updateContent ?? r.update_content ?? ''
+              updateContent: r.updateContent ?? r.update_content ?? '',
             }))
           }))
         )
@@ -80,12 +93,16 @@ export class ChangelogApiService {
         .get<BackendChangelogRow>(`/changelogs/${id}`)
         .pipe(
           map((r) => ({
-            id: r.id ?? '',
+            id: r.id ?? String(r.logId ?? ''),
+            customerId: String(r.customerId ?? ''),
             customerName: r.customerName ?? r.customer_name ?? '',
+            projectId: String(r.projectId ?? ''),
+            projectName: r.projectName ?? r.project_name ?? '',
             updateType: r.updateType ?? r.update_type ?? '',
             status: r.status ?? '',
             updateTime: r.updateTime ?? r.update_time ?? '',
-            updateContent: r.updateContent ?? r.update_content ?? ''
+            updateContent: r.updateContent ?? r.update_content ?? '',
+            version: r.version,
           }))
         )
         .subscribe({ next: resolve, error: reject });

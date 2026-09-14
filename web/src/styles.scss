@@ -230,3 +230,41 @@ $sidebar-transition-easing: ease-in-out;
 .detail-modal-body .detail-form {
   padding: 0 !important;
 }
+
+/* ───────────────── 自定义下拉菜单组件（全局共享） ───────────────── */
+/* 
+ * 统一系统的自定义选单样式，旨在还原原生 <select> 紧凑的视觉体验。
+ * 可同时适用于带搜索功能的组合框（Combobox）与纯下拉菜单（Dropdown）。
+ */
+.app-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10000;
+  background: var(--app-dropdown-bg);
+  border: var(--app-dropdown-border);
+  border-radius: var(--app-dropdown-radius);
+  box-shadow: var(--app-dropdown-shadow);
+  margin-top: var(--app-dropdown-margin-top);
+  max-height: var(--app-dropdown-max-height);
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+  margin-bottom: 0;
+}
+
+.app-dropdown-item {
+  padding: var(--app-dropdown-item-padding);
+  cursor: default;
+  font-size: var(--app-dropdown-item-font-size);
+  color: var(--app-dropdown-item-color);
+  display: block;
+}
+
+.app-dropdown-item:hover,
+.app-dropdown-item.selected,
+.app-dropdown-item.active {
+  background: var(--app-dropdown-item-bg-hover);
+  color: var(--app-dropdown-item-color-hover);
+}

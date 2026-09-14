@@ -63,8 +63,8 @@ export interface ProjectSearchParams {
 }
 
 const adaptProject = (r: BackendProjectRow): ProjectRow => ({
-  id: r.projectId ?? r.ProjectId ?? r.project_id ?? r.id ?? '',
-  customerId: r.customerId ?? r.CustomerId ?? r.customer_id ?? '',
+  id: String(r.projectId ?? r.ProjectId ?? r.project_id ?? r.id ?? ''),
+  customerId: String(r.customerId ?? r.CustomerId ?? r.customer_id ?? ''),
   customerName: r.customerName ?? r.CustomerName ?? r.customer_name ?? '',
   projectName: r.projectName ?? r.ProjectName ?? r.project_name ?? '',
   deploymentType: r.deploymentType ?? r.DeploymentType ?? r.deploymentTypeCode ?? r.DeploymentTypeCode ?? r.deployment_type ?? r.deployment_type_code ?? '',

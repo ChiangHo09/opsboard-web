@@ -23,6 +23,7 @@ export interface Region {
 
 interface BackendCustomerRow {
   id?: string;
+  customerId?: string;
   customer_id?: string;
   CustomerId?: string;
   customerName?: string;
@@ -66,7 +67,7 @@ export interface CustomerSearchParams {
 }
 
 const adaptCustomer = (r: BackendCustomerRow): CustomerRow => ({
-  id: r.customer_id ?? r.CustomerId ?? r.id ?? '',
+  id: String(r.customerId ?? r.customer_id ?? r.CustomerId ?? r.id ?? ''),
   customerName: r.customerName ?? r.CustomerName ?? r.customer_name ?? '',
   contactPerson: r.contactPerson ?? r.ContactPerson ?? r.contact_person ?? '',
   contactPhone: r.contactPhone ?? r.ContactPhone ?? r.contact_phone ?? '',

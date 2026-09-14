@@ -45,11 +45,6 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
     ::ng-deep .searchable-wrapper .clr-input { padding-right: 28px !important; }
     .search-clear { position: absolute; right: 6px; bottom: 8px; background: none; border: none; cursor: pointer; color: var(--cds-global-color-gray-600, #6a6a6a); font-size: 16px; line-height: 1; padding: 2px 4px; z-index: 10; }
     .search-clear:hover { color: var(--cds-global-color-gray-800, #313131); }
-    .search-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 100; background: white; border: 1px solid var(--cds-global-color-gray-400, #9a9a9a); border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); margin-top: 2px; max-height: 200px; overflow-y: auto; }
-    .search-dropdown-list { list-style: none; margin: 0; padding: 0; }
-    .search-dropdown-list li { padding: 0.375rem 0.5rem; cursor: pointer; font-size: var(--app-p0-font-size); }
-    .search-dropdown-list li:hover { background: var(--app-color-action-50, #e3eaf0); }
-
     /* 强制输入框占满分配的宽度 */
     ::ng-deep .form-grid .clr-control-container,
     ::ng-deep .form-grid .clr-input-wrapper,
@@ -66,10 +61,12 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
     ::ng-deep .form-grid clr-input-container,
     ::ng-deep .form-grid clr-select-container,
     ::ng-deep .form-grid clr-textarea-container,
+    .searchable-wrapper,
     .custom-field {
       display: flex;
       flex-direction: column;
       align-items: stretch;
+      width: 100%;
     }
   `],
   template: `
@@ -80,36 +77,32 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
             <label>客户名称 <span class="required">*</span></label>
             <input clrInput type="text" [disabled]="!isEditing()" placeholder="搜索客户..." [value]="customerSearch()" (input)="onCustomerSearch($event)" (focus)="customerDropdownOpen.set(true)" (blur)="hideCustomerDropdown()" />
           </clr-input-container>
-          @if (customerId()) {
-            <button type="button" class="search-clear" [disabled]="!isEditing()" (mousedown)="clearCustomer(); $event.preventDefault()">×</button>
+          @if (isEditing() && customerId()) {
+            <button type="button" class="search-clear" (click)="clearCustomer()" title="清除客户">×</button>
           }
           @if (customerDropdownOpen() && filteredCustomers().length > 0) {
-            <div class="search-dropdown">
-              <ul class="search-dropdown-list">
-                @for (c of filteredCustomers(); track c.id) {
-                  <li (mousedown)="selectCustomer(c)">{{ c.customerName }}</li>
-                }
-              </ul>
-            </div>
+            <ul class="app-dropdown-menu">
+              @for (c of filteredCustomers(); track c.id) {
+                <li class="app-dropdown-item" (mousedown)="selectCustomer(c)" [class.selected]="c.id == customerId()">{{ c.customerName }}</li>
+              }
+            </ul>
           }
         </div>
 
         <div class="searchable-wrapper">
           <clr-input-container>
             <label>项目名称 <span class="required">*</span></label>
-            <input clrInput type="text" [disabled]="!isEditing() || !customerId()" placeholder="{{ customerId() ? '搜索项目...' : '请先选择客户' }}" [value]="projectSearch()" (input)="onProjectSearch($event)" (focus)="projectDropdownOpen.set(true)" (blur)="hideProjectDropdown()" />
+            <input clrInput type="text" [disabled]="!isEditing() || !customerId()" placeholder="搜索项目..." [value]="projectSearch()" (input)="onProjectSearch($event)" (focus)="projectDropdownOpen.set(true)" (blur)="hideProjectDropdown()" />
           </clr-input-container>
-          @if (projectId()) {
-            <button type="button" class="search-clear" [disabled]="!isEditing()" (mousedown)="clearProject(); $event.preventDefault()">×</button>
+          @if (isEditing() && projectId()) {
+            <button type="button" class="search-clear" (click)="clearProject()" title="清除项目">×</button>
           }
-          @if (projectDropdownOpen() && customerId() && filteredProjects().length > 0) {
-            <div class="search-dropdown">
-              <ul class="search-dropdown-list">
-                @for (p of filteredProjects(); track p.id) {
-                  <li (mousedown)="selectProject(p)">{{ p.projectName }}</li>
-                }
-              </ul>
-            </div>
+          @if (projectDropdownOpen() && filteredProjects().length > 0) {
+            <ul class="app-dropdown-menu">
+              @for (p of filteredProjects(); track p.id) {
+                <li class="app-dropdown-item" (mousedown)="selectProject(p)" [class.selected]="p.id == projectId()">{{ p.projectName }}</li>
+              }
+            </ul>
           }
         </div>
 
@@ -223,7 +216,9 @@ export class ChangelogDetailContentComponent {
 
   private hasChanges = computed(() => {
     const o = this.original();
-    return this.customerName() !== (o['customerName'] ?? '') ||
+    return this.customerId() !== (o['customerId'] ?? '') ||
+      this.customerName() !== (o['customerName'] ?? '') ||
+      this.projectId() !== (o['projectId'] ?? '') ||
       this.projectName() !== (o['projectName'] ?? '') ||
       this.updateType() !== (o['updateType'] ?? '') ||
       this.status() !== (o['status'] ?? '') ||
@@ -234,24 +229,44 @@ export class ChangelogDetailContentComponent {
   constructor() {
     effect(() => {
       const row = this.item();
-      this.isEditing.set(!row); // Assuming if you have update permission, you can edit. Actually, let's just use `!row`.
+      this.isEditing.set(!row);
       if (row) {
-        this.customerName.set(row.customerName);
+        this.customerId.set(String(row.customerId || ''));
+        this.customerName.set(row.customerName || '');
+        this.customerSearch.set(row.customerName || '');
+        this.projectId.set(String(row.projectId || ''));
+        this.projectName.set(row.projectName || '');
+        this.projectSearch.set(row.projectName || '');
         this.updateType.set(row.updateType);
         this.status.set(row.status);
         this.updateTime.set(row.updateTime);
         this.updateContent.set(row.updateContent);
-        this.original.set({ customerName: row.customerName, updateType: row.updateType, status: row.status, updateTime: row.updateTime, updateContent: row.updateContent });
+        this.original.set({
+          customerId: String(row.customerId || ''),
+          customerName: row.customerName || '',
+          projectId: String(row.projectId || ''),
+          projectName: row.projectName || '',
+          updateType: row.updateType,
+          status: row.status,
+          updateTime: row.updateTime,
+          updateContent: row.updateContent,
+        });
+        if (row.customerId) {
+          this.loadProjects(String(row.customerId));
+        }
       } else {
-        this.customerName.set('');
         this.customerId.set('');
-        this.projectName.set('');
+        this.customerName.set('');
+        this.customerSearch.set('');
         this.projectId.set('');
+        this.projectName.set('');
+        this.projectSearch.set('');
         this.updateType.set('');
         this.status.set('');
         this.updateTime.set('');
         this.updateContent.set('');
         this.original.set({});
+        this.projects.set([]);
       }
       });
 
@@ -278,14 +293,14 @@ export class ChangelogDetailContentComponent {
   }
 
   selectCustomer(c: CustomerRow): void {
-    this.customerId.set(c.id);
+    this.customerId.set(String(c.id || ''));
     this.customerName.set(c.customerName);
     this.customerSearch.set(c.customerName);
     this.customerDropdownOpen.set(false);
     this.projectId.set('');
     this.projectName.set('');
     this.projectSearch.set('');
-    this.loadProjects(c.id);
+    this.loadProjects(String(c.id || ''));
   }
 
   clearCustomer(): void {
@@ -309,7 +324,7 @@ export class ChangelogDetailContentComponent {
   }
 
   selectProject(p: ProjectRow): void {
-    this.projectId.set(p.id);
+    this.projectId.set(String(p.id || ''));
     this.projectName.set(p.projectName);
     this.projectSearch.set(p.projectName);
     this.projectDropdownOpen.set(false);
@@ -329,7 +344,7 @@ export class ChangelogDetailContentComponent {
     if (!customerId) { this.projects.set([]); return; }
     try {
       const res = await this.projectsApi.fetchAll(1, 1000, { customerName: '', projectName: '', deploymentType: '' });
-      this.projects.set(res.data.filter(p => p.customerId === customerId));
+      this.projects.set(res.data.filter(p => String(p.customerId) === String(customerId)));
     } catch {}
   }
 
@@ -356,11 +371,19 @@ export class ChangelogDetailContentComponent {
     this.showUnsavedConfirm.set(false);
     const row = this.item();
     if (row) {
-      this.customerName.set(row.customerName);
+      this.customerId.set(String(row.customerId || ''));
+      this.customerName.set(row.customerName || '');
+      this.customerSearch.set(row.customerName || '');
+      this.projectId.set(String(row.projectId || ''));
+      this.projectName.set(row.projectName || '');
+      this.projectSearch.set(row.projectName || '');
       this.updateType.set(row.updateType);
       this.status.set(row.status);
       this.updateTime.set(row.updateTime);
       this.updateContent.set(row.updateContent);
+      if (row.customerId) {
+        this.loadProjects(String(row.customerId));
+      }
     }
     this.isEditing.set(!row);
     if (row) this.isEditing.set(false);
@@ -375,8 +398,9 @@ export class ChangelogDetailContentComponent {
     if (!this.updateContent().trim()) { this.notification.warning('更新内容不能为空'); return; }
 
     this.saving.set(true);
-    const data: Partial<ChangelogRow> = {
-      customerName: this.customerName().trim(),
+    const data: Record<string, unknown> = {
+      customerId: Number(this.customerId()),
+      projectId: this.projectId() ? Number(this.projectId()) : null,
       updateType: this.updateType(),
       status: this.status(),
       updateTime: this.updateTime(),
@@ -384,7 +408,9 @@ export class ChangelogDetailContentComponent {
     };
 
     const row = this.item();
-    const promise = this.isNew() ? this.api.create(data) : this.api.update(row!.id, { ...data, id: row!.id });
+    const promise = this.isNew()
+      ? this.api.create(data as Partial<ChangelogRow>)
+      : this.api.update(row!.id, { ...data, version: row?.version } as Partial<ChangelogRow>);
     promise
       .then(() => { 
         this.notification.success(this.isNew() ? '更新日志创建成功' : '更新日志已更新'); 
