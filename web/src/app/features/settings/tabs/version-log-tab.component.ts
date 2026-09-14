@@ -240,8 +240,8 @@ export class VersionLogTabComponent {
   private detailSub: Subscription | null = null;
 
   readonly columns: DataGridColumn<VersionLogRow>[] = [
-    { id: 'version', label: '版本号', field: 'version', width: '150px' },
-    { id: 'buildDate', label: '构建日期', field: 'buildDate', width: '180px' },
+    { id: 'version', label: '版本号', field: 'version', width: '15%' },
+    { id: 'buildDate', label: '构建日期', field: 'buildDate', width: '18%' },
     { id: 'logContent', label: '日志', template: undefined },
   ];
 

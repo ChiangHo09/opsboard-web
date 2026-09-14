@@ -241,11 +241,11 @@ export class UserTabComponent {
   private detailSub: Subscription | null = null;
 
   readonly columns: DataGridColumn<UserRowWithId>[] = [
-    { id: 'uuid', label: 'UUID', field: 'uuid', width: '280px' },
-    { id: 'username', label: '登录账号', field: 'username', width: '140px' },
-    { id: 'nickname', label: '显示名称', field: 'nickname', width: '140px' },
-    { id: 'roleCode', label: '角色权限', field: 'roleCode', width: '120px' },
-    { id: 'createdAt', label: '创建时间', field: 'createdAt', width: '140px' },
+    { id: 'uuid', label: 'UUID', field: 'uuid', width: '28%' },
+    { id: 'username', label: '登录账号', field: 'username', width: '14%' },
+    { id: 'nickname', label: '显示名称', field: 'nickname', width: '14%' },
+    { id: 'roleCode', label: '角色权限', field: 'roleCode', width: '12%' },
+    { id: 'createdAt', label: '创建时间', field: 'createdAt', width: '14%' },
   ];
 
   constructor() {

@@ -139,6 +139,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
         flex: 1;
         min-height: 0;
         overflow-y: auto;
+        overflow-x: hidden;
       }
       .loading-overlay {
         position: absolute;
@@ -165,7 +166,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
         display: flex !important;
         align-items: center !important;
         height: 100%;
-        min-width: 0;
+        min-width: 0 !important;
         flex-shrink: 0;
       }
       .cell-text-overflow {
@@ -194,6 +195,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
         justify-content: flex-start !important;
         padding-top: 0 !important;
         padding-bottom: 0 !important;
+        min-width: 0 !important;
       }
       :host ::ng-deep .datagrid-header .datagrid-column-flex {
         display: flex !important;

@@ -85,7 +85,7 @@ export class AuditLogTabComponent implements AfterViewInit {
       { id: 'userName', label: '用户', field: 'userName' },
       { id: 'action', label: '行为', field: 'action' },
       { id: 'details', label: '详细', template: this.detailsTpl },
-      { id: 'createdAt', label: '时间', width: '140px', template: this.createdAtTpl },
+      { id: 'createdAt', label: '时间', width: '14%', template: this.createdAtTpl },
     ];
   }
 }

@@ -70,10 +70,10 @@ export class CustomersPageComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.columns = [
-      { id: 'regionCode', label: '行政区域代码', field: 'regionCode', width: '150px' },
-      { id: 'regionName', label: '地区', field: 'regionName', width: '150px' },
-      { id: 'customerName', label: '客户名称', field: 'customerName', width: '250px' },
-      { id: 'contactPerson', label: '联系人', field: 'contactPerson', width: '150px' },
+      { id: 'regionCode', label: '行政区域代码', field: 'regionCode', width: '15%' },
+      { id: 'regionName', label: '地区', field: 'regionName', width: '15%' },
+      { id: 'customerName', label: '客户名称', field: 'customerName', width: '25%' },
+      { id: 'contactPerson', label: '联系人', field: 'contactPerson', width: '15%' },
       { id: 'note', label: '备注', template: this.noteTpl }
     ];
   }

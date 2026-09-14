@@ -115,12 +115,12 @@ export class MaintenancePageComponent {
   };
 
   readonly columns: DataGridColumn<MaintenanceRow>[] = [
-    { id: 'regionName', label: '地区', field: 'regionName', width: '180px' },
-    { id: 'customerName', label: '客户名称', field: 'customerName', width: '180px' },
-    { id: 'target', label: '目标对象', field: 'target', width: '120px' },
-    { id: 'type', label: '类型', width: '80px' },
-    { id: 'status', label: '状态', width: '80px' },
-    { id: 'publicationTime', label: '发布时间', width: '100px' },
+    { id: 'regionName', label: '地区', field: 'regionName', width: '18%' },
+    { id: 'customerName', label: '客户名称', field: 'customerName', width: '18%' },
+    { id: 'target', label: '目标对象', field: 'target', width: '12%' },
+    { id: 'type', label: '类型', width: '8%' },
+    { id: 'status', label: '状态', width: '8%' },
+    { id: 'publicationTime', label: '发布时间', width: '10%' },
     { id: 'taskName', label: '详情', field: 'taskName' }
   ];
 

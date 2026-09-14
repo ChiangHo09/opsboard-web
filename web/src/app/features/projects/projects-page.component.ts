@@ -75,9 +75,9 @@ export class ProjectsPageComponent {
   readonly initialParams: ProjectSearchParams = { customerName: '', projectName: '', deploymentType: '' };
 
   readonly columns: DataGridColumn<ProjectRow>[] = [
-    { id: 'customerName', label: '客户名称', field: 'customerName', width: '250px' },
-    { id: 'projectName', label: '项目名称', field: 'projectName', width: '250px' },
-    { id: 'deploymentType', label: '部署类型', field: 'deploymentType', width: '120px', template: this.deploymentTypeTpl() },
+    { id: 'customerName', label: '客户名称', field: 'customerName', width: '25%' },
+    { id: 'projectName', label: '项目名称', field: 'projectName', width: '25%' },
+    { id: 'deploymentType', label: '部署类型', field: 'deploymentType', width: '12%', template: this.deploymentTypeTpl() },
     { id: 'description', label: '项目描述', field: 'description' }
   ];
 

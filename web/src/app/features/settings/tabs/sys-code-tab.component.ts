@@ -75,14 +75,14 @@ export class SysCodeTabComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.columns = [
-      { id: 'id', label: 'ID', field: 'id', width: '60px' },
+      { id: 'id', label: 'ID', field: 'id', width: '6%' },
       { id: 'codeType', label: '代码类别', field: 'codeType' },
       { id: 'codeTypeName', label: '类别名称', field: 'codeTypeName' },
       { id: 'codeLabel', label: '显示标签', field: 'codeLabel' },
       { id: 'codeValue', label: '存储键值', field: 'codeValue' },
-      { id: 'sort', label: '排序', field: 'sort', width: '80px' },
-      { id: 'status', label: '状态', width: '100px', template: this.statusTpl },
-      { id: 'createdAt', label: '创建时间', width: '140px', template: this.createdAtTpl },
+      { id: 'sort', label: '排序', field: 'sort', width: '8%' },
+      { id: 'status', label: '状态', width: '10%', template: this.statusTpl },
+      { id: 'createdAt', label: '创建时间', width: '14%', template: this.createdAtTpl },
     ];
   }
 }

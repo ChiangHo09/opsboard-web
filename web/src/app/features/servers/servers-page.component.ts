@@ -70,11 +70,11 @@ export class ServersPageComponent implements AfterViewInit {
   private roleMap = new Map<string, SysCodeRow>();
 
   columns: DataGridColumn<ServerRow>[] = [
-    { id: 'serverName', label: '服务器名称', field: 'serverName', width: '350px' },
-    { id: 'status', label: '状态', field: 'status', width: '100px' },
-    { id: 'customerName', label: '所属客户', field: 'customerName', width: '250px' },
-    { id: 'ip', label: 'IP 地址', field: 'ip', width: '130px' },
-    { id: 'role', label: '角色', field: 'role', width: '100px' },
+    { id: 'serverName', label: '服务器名称', field: 'serverName', width: '35%' },
+    { id: 'status', label: '状态', field: 'status', width: '10%' },
+    { id: 'customerName', label: '所属客户', field: 'customerName', width: '25%' },
+    { id: 'ip', label: 'IP 地址', field: 'ip', width: '13%' },
+    { id: 'role', label: '角色', field: 'role', width: '10%' },
     { id: 'note', label: '使用备注', field: 'note' }
   ];
 

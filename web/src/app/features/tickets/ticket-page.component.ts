@@ -129,12 +129,12 @@ export class TicketPageComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.columns = [
-      { id: 'customerName', label: '客户名称', field: 'customerName', width: '250px' },
-      { id: 'ticketType', label: '工单类型', field: 'ticketType', width: '100px' },
-      { id: 'status', label: '状态', width: '90px', template: this.rowStatusTpl },
-      { id: 'operationType', label: '操作类别', width: '120px', template: this.rowOpTypeTpl },
+      { id: 'customerName', label: '客户名称', field: 'customerName', width: '25%' },
+      { id: 'ticketType', label: '工单类型', field: 'ticketType', width: '10%' },
+      { id: 'status', label: '状态', width: '9%', template: this.rowStatusTpl },
+      { id: 'operationType', label: '操作类别', width: '12%', template: this.rowOpTypeTpl },
       { id: 'operationContent', label: '操作内容', field: 'operationContent' },
-      { id: 'publicationTime', label: '发布时间', width: '150px', template: this.rowTimeTpl }
+      { id: 'publicationTime', label: '发布时间', width: '15%', template: this.rowTimeTpl }
     ];
     this.cdr.detectChanges();
   }
