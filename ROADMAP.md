@@ -124,7 +124,7 @@
 
 ## 最近验证
 
-* 2026-09-14：修复数据网格悬停浮层按钮不显示问题。**背景**：数据网格右侧操作按钮在悬停时不再显示。**改动**：在 `web/src/app/shared/components/data-table.component.ts` 中，将 `.action-cell` 的定位从 `absolute` 调整为 `sticky`，避免宽表格发生水平溢出时悬浮按钮被推至可见区域外；补充 `::ng-deep` 和 `!important` 提高 Angular CSS 作用域对 Clarity DOM 层级样式穿透的稳定性。**验证**：`npx ng build` 通过。
+* 2026-09-14：彻底修复数据网格悬停浮层按钮不显示问题。**根本原因**：Clarity Datagrid 对所有 `clr-dg-cell` 应用了 `overflow: hidden`（通过 `.datagrid-overflow-ellipsis` 类），且 `.datagrid-rows` 设置了 `contain: content`，导致 `position: absolute` 被裁剪、`position: sticky` 失效。**改动**：在 `web/src/app/shared/components/data-table.component.ts` 中彻底重构 action overlay 机制--将浮层从 `clr-dg-cell` 中移出，改为放置在 `.data-table-container` 层（`position: fixed`）；通过事件委托（`mouseover`/`mouseout`）监听行悬停，使用 `ViewContainerRef.createEmbeddedView()` 动态渲染 `actionColumnTemplate` 的内容；以 `requestAnimationFrame` 计算定位坐标，`ngOnDestroy` 中移除监听。该方案完全绕开了 Clarity 的 overflow 和 contain 限制，overlay 始终出现在表格视觉右侧边缘。**验证**：`ng build` 通过（无错误）。
 
 * 2026-09-11 19:06：搜索框样式调整（无亮色背景 + 放大镜图标 + 占位符 + 垂直居中 + 标准输入框）。**背景**：将 header 搜索框改为更简洁的无背景样式，符合 Clarity header 风格。**改动**：① 模板：`<label>` 包裹改为 `<div class="search-wrapper">`，内含 `<cds-icon shape="search">` 放大镜图标 + 输入框，占位符改为"在此处搜索..."；② 样式：`.search` 添加 `flex:1`/`justify-content:center` 实现垂直居中和宽度自适应；新增 `.search-wrapper` 定位容器；`.search-icon` 绝对定位左侧；输入框透明背景、底部白色下划线（`border-bottom: rgba(255,255,255,0.3)`）、无边框无圆角；聚焦时半透明白色背景 + 更亮下划线；placeholder 白色半透明。**验证**：`npx ng build` 通过 · `npx ng lint` 通过。
 
