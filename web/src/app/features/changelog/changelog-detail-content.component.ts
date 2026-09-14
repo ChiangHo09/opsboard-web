@@ -68,6 +68,14 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
       align-items: stretch;
       width: 100%;
     }
+    ::ng-deep input[type="date"] {
+      position: relative;
+    }
+    ::ng-deep input[type="date"]::-webkit-calendar-picker-indicator {
+      position: absolute;
+      right: 0;
+      cursor: pointer;
+    }
   `],
   template: `
     <div class="detail-content">
@@ -116,7 +124,7 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
 
           <clr-input-container>
             <label>发布时间 *</label>
-            <input clrInput type="datetime-local" [disabled]="!isEditing()" [value]="updateTime()" (input)="updateTime.set(toVal($event))" />
+            <input clrInput type="date" [disabled]="!isEditing()" [value]="formatDate(updateTime())" (input)="updateTime.set(toVal($event))" />
           </clr-input-container>
 
           <div class="clr-form-control custom-field">
@@ -346,6 +354,11 @@ export class ChangelogDetailContentComponent {
       const res = await this.projectsApi.fetchAll(1, 1000, { customerName: '', projectName: '', deploymentType: '' });
       this.projects.set(res.data.filter(p => String(p.customerId) === String(customerId)));
     } catch {}
+  }
+
+  formatDate(dateStr: string): string {
+    if (!dateStr) return '';
+    return dateStr.replace(/\//g, '-').split(' ')[0].split('T')[0];
   }
 
   toVal(e: Event): string { return (e.target as HTMLInputElement).value; }

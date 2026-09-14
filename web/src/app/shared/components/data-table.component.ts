@@ -229,12 +229,10 @@ export type SelectionType = 'single' | 'multi' | 'none';
         position: relative;
       }
       .action-cell {
-        position: absolute !important;
+        position: sticky !important;
         /* 距行右缘与距行上下缘保持一致（垂直居中时上下边距自动相等） */
         right: var(--app-action-overlay-margin, 0.25rem);
-        top: 50%;
-        transform: translateY(-50%);
-        /* 覆盖上方 ng-deep .datagrid-cell 的 height:100%，使背景收缩为贴合按钮组 */
+        /* sticky 下不需要 translateY，flex 会自动居中，但由于是在单元格内，可能需要调整 */
         height: auto;
         opacity: 0;
         visibility: hidden;
@@ -253,10 +251,10 @@ export type SelectionType = 'single' | 'multi' | 'none';
         width: max-content !important;
         min-width: auto !important;
       }
-      .clickable-row:hover .action-cell {
-        opacity: 1;
-        visibility: visible;
-        pointer-events: auto;
+      :host ::ng-deep .clickable-row:hover .action-cell {
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
       }
     `
   ]
