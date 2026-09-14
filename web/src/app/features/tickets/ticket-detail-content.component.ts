@@ -58,7 +58,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
       }
     </div>
 
-    <div class="detail-content">
+    <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="header-row">
         <span class="header-chip header-chip-primary">{{ item().ticketType }}</span>
         <span class="header-chip" [class]="item().status === '完成' ? 'header-chip-success' : 'header-chip-warning'">{{ item().status }}</span>
@@ -129,7 +129,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
           <div class="readonly-editor">{{ item().operationContent }}</div>
         }
       </div>
-    </div>
+    </form>
   `
 })
 export class TicketDetailContentComponent implements OnInit {

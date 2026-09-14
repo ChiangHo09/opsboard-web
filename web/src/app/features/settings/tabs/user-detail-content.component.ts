@@ -69,7 +69,7 @@ function normalizeRoleCode(code: string): string {
     `,
   ],
   template: `
-    <div class="detail-content">
+    <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
         <div>
           <label class="clr-control-label">UUID</label>
@@ -179,7 +179,7 @@ function normalizeRoleCode(code: string): string {
         }
       </div>
 
-    </div>
+    </form>
 
     @if (showUnsavedConfirm()) {
       <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">

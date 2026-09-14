@@ -52,7 +52,7 @@ interface RegionPath {
     `,
   ],
   template: `
-    <div class="detail-content">
+    <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
         <clr-input-container>
           <label>客户名称 *</label>
@@ -86,7 +86,7 @@ interface RegionPath {
         </clr-textarea-container>
       </div>
 
-    </div>
+    </form>
 
     @if (showUnsavedConfirm()) {
       <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">

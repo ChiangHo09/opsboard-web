@@ -268,3 +268,9 @@ $sidebar-transition-easing: ease-in-out;
   background: var(--app-dropdown-item-bg-hover);
   color: var(--app-dropdown-item-color-hover);
 }
+
+/* Fix for Clarity form controls inside custom grids (prevent margin-top stacking) */
+.form-grid .clr-form-control,
+.field-grid .clr-form-control {
+  margin-top: 0 !important;
+}

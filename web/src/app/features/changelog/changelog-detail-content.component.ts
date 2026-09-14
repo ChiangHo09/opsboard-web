@@ -58,17 +58,6 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
       width: 100% !important;
       max-width: 100% !important;
     }
-    ::ng-deep .form-grid clr-input-container,
-    ::ng-deep .form-grid clr-select-container,
-    ::ng-deep .form-grid clr-textarea-container,
-    .searchable-wrapper,
-    .custom-field {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      width: 100%;
-      margin-top: 0 !important;
-    }
     ::ng-deep input[type="date"] {
       position: relative;
     }
@@ -79,7 +68,7 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
     }
   `],
   template: `
-    <div class="detail-content">
+    <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
         <div class="searchable-wrapper">
           <clr-input-container>
@@ -151,7 +140,7 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
         </div>
       </div>
 
-    </div>
+    </form>
 
     @if (showUnsavedConfirm()) {
       <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">

@@ -38,7 +38,7 @@ interface ParsedDetails {
     `
   ],
   template: `
-    <div class="detail-content">
+    <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="field-grid">
         <div class="field-readonly">
           <span class="field-label">操作用户</span>
@@ -86,7 +86,7 @@ interface ParsedDetails {
           <pre class="raw-json">{{ rawJson() }}</pre>
         }
       }
-    </div>
+    </form>
   `
 })
 export class AuditLogDetailContentComponent {

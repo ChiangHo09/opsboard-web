@@ -30,7 +30,7 @@ interface CustomerGroup {
   imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrModalModule, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="detail-content">
+    <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       @if (missingHardware()) { <div class="alert alert-warning">该服务器尚未录入硬件信息</div> }
       @if (missingDisks()) { <div class="alert alert-warning">该服务器尚未录入磁盘分区信息</div> }
       <div class="form-grid">
@@ -76,7 +76,7 @@ interface CustomerGroup {
           </div>
         </clr-modal>
       }
-    </div>
+    </form>
   `,
   styles: [`
     .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }

@@ -36,7 +36,7 @@ import { AuthService } from '../../../core/auth/auth.service';
   imports: [FormsModule, ClrInputModule, ClrModalModule, RichTextEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="detail-content">
+    <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="field-grid">
         <clr-input-container>
           <label>版本号</label>
@@ -65,7 +65,7 @@ import { AuthService } from '../../../core/auth/auth.service';
           <app-rich-text-editor [content]="formLogContent()" [readOnly]="true" [hideToolbar]="true"></app-rich-text-editor>
         }
       </div>
-    </div>
+    </form>
 
     @if (showUnsavedConfirm()) {
       <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">

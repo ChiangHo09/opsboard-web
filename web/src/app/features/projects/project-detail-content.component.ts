@@ -35,7 +35,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     .full-width { grid-column: 1 / -1; }
   `],
   template: `
-    <div class="detail-content">
+    <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
         <clr-input-container>
           <label>项目名称{{ isEditing() ? ' *' : '' }}</label>
@@ -57,7 +57,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
           <textarea clrTextarea [disabled]="!isEditing()" [value]="description()" (input)="description.set(toVal($event))" rows="3"></textarea>
         </clr-textarea-container>
       </div>
-    </div>
+    </form>
     @if (showUnsavedConfirm()) {
       <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
         <h3 class="modal-title">未保存的更改</h3>

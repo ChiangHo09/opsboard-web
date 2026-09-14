@@ -34,7 +34,7 @@ import { AuthService } from '../../../core/auth/auth.service';
     `
   ],
   template: `
-    <div class="detail-form">
+    <form clrForm clrLayout="vertical" class="detail-form" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
         <div class="full-width">
           <clr-input-container>
@@ -95,7 +95,7 @@ import { AuthService } from '../../../core/auth/auth.service';
           </clr-textarea-container>
         </div>
       </div>
-    </div>
+    </form>
 
     @if (showUnsavedConfirm()) {
       <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
