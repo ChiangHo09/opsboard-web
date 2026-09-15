@@ -170,6 +170,10 @@ export class MaintenanceDetailContentComponent {
       const first = types[0];
       if (first) this.type.set(first.codeValue);
     }
+    if (!this.status()) {
+      const pending = statuses.find(s => s.codeLabel === '挂起' || s.codeValue === '挂起') || statuses[0];
+      if (pending) this.status.set(pending.codeValue);
+    }
 
     this.buildTargetGroups(row.targets || [], customers);
   }
@@ -306,9 +310,17 @@ export class MaintenanceDetailContentComponent {
     setTimeout(() => {
       this.targetGroups.update(groups => {
         const next = [...groups];
-        if (type === 'customer') next[index].customerDropdownOpen = false;
-        if (type === 'server') next[index].serverDropdownOpen = false;
-        if (type === 'project') next[index].projectDropdownOpen = false;
+        if (type === 'customer') {
+          next[index].customerDropdownOpen = false;
+        }
+        if (type === 'server') {
+          next[index].serverDropdownOpen = false;
+          next[index].serverSearch = '';
+        }
+        if (type === 'project') {
+          next[index].projectDropdownOpen = false;
+          next[index].projectSearch = '';
+        }
         return next;
       });
     }, 150);

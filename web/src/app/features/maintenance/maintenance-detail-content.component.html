@@ -114,9 +114,10 @@
                     type="text"
                     class="combobox-input"
                     [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索服务器')"
-                    [value]="isEditing() ? group.serverSearch : getServerLabel(group)"
+                    [value]="(isEditing() && group.serverDropdownOpen) ? group.serverSearch : getServerLabel(group)"
                     [disabled]="!isEditing() || !group.customerId"
                     (input)="onServerSearchInput(idx, $event)"
+                    (focus)="openDropdown(idx, 'server')" (blur)="closeDropdown(idx, 'server')"
                   />
               </clr-input-container>
               @if (isEditing() && group.serverDropdownOpen && group.customerId) {
@@ -125,7 +126,7 @@
                         <div
                           class="combobox-option"
                           [class.selected]="isServerSelected(group, s)"
-                          (mousedown)="toggleServer(idx, s)"
+                          (mousedown)="toggleServer(idx, s); $event.preventDefault()"
                         >
                           <span class="option-content">
                             <cds-icon shape="server" size="14"></cds-icon>
@@ -156,9 +157,10 @@
                     type="text"
                     class="combobox-input"
                     [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索项目')"
-                    [value]="isEditing() ? group.projectSearch : getProjectLabel(group)"
+                    [value]="(isEditing() && group.projectDropdownOpen) ? group.projectSearch : getProjectLabel(group)"
                     [disabled]="!isEditing() || !group.customerId"
                     (input)="onProjectSearchInput(idx, $event)"
+                    (focus)="openDropdown(idx, 'project')" (blur)="closeDropdown(idx, 'project')"
                   />
               </clr-input-container>
               @if (isEditing() && group.projectDropdownOpen && group.customerId) {
@@ -167,7 +169,7 @@
                         <div
                           class="combobox-option"
                           [class.selected]="isProjectSelected(group, p)"
-                          (mousedown)="toggleProject(idx, p)"
+                          (mousedown)="toggleProject(idx, p); $event.preventDefault()"
                         >
                           <span class="option-content">
                             <cds-icon shape="folder" size="14"></cds-icon>
@@ -228,8 +230,23 @@
       <h3 class="modal-title">未保存的更改</h3>
       <div class="modal-body">确认放弃未保存的修改吗？</div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline" (click)="onCancelConfirm()">继续编辑</button>
+        <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
         <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
+      </div>
+    </clr-modal>
+  }
+  @if (showConfirm()) {
+    <clr-modal [clrModalOpen]="showConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showConfirm.set($event)">
+      <h3 class="modal-title">确认保存</h3>
+      <div class="modal-body">您确认要保存此维护任务吗？</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="onCancelConfirm()" [disabled]="saving()">取消</button>
+        <button type="button" class="btn btn-primary" (click)="onConfirmSave()" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner spinner-inline"></span>
+          }
+          确认
+        </button>
       </div>
     </clr-modal>
   }
