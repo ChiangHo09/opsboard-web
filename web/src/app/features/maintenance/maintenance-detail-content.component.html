@@ -75,6 +75,7 @@
               <input
                   clrInput
                   type="text"
+                  autocomplete="off"
                   class="combobox-input"
                   [placeholder]="!isEditing() ? '' : (!group.provinceId ? '请先选择地区' : '搜索客户名称')"
                   [value]="isEditing() ? group.customerSearch : group.customerName"
@@ -112,6 +113,7 @@
                 <input
                     clrInput
                     type="text"
+                    autocomplete="off"
                     class="combobox-input"
                     [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索服务器')"
                     [value]="(isEditing() && group.serverDropdownOpen) ? group.serverSearch : getServerLabel(group)"
@@ -155,6 +157,7 @@
                 <input
                     clrInput
                     type="text"
+                    autocomplete="off"
                     class="combobox-input"
                     [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索项目')"
                     [value]="(isEditing() && group.projectDropdownOpen) ? group.projectSearch : getProjectLabel(group)"

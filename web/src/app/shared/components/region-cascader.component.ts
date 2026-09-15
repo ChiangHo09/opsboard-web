@@ -35,7 +35,7 @@ export interface RegionSelection {
         <div class="searchable-wrapper cascader-field">
           <clr-input-container>
             <label>省/直辖市</label>
-            <input clrInput type="text" [disabled]="disabled()" placeholder="搜索省份..." [value]="provinceSearch()" (input)="onProvinceInput($event)" (focus)="onProvinceFocus()" (blur)="onProvinceBlur()" />
+            <input clrInput type="text" autocomplete="off" [disabled]="disabled()" placeholder="搜索省份..." [value]="provinceSearch()" (input)="onProvinceInput($event)" (focus)="onProvinceFocus()" (blur)="onProvinceBlur()" />
           </clr-input-container>
           @if (!disabled() && selectedProvinceId()) {
             <button type="button" class="search-clear" (click)="clearProvince()" title="清除省份">×</button>
@@ -52,7 +52,7 @@ export interface RegionSelection {
         <div class="searchable-wrapper cascader-field">
           <clr-input-container>
             <label>市</label>
-            <input clrInput type="text" [disabled]="disabled() || !selectedProvinceId()" placeholder="搜索城市..." [value]="citySearch()" (input)="onCityInput($event)" (focus)="onCityFocus()" (blur)="onCityBlur()" />
+            <input clrInput type="text" autocomplete="off" [disabled]="disabled() || !selectedProvinceId()" placeholder="搜索城市..." [value]="citySearch()" (input)="onCityInput($event)" (focus)="onCityFocus()" (blur)="onCityBlur()" />
           </clr-input-container>
           @if (!disabled() && selectedCityId()) {
             <button type="button" class="search-clear" (click)="clearCity()" title="清除城市">×</button>
@@ -69,7 +69,7 @@ export interface RegionSelection {
         <div class="searchable-wrapper cascader-field">
           <clr-input-container>
             <label>区/县</label>
-            <input clrInput type="text" [disabled]="disabled() || !selectedCityId()" placeholder="搜索区县..." [value]="districtSearch()" (input)="onDistrictInput($event)" (focus)="onDistrictFocus()" (blur)="onDistrictBlur()" />
+            <input clrInput type="text" autocomplete="off" [disabled]="disabled() || !selectedCityId()" placeholder="搜索区县..." [value]="districtSearch()" (input)="onDistrictInput($event)" (focus)="onDistrictFocus()" (blur)="onDistrictBlur()" />
           </clr-input-container>
           @if (!disabled() && selectedDistrictId()) {
             <button type="button" class="search-clear" (click)="clearDistrict()" title="清除区县">×</button>

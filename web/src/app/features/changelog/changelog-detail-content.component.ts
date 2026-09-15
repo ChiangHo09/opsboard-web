@@ -73,7 +73,7 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
         <div class="searchable-wrapper">
           <clr-input-container>
             <label>客户名称 <span class="required">*</span></label>
-            <input clrInput type="text" [disabled]="!isEditing()" placeholder="搜索客户..." [value]="customerSearch()" (input)="onCustomerSearch($event)" (focus)="customerDropdownOpen.set(true)" (blur)="hideCustomerDropdown()" />
+            <input clrInput type="text" autocomplete="off" [disabled]="!isEditing()" placeholder="搜索客户..." [value]="customerSearch()" (input)="onCustomerSearch($event)" (focus)="customerDropdownOpen.set(true)" (blur)="hideCustomerDropdown()" />
           </clr-input-container>
           @if (isEditing() && customerId()) {
             <button type="button" class="search-clear" (click)="clearCustomer()" title="清除客户">×</button>
@@ -90,7 +90,7 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
         <div class="searchable-wrapper">
           <clr-input-container>
             <label>项目名称 <span class="required">*</span></label>
-            <input clrInput type="text" [disabled]="!isEditing() || !customerId()" placeholder="搜索项目..." [value]="projectSearch()" (input)="onProjectSearch($event)" (focus)="projectDropdownOpen.set(true)" (blur)="hideProjectDropdown()" />
+            <input clrInput type="text" autocomplete="off" [disabled]="!isEditing() || !customerId()" placeholder="搜索项目..." [value]="projectSearch()" (input)="onProjectSearch($event)" (focus)="projectDropdownOpen.set(true)" (blur)="hideProjectDropdown()" />
           </clr-input-container>
           @if (isEditing() && projectId()) {
             <button type="button" class="search-clear" (click)="clearProject()" title="清除项目">×</button>

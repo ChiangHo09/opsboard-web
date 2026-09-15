@@ -40,6 +40,7 @@ export interface SelectOption<T> {
           <div class="search-box">
             <input
               type="text"
+              autocomplete="off"
               [value]="searchTerm()"
               (input)="onSearchInput($event)"
               [placeholder]="'搜索...'"
