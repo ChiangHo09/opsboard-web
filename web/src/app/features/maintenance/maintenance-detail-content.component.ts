@@ -46,6 +46,9 @@ interface TargetGroup {
   customerSearch: string;
   serverSearch: string;
   projectSearch: string;
+  customerDropdownOpen?: boolean;
+  serverDropdownOpen?: boolean;
+  projectDropdownOpen?: boolean;
 }
 
 @Component({
@@ -287,6 +290,30 @@ export class MaintenanceDetailContentComponent {
     };
   }
 
+  
+  openDropdown(index: number, type: 'customer' | 'server' | 'project'): void {
+    if (!this.isEditing()) return;
+    this.targetGroups.update(groups => {
+      const next = [...groups];
+      if (type === 'customer') next[index].customerDropdownOpen = true;
+      if (type === 'server') next[index].serverDropdownOpen = true;
+      if (type === 'project') next[index].projectDropdownOpen = true;
+      return next;
+    });
+  }
+
+  closeDropdown(index: number, type: 'customer' | 'server' | 'project'): void {
+    setTimeout(() => {
+      this.targetGroups.update(groups => {
+        const next = [...groups];
+        if (type === 'customer') next[index].customerDropdownOpen = false;
+        if (type === 'server') next[index].serverDropdownOpen = false;
+        if (type === 'project') next[index].projectDropdownOpen = false;
+        return next;
+      });
+    }, 150);
+  }
+
   formatDate(dateStr: string): string {
     if (!dateStr) return '';
     return dateStr.replace(/\//g, '-').split(' ')[0].split('T')[0];
@@ -304,6 +331,14 @@ export class MaintenanceDetailContentComponent {
       g.districtId = sel.districtId;
       g.regionCode = sel.districtId || sel.cityId || sel.provinceId;
       g.regionName = this.getRegionPathName(sel.provinceId, sel.cityId, sel.districtId);
+      
+      // Clear customer and subsequent selections when region changes
+      g.customerId = '';
+      g.customerName = '';
+      g.customerSearch = '';
+      g.serverIds = [];
+      g.projectIds = [];
+      
       const next = [...groups];
       next[index] = g;
       return next;
@@ -323,7 +358,12 @@ export class MaintenanceDetailContentComponent {
     if (!activeRegionCode) return this.allCustomers();
 
     const descendantCodes = this.getDescendantRegionIds(activeRegionCode);
-    return this.allCustomers().filter(c => descendantCodes.includes(c.regionCode));
+    const filtered = this.allCustomers().filter(c => descendantCodes.includes(c.regionCode));
+    console.log('[DEBUG] activeRegionCode:', activeRegionCode);
+    console.log('[DEBUG] descendantCodes:', descendantCodes);
+    console.log('[DEBUG] allCustomers count:', this.allCustomers().length);
+    console.log('[DEBUG] filtered customers count:', filtered.length);
+    return filtered;
   }
 
   private getDescendantRegionIds(selectedCode: string): string[] {

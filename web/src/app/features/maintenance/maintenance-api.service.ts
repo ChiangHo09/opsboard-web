@@ -54,8 +54,11 @@ interface BackendMaintenanceRow {
   targets?: BackendMaintenanceTarget[];
   taskDetail?: string;
   backupStartDate?: string;
+  backup_start_date?: string;
   backupEndDate?: string;
+  backup_end_date?: string;
   backupPath?: string;
+  backup_path?: string;
   version?: number;
 }
 
@@ -94,9 +97,9 @@ export class MaintenanceApiService {
       taskName: (r.taskName ?? r.task_name) || '',
       targets,
       taskDetail: r.taskDetail ?? '',
-      backupStartDate: r.backupStartDate ?? '',
-      backupEndDate: r.backupEndDate ?? '',
-      backupPath: r.backupPath ?? '',
+      backupStartDate: (r.backupStartDate ?? r.backup_start_date) || '',
+      backupEndDate: (r.backupEndDate ?? r.backup_end_date) || '',
+      backupPath: (r.backupPath ?? r.backup_path) || '',
       version: r.version,
     };
   }

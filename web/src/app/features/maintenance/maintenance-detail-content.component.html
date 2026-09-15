@@ -69,10 +69,10 @@
           </div>
 
           <div class="form-row two-col">
+            <div class="combobox-wrapper">
             <clr-input-container class="combobox-field">
               <label>客户 <span class="required">*</span></label>
-              <div class="combobox-wrapper clr-input-wrapper">
-                <input
+              <input
                   clrInput
                   type="text"
                   class="combobox-input"
@@ -80,17 +80,18 @@
                   [value]="isEditing() ? group.customerSearch : group.customerName"
                   [disabled]="!isEditing() || !group.provinceId"
                   (input)="onCustomerSearchInput(idx, $event)"
-                  (focus)="group.customerSearch = group.customerSearch"
+                  (focus)="openDropdown(idx, 'customer')" (blur)="closeDropdown(idx, 'customer')"
                 />
-                @if (isEditing() && group.customerId) {
+            </clr-input-container>
+            @if (isEditing() && group.customerId) {
                   <button type="button" class="combobox-clear" (click)="onCustomerClear(idx)" title="清除客户">
                     <cds-icon shape="times" size="16"></cds-icon>
                   </button>
                 }
-                @if (isEditing() && !group.customerId && group.provinceId) {
+            @if (isEditing() && group.customerDropdownOpen && group.provinceId) {
                   <div class="combobox-dropdown">
                     @for (c of getCustomerDropdown(group); track c.id) {
-                      <div class="combobox-option" (click)="selectCustomer(idx, c)">
+                      <div class="combobox-option" (mousedown)="selectCustomer(idx, c)">
                         <cds-icon shape="user" size="14"></cds-icon>
                         {{ c.customerName }}
                       </div>
@@ -102,14 +103,13 @@
                     }
                   </div>
                 }
-              </div>
-            </clr-input-container>
+          </div>
 
             @if (type() === '巡检') {
+              <div class="combobox-wrapper">
               <clr-input-container class="combobox-field">
                 <label>服务器 <span class="required">*</span></label>
-                <div class="combobox-wrapper clr-input-wrapper">
-                  <input
+                <input
                     clrInput
                     type="text"
                     class="combobox-input"
@@ -118,13 +118,14 @@
                     [disabled]="!isEditing() || !group.customerId"
                     (input)="onServerSearchInput(idx, $event)"
                   />
-                  @if (isEditing() && group.customerId) {
+              </clr-input-container>
+              @if (isEditing() && group.serverDropdownOpen && group.customerId) {
                     <div class="combobox-dropdown">
                       @for (s of getServersForGroup(group); track s.id) {
                         <div
                           class="combobox-option"
                           [class.selected]="isServerSelected(group, s)"
-                          (click)="toggleServer(idx, s)"
+                          (mousedown)="toggleServer(idx, s)"
                         >
                           <span class="option-content">
                             <cds-icon shape="server" size="14"></cds-icon>
@@ -143,15 +144,14 @@
                       }
                     </div>
                   }
-                </div>
-              </clr-input-container>
+            </div>
             }
 
             @if (type() === '备份') {
+              <div class="combobox-wrapper">
               <clr-input-container class="combobox-field">
                 <label>项目 <span class="required">*</span></label>
-                <div class="combobox-wrapper clr-input-wrapper">
-                  <input
+                <input
                     clrInput
                     type="text"
                     class="combobox-input"
@@ -160,13 +160,14 @@
                     [disabled]="!isEditing() || !group.customerId"
                     (input)="onProjectSearchInput(idx, $event)"
                   />
-                  @if (isEditing() && group.customerId) {
+              </clr-input-container>
+              @if (isEditing() && group.projectDropdownOpen && group.customerId) {
                     <div class="combobox-dropdown">
                       @for (p of getProjectsForGroup(group); track p.id) {
                         <div
                           class="combobox-option"
                           [class.selected]="isProjectSelected(group, p)"
-                          (click)="toggleProject(idx, p)"
+                          (mousedown)="toggleProject(idx, p)"
                         >
                           <span class="option-content">
                             <cds-icon shape="folder" size="14"></cds-icon>
@@ -184,8 +185,7 @@
                       }
                     </div>
                   }
-                </div>
-              </clr-input-container>
+            </div>
             }
           </div>
         </div>
@@ -195,17 +195,18 @@
     @if (showBackup()) {
       <div class="section-title full-width">备份信息</div>
 
-      <div class="form-row three-col full-width">
+      <div class="form-row two-col" style="grid-column: 1 / -1;">
         <clr-input-container>
           <label>备份开始日期 <span class="required">*</span></label>
-          <input clrInput type="date" [disabled]="!isEditing()" [value]="backupStartDate()" (input)="backupStartDate.set(toVal($event))" />
+          <input clrInput type="date" [disabled]="!isEditing()" [value]="formatDate(backupStartDate())" (input)="backupStartDate.set(toVal($event))" />
         </clr-input-container>
 
         <clr-input-container>
-          <label>备份有效日期 <span class="required">*</span></label>
+          <label>备份截止日期 <span class="required">*</span></label>
           <input clrInput type="date" [disabled]="!isEditing()" [value]="formatDate(backupEndDate())" (input)="backupEndDate.set(toVal($event))" />
         </clr-input-container>
-
+      </div>
+      <div class="form-row" style="grid-column: 1 / -1;">
         <clr-input-container>
           <label>备份路径 <span class="required">*</span></label>
           <input clrInput placeholder="请输入备份路径" [disabled]="!isEditing()" [value]="backupPath()" (input)="backupPath.set(toVal($event))" />

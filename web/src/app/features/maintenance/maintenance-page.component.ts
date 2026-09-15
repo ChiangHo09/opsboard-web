@@ -26,6 +26,7 @@ import { RowActionButtonComponent } from '../../shared/components/row-action-but
       [title]="'维护任务'"
       [columns]="columns"
       [fetchPage]="fetchPageFn"
+      [fetchDetail]="fetchDetailFn"
       [deleteItem]="deleteFn"
       [exportData]="exportFn"
       [SearchFormComponent]="SearchFormType"
@@ -135,6 +136,8 @@ export class MaintenancePageComponent {
 
   readonly fetchPageFn = (page: number, rowsPerPage: number, params: MaintenanceSearchParams) =>
     this.api.fetchAll(page, rowsPerPage, params);
+
+  readonly fetchDetailFn = (id: string) => this.api.fetchById(id);
 
   readonly deleteFn = (id: string) => this.api.deleteById(id);
 
