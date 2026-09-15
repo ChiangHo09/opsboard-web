@@ -19,6 +19,7 @@ import { ClrModalModule } from '@clr/angular/modal';
 import { RegionCascaderComponent, type RegionSelection } from '../../shared/components/region-cascader.component';
 import type { Region as ClarityRegion } from '../../shared/components/region-cascader.component';
 import { CustomSelectComponent } from '../../shared/components/custom-select.component';
+import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
 import {
   MaintenanceApiService,
   MaintenanceRow,
@@ -64,6 +65,7 @@ interface TargetGroup {
     ClrModalModule,
     RegionCascaderComponent,
     CustomSelectComponent,
+    RichTextEditorComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maintenance-detail-content.component.html',

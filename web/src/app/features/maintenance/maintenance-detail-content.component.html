@@ -219,11 +219,18 @@
       </div>
     }
 
-    <div class="form-row full-width">
-      <clr-textarea-container>
-        <label>任务详情</label>
-        <textarea clrTextarea rows="6" placeholder="请输入任务详情" [disabled]="!isEditing()" [value]="taskDetail()" (input)="taskDetail.set(toVal($event))"></textarea>
-      </clr-textarea-container>
+    <div class="clr-form-control custom-field full-width rtf-container">
+      <label class="clr-control-label">任务详情</label>
+      <div class="clr-control-container">
+        <app-rich-text-editor
+          [content]="taskDetail()"
+          (contentChange)="taskDetail.set($event)"
+          [readOnly]="!isEditing()"
+          [hideToolbar]="!isEditing()"
+          [minHeight]="300"
+          placeholder="请输入任务详情">
+        </app-rich-text-editor>
+      </div>
     </div>
 
   </div>
