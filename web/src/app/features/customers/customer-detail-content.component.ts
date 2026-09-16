@@ -10,15 +10,12 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
-import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { ClrModalModule } from '@clr/angular/modal';
 
-import {
-  RegionCascaderComponent,
-  RegionSelection,
-  Region as ClarityRegion,
-} from '../../shared/components/region-cascader.component';
+import { RegionCascaderComponent } from '../../shared/components/region-cascader.component';
+import { type RegionSelection, type Region as ClarityRegion } from '../../shared/components/region-cascader.component';
+import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
 import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
 import { NotificationService } from '../../core/notify/notification.service';
@@ -38,49 +35,105 @@ interface RegionPath {
   imports: [
     FormsModule,
     ClrInputModule,
-    ClrTextareaModule,
     ClrFormsModule,
     ClrModalModule,
     RegionCascaderComponent,
+    RichTextEditorComponent,
     UnsavedChangesModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [DETAIL_FORM_STYLES, `
+    .form-grid {
+      grid-template-rows: auto auto minmax(0, 1fr);
+      flex: 1;
+      min-height: 0;
+    }
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+    }
     .region-field { grid-column: 1 / -1; }
+    .cascader-collapse-wrapper {
+      max-height: 120px;
+      opacity: 1;
+      overflow: hidden;
+      transition: max-height 0.3s ease, opacity 0.3s ease;
+      width: 100%;
+
+      &.hidden {
+        max-height: 0;
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+    .cascader-inner-content {
+      width: 100%;
+    }
+    .customer-info-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: var(--app-form-grid-gap, 0.75rem);
+    }
+    @media (max-width: 600px) {
+      .customer-info-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    ::ng-deep .customer-info-row clr-input-container,
+    ::ng-deep .customer-info-row .clr-form-control {
+      margin-top: var(--app-form-control-margin-top, 0px) !important;
+      width: 100%;
+    }
   `],
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
-        <clr-input-container>
-          <label>客户名称 *</label>
-          <input clrInput type="text" [disabled]="!isEditing()" [value]="customerName()" (input)="customerName.set(toVal($event))" placeholder="请输入客户名称" />
-        </clr-input-container>
-
-        <div class="region-field">
-          <app-region-cascader
-            [regions]="regions()"
-            [provinceId]="regionPath().provinceId"
-            [cityId]="regionPath().cityId"
-            [districtId]="regionPath().districtId"
-            [disabled]="regionsLoading() || !isEditing()"
-            (regionChange)="onRegionChange($event)"
-          ></app-region-cascader>
+        <div class="region-field cascader-collapse-wrapper" [class.hidden]="!isEditing()">
+          <div class="cascader-inner-content">
+            <app-region-cascader
+              [regions]="regions()"
+              [provinceId]="regionPath().provinceId"
+              [cityId]="regionPath().cityId"
+              [districtId]="regionPath().districtId"
+              [disabled]="regionsLoading() || !isEditing()"
+              (regionChange)="onRegionChange($event)"
+            ></app-region-cascader>
+          </div>
         </div>
 
-        <clr-input-container>
-          <label>联系人</label>
-          <input clrInput type="text" [disabled]="!isEditing()" [value]="contactPerson()" (input)="contactPerson.set(toVal($event))" placeholder="请输入联系人" />
-        </clr-input-container>
+        <div class="customer-info-row">
+          <clr-input-container>
+            <label>客户名称 *</label>
+            <input clrInput type="text" [disabled]="!isEditing()" [value]="customerName()" (input)="customerName.set(toVal($event))" placeholder="请输入客户名称" />
+          </clr-input-container>
 
-        <clr-input-container>
-          <label>联系电话</label>
-          <input clrInput type="text" [disabled]="!isEditing()" [value]="contactPhone()" (input)="contactPhone.set(toVal($event))" placeholder="请输入联系电话" />
-        </clr-input-container>
+          <clr-input-container>
+            <label>联系人</label>
+            <input clrInput type="text" [disabled]="!isEditing()" [value]="contactPerson()" (input)="contactPerson.set(toVal($event))" placeholder="请输入联系人" />
+          </clr-input-container>
 
-        <clr-textarea-container class="full-width">
-          <label>备注</label>
-          <textarea clrTextarea [disabled]="!isEditing()" [value]="note()" (input)="note.set(toVal($event))" placeholder="请输入备注" rows="3"></textarea>
-        </clr-textarea-container>
+          <clr-input-container>
+            <label>联系电话</label>
+            <input clrInput type="text" [disabled]="!isEditing()" [value]="contactPhone()" (input)="contactPhone.set(toVal($event))" placeholder="请输入联系电话" />
+          </clr-input-container>
+        </div>
+
+        <div class="clr-form-control custom-field full-width rtf-container">
+          <label class="clr-control-label">备注</label>
+          <div class="clr-control-container">
+            <app-rich-text-editor
+              mode="fill"
+              [content]="note()"
+              (contentChange)="note.set($event)"
+              [readOnly]="!isEditing()"
+              [hideToolbar]="!isEditing()"
+              [minHeight]="0"
+              placeholder="请输入备注"
+            ></app-rich-text-editor>
+          </div>
+        </div>
       </div>
 
     </form>
