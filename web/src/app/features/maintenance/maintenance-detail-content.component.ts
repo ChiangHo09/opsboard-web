@@ -400,12 +400,7 @@ export class MaintenanceDetailContentComponent {
     if (!activeRegionCode) return this.allCustomers();
 
     const descendantCodes = this.getDescendantRegionIds(activeRegionCode);
-    const filtered = this.allCustomers().filter(c => descendantCodes.includes(c.regionCode));
-    console.log('[DEBUG] activeRegionCode:', activeRegionCode);
-    console.log('[DEBUG] descendantCodes:', descendantCodes);
-    console.log('[DEBUG] allCustomers count:', this.allCustomers().length);
-    console.log('[DEBUG] filtered customers count:', filtered.length);
-    return filtered;
+    return this.allCustomers().filter(c => descendantCodes.includes(c.regionCode));
   }
 
   private getDescendantRegionIds(selectedCode: string): string[] {

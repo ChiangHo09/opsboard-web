@@ -88,6 +88,25 @@
   gap: 12px;
 }
 
+/* 级联选择器在切换只读/编辑模式时的过渡动画（对齐 rich-text-editor 工具栏动画实现） */
+.cascader-collapse-wrapper {
+  max-height: 120px;
+  opacity: 1;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.3s ease;
+  width: 100%;
+
+  &.hidden {
+    max-height: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.cascader-inner-content {
+  width: 100%;
+}
+
 .target-group-header {
   display: flex;
   align-items: center;

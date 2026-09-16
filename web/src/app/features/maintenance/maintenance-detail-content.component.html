@@ -57,15 +57,17 @@
             }
           </div>
 
-          <div class="form-row full-width">
-            <app-region-cascader
-              [regions]="regions()"
-              [provinceId]="group.provinceId"
-              [cityId]="group.cityId"
-              [districtId]="group.districtId"
-              [disabled]="!isEditing()"
-              (regionChange)="onRegionChange(idx, $event)"
-            />
+          <div class="cascader-collapse-wrapper" [class.hidden]="!isEditing()">
+            <div class="cascader-inner-content">
+              <app-region-cascader
+                [regions]="regions()"
+                [provinceId]="group.provinceId"
+                [cityId]="group.cityId"
+                [districtId]="group.districtId"
+                [disabled]="!isEditing()"
+                (regionChange)="onRegionChange(idx, $event)"
+              />
+            </div>
           </div>
 
           <div class="form-row two-col">
