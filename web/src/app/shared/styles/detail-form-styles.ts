@@ -13,8 +13,8 @@ export const DETAIL_FORM_STYLES = `
   .detail-content {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    padding: 1rem;
+    gap: var(--app-form-section-gap, 1rem);
+    padding: var(--app-form-section-gap, 1rem);
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -23,9 +23,8 @@ export const DETAIL_FORM_STYLES = `
   .form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-    flex: 1;
-    grid-template-rows: auto;
+    gap: var(--app-form-grid-gap, 0.75rem);
+    align-content: start;
     min-height: 0;
   }
 
@@ -42,7 +41,7 @@ export const DETAIL_FORM_STYLES = `
   .three-col-row {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
-    gap: 0.75rem;
+    gap: var(--app-form-grid-gap, 0.75rem);
     grid-column: 1 / -1;
   }
 
@@ -105,7 +104,16 @@ export const DETAIL_FORM_STYLES = `
     margin-top: 8px;
   }
 
-  /* Clarity 表单宽度覆盖 */
+  /* Clarity 表单控件网格内垂直外边距清零与宽度覆盖 */
+  ::ng-deep .form-grid clr-input-container,
+  ::ng-deep .form-grid clr-select-container,
+  ::ng-deep .form-grid clr-textarea-container,
+  ::ng-deep .form-grid .clr-form-control,
+  .custom-field {
+    margin-top: var(--app-form-control-margin-top, 0px) !important;
+    width: 100%;
+  }
+
   ::ng-deep .form-grid .clr-control-container,
   ::ng-deep .form-grid .clr-input-wrapper,
   ::ng-deep .form-grid .clr-input-group,

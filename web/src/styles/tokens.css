@@ -146,6 +146,10 @@ body {
   /* ─── 3.8 表单 ─── */
   --app-forms-bg-color: #ffffff;
   --app-forms-disabled-bg-color: #efefef;
+  --app-form-grid-gap: var(--app-spacing-3, 0.75rem);
+  --app-form-row-gap: var(--app-spacing-3, 0.75rem);
+  --app-form-section-gap: var(--app-spacing-4, 1rem);
+  --app-form-control-margin-top: 0px;
 
   /* ─── 3.9 数据网格 ─── */
   --app-datagrid-row-height: 2.5rem;
