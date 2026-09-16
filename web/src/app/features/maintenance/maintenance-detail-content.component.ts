@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
+import { ClrDatepickerModule } from '@clr/angular/forms/datepicker';
 import { ClarityModule } from '@clr/angular';
 import { ClrModalModule } from '@clr/angular/modal';
 
@@ -58,6 +59,7 @@ interface TargetGroup {
     ClrInputModule,
     ClrSelectModule,
     ClrTextareaModule,
+    ClrDatepickerModule,
     ClarityModule,
     ClrModalModule,
     RegionCascaderComponent,
@@ -294,6 +296,22 @@ export class MaintenanceDetailContentComponent {
   formatDate(dateStr: string): string {
     if (!dateStr) return '';
     return dateStr.replace(/\//g, '-').split(' ')[0].split('T')[0];
+  }
+
+  private formatDateToIso(d: Date | null): string {
+    if (!d || isNaN(d.getTime())) return '';
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  onBackupStartDateChange(date: Date | null): void {
+    this.backupStartDate.set(this.formatDateToIso(date));
+  }
+
+  onBackupEndDateChange(date: Date | null): void {
+    this.backupEndDate.set(this.formatDateToIso(date));
   }
 
   toVal(e: Event): string {

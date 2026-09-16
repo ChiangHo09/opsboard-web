@@ -1,11 +1,16 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { registerLocaleData } from '@angular/common';
+import localeZh from '@angular/common/locales/zh';
 import {
   ApplicationConfig,
   ErrorHandler,
+  LOCALE_ID,
   inject,
   provideBrowserGlobalErrorListeners,
   provideAppInitializer
 } from '@angular/core';
+
+registerLocaleData(localeZh);
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import {
@@ -40,6 +45,7 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'top' })
     ),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    { provide: LOCALE_ID, useValue: 'zh-CN' },
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     provideAppInitializer(() => {
       const strings = inject(ClrCommonStringsService);

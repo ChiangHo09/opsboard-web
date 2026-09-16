@@ -124,18 +124,23 @@
     @if (showBackup()) {
       <div class="section-title full-width">备份信息</div>
 
-      <div class="form-row two-col" style="grid-column: 1 / -1;">
-        <clr-input-container>
-          <label>备份开始日期 <span class="required">*</span></label>
-          <input clrInput type="date" [disabled]="!isEditing()" [value]="formatDate(backupStartDate())" (input)="backupStartDate.set(toVal($event))" />
-        </clr-input-container>
+      <div class="form-row backup-row" style="grid-column: 1 / -1;">
+        <clr-date-range-container>
+          <label>备份时间范围 <span class="required">*</span></label>
+          <input
+            autocomplete="off"
+            [disabled]="!isEditing()"
+            [clrStartDate]="backupStartDate()"
+            (clrStartDateChange)="onBackupStartDateChange($event)"
+          />
+          <input
+            autocomplete="off"
+            [disabled]="!isEditing()"
+            [clrEndDate]="backupEndDate()"
+            (clrEndDateChange)="onBackupEndDateChange($event)"
+          />
+        </clr-date-range-container>
 
-        <clr-input-container>
-          <label>备份截止日期 <span class="required">*</span></label>
-          <input clrInput type="date" [disabled]="!isEditing()" [value]="formatDate(backupEndDate())" (input)="backupEndDate.set(toVal($event))" />
-        </clr-input-container>
-      </div>
-      <div class="form-row" style="grid-column: 1 / -1;">
         <clr-input-container>
           <label>备份路径 <span class="required">*</span></label>
           <input clrInput placeholder="请输入备份路径" [disabled]="!isEditing()" [value]="backupPath()" (input)="backupPath.set(toVal($event))" />
@@ -147,6 +152,7 @@
       <label class="clr-control-label">任务详情</label>
       <div class="clr-control-container">
         <app-rich-text-editor
+          mode="fixed"
           [content]="taskDetail()"
           (contentChange)="taskDetail.set($event)"
           [readOnly]="!isEditing()"

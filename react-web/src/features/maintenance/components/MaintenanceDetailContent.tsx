@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file MaintenanceDetailContent.tsx
  * @description 维护任务详情内容组件，支持查看、编辑和创建功能，使用行政区划代码 (regionCode) 进行关联。
  * @modification

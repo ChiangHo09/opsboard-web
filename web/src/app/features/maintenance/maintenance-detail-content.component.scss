@@ -1,14 +1,11 @@
-:host {
-  display: block;
-  height: 100%;
+/* 滚动模式：表单按自然高度撑开，由 .detail-content 统一滚动 */
+.form-grid {
+  flex: none;
 }
 
-.detail-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 24px;
-  overflow-y: auto;
+/* 底部富文本编辑器与滚动容器底部的缓冲间距，防止 1px 下边框贴边或被裁剪 */
+.rtf-container {
+  padding-bottom: 12px;
 }
 
 .detail-header {
@@ -68,6 +65,11 @@
 
   &.full-width {
     grid-template-columns: 1fr;
+  }
+
+  &.backup-row {
+    grid-template-columns: 2fr 4fr;
+    align-items: start;
   }
 }
 

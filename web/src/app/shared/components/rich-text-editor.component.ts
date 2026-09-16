@@ -22,6 +22,10 @@ import DOMPurify from 'dompurify';
   standalone: true,
   imports: [CommonModule, TiptapEditorDirective, EditorToolbarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.fixed-mode]': "mode() === 'fixed'",
+    '[style.--editor-height]': 'minHeightStyle()',
+  },
   template: `
     <div class="rich-text-editor" [class.readonly]="readOnly()">
       <div class="toolbar-wrapper" [class.hidden]="hideToolbar()">
@@ -43,6 +47,19 @@ import DOMPurify from 'dompurify';
         flex-direction: column;
         height: 100%;
         width: 100%;
+        min-height: 0;
+      }
+      /* fixed 模式：高度由编辑器自身决定，不依赖父容器分配 */
+      :host.fixed-mode {
+        height: auto;
+      }
+      /* fixed 模式下外壳固定高度（minHeight 值作为整体高度，含工具栏与内边距） */
+      :host.fixed-mode .rich-text-editor {
+        flex: none;
+        height: var(--editor-height, 300px);
+      }
+      /* fixed 模式下内容区不再用 min-height 撑高，超出时在内部滚动 */
+      :host.fixed-mode ::ng-deep .ProseMirror {
         min-height: 0;
       }
       .rich-text-editor {
@@ -167,6 +184,8 @@ export class RichTextEditorComponent implements OnDestroy {
   readonly minHeight = input<string | number>(150);
   readonly readOnly = input(false);
   readonly hideToolbar = input(false);
+  /** 'fill'：填满父容器分配的高度（默认）；'fixed'：固定高度（minHeight 值作为整体外壳高度） */
+  readonly mode = input<'fixed' | 'fill'>('fill');
 
   readonly contentChange = output<string>();
 
