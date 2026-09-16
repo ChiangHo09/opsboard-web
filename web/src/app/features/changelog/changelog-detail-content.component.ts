@@ -38,7 +38,23 @@ import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
     UnsavedChangesModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [DETAIL_FORM_STYLES],
+  styles: [
+    DETAIL_FORM_STYLES,
+    `
+      .form-grid {
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      @media (max-width: 600px) {
+        .form-grid {
+          grid-template-rows: auto auto auto minmax(0, 1fr);
+        }
+      }
+      ::ng-deep .form-grid .clr-form-control,
+      .custom-field {
+        margin-top: 0 !important;
+      }
+    `,
+  ],
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
