@@ -12,10 +12,10 @@ import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrFormsModule } from '@clr/angular/forms';
-import { ClrModalModule } from '@clr/angular/modal';
-
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
+import { UnsavedChangesModalComponent } from '../../../shared/components/unsaved-changes-modal.component';
+import { DETAIL_FORM_STYLES } from '../../../shared/styles/detail-form-styles';
 import { UserApiService, UserRow } from '../user-api.service';
 import { PermissionApiService, RoleRow } from '../permission-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -39,25 +39,12 @@ function normalizeRoleCode(code: string): string {
     ClrInputModule,
     ClrSelectModule,
     ClrFormsModule,
-    ClrModalModule,
+    UnsavedChangesModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
+    DETAIL_FORM_STYLES,
     `
-      .detail-content {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        padding: 1rem;
-      }
-      .form-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.75rem;
-      }
-      .full-width {
-        grid-column: 1 / -1;
-      }
       .readonly-value {
         min-height: 2.25rem;
         padding: 0.5rem 0.75rem;
@@ -181,16 +168,12 @@ function normalizeRoleCode(code: string): string {
 
     </form>
 
-    @if (showUnsavedConfirm()) {
-      <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
-        <h3 class="modal-title">未保存的更改</h3>
-        <div class="modal-body">当前有未保存的更改，确定要放弃吗？</div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
-          <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
-        </div>
-      </clr-modal>
-    }
+    <app-unsaved-changes-modal
+      [open]="showUnsavedConfirm()"
+      (openChange)="showUnsavedConfirm.set($event)"
+      (continueEditing)="showUnsavedConfirm.set(false)"
+      (discard)="confirmDiscard()"
+    />
   `,
 })
 export class UserDetailContentComponent {

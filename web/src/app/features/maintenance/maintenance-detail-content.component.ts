@@ -20,6 +20,9 @@ import { RegionCascaderComponent, type RegionSelection } from '../../shared/comp
 import type { Region as ClarityRegion } from '../../shared/components/region-cascader.component';
 import { CustomSelectComponent } from '../../shared/components/custom-select.component';
 import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
+import { SearchableComboboxComponent } from '../../shared/components/searchable-combobox.component';
+import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
+import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
 import {
   MaintenanceApiService,
   MaintenanceRow,
@@ -44,12 +47,6 @@ interface TargetGroup {
   regionName: string;
   serverIds: number[];
   projectIds: string[];
-  customerSearch: string;
-  serverSearch: string;
-  projectSearch: string;
-  customerDropdownOpen?: boolean;
-  serverDropdownOpen?: boolean;
-  projectDropdownOpen?: boolean;
 }
 
 @Component({
@@ -66,10 +63,13 @@ interface TargetGroup {
     RegionCascaderComponent,
     CustomSelectComponent,
     RichTextEditorComponent,
+    SearchableComboboxComponent,
+    UnsavedChangesModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maintenance-detail-content.component.html',
   styleUrl: './maintenance-detail-content.component.scss',
+  styles: [DETAIL_FORM_STYLES],
 })
 export class MaintenanceDetailContentComponent {
   item = input.required<MaintenanceRow | null>();
@@ -246,9 +246,6 @@ export class MaintenanceDetailContentComponent {
         regionName: this.getRegionPathName(provinceId, cityId, districtId),
         serverIds: data.servers,
         projectIds: data.projects,
-        customerSearch: customer.customerName,
-        serverSearch: '',
-        projectSearch: '',
       });
     });
 
@@ -290,44 +287,10 @@ export class MaintenanceDetailContentComponent {
       regionName: '',
       serverIds: [],
       projectIds: [],
-      customerSearch: '',
-      serverSearch: '',
-      projectSearch: '',
     };
   }
 
   
-  openDropdown(index: number, type: 'customer' | 'server' | 'project'): void {
-    if (!this.isEditing()) return;
-    this.targetGroups.update(groups => {
-      const next = [...groups];
-      if (type === 'customer') next[index].customerDropdownOpen = true;
-      if (type === 'server') next[index].serverDropdownOpen = true;
-      if (type === 'project') next[index].projectDropdownOpen = true;
-      return next;
-    });
-  }
-
-  closeDropdown(index: number, type: 'customer' | 'server' | 'project'): void {
-    setTimeout(() => {
-      this.targetGroups.update(groups => {
-        const next = [...groups];
-        if (type === 'customer') {
-          next[index].customerDropdownOpen = false;
-        }
-        if (type === 'server') {
-          next[index].serverDropdownOpen = false;
-          next[index].serverSearch = '';
-        }
-        if (type === 'project') {
-          next[index].projectDropdownOpen = false;
-          next[index].projectSearch = '';
-        }
-        return next;
-      });
-    }, 150);
-  }
-
   formatDate(dateStr: string): string {
     if (!dateStr) return '';
     return dateStr.replace(/\//g, '-').split(' ')[0].split('T')[0];
@@ -349,7 +312,6 @@ export class MaintenanceDetailContentComponent {
       // Clear customer and subsequent selections when region changes
       g.customerId = '';
       g.customerName = '';
-      g.customerSearch = '';
       g.serverIds = [];
       g.projectIds = [];
       
@@ -365,6 +327,54 @@ export class MaintenanceDetailContentComponent {
 
   removeTargetGroup(index: number): void {
     this.targetGroups.update(groups => groups.filter((_, i) => i !== index));
+  }
+
+  onCustomerSelect(index: number, id: string | null): void {
+    this.targetGroups.update(groups => {
+      const g = { ...groups[index] };
+      if (id) {
+        const customer = this.allCustomers().find(c => String(c.id) === id);
+        g.customerId = id;
+        g.customerName = customer?.customerName || '';
+        if (customer?.regionCode) {
+          const path = this.getRegionPath(customer.regionCode);
+          g.provinceId = path.provinceId;
+          g.cityId = path.cityId;
+          g.districtId = path.districtId;
+          g.regionCode = customer.regionCode;
+          g.regionName = this.getRegionPathName(path.provinceId, path.cityId, path.districtId);
+        }
+      } else {
+        g.customerId = '';
+        g.customerName = '';
+        g.regionName = '';
+      }
+      g.serverIds = [];
+      g.projectIds = [];
+      const next = [...groups];
+      next[index] = g;
+      return next;
+    });
+  }
+
+  onServerSelect(index: number, values: string[]): void {
+    this.targetGroups.update(groups => {
+      const g = { ...groups[index] };
+      g.serverIds = values.map(Number);
+      const next = [...groups];
+      next[index] = g;
+      return next;
+    });
+  }
+
+  onProjectSelect(index: number, values: string[]): void {
+    this.targetGroups.update(groups => {
+      const g = { ...groups[index] };
+      g.projectIds = values;
+      const next = [...groups];
+      next[index] = g;
+      return next;
+    });
   }
 
   getCustomersForGroup(group: TargetGroup): CustomerRow[] {
@@ -395,98 +405,9 @@ export class MaintenanceDetailContentComponent {
     return result;
   }
 
-  selectCustomer(index: number, customer: CustomerRow): void {
-    this.targetGroups.update(groups => {
-      const g = { ...groups[index] };
-      g.customerId = String(customer.id);
-      g.customerName = customer.customerName;
-      g.customerSearch = customer.customerName;
-      g.serverIds = [];
-      g.projectIds = [];
-      if (customer.regionCode) {
-        const path = this.getRegionPath(customer.regionCode);
-        g.provinceId = path.provinceId;
-        g.cityId = path.cityId;
-        g.districtId = path.districtId;
-        g.regionCode = customer.regionCode;
-        g.regionName = this.getRegionPathName(path.provinceId, path.cityId, path.districtId);
-      }
-      const next = [...groups];
-      next[index] = g;
-      return next;
-    });
-  }
-
-  getCustomerDropdown(group: TargetGroup): CustomerRow[] {
-    const q = group.customerSearch.toLowerCase();
-    const list = this.getCustomersForGroup(group);
-    if (!q) return list;
-    return list.filter(c => c.customerName.toLowerCase().includes(q));
-  }
-
-  onCustomerSearchInput(index: number, e: Event): void {
-    const val = this.toVal(e);
-    this.targetGroups.update(groups => {
-      const g = { ...groups[index] };
-      g.customerSearch = val;
-      g.customerId = '';
-      g.customerName = '';
-      g.serverIds = [];
-      g.projectIds = [];
-      const next = [...groups];
-      next[index] = g;
-      return next;
-    });
-  }
-
-  onCustomerClear(index: number): void {
-    this.targetGroups.update(groups => {
-      const g = { ...groups[index] };
-      g.customerSearch = '';
-      g.customerId = '';
-      g.customerName = '';
-      g.regionName = '';
-      g.serverIds = [];
-      g.projectIds = [];
-      const next = [...groups];
-      next[index] = g;
-      return next;
-    });
-  }
-
   getServersForGroup(group: TargetGroup): ServerRow[] {
     if (!group.customerId) return [];
-    const q = group.serverSearch.toLowerCase();
-    const list = this.allServers().filter(s => String(s.customerId) === group.customerId);
-    if (!q) return list;
-    return list.filter(s => s.serverName.toLowerCase().includes(q) || s.ip.toLowerCase().includes(q));
-  }
-
-  toggleServer(index: number, server: ServerRow): void {
-    this.targetGroups.update(groups => {
-      const g = { ...groups[index] };
-      const sid = Number(server.id);
-      if (g.serverIds.includes(sid)) {
-        g.serverIds = g.serverIds.filter(id => id !== sid);
-      } else {
-        g.serverIds = [...g.serverIds, sid];
-      }
-      const next = [...groups];
-      next[index] = g;
-      return next;
-    });
-  }
-
-  isServerSelected(group: TargetGroup, server: ServerRow): boolean {
-    return group.serverIds.includes(Number(server.id));
-  }
-
-  getServerLabel(group: TargetGroup): string {
-    if (group.serverIds.length === 0) return '';
-    return this.allServers()
-      .filter(s => group.serverIds.includes(Number(s.id)))
-      .map(s => s.serverName)
-      .join(', ');
+    return this.allServers().filter(s => String(s.customerId) === group.customerId);
   }
 
   getRegionName(group: TargetGroup): string {
@@ -511,71 +432,13 @@ export class MaintenanceDetailContentComponent {
     return parts.join(' ') || '-';
   }
 
-  getServerLabelById(sid: number): string {
-    const server = this.allServers().find(s => Number(s.id) === sid);
-    return server ? `${server.serverName} (${server.ip})` : String(sid);
+  stringifyIds(ids: number[]): string[] {
+    return ids.map(id => String(id));
   }
 
   getProjectsForGroup(group: TargetGroup): ProjectRow[] {
     if (!group.customerId) return [];
-    const q = group.projectSearch.toLowerCase();
-    const list = this.allProjects().filter(p => String(p.customerId) === group.customerId);
-    if (!q) return list;
-    return list.filter(p => p.projectName.toLowerCase().includes(q));
-  }
-
-  toggleProject(index: number, project: ProjectRow): void {
-    this.targetGroups.update(groups => {
-      const g = { ...groups[index] };
-      const pid = String(project.id);
-      if (g.projectIds.includes(pid)) {
-        g.projectIds = g.projectIds.filter(id => id !== pid);
-      } else {
-        g.projectIds = [...g.projectIds, pid];
-      }
-      const next = [...groups];
-      next[index] = g;
-      return next;
-    });
-  }
-
-  isProjectSelected(group: TargetGroup, project: ProjectRow): boolean {
-    return group.projectIds.includes(String(project.id));
-  }
-
-  getProjectLabel(group: TargetGroup): string {
-    if (group.projectIds.length === 0) return '';
-    return this.allProjects()
-      .filter(p => group.projectIds.includes(String(p.id)))
-      .map(p => p.projectName)
-      .join(', ');
-  }
-
-  getProjectLabelById(pid: string): string {
-    const project = this.allProjects().find(p => String(p.id) === pid);
-    return project?.projectName || pid;
-  }
-
-  onServerSearchInput(index: number, e: Event): void {
-    const val = this.toVal(e);
-    this.targetGroups.update(groups => {
-      const g = { ...groups[index] };
-      g.serverSearch = val;
-      const next = [...groups];
-      next[index] = g;
-      return next;
-    });
-  }
-
-  onProjectSearchInput(index: number, e: Event): void {
-    const val = this.toVal(e);
-    this.targetGroups.update(groups => {
-      const g = { ...groups[index] };
-      g.projectSearch = val;
-      const next = [...groups];
-      next[index] = g;
-      return next;
-    });
+    return this.allProjects().filter(p => String(p.customerId) === group.customerId);
   }
 
   private buildTargets(): MaintenanceTarget[] {

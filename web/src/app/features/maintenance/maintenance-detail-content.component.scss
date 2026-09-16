@@ -19,57 +19,11 @@
   flex-shrink: 0;
 
   h3 {
-  margin: 0;
-  font-size: var(--app-h4-font-size);
-  font-weight: var(--cds-alias-typography-font-weight-semibold);
-  color: var(--clr-p1-color, #0072a3);
-}
-}
-
-.form-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-@media (max-width: 600px) {
-  .form-grid {
-    grid-template-columns: 1fr;
+    margin: 0;
+    font-size: var(--app-h4-font-size);
+    font-weight: var(--cds-alias-typography-font-weight-semibold);
+    color: var(--clr-p1-color, #0072a3);
   }
-}
-
-.full-width { grid-column: 1 / -1; }
-
-.three-col-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 0.75rem;
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 600px) {
-  .three-col-row { grid-template-columns: 1fr; }
-}
-
-.custom-field {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  width: 100%;
-}
-
-::ng-deep .form-grid .clr-control-container,
-::ng-deep .form-grid .clr-input-wrapper,
-::ng-deep .form-grid .clr-input-group,
-::ng-deep .form-grid .clr-select-wrapper {
-  width: 100% !important;
-  max-width: 100% !important;
-}
-::ng-deep .form-grid .clr-input,
-::ng-deep .form-grid .clr-select {
-  width: 100% !important;
-  max-width: 100% !important;
 }
 
 ::ng-deep .form-row .clr-form-control {
@@ -117,44 +71,12 @@
   }
 }
 
-.section-title {
-  font-size: var(--app-p0-font-size);
-  font-weight: var(--cds-alias-typography-font-weight-semibold);
-  color: var(--clr-p6-color, #565656);
-  padding: 8px 0 0;
-  margin-top: 4px;
-}
-
-.section-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .field-label {
   display: block;
   font-size: var(--app-p2-font-size);
   color: var(--clr-p6-color, #565656);
   margin-bottom: 4px;
   padding-left: 2px;
-}
-
-.required {
-  color: var(--cds-alias-status-danger, #e62700);
-  margin-left: 2px;
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 24px;
-  color: var(--cds-global-color-gray-500, #999);
-  background: var(--cds-global-color-gray-50, #f5f5f5);
-  border-radius: 6px;
-  margin-top: 8px;
 }
 
 .target-group-card {
@@ -190,89 +112,6 @@
   gap: 6px;
 }
 
-.combobox-wrapper {
-  position: relative;
-  width: 100%;
-}
-
-.combobox-input {
-  width: 100% !important;
-  max-width: 100% !important;
-  padding-right: 28px !important;
-}
-
-.combobox-clear {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 2px;
-  color: var(--cds-global-color-gray-600, #6a6a6a);
-  display: flex;
-
-  &:hover {
-    color: var(--cds-alias-status-danger, #e62700);
-  }
-}
-
-.combobox-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  max-height: 200px;
-  overflow-y: auto;
-  border: 1px solid var(--clr-forms-border-color, #c0c0c0);
-  border-top: none;
-  border-radius: 0 0 3px 3px;
-  background: #fff;
-  z-index: 1050;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-
-.combobox-option {
-  padding: 8px 10px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  font-size: var(--app-p1-font-size);
-  gap: 8px;
-
-  &:hover {
-    background: var(--app-color-action-50, #e1f1f6);
-  }
-
-  &.selected {
-  background: var(--app-color-action-50, #e1f1f6);
-  font-weight: var(--cds-alias-typography-font-weight-medium);
-}
-
-  &.disabled {
-    color: var(--cds-global-color-gray-600, #6a6a6a);
-    cursor: default;
-
-    &:hover {
-      background: transparent;
-    }
-  }
-}
-
-.option-secondary {
-  color: var(--cds-global-color-gray-600, #6a6a6a);
-  font-size: var(--app-p2-font-size);
-  white-space: nowrap;
-  margin-left: auto;
-}
-
-.option-check {
-  color: var(--cds-alias-status-success, #266900);
-  flex-shrink: 0;
-}
-
 .chip-list {
   display: flex;
   flex-wrap: wrap;
@@ -299,7 +138,6 @@
   }
 }
 
-
 .button-row {
   display: flex;
   gap: 8px;
@@ -309,6 +147,3 @@
 
 .field-readonly { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0; }
 .field-value { font-size: var(--app-p0-font-size); white-space: pre-wrap; }
-
-.rtf-container { display: flex; flex-direction: column; min-height: 0; }
-.rtf-container .clr-control-container { flex: 1; display: flex; flex-direction: column; min-height: 0; margin-top: 0.25rem; }

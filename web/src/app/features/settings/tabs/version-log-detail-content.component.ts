@@ -10,11 +10,12 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
-import { ClrModalModule } from '@clr/angular/modal';
 import { RichTextEditorComponent } from '../../../shared/components/rich-text-editor.component';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { VersionLogApiService, VersionLogRow } from '../version-log-api.service';
+import { UnsavedChangesModalComponent } from '../../../shared/components/unsaved-changes-modal.component';
+import { DETAIL_FORM_STYLES } from '../../../shared/styles/detail-form-styles';
 
 function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, '').trim();
@@ -33,11 +34,11 @@ import { AuthService } from '../../../core/auth/auth.service';
 @Component({
   selector: 'app-version-log-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrModalModule, RichTextEditorComponent],
+  imports: [FormsModule, ClrInputModule, RichTextEditorComponent, UnsavedChangesModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
-      <div class="field-grid">
+      <div class="form-grid">
         <clr-input-container>
           <label>版本号</label>
           <input
@@ -68,32 +69,17 @@ import { AuthService } from '../../../core/auth/auth.service';
     </form>
 
     @if (showUnsavedConfirm()) {
-      <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
-        <h3 class="modal-title">未保存的更改</h3>
-        <div class="modal-body">当前有未保存的更改，确定要放弃吗？</div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
-          <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
-        </div>
-      </clr-modal>
+      <app-unsaved-changes-modal
+        [open]="showUnsavedConfirm()"
+        (openChange)="showUnsavedConfirm.set($event)"
+        (continueEditing)="showUnsavedConfirm.set(false)"
+        (discard)="confirmDiscard()"
+      />
     }
   `,
   styles: [
+    DETAIL_FORM_STYLES,
     `
-      .detail-content {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        padding: 1rem;
-      }
-      .field-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.75rem;
-      }
-      .full-width {
-        grid-column: 1 / -1;
-      }
       .rich-text-content {
         border: 1px solid var(--cds-global-color-gray-200, #cccccc);
         border-radius: 4px;

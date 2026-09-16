@@ -69,128 +69,52 @@
           </div>
 
           <div class="form-row two-col">
-            <div class="combobox-wrapper">
-            <clr-input-container class="combobox-field">
-              <label>客户 <span class="required">*</span></label>
-              <input
-                  clrInput
-                  type="text"
-                  autocomplete="off"
-                  class="combobox-input"
-                  [placeholder]="!isEditing() ? '' : (!group.provinceId ? '请先选择地区' : '搜索客户名称')"
-                  [value]="isEditing() ? group.customerSearch : group.customerName"
-                  [disabled]="!isEditing() || !group.provinceId"
-                  (input)="onCustomerSearchInput(idx, $event)"
-                  (focus)="openDropdown(idx, 'customer')" (blur)="closeDropdown(idx, 'customer')"
-                />
-            </clr-input-container>
-            @if (isEditing() && group.customerId) {
-                  <button type="button" class="combobox-clear" (click)="onCustomerClear(idx)" title="清除客户">
-                    <cds-icon shape="times" size="16"></cds-icon>
-                  </button>
-                }
-            @if (isEditing() && group.customerDropdownOpen && group.provinceId) {
-                  <div class="combobox-dropdown">
-                    @for (c of getCustomerDropdown(group); track c.id) {
-                      <div class="combobox-option" (mousedown)="selectCustomer(idx, c)">
-                        <cds-icon shape="user" size="14"></cds-icon>
-                        {{ c.customerName }}
-                      </div>
-                    } @empty {
-                      <div class="combobox-option disabled">
-                        <cds-icon shape="exclamation-circle" size="14"></cds-icon>
-                        无匹配结果
-                      </div>
-                    }
-                  </div>
-                }
-          </div>
+          <app-searchable-combobox
+            [items]="getCustomersForGroup(group)"
+            [value]="group.customerId || null"
+            (valueChange)="onCustomerSelect(idx, $event)"
+            labelKey="customerName"
+            valueKey="id"
+            label="客户"
+            [required]="true"
+            [disabled]="!isEditing() || !group.provinceId"
+            [placeholder]="!isEditing() ? '' : (!group.provinceId ? '请先选择地区' : '搜索客户名称')"
+            [iconShape]="'user'"
+          />
 
             @if (type() === '巡检') {
-              <div class="combobox-wrapper">
-              <clr-input-container class="combobox-field">
-                <label>服务器 <span class="required">*</span></label>
-                <input
-                    clrInput
-                    type="text"
-                    autocomplete="off"
-                    class="combobox-input"
-                    [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索服务器')"
-                    [value]="(isEditing() && group.serverDropdownOpen) ? group.serverSearch : getServerLabel(group)"
-                    [disabled]="!isEditing() || !group.customerId"
-                    (input)="onServerSearchInput(idx, $event)"
-                    (focus)="openDropdown(idx, 'server')" (blur)="closeDropdown(idx, 'server')"
-                  />
-              </clr-input-container>
-              @if (isEditing() && group.serverDropdownOpen && group.customerId) {
-                    <div class="combobox-dropdown">
-                      @for (s of getServersForGroup(group); track s.id) {
-                        <div
-                          class="combobox-option"
-                          [class.selected]="isServerSelected(group, s)"
-                          (mousedown)="toggleServer(idx, s); $event.preventDefault()"
-                        >
-                          <span class="option-content">
-                            <cds-icon shape="server" size="14"></cds-icon>
-                            {{ s.serverName }}
-                          </span>
-                          <span class="option-secondary">{{ s.ip }}</span>
-                          @if (isServerSelected(group, s)) {
-                            <cds-icon shape="check-circle" size="14" class="option-check"></cds-icon>
-                          }
-                        </div>
-                      } @empty {
-                        <div class="combobox-option disabled">
-                          <cds-icon shape="exclamation-circle" size="14"></cds-icon>
-                          该客户下无服务器
-                        </div>
-                      }
-                    </div>
-                  }
-            </div>
+              <app-searchable-combobox
+                [items]="getServersForGroup(group)"
+                [values]="stringifyIds(group.serverIds)"
+                (valuesChange)="onServerSelect(idx, $event)"
+                labelKey="serverName"
+                valueKey="id"
+                [secondaryKey]="'ip'"
+                [iconShape]="'server'"
+                label="服务器"
+                [required]="true"
+                [disabled]="!isEditing() || !group.customerId"
+                [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索服务器')"
+                [multiSelect]="true"
+                emptyText="该客户下无服务器"
+              />
             }
 
             @if (type() === '备份') {
-              <div class="combobox-wrapper">
-              <clr-input-container class="combobox-field">
-                <label>项目 <span class="required">*</span></label>
-                <input
-                    clrInput
-                    type="text"
-                    autocomplete="off"
-                    class="combobox-input"
-                    [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索项目')"
-                    [value]="(isEditing() && group.projectDropdownOpen) ? group.projectSearch : getProjectLabel(group)"
-                    [disabled]="!isEditing() || !group.customerId"
-                    (input)="onProjectSearchInput(idx, $event)"
-                    (focus)="openDropdown(idx, 'project')" (blur)="closeDropdown(idx, 'project')"
-                  />
-              </clr-input-container>
-              @if (isEditing() && group.projectDropdownOpen && group.customerId) {
-                    <div class="combobox-dropdown">
-                      @for (p of getProjectsForGroup(group); track p.id) {
-                        <div
-                          class="combobox-option"
-                          [class.selected]="isProjectSelected(group, p)"
-                          (mousedown)="toggleProject(idx, p); $event.preventDefault()"
-                        >
-                          <span class="option-content">
-                            <cds-icon shape="folder" size="14"></cds-icon>
-                            {{ p.projectName }}
-                          </span>
-                          @if (isProjectSelected(group, p)) {
-                            <cds-icon shape="check-circle" size="14" class="option-check"></cds-icon>
-                          }
-                        </div>
-                      } @empty {
-                        <div class="combobox-option disabled">
-                          <cds-icon shape="exclamation-circle" size="14"></cds-icon>
-                          该客户下无项目
-                        </div>
-                      }
-                    </div>
-                  }
-            </div>
+              <app-searchable-combobox
+                [items]="getProjectsForGroup(group)"
+                [values]="group.projectIds"
+                (valuesChange)="onProjectSelect(idx, $event)"
+                labelKey="projectName"
+                valueKey="id"
+                [iconShape]="'folder'"
+                label="项目"
+                [required]="true"
+                [disabled]="!isEditing() || !group.customerId"
+                [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索项目')"
+                [multiSelect]="true"
+                emptyText="该客户下无项目"
+              />
             }
           </div>
         </div>
@@ -235,16 +159,12 @@
 
   </div>
 
-  @if (showUnsavedConfirm()) {
-    <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
-      <h3 class="modal-title">未保存的更改</h3>
-      <div class="modal-body">确认放弃未保存的修改吗？</div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
-        <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
-      </div>
-    </clr-modal>
-  }
+  <app-unsaved-changes-modal
+    [open]="showUnsavedConfirm()"
+    (openChange)="showUnsavedConfirm.set($event)"
+    (continueEditing)="showUnsavedConfirm.set(false)"
+    (discard)="confirmDiscard()"
+  />
   @if (showConfirm()) {
     <clr-modal [clrModalOpen]="showConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showConfirm.set($event)">
       <h3 class="modal-title">确认保存</h3>

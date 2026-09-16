@@ -13,28 +13,26 @@ import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
-import { ClrModalModule } from '@clr/angular/modal';
 import { SysCodeApiService, SysCodeRow } from '../sys-code-api.service';
 import { NotificationService } from '../../../core/notify/notification.service';
-
+import { UnsavedChangesModalComponent } from '../../../shared/components/unsaved-changes-modal.component';
+import { DETAIL_FORM_STYLES } from '../../../shared/styles/detail-form-styles';
 
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-sys-code-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, ClrModalModule],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, UnsavedChangesModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
+    DETAIL_FORM_STYLES,
     `
-      .detail-form { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
-      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-      .full-width { grid-column: 1 / -1; }
       .type-suggestions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
     `
   ],
   template: `
-    <form clrForm clrLayout="vertical" class="detail-form" (ngSubmit)="$event.preventDefault()">
+    <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
         <div class="full-width">
           <clr-input-container>
@@ -98,14 +96,12 @@ import { AuthService } from '../../../core/auth/auth.service';
     </form>
 
     @if (showUnsavedConfirm()) {
-      <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
-        <h3 class="modal-title">未保存的更改</h3>
-        <div class="modal-body">当前有未保存的更改，确定要放弃吗？</div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
-          <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
-        </div>
-      </clr-modal>
+      <app-unsaved-changes-modal
+        [open]="showUnsavedConfirm()"
+        (openChange)="showUnsavedConfirm.set($event)"
+        (continueEditing)="showUnsavedConfirm.set(false)"
+        (discard)="confirmDiscard()"
+      />
     }
   `
 })

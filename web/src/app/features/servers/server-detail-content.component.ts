@@ -5,6 +5,8 @@ import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrModalModule } from '@clr/angular/modal';
 
+import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
+import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
 import { SelectOption } from '../../shared/components/searchable-select.component';
 import { RegionCascaderComponent, RegionSelection, Region as CascaderRegion } from '../../shared/components/region-cascader.component';
 import { DiskCapacityFieldComponent, DiskPartition } from '../../shared/components/disk-capacity-field.component';
@@ -27,7 +29,7 @@ interface CustomerGroup {
 @Component({
   selector: 'app-server-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrModalModule, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrModalModule, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent, UnsavedChangesModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
@@ -66,26 +68,19 @@ interface CustomerGroup {
         <app-unit-select-field [label]="'磁盘总容量'" [value]="diskTotalValue()" [unit]="diskTotalUnit()" [isEditing]="editing()" (valueChange)="diskTotalValue.set($event)" (unitChange)="diskTotalUnit.set($event)" />
         <app-disk-capacity-field [partitions]="partitions()" [isEditing]="editing()" (addPartition)="addPartition()" (removePartition)="removePartition($event)" (updatePartition)="updatePartition($event)" />
       </div>
-      @if (showUnsavedConfirm()) {
-        <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
-          <h3 class="modal-title">未保存的更改</h3>
-          <div class="modal-body">当前有未保存的更改，确定要放弃吗？</div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
-            <button type="button" class="btn btn-primary" (click)="discard()">放弃</button>
-          </div>
-        </clr-modal>
-      }
+      <app-unsaved-changes-modal
+        [open]="showUnsavedConfirm()"
+        (openChange)="showUnsavedConfirm.set($event)"
+        (continueEditing)="showUnsavedConfirm.set(false)"
+        (discard)="discard()"
+      />
     </form>
   `,
-  styles: [`
-    .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-    .form-grid h4, .full-width, app-disk-capacity-field { grid-column: 1 / -1; }
+  styles: [DETAIL_FORM_STYLES, `
+    .form-grid h4, app-disk-capacity-field { grid-column: 1 / -1; }
     .customer-group { grid-column: 1 / -1; display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }
     .customer-group app-region-cascader { flex: 1; min-width: 360px; }
     .customer-group .customer-select { flex: 1; min-width: 220px; }
-    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
   `]
 })
 export class ServerDetailContentComponent {

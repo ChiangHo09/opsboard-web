@@ -19,6 +19,8 @@ import {
   RegionSelection,
   Region as ClarityRegion,
 } from '../../shared/components/region-cascader.component';
+import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
+import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
 import { NotificationService } from '../../core/notify/notification.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
@@ -40,17 +42,12 @@ interface RegionPath {
     ClrFormsModule,
     ClrModalModule,
     RegionCascaderComponent,
+    UnsavedChangesModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [
-    `
-      .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
-      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-      @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
-      .full-width { grid-column: 1 / -1; }
-      .region-field { grid-column: 1 / -1; }
-    `,
-  ],
+  styles: [DETAIL_FORM_STYLES, `
+    .region-field { grid-column: 1 / -1; }
+  `],
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
@@ -88,16 +85,12 @@ interface RegionPath {
 
     </form>
 
-    @if (showUnsavedConfirm()) {
-      <clr-modal [clrModalOpen]="showUnsavedConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showUnsavedConfirm.set($event)">
-        <h3 class="modal-title">未保存的更改</h3>
-        <div class="modal-body">当前有未保存的更改，确定要放弃吗？</div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" (click)="showUnsavedConfirm.set(false)">继续编辑</button>
-          <button type="button" class="btn btn-primary" (click)="confirmDiscard()">放弃</button>
-        </div>
-      </clr-modal>
-    }
+    <app-unsaved-changes-modal
+      [open]="showUnsavedConfirm()"
+      (openChange)="showUnsavedConfirm.set($event)"
+      (continueEditing)="showUnsavedConfirm.set(false)"
+      (discard)="confirmDiscard()"
+    />
   `,
 })
 export class CustomerDetailContentComponent {
