@@ -1,45 +1,127 @@
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { ClarityModule } from '@clr/angular';
 
-import { SanitizeHtmlPipe } from '../../shared/pipes/sanitize-html.pipe';
-import { GoNullTimePipe } from '../../shared/pipes/go-null-time.pipe';
+import { DetailLoadingComponent } from '../../shared/components/detail-loading.component';
+import { ChangelogDetailContentComponent } from '../changelog/changelog-detail-content.component';
+import { MaintenanceDetailContentComponent } from '../maintenance/maintenance-detail-content.component';
+import { ChangelogApiService, ChangelogRow } from '../changelog/changelog-api.service';
+import { MaintenanceApiService, MaintenanceRow } from '../maintenance/maintenance-api.service';
 import { TicketApiService, TicketDetail } from './ticket-api.service';
 import { BackupTicketPrintComponent } from './print/backup-ticket-print.component';
 import { UpdateTicketPrintComponent } from './print/update-ticket-print.component';
 import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.component';
+import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
 
 @Component({
   selector: 'app-ticket-detail-content',
   standalone: true,
   imports: [
     CommonModule,
-    SanitizeHtmlPipe,
-    GoNullTimePipe,
+    ClarityModule,
+    DetailLoadingComponent,
+    ChangelogDetailContentComponent,
+    MaintenanceDetailContentComponent,
     BackupTicketPrintComponent,
     UpdateTicketPrintComponent,
-    InspectionTicketPrintComponent
+    InspectionTicketPrintComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
+    DETAIL_FORM_STYLES,
     `
-      .detail-content { display: flex; flex-direction: column; gap: 1rem; }
-      .header-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-      .header-chip { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-medium); }
-      .header-chip-primary { border: 1px solid var(--app-color-action-600, #0072a3); color: var(--app-color-action-600, #0072a3); background: transparent; }
-      .header-chip-success { background: var(--cds-alias-status-success-tint, #e5f5e0); color: var(--cds-alias-status-success-dark, #266900); }
-      .header-chip-warning { background: var(--cds-alias-status-warning-tint, #fef3cd); color: var(--cds-alias-status-warning-dark, #856404); }
-      .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
-      .field-readonly { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0; }
-      .field-label { font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-semibold); color: var(--cds-global-color-gray-600, #565656); }
-      .field-value { font-size: var(--app-p0-font-size); }
-      .full-row { grid-column: 1 / -1; }
-      .readonly-editor { border: 1px solid var(--cds-global-color-gray-200, #cccccc); border-radius: 4px; padding: 0.75rem; background: var(--cds-global-color-gray-50, #fafafa); min-height: 120px; }
-      .print-outlet { position: absolute; top: -9999px; left: -9999px; z-index: -1; opacity: 0; pointer-events: none; width: 100%; overflow: visible; }
-      .button-row { display: flex; gap: 8px; justify-content: flex-end; }
-    `
+      :host {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+      }
+      .ticket-detail-wrapper {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+      }
+      .ticket-title-wrapper {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .ticket-body-container {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .header-chip {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: var(--app-p2-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-medium);
+        line-height: 1.2;
+      }
+      .header-chip-primary {
+        border: 1px solid var(--app-color-action-600, #0072a3);
+        color: var(--app-color-action-600, #0072a3);
+        background: transparent;
+      }
+      .header-chip-success {
+        background: var(--cds-alias-status-success-tint, #e5f5e0);
+        color: var(--cds-alias-status-success-dark, #266900);
+      }
+      .header-chip-warning {
+        background: var(--cds-alias-status-warning-tint, #fef3cd);
+        color: var(--cds-alias-status-warning-dark, #856404);
+      }
+      .print-outlet {
+        position: absolute;
+        top: -9999px;
+        left: -9999px;
+        z-index: -1;
+        opacity: 0;
+        pointer-events: none;
+        width: 100%;
+        overflow: visible;
+      }
+    `,
   ],
   template: `
+    <!-- 弹窗标题插槽：工单详情 + 紧随其后的任务类型和状态标签 -->
+    <ng-template #titleTpl>
+      <div class="ticket-title-wrapper">
+        <span>工单详情</span>
+        <span class="header-chip header-chip-primary">{{ item().ticketType }}</span>
+        <span
+          class="header-chip"
+          [class]="item().status === '完成' ? 'header-chip-success' : 'header-chip-warning'"
+        >
+          {{ item().status }}
+        </span>
+      </div>
+    </ng-template>
+
+    <!-- 弹窗底部插槽：跳转到源（次要按钮） + 打印（主要按钮） -->
+    <ng-template #footerTpl>
+      @if (canJumpToSource()) {
+        <button type="button" class="btn btn-outline" (click)="handleJumpToSource()">跳转到源</button>
+      }
+      <button type="button" class="btn btn-primary" (click)="handlePrint()">打印</button>
+    </ng-template>
+
+    <!-- 隐式打印出口 -->
     <div class="print-outlet">
       @if (printDetail()) {
         @if (printDetail()?.ticketType?.trim() === '更新') {
@@ -58,129 +140,116 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
       }
     </div>
 
-    <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
-      <div class="header-row">
-        <span class="header-chip header-chip-primary">{{ item().ticketType }}</span>
-        <span class="header-chip" [class]="item().status === '完成' ? 'header-chip-success' : 'header-chip-warning'">{{ item().status }}</span>
-      </div>
-
-      
-
-      <div class="field-grid">
-        <div class="field-readonly">
-          <span class="field-label">客户名称</span>
-          <span class="field-value">{{ item().customerName }}</span>
-        </div>
-        <div class="field-readonly">
-          <span class="field-label">项目名称</span>
-          <span class="field-value">{{ item().projectName }}</span>
-        </div>
-        <div class="field-readonly">
-          <span class="field-label">工单类型</span>
-          <span class="field-value">{{ item().ticketType }}</span>
-        </div>
-        <div class="field-readonly">
-          <span class="field-label">状态</span>
-          <span class="field-value">{{ item().status }}</span>
-        </div>
-        <div class="field-readonly">
-          <span class="field-label">操作类别</span>
-          <span class="field-value">{{ item().ticketType.trim() === '更新' ? (item().operationTypeName || item().operationType) : item().operationType }}</span>
-        </div>
-        <div class="field-readonly">
-          <span class="field-label">发布时间</span>
-          <span class="field-value">{{ item().publicationTime | goNullTime }}</span>
-        </div>
-
-        @if (item().ticketType.trim() === '备份') {
-          <div class="field-readonly">
-            <span class="field-label">备份起始日期</span>
-            <span class="field-value">{{ item().backupStartDate | goNullTime }}</span>
-          </div>
-          <div class="field-readonly">
-            <span class="field-label">备份截止日期</span>
-            <span class="field-value">{{ item().backupEndDate | goNullTime }}</span>
-          </div>
-          <div class="field-readonly full-row">
-            <span class="field-label">备份目录</span>
-            <span class="field-value">{{ item().backupPath || '-' }}</span>
-          </div>
-        }
-
-        @if (item().ticketType.trim() === '巡检') {
-          <div class="field-readonly full-row">
-            <span class="field-label">巡检目标</span>
-            <span class="field-value">
-              @for (target of item().maintenanceTargets; track target.targetName) {
-                <span style="display:inline-block;margin-right:0.75rem;">{{ target.targetName }}（{{ target.targetIp }}）</span>
-              } @empty {
-                <span>-</span>
-              }
-            </span>
-          </div>
-        }
-      </div>
-
-      <div class="field-readonly full-row">
-        <span class="field-label">操作内容</span>
-        @if (operationHtml()) {
-          <div class="readonly-editor" [innerHTML]="operationHtml() | sanitizeHtml"></div>
+    <div class="ticket-detail-wrapper">
+      <!-- 嵌入源详情内容（已去除原先多余的内部横条） -->
+      <div class="ticket-body-container">
+        @if (loading()) {
+          <app-detail-loading />
+        } @else if (isChangelog() && changelogItem()) {
+          <app-changelog-detail-content [item]="changelogItem()" />
+        } @else if (isMaintenance() && maintenanceItem()) {
+          <app-maintenance-detail-content [item]="maintenanceItem()" />
         } @else {
-          <div class="readonly-editor">{{ item().operationContent }}</div>
+          <div class="empty-state">
+            <cds-icon shape="info-circle" size="36"></cds-icon>
+            <span>未找到对应源数据</span>
+          </div>
         }
       </div>
-    </form>
-  `
+    </div>
+  `,
 })
-export class TicketDetailContentComponent implements OnInit {
+export class TicketDetailContentComponent {
   readonly item = input.required<TicketDetail>();
   readonly closeClick = output<void>();
 
+  readonly titleTplRef = viewChild<TemplateRef<unknown>>('titleTpl');
+  readonly footerTplRef = viewChild<TemplateRef<unknown>>('footerTpl');
+
   private readonly ticketApi = inject(TicketApiService);
+  private readonly changelogApi = inject(ChangelogApiService);
+  private readonly maintenanceApi = inject(MaintenanceApiService);
   private readonly router = inject(Router);
-  readonly operationHtml = signal('');
+
+  readonly loading = signal(false);
   readonly printDetail = signal<TicketDetail | null>(null);
 
-  readonly canJumpToSource = signal(false);
+  readonly changelogItem = signal<ChangelogRow | null>(null);
+  readonly maintenanceItem = signal<MaintenanceRow | null>(null);
 
-  ngOnInit(): void {
-    const row = this.item();
-    const id = row.id;
+  readonly id = computed(() => this.item()?.id || '');
+  readonly isChangelog = computed(() => this.id().startsWith('C'));
+  readonly isMaintenance = computed(() => this.id().startsWith('M'));
+  readonly originalId = computed(() => (this.id().length > 1 ? this.id().substring(1) : ''));
+  readonly canJumpToSource = computed(() => this.isChangelog() || this.isMaintenance());
 
-    if (id.startsWith('C') || id.startsWith('M')) {
-      this.canJumpToSource.set(true);
+  // 供 BaseListPage 弹窗机制消费
+  readonly titleTemplate = () => this.titleTplRef();
+  readonly footerTemplate = () => this.footerTplRef();
+  readonly headerTitle = computed(() => `工单详情 - ${this.item()?.ticketType || ''}`);
+  readonly isEditing = signal(false);
+  readonly canEdit = signal(false);
+  readonly isNew = signal(false);
+
+  constructor() {
+    effect(() => {
+      const ticket = this.item();
+      if (!ticket?.id) return;
+      this.loadSourceDetail(ticket.id);
+    });
+  }
+
+  private async loadSourceDetail(ticketId: string): Promise<void> {
+    const rawId = ticketId.length > 1 ? ticketId.substring(1) : '';
+    if (!rawId) return;
+
+    this.loading.set(true);
+    try {
+      if (ticketId.startsWith('C')) {
+        const data = await this.changelogApi.fetchById(rawId);
+        this.changelogItem.set(data);
+        this.maintenanceItem.set(null);
+      } else if (ticketId.startsWith('M')) {
+        const data = await this.maintenanceApi.fetchById(rawId);
+        this.maintenanceItem.set(data);
+        this.changelogItem.set(null);
+      }
+    } catch {
+      this.changelogItem.set(null);
+      this.maintenanceItem.set(null);
+    } finally {
+      this.loading.set(false);
     }
-
-    if (!row.operationContent) {
-      this.ticketApi.fetchById(row.id).then((detail) => {
-        this.operationHtml.set(detail.operationContent);
-      });
-      return;
-    }
-    this.operationHtml.set(row.operationContent);
   }
 
   handleJumpToSource(): void {
-    const id = this.item().id;
-    if (id.startsWith('C')) {
-      const originalId = id.substring(1);
-      this.router.navigate(['/changelog'], { queryParams: { jumpId: originalId } });
-    } else if (id.startsWith('M')) {
-      const originalId = id.substring(1);
-      this.router.navigate(['/maintenance'], { queryParams: { jumpId: originalId } });
+    const rawId = this.originalId();
+    if (!rawId) return;
+
+    if (this.isChangelog()) {
+      this.router.navigate(['/changelog'], { queryParams: { jumpId: rawId } });
+    } else if (this.isMaintenance()) {
+      this.router.navigate(['/maintenance'], { queryParams: { jumpId: rawId } });
     }
   }
 
   handlePrint(): void {
     const row = this.item();
-    this.ticketApi.fetchById(row.id).then((detail) => {
-      this.printDetail.set(detail);
-      setTimeout(() => {
-        window.print();
-        this.printDetail.set(null);
-      }, 100);
-    }).catch(() => {
-      this.printDetail.set(null);
-    });
+    this.ticketApi
+      .fetchById(row.id)
+      .then((detail) => {
+        this.printDetail.set(detail);
+        setTimeout(() => {
+          window.print();
+          this.printDetail.set(null);
+        }, 100);
+      })
+      .catch(() => {
+        this.printDetail.set(row);
+        setTimeout(() => {
+          window.print();
+          this.printDetail.set(null);
+        }, 100);
+      });
   }
 }

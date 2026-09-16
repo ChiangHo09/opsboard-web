@@ -93,6 +93,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
       [columns]="columns"
       [actionColumnTemplate]="rowActionTpl"
       [fetchPage]="fetchPageFn"
+      [fetchDetail]="fetchDetailFn"
       [SearchFormComponent]="SearchFormType"
       [DetailContentComponent]="DetailContentType"
       [initialSearchParams]="initialParams"
@@ -130,6 +131,8 @@ export class TicketPageComponent implements AfterViewInit {
 
   readonly fetchPageFn = (page: number, rowsPerPage: number, params: TicketSearchParams) =>
     this.api.fetchAll(page, rowsPerPage, params);
+
+  readonly fetchDetailFn = (id: string) => this.api.fetchById(id);
 
   ngAfterViewInit(): void {
     this.columns = [

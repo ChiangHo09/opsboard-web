@@ -19,7 +19,7 @@ import {
 import { Subscription } from 'rxjs';
 import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 import { ClrModalModule } from '@clr/angular/modal';
-import { NgComponentOutlet } from '@angular/common';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../utils/error-handler';
 import { DataTableComponent, DataGridColumn } from './data-table.component';
@@ -42,7 +42,8 @@ export interface SearchFormContext<T> {
     DataTableComponent,
     ActionButtonsComponent,
     DetailLoadingComponent,
-    NgComponentOutlet
+    NgComponentOutlet,
+    NgTemplateOutlet,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -138,9 +139,13 @@ export interface SearchFormContext<T> {
           (clrModalOpenChange)="onModalClose($event)"
         >
           <h3 class="modal-title">
-            {{ detailInstance()?.headerTitle?.() || '详情' }}
-            @if (detailInstance()?.isEditing?.() && !detailInstance()?.isNew?.()) {
-              <span class="edit-tag">编辑中</span>
+            @if (detailInstance()?.titleTemplate?.()) {
+              <ng-container *ngTemplateOutlet="detailInstance()!.titleTemplate!()!"></ng-container>
+            } @else {
+              {{ detailInstance()?.headerTitle?.() || '详情' }}
+              @if (detailInstance()?.isEditing?.() && !detailInstance()?.isNew?.()) {
+                <span class="edit-tag">编辑中</span>
+              }
             }
           </h3>
           <div class="modal-body detail-modal-body">
@@ -152,15 +157,19 @@ export interface SearchFormContext<T> {
             <ng-container #detailContainer></ng-container>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline" (click)="detailInstance()?.onCancel ? detailInstance()!.onCancel!() : closeDetail()">取消</button>
-            @if (detailInstance()?.isEditing?.()) {
-              <button type="button" class="btn btn-primary"
-                      [disabled]="detailInstance()?.saving?.()"
-                      (click)="detailInstance()!.onSave!()">
-                {{ detailInstance()?.saving?.() ? '保存中...' : (detailInstance()?.isNew?.() ? '创建' : '保存') }}
-              </button>
-            } @else if (detailInstance()?.canEdit?.()) {
-              <button type="button" class="btn btn-primary" (click)="detailInstance()!.onEdit!()">编辑</button>
+            @if (detailInstance()?.footerTemplate?.()) {
+              <ng-container *ngTemplateOutlet="detailInstance()!.footerTemplate!()!"></ng-container>
+            } @else {
+              <button type="button" class="btn btn-outline" (click)="detailInstance()?.onCancel ? detailInstance()!.onCancel!() : closeDetail()">取消</button>
+              @if (detailInstance()?.isEditing?.()) {
+                <button type="button" class="btn btn-primary"
+                        [disabled]="detailInstance()?.saving?.()"
+                        (click)="detailInstance()!.onSave!()">
+                  {{ detailInstance()?.saving?.() ? '保存中...' : (detailInstance()?.isNew?.() ? '创建' : '保存') }}
+                </button>
+              } @else if (detailInstance()?.canEdit?.()) {
+                <button type="button" class="btn btn-primary" (click)="detailInstance()!.onEdit!()">编辑</button>
+              }
             }
           </div>
         </clr-modal>
@@ -345,6 +354,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
   readonly detailError = signal('');
   readonly detailInstance = signal<{
     headerTitle?: () => string;
+    titleTemplate?: () => TemplateRef<unknown> | undefined;
+    footerTemplate?: () => TemplateRef<unknown> | undefined;
     isEditing?: () => boolean;
     isNew?: () => boolean;
     canEdit?: () => boolean;
@@ -399,6 +410,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
           saved?: { subscribe: (fn: () => void) => void };
           closed?: { subscribe: (fn: () => void) => void };
           headerTitle?: { (): string };
+          titleTemplate?: { (): TemplateRef<unknown> | undefined };
+          footerTemplate?: { (): TemplateRef<unknown> | undefined };
           isEditing?: { (): boolean };
           isNew?: { (): boolean };
           canEdit?: { (): boolean };
@@ -409,6 +422,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
         };
         this.detailInstance.set({
           headerTitle: instance.headerTitle?.bind(instance),
+          titleTemplate: instance.titleTemplate?.bind(instance),
+          footerTemplate: instance.footerTemplate?.bind(instance),
           isEditing: instance.isEditing?.bind(instance),
           isNew: instance.isNew?.bind(instance),
           canEdit: instance.canEdit?.bind(instance),
