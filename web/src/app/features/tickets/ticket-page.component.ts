@@ -3,10 +3,12 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   TemplateRef,
   ViewChild,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
 import { AuthService } from '../../core/auth/auth.service';
@@ -20,6 +22,7 @@ import { GoNullTimePipe } from '../../shared/pipes/go-null-time.pipe';
 import { BackupTicketPrintComponent } from './print/backup-ticket-print.component';
 import { UpdateTicketPrintComponent } from './print/update-ticket-print.component';
 import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.component';
+import { PrintService } from '../../shared/services/print.service';
 
 @Component({
   selector: 'app-ticket-page',
@@ -70,7 +73,7 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
       </app-row-actions>
     </ng-template>
 
-    <div class="print-outlet">
+    <div class="print-outlet" #printOutlet>
       @if (printData()) {
         @if (printData()?.ticketType?.trim() === '更新') {
           <app-update-ticket-print [data]="printData()!" />
@@ -79,10 +82,13 @@ import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.
         } @else if (printData()?.ticketType?.trim() === '巡检') {
           <app-inspection-ticket-print [data]="printData()!" />
         } @else {
-          <div style="padding:40px;font-family:var(--app-font-sans)">
-            <h1>工单详情</h1>
-            <p>类型: {{ printData()?.ticketType }}</p>
-            <p>暂无专用打印模板</p>
+          <div style="padding:60px;text-align:center;background:#f9f9f9;border:1px solid #ddd">
+            <h2 style="color:#555">工单详情 (未匹配模板)</h2>
+            <p style="color:#777">工单ID: {{ printData()?.id }}</p>
+            <p style="color:#777">任务类型: {{ printData()?.ticketType }}</p>
+            <div style="margin-top:20px;color:#999;font-size:13px">
+              请确认工单类型是否属于：“更新”、“备份”或“巡检”
+            </div>
           </div>
         }
       }
@@ -113,10 +119,12 @@ export class TicketPageComponent implements AfterViewInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(TicketApiService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly printService = inject(PrintService);
 
   readonly SearchFormType = TicketSearchFormComponent;
   readonly DetailContentType = TicketDetailContentComponent;
 
+  readonly printOutlet = viewChild<ElementRef<HTMLElement>>('printOutlet');
   readonly printData = signal<TicketDetail | null>(null);
 
   readonly initialParams: TicketSearchParams = {
@@ -147,18 +155,25 @@ export class TicketPageComponent implements AfterViewInit {
   }
 
   onPrintRow(row: TicketRow): void {
-    this.api.fetchById(row.id).then((detail) => {
-      this.printData.set(detail);
+    const triggerPrint = (detail: TicketDetail | TicketRow) => {
+      this.printData.set(detail as TicketDetail);
       setTimeout(() => {
-        window.print();
-        this.printData.set(null);
+        const el = this.printOutlet()?.nativeElement;
+        if (el) {
+          void this.printService.printElement(el, `工单_${detail.id}`).finally(() => {
+            this.printData.set(null);
+          });
+        }
       }, 100);
-    }).catch(() => {
-      this.printData.set(row);
-      setTimeout(() => {
-        window.print();
-        this.printData.set(null);
-      }, 100);
-    });
+    };
+
+    this.api
+      .fetchById(row.id)
+      .then((detail) => {
+        triggerPrint(detail);
+      })
+      .catch(() => {
+        triggerPrint(row);
+      });
   }
 }

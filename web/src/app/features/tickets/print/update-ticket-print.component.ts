@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SanitizeHtmlPipe } from '../../../shared/pipes/sanitize-html.pipe';
 import { TicketDetail } from '../ticket-api.service';
@@ -66,7 +66,7 @@ import { TicketDetail } from '../ticket-api.service';
           </tr>
           <tr>
             <td class="label-col">提出时间</td>
-            <td colspan="2">{{ data().publicationTime }}</td>
+            <td colspan="2">{{ publicationTimeText() }}</td>
             <td class="label-col">更新时间</td>
             <td colspan="2"></td>
           </tr>
@@ -113,4 +113,12 @@ import { TicketDetail } from '../ticket-api.service';
 })
 export class UpdateTicketPrintComponent {
   readonly data = input.required<TicketDetail>();
+
+  readonly publicationTimeText = computed(() => {
+    const v = this.data().publicationTime;
+    if (!v) return '';
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString();
+  });
 }

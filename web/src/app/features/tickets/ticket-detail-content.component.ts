@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   output,
@@ -24,6 +25,7 @@ import { BackupTicketPrintComponent } from './print/backup-ticket-print.componen
 import { UpdateTicketPrintComponent } from './print/update-ticket-print.component';
 import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
+import { PrintService } from '../../shared/services/print.service';
 
 @Component({
   selector: 'app-ticket-detail-content',
@@ -122,7 +124,7 @@ import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
     </ng-template>
 
     <!-- 隐式打印出口 -->
-    <div class="print-outlet">
+    <div class="print-outlet" #printOutlet>
       @if (printDetail()) {
         @if (printDetail()?.ticketType?.trim() === '更新') {
           <app-update-ticket-print [data]="printDetail()!" />
@@ -131,10 +133,13 @@ import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
         } @else if (printDetail()?.ticketType?.trim() === '巡检') {
           <app-inspection-ticket-print [data]="printDetail()!" />
         } @else {
-          <div style="padding:40px;font-family:var(--app-font-sans)">
-            <h1>工单详情</h1>
-            <p>类型: {{ printDetail()?.ticketType }}</p>
-            <p>暂无专用打印模板</p>
+          <div style="padding:60px;text-align:center;background:#f9f9f9;border:1px solid #ddd">
+            <h2 style="color:#555">工单详情 (未匹配模板)</h2>
+            <p style="color:#777">工单ID: {{ printDetail()?.id }}</p>
+            <p style="color:#777">任务类型: {{ printDetail()?.ticketType }}</p>
+            <div style="margin-top:20px;color:#999;font-size:13px">
+              请确认工单类型是否属于：“更新”、“备份”或“巡检”
+            </div>
           </div>
         }
       }
@@ -170,7 +175,9 @@ export class TicketDetailContentComponent {
   private readonly changelogApi = inject(ChangelogApiService);
   private readonly maintenanceApi = inject(MaintenanceApiService);
   private readonly router = inject(Router);
+  private readonly printService = inject(PrintService);
 
+  readonly printOutlet = viewChild<ElementRef<HTMLElement>>('printOutlet');
   readonly loading = signal(false);
   readonly printDetail = signal<TicketDetail | null>(null);
 
@@ -235,21 +242,25 @@ export class TicketDetailContentComponent {
 
   handlePrint(): void {
     const row = this.item();
+    const triggerPrint = (detail: TicketDetail) => {
+      this.printDetail.set(detail);
+      setTimeout(() => {
+        const el = this.printOutlet()?.nativeElement;
+        if (el) {
+          void this.printService.printElement(el, `工单_${detail.id}`).finally(() => {
+            this.printDetail.set(null);
+          });
+        }
+      }, 100);
+    };
+
     this.ticketApi
       .fetchById(row.id)
       .then((detail) => {
-        this.printDetail.set(detail);
-        setTimeout(() => {
-          window.print();
-          this.printDetail.set(null);
-        }, 100);
+        triggerPrint(detail);
       })
       .catch(() => {
-        this.printDetail.set(row);
-        setTimeout(() => {
-          window.print();
-          this.printDetail.set(null);
-        }, 100);
+        triggerPrint(row);
       });
   }
 }

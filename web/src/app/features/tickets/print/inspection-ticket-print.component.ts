@@ -36,7 +36,16 @@ import { TicketDetail } from '../ticket-api.service';
       .server-ip { font-size: 7.5pt; font-weight: normal; color: #444; margin-top: 1pt; }
       @media print {
         html, body { height: auto !important; overflow: visible !important; }
-        @page { size: A4 landscape; margin: 15mm 10mm; }
+        @page {
+          size: A4 landscape; margin: 15mm 10mm;
+          @bottom-right {
+            content: "第 " counter(page) " 页，共 " counter(pages) " 页";
+            font-size: 9pt;
+            font-family: "Noto Sans SC", sans-serif;
+            padding-right: 5mm;
+            padding-bottom: 5mm;
+          }
+        }
         body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0; padding: 0; }
         .ticket-container { width: 100% !important; height: auto !important; min-height: auto !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; overflow: visible !important; display: block !important; }
         .ticket-table { page-break-inside: auto; }
@@ -69,14 +78,14 @@ import { TicketDetail } from '../ticket-api.service';
             <td>{{ data().regionName || '' }}</td>
             <td class="label-cell">联系人</td>
             <td></td>
-            <td class="label-cell">联系电话</td>
+            <td class="label-cell" style="width:60pt">联系电话</td>
             <td></td>
           </tr>
           <tr class="base-info-row">
             <td class="label-cell">运维人员姓名</td>
             <td></td>
             <td class="label-cell">派工时间</td>
-            <td>{{ data().publicationTime }}</td>
+            <td>{{ publicationTimeText() }}</td>
             <td colspan="2" class="label-cell" style="text-align:center">派工签章（业务章）</td>
           </tr>
         </tbody>
@@ -324,4 +333,15 @@ export class InspectionTicketPrintComponent {
   });
 
   readonly totalCols = computed(() => this.displayTargets().length + 4);
+
+  readonly publicationTimeText = computed(() => {
+    const v = this.data().publicationTime;
+    if (!v) return '';
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  });
 }

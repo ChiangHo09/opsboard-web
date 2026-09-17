@@ -1,6 +1,16 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TicketDetail } from '../ticket-api.service';
+
+const formatCnDate = (input: string | null | undefined): string => {
+  if (!input) return '';
+  const d = new Date(input);
+  if (isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}年${m}月${day}日`;
+};
 
 @Component({
   selector: 'app-backup-ticket-print',
@@ -18,8 +28,8 @@ import { TicketDetail } from '../ticket-api.service';
       .main-title { text-align: center; font-size: 18pt; font-weight: bold; margin: 10pt 0 20pt; }
       .backup-table { width: 100%; border-collapse: collapse; border: 1pt solid #000; font-size: 11pt; table-layout: fixed; }
       .backup-table td { border: 1pt solid #000; padding: 8pt 10pt; vertical-align: middle; line-height: 1.5; }
-      .label-cell { width: 80pt; text-align: center; }
-      .vertical-label { width: 35pt; text-align: center; vertical-align: middle !important; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 0.3em; }
+      .label-cell { width: 80pt; text-align: center; font-weight: normal; }
+      .vertical-label { width: 35pt; text-align: center; vertical-align: middle !important; font-weight: normal; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 0.3em; }
       .content-cell { padding: 24pt 20pt !important; vertical-align: top !important; height: 360pt; }
       .signature-cell { padding: 0 !important; vertical-align: top !important; }
       .inner-row { padding: 10pt 15pt; border-bottom: 1pt solid #000; }
@@ -56,9 +66,9 @@ import { TicketDetail } from '../ticket-api.service';
               <div class="list-item">备份文件夹存放位置：</div>
               <div class="list-item">备份内容清单：</div>
               <div class="sub-list">
-                <div class="sub-list-item">1. 工资系统数据库备份：<br />自{{ data().backupStartDate || '[备份内容起始日期]' }}至{{ data().backupEndDate || '[备份内容截止日期]' }}期间的数据库备份文件；</div>
+                <div class="sub-list-item">1. 工资系统数据库备份：<br />自{{ startDateText() }}至{{ endDateText() }}期间的数据库备份文件；</div>
                 <div class="sub-list-item">2. 工资系统程序备份：<br />当前版本程序目录下所有文件;</div>
-                <div class="sub-list-item">3. 电子档案备份：<br />自{{ data().backupStartDate || '[备份内容起始日期]' }}至{{ data().backupEndDate || '[备份内容截止日期]' }}，{{ data().backupPath || '[备份目录]' }}中经线上办理业务留存的电子档案文件;</div>
+                <div class="sub-list-item">3. 电子档案备份：<br />自{{ startDateText() }}至{{ endDateText() }}，{{ backupPathText() }}中经线上办理业务留存的电子档案文件;</div>
               </div>
             </td>
           </tr>
@@ -83,4 +93,16 @@ import { TicketDetail } from '../ticket-api.service';
 })
 export class BackupTicketPrintComponent {
   readonly data = input.required<TicketDetail>();
+
+  readonly startDateText = computed(() => {
+    const v = this.data().backupStartDate;
+    return v ? formatCnDate(v) : '[备份内容起始日期]';
+  });
+
+  readonly endDateText = computed(() => {
+    const v = this.data().backupEndDate;
+    return v ? formatCnDate(v) : '[备份内容截止日期]';
+  });
+
+  readonly backupPathText = computed(() => this.data().backupPath || '[备份目录]');
 }
