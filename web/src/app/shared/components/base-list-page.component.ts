@@ -437,6 +437,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
             this.detailRef = undefined;
           }
         });
+        this.appRef.tick();
       };
 
       if (row && fetcher) {
