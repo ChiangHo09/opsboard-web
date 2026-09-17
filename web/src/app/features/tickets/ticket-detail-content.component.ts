@@ -227,9 +227,9 @@ export class TicketDetailContentComponent {
     if (!rawId) return;
 
     if (this.isChangelog()) {
-      this.router.navigate(['/changelog'], { queryParams: { jumpId: rawId } });
+      this.router.navigate(['/app/changelog'], { queryParams: { jumpId: rawId } });
     } else if (this.isMaintenance()) {
-      this.router.navigate(['/maintenance'], { queryParams: { jumpId: rawId } });
+      this.router.navigate(['/app/maintenance'], { queryParams: { jumpId: rawId } });
     }
   }
 

@@ -46,6 +46,8 @@ export interface ChangelogSearchParams {
   startTime: string;
   endTime: string;
   updateContent: string;
+  /** 用于「跳转到源」场景按记录 ID 精确过滤 */
+  id?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -63,6 +65,7 @@ export class ChangelogApiService {
     if (params.startTime) queryParams['startTime'] = params.startTime;
     if (params.endTime) queryParams['endTime'] = params.endTime;
     if (params.updateContent) queryParams['updateContent'] = params.updateContent;
+    if (params.id) queryParams['id'] = params.id;
 
     return new Promise((resolve, reject) => {
       this.api
@@ -150,6 +153,7 @@ export class ChangelogApiService {
     if (params.startTime) queryParams['startTime'] = params.startTime;
     if (params.endTime) queryParams['endTime'] = params.endTime;
     if (params.updateContent) queryParams['updateContent'] = params.updateContent;
+    if (params.id) queryParams['id'] = params.id;
 
     return new Promise((resolve, reject) => {
       this.api

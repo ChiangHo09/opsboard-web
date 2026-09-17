@@ -43,6 +43,8 @@ import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
     `
       .form-grid {
         grid-template-rows: auto auto minmax(0, 1fr);
+        flex: 1;
+        min-height: 0;
       }
       @media (max-width: 600px) {
         .form-grid {

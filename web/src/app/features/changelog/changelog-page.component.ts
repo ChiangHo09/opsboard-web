@@ -5,8 +5,10 @@ import {
   viewChild,
   TemplateRef,
   effect,
+  signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/notify/notification.service';
@@ -18,13 +20,22 @@ import { BaseListPageComponent } from '../../shared/components/base-list-page.co
 import { StripHtmlPipe } from '../../shared/pipes/strip-html.pipe';
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
 import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
+import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.component';
 
 @Component({
   selector: 'app-changelog-page',
   standalone: true,
-  imports: [BaseListPageComponent, DatePipe, StripHtmlPipe, RowActionsComponent, RowActionButtonComponent],
+  imports: [BaseListPageComponent, DatePipe, StripHtmlPipe, RowActionsComponent, RowActionButtonComponent, JumpFilterBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-template #jumpFilterTpl>
+      <app-jump-filter-bar
+        [jumpId]="jumpId()"
+        messagePrefix="当前正在查看特定工单关联的记录"
+        jumpIdLabel="记录 ID"
+        (clearAll)="onClearJumpId()"
+      />
+    </ng-template>
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete" let-openDetail="openDetail" let-reloadData="reloadData">
       <app-row-actions>
         @if (auth.hasPermission('changelog:update')) {
@@ -57,6 +68,7 @@ import { RowActionButtonComponent } from '../../shared/components/row-action-but
       [title]="'更新日志'"
       [columns]="columns"
       [actionColumnTemplate]="actionsTpl"
+      [filterBar]="jumpFilterTpl"
       [fetchPage]="fetchPageFn"
       [deleteItem]="deleteFn"
       [exportData]="exportFn"
@@ -120,9 +132,14 @@ export class ChangelogPageComponent {
   readonly auth = inject(AuthService);
   private readonly api = inject(ChangelogApiService);
   private readonly notification = inject(NotificationService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly SearchFormType = ChangelogSearchFormComponent;
   readonly DetailType = ChangelogDetailContentComponent;
+
+  /** 「跳转到源」过滤：按记录 ID 精确过滤列表 */
+  readonly jumpId = signal<string>('');
 
   toggleStatus(row: ChangelogRow, reloadData?: () => void): void {
     const isCompleted = row.status === '完成';
@@ -136,6 +153,7 @@ export class ChangelogPageComponent {
   readonly rowStatusTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('statusTpl');
   readonly rowTimeTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('timeTpl');
   readonly rowContentTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('contentTpl');
+  readonly listPage = viewChild(BaseListPageComponent);
 
   readonly initialParams: ChangelogSearchParams = {
     customerName: '',
@@ -155,13 +173,29 @@ export class ChangelogPageComponent {
   ];
 
   readonly fetchPageFn = (page: number, rowsPerPage: number, params: ChangelogSearchParams) =>
-    this.api.fetchAll(page, rowsPerPage, params);
+    this.api.fetchAll(page, rowsPerPage, { ...params, id: this.jumpId() || undefined });
 
   readonly deleteFn = (id: string) => this.api.deleteById(id);
 
-  readonly exportFn = (params: ChangelogSearchParams) => this.api.export(params);
+  readonly exportFn = (params: ChangelogSearchParams) =>
+    this.api.export({ ...params, id: this.jumpId() || undefined });
+
+  onClearJumpId(): void {
+    this.jumpId.set('');
+    // 静默更新地址栏，移除 query 参数，杜绝路由导航与滚动重置
+    const url = window.location.pathname;
+    window.history.replaceState(null, '', url);
+    this.listPage()?.loadData();
+  }
 
   constructor() {
+    this.route.queryParams.subscribe((params) => {
+      const j = params['jumpId'];
+      if (j) {
+        this.jumpId.set(j);
+      }
+    });
+
     effect(() => {
       const tpl = this.rowStatusTpl();
       const tpls = this.rowTimeTpl();

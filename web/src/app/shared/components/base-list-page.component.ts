@@ -88,36 +88,27 @@ export interface SearchFormContext<T> {
       }
 
       <div class="table-container">
-        @if (loading()) {
-          <div class="loading-state">
-            <clr-spinner clrSmall></clr-spinner>
-            <span>加载中...</span>
-          </div>
-        } @else if (rows().length === 0) {
-          <div class="empty-state">
-            <cds-icon shape="info-circle" size="48"></cds-icon>
-            <p>暂无{{ title() }}数据</p>
-          </div>
-        } @else {
-          <app-data-table
-            [columns]="columns()"
-            [data]="rows()"
-            [requestDelete]="requestDelete"
-            [openDetailRow]="onRowClick.bind(this)"
-            [reloadDataFn]="loadData.bind(this)"
-            [totalItems]="totalItems()"
-            [page]="page()"
-            [rowsPerPage]="rowsPerPage()"
-            [loading]="loading()"
-            [selectionType]="selectionType()"
-            [singleSelected]="selectedRow()"
-            [multiSelected]="selectedRows()"
-            [actionColumnTemplate]="actionColumnTemplate()"
-            (pageChange)="onPageChange($event)"
-            (rowsPerPageChange)="onRowsPerPageChange($event)"
-            (rowClick)="onRowClick($event)"
-          ></app-data-table>
+        @if (filterBar()) {
+          <ng-container *ngTemplateOutlet="filterBar()!"></ng-container>
         }
+        <app-data-table
+          [columns]="columns()"
+          [data]="rows()"
+          [requestDelete]="requestDelete"
+          [openDetailRow]="onRowClick.bind(this)"
+          [reloadDataFn]="loadData.bind(this)"
+          [totalItems]="totalItems()"
+          [page]="page()"
+          [rowsPerPage]="rowsPerPage()"
+          [loading]="loading()"
+          [selectionType]="selectionType()"
+          [singleSelected]="selectedRow()"
+          [multiSelected]="selectedRows()"
+          [actionColumnTemplate]="actionColumnTemplate()"
+          (pageChange)="onPageChange($event)"
+          (rowsPerPageChange)="onRowsPerPageChange($event)"
+          (rowClick)="onRowClick($event)"
+        ></app-data-table>
       </div>
 
       @if (showDeleteConfirm()) {
@@ -331,6 +322,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
   readonly isMobile = input(false);
   /** 开启后，「新建」按钮直接打开空详情面板（传入 item=null），由 DetailContentComponent 自行处理新建 */
   readonly detailForNew = input(false);
+  /** 可选：在 page-header 与 table-container 之间渲染的提示条模板（用于「跳转到源」等过滤提示） */
+  readonly filterBar = input<TemplateRef<unknown> | null>(null);
 
   readonly rowAdded = output<void>();
   readonly dataExported = output<Blob>();
@@ -341,6 +334,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
   readonly rows = signal<TRow[]>([]);
   readonly totalItems = signal(0);
   readonly loading = signal(false);
+  readonly initialLoading = signal(true);
   readonly page = signal(1);
   readonly rowsPerPage = signal(15);
   readonly searchParams = signal<TSearchParams>({} as TSearchParams);
@@ -487,18 +481,21 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
           this.rows.set(result.data);
           this.totalItems.set(result.total);
           this.loading.set(false);
+          this.initialLoading.set(false);
           this.isLoadingData = false;
           this.appRef.tick();
         })
         .catch((error) => {
           handleAsyncError(error, this.notification);
           this.loading.set(false);
+          this.initialLoading.set(false);
           this.isLoadingData = false;
           this.appRef.tick();
         });
     } catch (error) {
       handleAsyncError(error, this.notification);
       this.loading.set(false);
+      this.initialLoading.set(false);
       this.isLoadingData = false;
     }
   }

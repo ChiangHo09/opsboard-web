@@ -59,6 +59,8 @@ export type SelectionType = 'single' | 'multi' | 'none';
           </clr-dg-column>
         }
 
+        <clr-dg-placeholder>暂无数据</clr-dg-placeholder>
+
         <clr-dg-row
           *clrDgItems="let item of data()"
           [clrDgItem]="item"

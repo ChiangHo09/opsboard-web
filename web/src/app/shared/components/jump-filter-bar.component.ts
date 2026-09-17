@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { ClrIcon } from '@clr/angular';
 
 @Component({
@@ -8,7 +8,7 @@ import { ClrIcon } from '@clr/angular';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (hasFilters()) {
-      <div class="filter-bar">
+      <div class="filter-bar" [class.closing]="isClosing()">
         <div class="filter-content">
           <cds-icon shape="filter" size="16" class="filter-icon"></cds-icon>
           <span class="filter-text">{{ displayText() }}</span>
@@ -36,12 +36,33 @@ import { ClrIcon } from '@clr/angular';
   `,
   styles: [
     `
+      :host {
+        display: block;
+        width: 100%;
+        flex-shrink: 0;
+      }
       .filter-bar {
         display: flex;
         align-items: center;
-        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-4, 1rem);
+        padding: var(--app-spacing-1, 0.25rem) var(--app-spacing-4, 1rem);
+        min-height: 32px;
+        max-height: 48px;
+        opacity: 1;
+        overflow: hidden;
         background: var(--app-color-action-100, #0072a30a);
         border-bottom: 1px solid var(--cds-global-color-gray-200, #cccccc);
+        transition: max-height 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                    padding 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                    min-height 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .filter-bar.closing {
+        max-height: 0 !important;
+        min-height: 0 !important;
+        opacity: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        border-bottom-color: transparent !important;
       }
       .filter-content {
         display: flex;
@@ -53,7 +74,7 @@ import { ClrIcon } from '@clr/angular';
         color: var(--app-color-action-700, #005983);
       }
       .filter-text {
-        font-size: var(--app-p2-font-size);
+        font-size: var(--app-p3-font-size);
         color: var(--cds-global-color-gray-700, #313131);
       }
       .filter-chips {
@@ -65,7 +86,8 @@ import { ClrIcon } from '@clr/angular';
         display: inline-flex;
         align-items: center;
         gap: var(--app-spacing-1, 0.25rem);
-        padding: var(--app-spacing-1, 0.25rem) var(--app-spacing-2, 0.5rem);
+        padding: 0 var(--app-spacing-2, 0.5rem);
+        height: 20px;
         background: var(--app-color-action-100, #0072a314);
         border: 1px solid var(--app-color-action-700, #005983);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
@@ -77,8 +99,8 @@ import { ClrIcon } from '@clr/angular';
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 16px;
-        height: 16px;
+        width: 14px;
+        height: 14px;
         padding: 0;
         background: none;
         border: none;
@@ -104,6 +126,8 @@ export class JumpFilterBarComponent {
   readonly clearDateRange = output<void>();
   readonly clearAll = output<void>();
 
+  readonly isClosing = signal(false);
+
   readonly hasFilters = computed(() => {
     return !!this.jumpId() || !!this.dateRange();
   });
@@ -125,16 +149,26 @@ export class JumpFilterBarComponent {
   });
 
   onClearJumpId(): void {
-    this.clearJumpId.emit();
-    if (!this.dateRange()) {
-      this.clearAll.emit();
-    }
+    if (this.isClosing()) return;
+    this.isClosing.set(true);
+    setTimeout(() => {
+      this.clearJumpId.emit();
+      if (!this.dateRange()) {
+        this.clearAll.emit();
+      }
+      this.isClosing.set(false);
+    }, 200);
   }
 
   onClearDateRange(): void {
-    this.clearDateRange.emit();
-    if (!this.jumpId()) {
-      this.clearAll.emit();
-    }
+    if (this.isClosing()) return;
+    this.isClosing.set(true);
+    setTimeout(() => {
+      this.clearDateRange.emit();
+      if (!this.jumpId()) {
+        this.clearAll.emit();
+      }
+      this.isClosing.set(false);
+    }, 200);
   }
 }
