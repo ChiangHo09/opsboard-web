@@ -154,7 +154,7 @@ export class ServerDetailContentComponent {
   addPartition(): void { this.partitions.update((items) => [...items, { mountPoint: '/', totalBytes: 0, usedBytes: 0, fsType: '' }]); }
   removePartition(index: number): void { this.partitions.update((items) => items.filter((_, i) => i !== index)); }
   updatePartition(event: { index: number; partition: DiskPartition }): void { this.partitions.update((items) => items.map((item, i) => i === event.index ? event.partition : item)); }
-  startEdit(): void { this.isEditing.set(true); }
+  onEdit(): void { this.isEditing.set(true); }
   onCancel(): void { if (this.isEditing() && this.snapshot() !== this.original()) this.showUnsavedConfirm.set(true); else this.closed.emit(); }
   discard(): void { this.showUnsavedConfirm.set(false); this.load(this.item()); }
   onSave(): void {

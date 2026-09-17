@@ -451,7 +451,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
             this.appRef.tick();
           });
       } else {
-        createDetail(row);
+        Promise.resolve(null).then((detail) => createDetail(detail));
       }
     });
 
