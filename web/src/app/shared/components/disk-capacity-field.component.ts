@@ -19,12 +19,6 @@ export interface DiskPartition {
     <div class="disk-capacity-field">
       <div class="field-header">
         <span class="field-label">磁盘容量</span>
-        @if (isEditing()) {
-          <button type="button" class="btn btn-sm btn-success-outline" (click)="addPartition.emit()">
-            <cds-icon shape="plus" size="14"></cds-icon>
-            添加分区
-          </button>
-        }
       </div>
 
       @for (partition of partitions(); track $index; let i = $index) {
@@ -81,6 +75,14 @@ export interface DiskPartition {
 
       @if (partitions().length === 0) {
         <div class="no-partitions">暂无分区信息</div>
+      }
+
+      @if (isEditing()) {
+        <div class="add-partition-row">
+          <button type="button" class="btn btn-sm btn-outline add-partition-btn" (click)="addPartition.emit()">
+            + 添加分区
+          </button>
+        </div>
       }
     </div>
   `,
@@ -163,6 +165,18 @@ export interface DiskPartition {
         text-align: center;
         color: var(--cds-global-color-gray-400, #999999);
         font-size: var(--app-p3-font-size);
+      }
+      .add-partition-row {
+        display: flex;
+        justify-content: flex-start;
+        margin-top: var(--app-spacing-1, 0.25rem);
+      }
+      .add-partition-btn {
+        width: calc(100% * 2 / 3);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
     `,
   ],

@@ -124,6 +124,8 @@
 
 ## 最近验证
 
+* 2026-09-18：优化磁盘分区组件添加分区按钮视觉与位置。**背景**：原实现中添加分区按钮置于「磁盘容量」标题栏右侧且使用 `btn-success-outline` 绿色边框样式，与客户添加按钮等表单追加模式不统一。**改动**：① 位置下移：从标题栏移除，移至分区列表末尾下方；② 样式调整：改为次要边框按钮（`btn btn-sm btn-outline`），宽度设为占用 2/3 宽度（`width: calc(100% * 2 / 3)`），文案改为「+ 添加分区」。**改动文件**：`web/src/app/shared/components/disk-capacity-field.component.ts`。**验证**：`npx eslint` 0 errors · `npx ng build` 通过。
+
 * 2026-09-18：优化 servers 与 maintenance 详情页添加客户按钮视觉与布局位置。**背景**：原实现中添加客户按钮均为标题栏顶部的文字链接按钮（`btn-link`），不易聚焦且位置不符合向下顺次追加的操作心智。**改动**：① 位置下移：移除标题栏区域的「添加/追加客户」按钮，移至最后一个客户卡片的正下方；② 样式调整：改为次要边框按钮（`btn btn-sm btn-outline`），宽度设为占用父容器的 2/3 宽度（`width: calc(100% * 2 / 3)`），居左自然对齐；③ 统一文案：统一为「+ 添加客户」。**改动文件**：`web/src/app/features/maintenance/maintenance-detail-content.component.html`、`web/src/app/features/maintenance/maintenance-detail-content.component.scss`、`web/src/app/features/servers/server-detail-content.component.ts`。**验证**：`npx eslint` 0 errors · `npx ng build` 通过。
 
 * 2026-09-18：优化 servers 模块详情页中所属客户的布局与级联选择器交互。**背景**：原实现中省市区级联选择器与客户选择框并排挤在单行，宽度不足且只读模式下仍然显示省市区选择器，与 maintenance 模块体验不一致。**改动**：① 结构：参考 maintenance 详情页重构客户分组卡片，增设带图标和编号的组头（「客户 1」）与危险色删除按钮，顶部增加「+ 追加客户」按钮；② 级联选择器：置于卡片顶部，三列（省/市/区）均分占满整行宽度，采用 `.cascader-collapse-wrapper` 支持 `isEditing` 切换平滑过渡，在只读模式下自动隐藏；③ 客户选择器：独占单独一行，通过 `.full-width-select` 铺满容器宽度；④ 依赖补齐：引入 `ClrIconModule` 支撑 cds-icon。**改动文件**：`web/src/app/features/servers/server-detail-content.component.ts`。**验证**：`npx eslint` 0 errors · `npx ng build` 通过。
