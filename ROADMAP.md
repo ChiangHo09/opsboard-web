@@ -124,6 +124,8 @@
 
 ## 最近验证
 
+* 2026-09-18：优化 servers 模块详情页中所属客户的布局与级联选择器交互。**背景**：原实现中省市区级联选择器与客户选择框并排挤在单行，宽度不足且只读模式下仍然显示省市区选择器，与 maintenance 模块体验不一致。**改动**：① 结构：参考 maintenance 详情页重构客户分组卡片，增设带图标和编号的组头（「客户 1」）与危险色删除按钮，顶部增加「+ 追加客户」按钮；② 级联选择器：置于卡片顶部，三列（省/市/区）均分占满整行宽度，采用 `.cascader-collapse-wrapper` 支持 `isEditing` 切换平滑过渡，在只读模式下自动隐藏；③ 客户选择器：独占单独一行，通过 `.full-width-select` 铺满容器宽度；④ 依赖补齐：引入 `ClrIconModule` 支撑 cds-icon。**改动文件**：`web/src/app/features/servers/server-detail-content.component.ts`。**验证**：`npx eslint` 0 errors · `npx ng build` 通过。
+
 * 2026-09-18：修复 maintenance 详情页省市区级联选择器无法打开下拉菜单的问题。**根因**：`region-cascader` 组件的 `.app-dropdown-menu` 使用 `position: absolute` 定位，而父级 `.cascader-collapse-wrapper` 设置了 `overflow: hidden`（用于折叠动画），导致下拉菜单被裁剪无法显示。**修复**：参考 `custom-select` 组件方案，将下拉菜单改为 `position: fixed` 定位，通过 `getBoundingClientRect()` 计算位置，使其脱离文档流不受 `overflow: hidden` 限制。同时为三个 `clr-input-container` 添加 `#provinceContainer`/`#cityContainer`/`#districtContainer` 模板引用，用于获取输入框位置。**改动文件**：`web/src/app/shared/components/region-cascader.component.ts`。**验证**：`npx ng build` 通过 · `npx eslint` 通过。
 
 * 2026-09-11 19:06：搜索框样式调整（无亮色背景 + 放大镜图标 + 占位符 + 垂直居中 + 标准输入框）。**背景**：将 header 搜索框改为更简洁的无背景样式，符合 Clarity header 风格。**改动**：① 模板：`<label>` 包裹改为 `<div class="search-wrapper">`，内含 `<cds-icon shape="search">` 放大镜图标 + 输入框，占位符改为"在此处搜索..."；② 样式：`.search` 添加 `flex:1`/`justify-content:center` 实现垂直居中和宽度自适应；新增 `.search-wrapper` 定位容器；`.search-icon` 绝对定位左侧；输入框透明背景、底部白色下划线（`border-bottom: rgba(255,255,255,0.3)`）、无边框无圆角；聚焦时半透明白色背景 + 更亮下划线；placeholder 白色半透明。**验证**：`npx ng build` 通过 · `npx ng lint` 通过。

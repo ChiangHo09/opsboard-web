@@ -4,6 +4,7 @@ import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrModalModule } from '@clr/angular/modal';
+import { ClrIconModule } from '@clr/angular/icon';
 
 import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
@@ -29,7 +30,7 @@ interface CustomerGroup {
 @Component({
   selector: 'app-server-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrModalModule, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent, UnsavedChangesModalComponent],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrModalModule, ClrIconModule, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent, UnsavedChangesModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
@@ -41,12 +42,45 @@ interface CustomerGroup {
         <clr-input-container><label>IP 地址 *</label><input clrInput [disabled]="!isEditing()" [value]="ipAddress()" (input)="ipAddress.set(toVal($event))" /></clr-input-container>
         <clr-select-container><label>状态</label><select clrSelect [disabled]="!isEditing()" [value]="status()" (change)="status.set(toSelectVal($event))"><option value="">请选择</option>@for (item of statuses(); track item.codeValue) {<option [value]="item.codeValue">{{ item.codeLabel }}</option>}</select></clr-select-container>
         <clr-select-container><label>角色 *</label><select clrSelect [disabled]="!isEditing()" [value]="role()" (change)="role.set(toSelectVal($event))"><option value="">请选择</option>@for (item of roles(); track item.codeValue) {<option [value]="item.codeValue">{{ item.codeLabel }}</option>}</select></clr-select-container>
-        <h4>所属客户</h4>
+        
+        <div class="section-header full-width">
+          <h4>所属客户</h4>
+          @if (isEditing()) {
+            <button type="button" class="btn btn-sm btn-link" (click)="addCustomerGroup()">+ 追加客户</button>
+          }
+        </div>
+
         @for (group of customerGroups(); track group.key; let i = $index) {
-          <div class="customer-group">
-            <app-region-cascader [regions]="regions()" [provinceId]="group.provinceId" [cityId]="group.cityId" [districtId]="group.districtId" [disabled]="!isEditing()" (regionChange)="onRegionChange(i, $event)" />
-            <div class="customer-select">
-              <clr-select-container>
+          <div class="customer-group-card full-width">
+            @if (customerGroups().length > 1 || isEditing()) {
+              <div class="customer-group-header">
+                <span class="customer-group-label">
+                  <cds-icon shape="user" size="16"></cds-icon>
+                  客户 {{ i + 1 }}
+                </span>
+                @if (isEditing() && customerGroups().length > 1) {
+                  <button type="button" class="btn btn-sm btn-icon btn-danger-outline" (click)="removeCustomerGroup(i)" title="删除客户">
+                    <cds-icon shape="trash" size="14"></cds-icon>
+                  </button>
+                }
+              </div>
+            }
+
+            <div class="cascader-collapse-wrapper" [class.hidden]="!isEditing()">
+              <div class="cascader-inner-content">
+                <app-region-cascader
+                  [regions]="regions()"
+                  [provinceId]="group.provinceId"
+                  [cityId]="group.cityId"
+                  [districtId]="group.districtId"
+                  [disabled]="!isEditing()"
+                  (regionChange)="onRegionChange(i, $event)"
+                />
+              </div>
+            </div>
+
+            <div class="customer-select-row">
+              <clr-select-container class="full-width-select">
                 <label>客户 *</label>
                 <select clrSelect [disabled]="!isEditing()" [value]="group.customerId ?? ''" (change)="onCustomerChange(i, toSelectNumVal($event))">
                   <option value="">请选择客户</option>
@@ -56,10 +90,8 @@ interface CustomerGroup {
                 </select>
               </clr-select-container>
             </div>
-            @if (isEditing()) { <button type="button" class="btn btn-sm btn-link" (click)="removeCustomerGroup(i)">删除</button> }
           </div>
         }
-        @if (isEditing()) { <button type="button" class="btn btn-sm btn-outline" (click)="addCustomerGroup()">追加更多客户</button> }
         <h4>配置与备注</h4>
         <clr-textarea-container class="full-width"><label>使用备注</label><textarea clrTextarea [disabled]="!isEditing()" [value]="usageNote()" (input)="usageNote.set(toVal($event))" rows="3"></textarea></clr-textarea-container>
         <h4>硬件信息</h4>
@@ -78,9 +110,73 @@ interface CustomerGroup {
   `,
   styles: [DETAIL_FORM_STYLES, `
     .form-grid h4, app-disk-capacity-field { grid-column: 1 / -1; }
-    .customer-group { grid-column: 1 / -1; display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }
-    .customer-group app-region-cascader { flex: 1; min-width: 360px; }
-    .customer-group .customer-select { flex: 1; min-width: 220px; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+    }
+    .section-header h4 {
+      margin: 0;
+    }
+    .customer-group-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 6px 0 12px 0;
+      border-bottom: 1px dashed var(--cds-alias-object-border-color, #e0e0e0);
+    }
+    .customer-group-card:last-of-type {
+      border-bottom: none;
+      padding-bottom: 4px;
+    }
+    .customer-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .customer-group-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--app-p1-font-size, 0.75rem);
+      font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
+      color: var(--clr-p6-color, #565656);
+    }
+    .btn-danger-outline {
+      color: var(--cds-alias-status-danger, #e62700);
+      border-color: var(--cds-alias-status-danger, #e62700);
+      padding: 2px 6px;
+    }
+    .cascader-collapse-wrapper {
+      max-height: 120px;
+      opacity: 1;
+      overflow: hidden;
+      transition: max-height 0.3s ease, opacity 0.3s ease;
+      width: 100%;
+    }
+    .cascader-collapse-wrapper.hidden {
+      max-height: 0;
+      opacity: 0;
+      pointer-events: none;
+      margin: 0;
+    }
+    .cascader-inner-content {
+      width: 100%;
+    }
+    .customer-select-row {
+      width: 100%;
+    }
+    ::ng-deep .full-width-select.clr-form-control,
+    ::ng-deep .full-width-select .clr-control-container,
+    ::ng-deep .full-width-select .clr-select-wrapper {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    ::ng-deep .full-width-select select.clr-select {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
   `]
 })
 export class ServerDetailContentComponent {
