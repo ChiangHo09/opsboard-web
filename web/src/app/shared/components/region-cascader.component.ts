@@ -1,13 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  ViewChild,
   computed,
   effect,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
-import { ClrIcon } from '@clr/angular';
 import { ClrInputModule } from '@clr/angular/forms/input';
 
 export interface Region {
@@ -31,9 +33,9 @@ export interface RegionSelection {
   template: `
     <div class="region-cascader" [class.disabled]="disabled()">
       <div class="cascader-row">
-        
+
         <div class="searchable-wrapper cascader-field">
-          <clr-input-container>
+          <clr-input-container #provinceContainer>
             <label>省/直辖市</label>
             <input clrInput type="text" autocomplete="off" [disabled]="disabled()" placeholder="搜索省份..." [value]="provinceSearch()" (input)="onProvinceInput($event)" (focus)="onProvinceFocus()" (blur)="onProvinceBlur()" />
           </clr-input-container>
@@ -41,7 +43,11 @@ export interface RegionSelection {
             <button type="button" class="search-clear" (click)="clearProvince()" title="清除省份">×</button>
           }
           @if (provinceDropdownOpen() && filteredProvinces().length > 0) {
-            <ul class="app-dropdown-menu">
+            <ul class="app-dropdown-menu"
+              style="position: fixed; margin-top: 0;"
+              [style.top.px]="provinceDropdownTop()"
+              [style.left.px]="provinceDropdownLeft()"
+              [style.width.px]="provinceDropdownWidth()">
               @for (p of filteredProvinces(); track p.code) {
                 <li class="app-dropdown-item" (mousedown)="selectProvince(p)" [class.selected]="p.code === selectedProvinceId()">{{ p.name }}</li>
               }
@@ -50,7 +56,7 @@ export interface RegionSelection {
         </div>
 
         <div class="searchable-wrapper cascader-field">
-          <clr-input-container>
+          <clr-input-container #cityContainer>
             <label>市</label>
             <input clrInput type="text" autocomplete="off" [disabled]="disabled() || !selectedProvinceId()" placeholder="搜索城市..." [value]="citySearch()" (input)="onCityInput($event)" (focus)="onCityFocus()" (blur)="onCityBlur()" />
           </clr-input-container>
@@ -58,7 +64,11 @@ export interface RegionSelection {
             <button type="button" class="search-clear" (click)="clearCity()" title="清除城市">×</button>
           }
           @if (cityDropdownOpen() && filteredCities().length > 0) {
-            <ul class="app-dropdown-menu">
+            <ul class="app-dropdown-menu"
+              style="position: fixed; margin-top: 0;"
+              [style.top.px]="cityDropdownTop()"
+              [style.left.px]="cityDropdownLeft()"
+              [style.width.px]="cityDropdownWidth()">
               @for (c of filteredCities(); track c.code) {
                 <li class="app-dropdown-item" (mousedown)="selectCity(c)" [class.selected]="c.code === selectedCityId()">{{ c.name }}</li>
               }
@@ -67,7 +77,7 @@ export interface RegionSelection {
         </div>
 
         <div class="searchable-wrapper cascader-field">
-          <clr-input-container>
+          <clr-input-container #districtContainer>
             <label>区/县</label>
             <input clrInput type="text" autocomplete="off" [disabled]="disabled() || !selectedCityId()" placeholder="搜索区县..." [value]="districtSearch()" (input)="onDistrictInput($event)" (focus)="onDistrictFocus()" (blur)="onDistrictBlur()" />
           </clr-input-container>
@@ -75,7 +85,11 @@ export interface RegionSelection {
             <button type="button" class="search-clear" (click)="clearDistrict()" title="清除区县">×</button>
           }
           @if (districtDropdownOpen() && filteredDistricts().length > 0) {
-            <ul class="app-dropdown-menu">
+            <ul class="app-dropdown-menu"
+              style="position: fixed; margin-top: 0;"
+              [style.top.px]="districtDropdownTop()"
+              [style.left.px]="districtDropdownLeft()"
+              [style.width.px]="districtDropdownWidth()">
               @for (d of filteredDistricts(); track d.code) {
                 <li class="app-dropdown-item" (mousedown)="selectDistrict(d)" [class.selected]="d.code === selectedDistrictId()">{{ d.name }}</li>
               }
@@ -112,6 +126,10 @@ export class RegionCascaderComponent {
 
   readonly regionChange = output<RegionSelection>();
 
+  @ViewChild('provinceContainer', { read: ElementRef, static: false }) provinceContainerRef!: ElementRef<HTMLElement>;
+  @ViewChild('cityContainer', { read: ElementRef, static: false }) cityContainerRef!: ElementRef<HTMLElement>;
+  @ViewChild('districtContainer', { read: ElementRef, static: false }) districtContainerRef!: ElementRef<HTMLElement>;
+
   readonly selectedProvinceId = signal('');
   readonly selectedCityId = signal('');
   readonly selectedDistrictId = signal('');
@@ -123,6 +141,16 @@ export class RegionCascaderComponent {
   readonly provinceDropdownOpen = signal(false);
   readonly cityDropdownOpen = signal(false);
   readonly districtDropdownOpen = signal(false);
+
+  readonly provinceDropdownTop = signal(0);
+  readonly provinceDropdownLeft = signal(0);
+  readonly provinceDropdownWidth = signal(0);
+  readonly cityDropdownTop = signal(0);
+  readonly cityDropdownLeft = signal(0);
+  readonly cityDropdownWidth = signal(0);
+  readonly districtDropdownTop = signal(0);
+  readonly districtDropdownLeft = signal(0);
+  readonly districtDropdownWidth = signal(0);
 
   readonly provinces = computed(() => this.regions().filter((r) => r.regionLevel === 1));
   readonly cities = computed(() => {
@@ -157,46 +185,70 @@ export class RegionCascaderComponent {
   constructor() {
     effect(() => {
       const pid = this.provinceId();
-      this.selectedProvinceId.set(pid);
-      if (pid) {
-        const p = this.provinces().find(x => x.code === pid);
-        if (p) this.provinceSearch.set(p.name);
-      } else {
-        this.provinceSearch.set('');
-      }
-    });
+      const provs = this.provinces();
+      untracked(() => {
+        const currentPid = this.selectedProvinceId();
+        if (pid !== currentPid) {
+          this.selectedProvinceId.set(pid);
+        }
+        if (pid) {
+          const p = provs.find(x => x.code === pid);
+          if (p && this.provinceSearch() !== p.name) this.provinceSearch.set(p.name);
+        } else if (pid !== currentPid) {
+          this.provinceSearch.set('');
+        }
+      });
+    }, { allowSignalWrites: true });
     effect(() => {
       const cid = this.cityId();
-      this.selectedCityId.set(cid);
-      if (cid) {
-        const c = this.cities().find(x => x.code === cid);
-        if (c) this.citySearch.set(c.name);
-      } else {
-        this.citySearch.set('');
-      }
-    });
+      const cits = this.cities();
+      untracked(() => {
+        const currentCid = this.selectedCityId();
+        if (cid !== currentCid) {
+          this.selectedCityId.set(cid);
+        }
+        if (cid) {
+          const c = cits.find(x => x.code === cid);
+          if (c && this.citySearch() !== c.name) this.citySearch.set(c.name);
+        } else if (cid !== currentCid) {
+          this.citySearch.set('');
+        }
+      });
+    }, { allowSignalWrites: true });
     effect(() => {
       const did = this.districtId();
-      this.selectedDistrictId.set(did);
-      if (did) {
-        const d = this.districts().find(x => x.code === did);
-        if (d) this.districtSearch.set(d.name);
-      } else {
-        this.districtSearch.set('');
-      }
-    });
+      const dists = this.districts();
+      untracked(() => {
+        const currentDid = this.selectedDistrictId();
+        if (did !== currentDid) {
+          this.selectedDistrictId.set(did);
+        }
+        if (did) {
+          const d = dists.find(x => x.code === did);
+          if (d && this.districtSearch() !== d.name) this.districtSearch.set(d.name);
+        } else if (did !== currentDid) {
+          this.districtSearch.set('');
+        }
+      });
+    }, { allowSignalWrites: true });
   }
 
   toVal(e: Event): string { return (e.target as HTMLInputElement).value; }
 
   onProvinceInput(e: Event): void {
     this.provinceSearch.set(this.toVal(e));
+    this.updateDropdownPosition('province');
     this.provinceDropdownOpen.set(true);
     this.selectedProvinceId.set('');
     this.clearCity();
     this.emitChange();
   }
-  onProvinceFocus(): void { if (!this.disabled()) this.provinceDropdownOpen.set(true); }
+  onProvinceFocus(): void {
+    if (!this.disabled()) {
+      this.updateDropdownPosition('province');
+      this.provinceDropdownOpen.set(true);
+    }
+  }
   onProvinceBlur(): void {
     setTimeout(() => {
       this.provinceDropdownOpen.set(false);
@@ -220,12 +272,18 @@ export class RegionCascaderComponent {
 
   onCityInput(e: Event): void {
     this.citySearch.set(this.toVal(e));
+    this.updateDropdownPosition('city');
     this.cityDropdownOpen.set(true);
     this.selectedCityId.set('');
     this.clearDistrict();
     this.emitChange();
   }
-  onCityFocus(): void { if (!this.disabled() && this.selectedProvinceId()) this.cityDropdownOpen.set(true); }
+  onCityFocus(): void {
+    if (!this.disabled() && this.selectedProvinceId()) {
+      this.updateDropdownPosition('city');
+      this.cityDropdownOpen.set(true);
+    }
+  }
   onCityBlur(): void {
     setTimeout(() => {
       this.cityDropdownOpen.set(false);
@@ -249,11 +307,17 @@ export class RegionCascaderComponent {
 
   onDistrictInput(e: Event): void {
     this.districtSearch.set(this.toVal(e));
+    this.updateDropdownPosition('district');
     this.districtDropdownOpen.set(true);
     this.selectedDistrictId.set('');
     this.emitChange();
   }
-  onDistrictFocus(): void { if (!this.disabled() && this.selectedCityId()) this.districtDropdownOpen.set(true); }
+  onDistrictFocus(): void {
+    if (!this.disabled() && this.selectedCityId()) {
+      this.updateDropdownPosition('district');
+      this.districtDropdownOpen.set(true);
+    }
+  }
   onDistrictBlur(): void {
     setTimeout(() => {
       this.districtDropdownOpen.set(false);
@@ -271,6 +335,43 @@ export class RegionCascaderComponent {
     this.selectedDistrictId.set('');
     this.districtSearch.set('');
     this.emitChange();
+  }
+
+  private updateDropdownPosition(field: 'province' | 'city' | 'district'): void {
+    let ref: ElementRef<HTMLElement> | undefined;
+    switch (field) {
+      case 'province':
+        ref = this.provinceContainerRef;
+        break;
+      case 'city':
+        ref = this.cityContainerRef;
+        break;
+      case 'district':
+        ref = this.districtContainerRef;
+        break;
+    }
+    if (!ref?.nativeElement) return;
+    const rect = ref.nativeElement.getBoundingClientRect();
+    const top = rect.bottom + 2;
+    const left = rect.left;
+    const width = rect.width;
+    switch (field) {
+      case 'province':
+        this.provinceDropdownTop.set(top);
+        this.provinceDropdownLeft.set(left);
+        this.provinceDropdownWidth.set(width);
+        break;
+      case 'city':
+        this.cityDropdownTop.set(top);
+        this.cityDropdownLeft.set(left);
+        this.cityDropdownWidth.set(width);
+        break;
+      case 'district':
+        this.districtDropdownTop.set(top);
+        this.districtDropdownLeft.set(left);
+        this.districtDropdownWidth.set(width);
+        break;
+    }
   }
 
   private emitChange(): void {

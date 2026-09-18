@@ -124,6 +124,8 @@
 
 ## 最近验证
 
+* 2026-09-18：修复 maintenance 详情页省市区级联选择器无法打开下拉菜单的问题。**根因**：`region-cascader` 组件的 `.app-dropdown-menu` 使用 `position: absolute` 定位，而父级 `.cascader-collapse-wrapper` 设置了 `overflow: hidden`（用于折叠动画），导致下拉菜单被裁剪无法显示。**修复**：参考 `custom-select` 组件方案，将下拉菜单改为 `position: fixed` 定位，通过 `getBoundingClientRect()` 计算位置，使其脱离文档流不受 `overflow: hidden` 限制。同时为三个 `clr-input-container` 添加 `#provinceContainer`/`#cityContainer`/`#districtContainer` 模板引用，用于获取输入框位置。**改动文件**：`web/src/app/shared/components/region-cascader.component.ts`。**验证**：`npx ng build` 通过 · `npx eslint` 通过。
+
 * 2026-09-11 19:06：搜索框样式调整（无亮色背景 + 放大镜图标 + 占位符 + 垂直居中 + 标准输入框）。**背景**：将 header 搜索框改为更简洁的无背景样式，符合 Clarity header 风格。**改动**：① 模板：`<label>` 包裹改为 `<div class="search-wrapper">`，内含 `<cds-icon shape="search">` 放大镜图标 + 输入框，占位符改为"在此处搜索..."；② 样式：`.search` 添加 `flex:1`/`justify-content:center` 实现垂直居中和宽度自适应；新增 `.search-wrapper` 定位容器；`.search-icon` 绝对定位左侧；输入框透明背景、底部白色下划线（`border-bottom: rgba(255,255,255,0.3)`）、无边框无圆角；聚焦时半透明白色背景 + 更亮下划线；placeholder 白色半透明。**验证**：`npx ng build` 通过 · `npx ng lint` 通过。
 
 * 2026-09-11 16:50：导航器图标确认 + 顶部搜索框占位。**背景**：① 概览图标需求确认已为 `vmw-app`（无需修改）；② 为顶部标题栏添加 Clarity 风格搜索框占位。**改动**：`app-shell.component.ts` 为 `.search` 类添加完整样式——flex 布局对齐、输入框 240px 宽度/32px 高度、浅灰背景、4px 圆角、聚焦蓝色边框、placeholder 颜色适配。搜索框已有 `[(ngModel)]="searchQuery"` 绑定，当前为纯 UI 占位，功能待后续实现。**验证**：`npx ng build` 通过 · `npx ng lint` 通过。
