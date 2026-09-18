@@ -26,12 +26,7 @@ import { ClrIconModule } from '@clr/angular/icon';
   template: `
     <div class="combobox-wrapper">
       <clr-input-container>
-        <label>
-          {{ label() }}
-          @if (required()) {
-            <span class="required">*</span>
-          }
-        </label>
+        <label>{{ label() }}</label>
         <input
           clrInput
           type="text"
@@ -58,10 +53,10 @@ import { ClrIconModule } from '@clr/angular/icon';
 
       @if (dropdownOpen() && !disabled()) {
         @if (filteredItems().length > 0) {
-          <ul class="combobox-dropdown">
+          <ul class="app-dropdown-menu">
             @for (item of filteredItems(); track getItemValue(item)) {
               <li
-                class="combobox-option"
+                class="app-dropdown-item combobox-option"
                 [class.selected]="isSelected(item)"
                 (mousedown)="onSelectItem(item, $event)"
               >
@@ -83,9 +78,11 @@ import { ClrIconModule } from '@clr/angular/icon';
             }
           </ul>
         } @else {
-          <div class="combobox-empty">
-            <cds-icon shape="exclamation-circle" size="14"></cds-icon>
-            {{ emptyText() }}
+          <div class="app-dropdown-menu">
+            <div class="app-dropdown-item combobox-empty">
+              <cds-icon shape="exclamation-circle" size="14"></cds-icon>
+              {{ emptyText() }}
+            </div>
           </div>
         }
       }
@@ -110,8 +107,7 @@ import { ClrIconModule } from '@clr/angular/icon';
       .combobox-clear {
         position: absolute;
         right: 6px;
-        top: 50%;
-        transform: translateY(-50%);
+        bottom: 2px;
         background: none;
         border: none;
         cursor: pointer;
@@ -125,55 +121,18 @@ import { ClrIconModule } from '@clr/angular/icon';
         color: var(--cds-alias-status-danger, #e62700);
       }
 
-      .combobox-dropdown {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        max-height: 200px;
-        overflow-y: auto;
-        border: 1px solid var(--clr-forms-border-color, #c0c0c0);
-        border-top: none;
-        border-radius: 0 0 3px 3px;
-        background: #fff;
-        z-index: 1050;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-
       .combobox-option {
-        padding: 8px 10px;
-        cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        font-size: var(--app-p1-font-size, 0.65rem);
         gap: 8px;
         margin: 0;
       }
 
-      .combobox-option:hover {
-        background: var(--app-color-action-50, #e1f1f6);
-      }
-
-      .combobox-option.selected {
-        background: var(--app-color-action-50, #e1f1f6);
-        font-weight: var(--cds-alias-typography-font-weight-medium);
-      }
-
       .combobox-empty {
-        padding: 8px 10px;
         display: flex;
         align-items: center;
         gap: 8px;
-        color: var(--cds-global-color-gray-600, #6a6a6a);
-        font-size: var(--app-p1-font-size, 0.65rem);
-        border: 1px solid var(--clr-forms-border-color, #c0c0c0);
-        border-top: none;
-        border-radius: 0 0 3px 3px;
-        background: #fff;
       }
 
       .option-content {
