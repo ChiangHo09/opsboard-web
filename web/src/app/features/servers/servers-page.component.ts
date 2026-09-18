@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, TemplateRef, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, TemplateRef, ViewChild, viewChild, effect, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { BaseListPageComponent, DataGridColumn } from '../../shared/components/base-list-page.component';
 import { TooltipCellComponent } from '../../shared/components/tooltip-cell.component';
@@ -60,14 +60,14 @@ import { RowActionButtonComponent } from '../../shared/components/row-action-but
     />
   `
 })
-export class ServersPageComponent implements AfterViewInit {
+export class ServersPageComponent {
   readonly auth = inject(AuthService);
   private readonly serversApi = inject(ServersApiService);
   private readonly sysCodeApi = inject(SysCodeApiService);
 
-  @ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<{ $implicit: ServerRow }>;
-  @ViewChild('roleTpl', { static: true }) roleTpl!: TemplateRef<{ $implicit: ServerRow }>;
-  @ViewChild('noteTpl', { static: true }) noteTpl!: TemplateRef<{ $implicit: ServerRow }>;
+  readonly rowStatusTpl = viewChild<TemplateRef<{ $implicit: ServerRow }>>('statusTpl');
+  readonly rowRoleTpl = viewChild<TemplateRef<{ $implicit: ServerRow }>>('roleTpl');
+  readonly rowNoteTpl = viewChild<TemplateRef<{ $implicit: ServerRow }>>('noteTpl');
 
   readonly SearchFormType = ServersSearchFormComponent;
   readonly DetailType = ServerDetailContentComponent;
@@ -75,12 +75,12 @@ export class ServersPageComponent implements AfterViewInit {
   private statusMap = new Map<string, SysCodeRow>();
   private roleMap = new Map<string, SysCodeRow>();
 
-  columns: DataGridColumn<ServerRow>[] = [
-    { id: 'serverName', label: '服务器名称', field: 'serverName', width: '35%' },
-    { id: 'status', label: '状态', field: 'status', width: '10%' },
-    { id: 'customerName', label: '所属客户', field: 'customerName', width: '25%' },
-    { id: 'ip', label: 'IP 地址', field: 'ip', width: '13%' },
-    { id: 'role', label: '角色', field: 'role', width: '10%' },
+  readonly columns: DataGridColumn<ServerRow>[] = [
+    { id: 'serverName', label: '服务器名称', field: 'serverName', width: '20%' },
+    { id: 'status', label: '状态', field: 'status', width: '8%' },
+    { id: 'customerName', label: '所属客户', field: 'customerName', width: '20%' },
+    { id: 'ip', label: 'IP 地址', field: 'ip', width: '12%' },
+    { id: 'role', label: '角色', field: 'role', width: '8%' },
     { id: 'note', label: '使用备注', field: 'note' }
   ];
 
@@ -91,17 +91,25 @@ export class ServersPageComponent implements AfterViewInit {
     this.sysCodeApi.getByType('server_role').then((items) => {
       this.roleMap = new Map(items.map((item) => [item.codeValue, item]));
     });
-  }
 
-  ngAfterViewInit(): void {
-    this.columns = [
-      ...this.columns.slice(0, 1),
-      { ...this.columns[1], template: this.statusTpl },
-      this.columns[2],
-      this.columns[3],
-      { ...this.columns[4], template: this.roleTpl },
-      { ...this.columns[5], template: this.noteTpl }
-    ];
+    effect(() => {
+      const s = this.rowStatusTpl();
+      const r = this.rowRoleTpl();
+      const n = this.rowNoteTpl();
+      
+      if (s) {
+        const col = this.columns.find(c => c.id === 'status');
+        if (col) col.template = s;
+      }
+      if (r) {
+        const col = this.columns.find(c => c.id === 'role');
+        if (col) col.template = r;
+      }
+      if (n) {
+        const col = this.columns.find(c => c.id === 'note');
+        if (col) col.template = n;
+      }
+    });
   }
 
   statusLabel(value: string): string { return (this.statusMap.get(value)?.codeLabel ?? value) || '-'; }
