@@ -45,9 +45,6 @@ interface CustomerGroup {
         
         <div class="section-header full-width">
           <h4>所属客户</h4>
-          @if (isEditing()) {
-            <button type="button" class="btn btn-sm btn-link" (click)="addCustomerGroup()">+ 追加客户</button>
-          }
         </div>
 
         @for (group of customerGroups(); track group.key; let i = $index) {
@@ -90,6 +87,12 @@ interface CustomerGroup {
                 </select>
               </clr-select-container>
             </div>
+          </div>
+        }
+
+        @if (isEditing()) {
+          <div class="add-customer-row full-width">
+            <button type="button" class="btn btn-sm btn-outline add-customer-btn" (click)="addCustomerGroup()">+ 添加客户</button>
           </div>
         }
         <h4>配置与备注</h4>
@@ -166,6 +169,18 @@ interface CustomerGroup {
     }
     .customer-select-row {
       width: 100%;
+    }
+    .add-customer-row {
+      display: flex;
+      justify-content: flex-start;
+      margin-top: 4px;
+    }
+    .add-customer-btn {
+      width: calc(100% * 2 / 3);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     ::ng-deep .full-width-select.clr-form-control,
     ::ng-deep .full-width-select .clr-control-container,

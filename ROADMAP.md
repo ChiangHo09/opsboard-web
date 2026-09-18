@@ -124,6 +124,8 @@
 
 ## 最近验证
 
+* 2026-09-18：优化 servers 与 maintenance 详情页添加客户按钮视觉与布局位置。**背景**：原实现中添加客户按钮均为标题栏顶部的文字链接按钮（`btn-link`），不易聚焦且位置不符合向下顺次追加的操作心智。**改动**：① 位置下移：移除标题栏区域的「添加/追加客户」按钮，移至最后一个客户卡片的正下方；② 样式调整：改为次要边框按钮（`btn btn-sm btn-outline`），宽度设为占用父容器的 2/3 宽度（`width: calc(100% * 2 / 3)`），居左自然对齐；③ 统一文案：统一为「+ 添加客户」。**改动文件**：`web/src/app/features/maintenance/maintenance-detail-content.component.html`、`web/src/app/features/maintenance/maintenance-detail-content.component.scss`、`web/src/app/features/servers/server-detail-content.component.ts`。**验证**：`npx eslint` 0 errors · `npx ng build` 通过。
+
 * 2026-09-18：优化 servers 模块详情页中所属客户的布局与级联选择器交互。**背景**：原实现中省市区级联选择器与客户选择框并排挤在单行，宽度不足且只读模式下仍然显示省市区选择器，与 maintenance 模块体验不一致。**改动**：① 结构：参考 maintenance 详情页重构客户分组卡片，增设带图标和编号的组头（「客户 1」）与危险色删除按钮，顶部增加「+ 追加客户」按钮；② 级联选择器：置于卡片顶部，三列（省/市/区）均分占满整行宽度，采用 `.cascader-collapse-wrapper` 支持 `isEditing` 切换平滑过渡，在只读模式下自动隐藏；③ 客户选择器：独占单独一行，通过 `.full-width-select` 铺满容器宽度；④ 依赖补齐：引入 `ClrIconModule` 支撑 cds-icon。**改动文件**：`web/src/app/features/servers/server-detail-content.component.ts`。**验证**：`npx eslint` 0 errors · `npx ng build` 通过。
 
 * 2026-09-18：修复 maintenance 详情页省市区级联选择器无法打开下拉菜单的问题。**根因**：`region-cascader` 组件的 `.app-dropdown-menu` 使用 `position: absolute` 定位，而父级 `.cascader-collapse-wrapper` 设置了 `overflow: hidden`（用于折叠动画），导致下拉菜单被裁剪无法显示。**修复**：参考 `custom-select` 组件方案，将下拉菜单改为 `position: fixed` 定位，通过 `getBoundingClientRect()` 计算位置，使其脱离文档流不受 `overflow: hidden` 限制。同时为三个 `clr-input-container` 添加 `#provinceContainer`/`#cityContainer`/`#districtContainer` 模板引用，用于获取输入框位置。**改动文件**：`web/src/app/shared/components/region-cascader.component.ts`。**验证**：`npx ng build` 通过 · `npx eslint` 通过。

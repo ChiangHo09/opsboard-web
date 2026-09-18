@@ -31,9 +31,6 @@
     <div class="section-title full-width">
       <div class="section-title-row">
         <span>涉及对象 <span class="required">*</span></span>
-        @if (isEditing()) {
-          <button type="button" class="btn btn-sm btn-link" (click)="addTargetGroup()">+ 添加客户</button>
-        }
       </div>
     </div>
 
@@ -119,6 +116,12 @@
               />
             }
           </div>
+        </div>
+      }
+
+      @if (isEditing()) {
+        <div class="add-customer-row full-width">
+          <button type="button" class="btn btn-sm btn-outline add-customer-btn" (click)="addTargetGroup()">+ 添加客户</button>
         </div>
       }
     }
