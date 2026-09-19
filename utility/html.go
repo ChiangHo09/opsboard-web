@@ -6,6 +6,7 @@
 package utility
 
 import (
+	"html"
 	"regexp"
 
 	"github.com/gogf/gf/v2/text/gstr"
@@ -36,13 +37,13 @@ var (
 
 // StripHTML 彻底移除所有 HTML 标签，仅保留纯文本。
 // [优化]: 在移除标签前，将块级标签替换为换行符，以保留基本结构。支持大小写兼容，并自动合并多余空行。
-func StripHTML(html string) string {
-	if gstr.Trim(html) == "" {
+func StripHTML(htmlStr string) string {
+	if gstr.Trim(htmlStr) == "" {
 		return ""
 	}
 
 	// 针对常见标签进行换行替换，涵盖大小写变体
-	s := gstr.ReplaceByMap(html, map[string]string{
+	s := gstr.ReplaceByMap(htmlStr, map[string]string{
 		"<br>": "\n", "<BR>": "\n",
 		"<br/>": "\n", "<BR/>": "\n",
 		"<br />": "\n", "<BR />": "\n",
@@ -62,5 +63,5 @@ func StripHTML(html string) string {
 	// 合并重复的换行，避免产生多余空行
 	result := reMultiNewline.ReplaceAllString(clean, "\n")
 
-	return gstr.Trim(result)
+	return gstr.Trim(html.UnescapeString(result))
 }

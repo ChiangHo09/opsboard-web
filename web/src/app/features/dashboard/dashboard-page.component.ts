@@ -24,16 +24,19 @@ import { RecentActivitiesComponent } from './recent-activities.component';
   styles: [
     `
       :host {
-        display: block;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
       }
       .dashboard-header {
         margin-bottom: var(--app-spacing-5, 1.5rem);
+        flex-shrink: 0;
       }
       .dashboard-header h2 {
-  margin: 0 0 0.25rem;
-  font-size: var(--app-h3-font-size);
-  font-weight: var(--cds-alias-typography-font-weight-medium);
-}
+        margin: 0 0 0.25rem;
+        font-size: var(--app-h3-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-medium);
+      }
       .dashboard-header .subtitle {
         color: var(--cds-global-color-gray-600, #565656);
         font-size: var(--app-p0-font-size);
@@ -41,6 +44,7 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       .panels {
         display: flex;
         gap: var(--app-spacing-5, 1.5rem);
+        flex: 1;
         min-height: 0;
       }
       .panel-left {
@@ -51,8 +55,11 @@ import { RecentActivitiesComponent } from './recent-activities.component';
         min-width: 0;
       }
       .panel-right {
+        display: flex;
+        flex-direction: column;
         flex: 55;
         min-width: 0;
+        height: 100%;
       }
       @media (max-width: 991px) {
         .panels {
@@ -60,7 +67,10 @@ import { RecentActivitiesComponent } from './recent-activities.component';
         }
         .panel-left,
         .panel-right {
+          display: flex;
+          flex-direction: column;
           flex: none;
+          height: auto;
         }
       }
     `

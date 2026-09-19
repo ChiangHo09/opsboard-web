@@ -1,7 +1,7 @@
 // @file internal/logic/dashboard/dashboard.go
 // @description 仪表盘服务逻辑实现。
 // @modification
-//   - [Feature]: 将最近操作记录的查询限制从 5 条增加到 8 条。
+//   - [Feature]: 获取全部更新和维护任务，并清洗富文本。
 //   - [Refactor]: 修改 New 函数返回类型为 service.IDashboard 接口，消除导出函数返回未导出类型的警告。
 
 package dashboard
@@ -11,6 +11,8 @@ import (
 	"opsboard-backend/internal/dao"
 	"opsboard-backend/internal/model"
 	"opsboard-backend/internal/service"
+	"opsboard-backend/utility"
+	"sort"
 	"time"
 
 	"github.com/gogf/gf/v2/frame/g"
@@ -79,10 +81,9 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 			return nil
 		})
 
-		// 4. 获取最近的操作记录
-		const recentActivitiesLimit = 20
+		// 4. 获取全部的操作记录 (更新 + 维护任务)
 		eg.Go(func() error {
-			var activities []struct {
+			type activityItem struct {
 				LogId           string      `orm:"log_id"`
 				CustomerName    string      `orm:"customer_name"`
 				UpdateContent   string      `orm:"update_content"`
@@ -90,34 +91,60 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 				UpdateTime      *gtime.Time `orm:"update_time"`
 				Status          string      `orm:"status"`
 			}
+			var vTickets []activityItem
+			var changelogs []activityItem
 
-			// 优先查询工单视图 (VTickets) 获取最近活动
-			err := dao.VTickets.Ctx(egCtx).
+			// 查询工单视图 (VTickets)
+			if err := dao.VTickets.Ctx(egCtx).
 				Fields(dao.VTickets.Columns().Id + " as log_id, " +
 					dao.VTickets.Columns().CustomerName + " as customer_name, " +
 					dao.VTickets.Columns().OperationContent + " as update_content, " +
 					dao.VTickets.Columns().PublicationTime + " as publication_time, " +
 					dao.VTickets.Columns().Status + " as status").
-				Order(dao.VTickets.Columns().PublicationTime + " desc").
-				Limit(recentActivitiesLimit).
-				Scan(&activities)
-
-			if err != nil || len(activities) == 0 {
-				// 回退到直接查询 changelogs 表
-				err = dao.Changelogs.Ctx(egCtx).As("cl").
-					LeftJoin(dao.Customers.Table()+" c", "cl."+dao.Changelogs.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId).
-					Fields("cl." + dao.Changelogs.Columns().LogId + " as log_id, " +
-						"c." + dao.Customers.Columns().CustomerName + " as customer_name, " +
-						"cl." + dao.Changelogs.Columns().UpdateContent + " as update_content, " +
-						"cl." + dao.Changelogs.Columns().UpdateTime + " as update_time, " +
-						"cl." + dao.Changelogs.Columns().Status + " as status").
-					Order("cl." + dao.Changelogs.Columns().UpdateTime + " desc").
-					Limit(recentActivitiesLimit).
-					Scan(&activities)
+				Scan(&vTickets); err != nil {
+				return err
 			}
 
-			recentActivities := make([]model.RecentActivity, 0, len(activities))
-			for _, item := range activities {
+			// 查询 changelogs 表
+			if err := dao.Changelogs.Ctx(egCtx).As("cl").
+				LeftJoin(dao.Customers.Table()+" c", "cl."+dao.Changelogs.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId).
+				Fields("cl." + dao.Changelogs.Columns().LogId + " as log_id, " +
+					"c." + dao.Customers.Columns().CustomerName + " as customer_name, " +
+					"cl." + dao.Changelogs.Columns().UpdateContent + " as update_content, " +
+					"cl." + dao.Changelogs.Columns().UpdateTime + " as update_time, " +
+					"cl." + dao.Changelogs.Columns().Status + " as status").
+				Scan(&changelogs); err != nil {
+				return err
+			}
+
+			// 合并
+			vTickets = append(vTickets, changelogs...)
+
+			// 排序 (降序)
+			sort.Slice(vTickets, func(i, j int) bool {
+				t1 := vTickets[i].PublicationTime
+				if t1 == nil {
+					t1 = vTickets[i].UpdateTime
+				}
+				t2 := vTickets[j].PublicationTime
+				if t2 == nil {
+					t2 = vTickets[j].UpdateTime
+				}
+
+				if t1 == nil && t2 == nil {
+					return false
+				}
+				if t1 == nil {
+					return false
+				}
+				if t2 == nil {
+					return true
+				}
+				return t1.After(t2)
+			})
+
+			recentActivities := make([]model.RecentActivity, 0, len(vTickets))
+			for _, item := range vTickets {
 				timeStr := ""
 				if item.PublicationTime != nil {
 					timeStr = item.PublicationTime.String()
@@ -128,7 +155,7 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 				recentActivities = append(recentActivities, model.RecentActivity{
 					Id:            item.LogId,
 					CustomerName:  item.CustomerName,
-					UpdateContent: item.UpdateContent,
+					UpdateContent: utility.StripHTML(item.UpdateContent),
 					UpdateTime:    timeStr,
 					Status:        item.Status,
 				})

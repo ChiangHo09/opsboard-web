@@ -123,6 +123,9 @@
 * 可维护性：Props 均为接口、签名处解构、命名/事件规范符合；组件内无直接 fetch；Context 无滥用（仅 Auth/Layout/Notification 3 个全局）；错误边界层级齐全（error/not-found/ErrorBoundary/Global/Local）；数据驱动页面三态齐全；条件渲染无 `length && <Comp/>` 渲染 0 缺陷。
 
 ## 最近验证
+* 2026-09-19：优化仪表盘最近更新列表：获取全部更新和维护任务并完美处理富文本清洗。**改动**：① 后端 `internal/logic/dashboard/dashboard.go` 中 `GetDashboardStats` 重构查询逻辑，不仅移除了硬编码条数限制，还真正实现了从工单视图（`v_tickets`）与更新日志（`changelogs`）两表联合全量查询并按时间合并降序排序（共返回 28 条数据）；② 修正了底层组件 `utility.StripHTML`，由于 `bluemonday.StrictPolicy` 会将特殊符号（如 `&`, `<`）自动转义为 HTML 实体（如 `&amp;`），我们在保留纯文本的基础上追加了 `html.UnescapeString` 反转义，避免了 Angular 前端双重转义导致乱码的问题；③ 移除了前置缓存干扰并重启后端服务，分页组件使用 `*clrDgItems` 在客户端按每页 5 条完美切割数据，富文本摘要通过单行省略号优雅呈现。**验证**：`go build ./...` 全部通过，Browser Subagent 在真实环境中确认分页与字符渲染逻辑符合预期。
+
+
 
 * 2026-09-18：优化磁盘分区组件添加分区按钮视觉与位置。**背景**：原实现中添加分区按钮置于「磁盘容量」标题栏右侧且使用 `btn-success-outline` 绿色边框样式，与客户添加按钮等表单追加模式不统一。**改动**：① 位置下移：从标题栏移除，移至分区列表末尾下方；② 样式调整：改为次要边框按钮（`btn btn-sm btn-outline`），宽度设为占用 2/3 宽度（`width: calc(100% * 2 / 3)`），文案改为「+ 添加分区」。**改动文件**：`web/src/app/shared/components/disk-capacity-field.component.ts`。**验证**：`npx eslint` 0 errors · `npx ng build` 通过。
 

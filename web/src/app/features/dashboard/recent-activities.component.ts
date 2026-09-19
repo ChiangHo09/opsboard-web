@@ -1,73 +1,60 @@
 import { ChangeDetectionStrategy, Component, input, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { ClrDatagridModule } from '@clr/angular';
 import { DashboardActivity } from './dashboard-api.service';
 
 @Component({
   selector: 'app-recent-activities',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, ClrDatagridModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
-      .activities-container {
-        background: var(--cds-global-color-gray-0, #fff);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        padding: var(--app-spacing-4, 1rem);
-        height: 100%;
-      }
-      .activities-title {
-  margin: 0 0 var(--app-spacing-4, 1rem);
-  font-size: var(--app-h5-font-size);
-  font-weight: var(--cds-alias-typography-font-weight-medium);
-}
-      .activities-list {
+      :host {
         display: flex;
         flex-direction: column;
-        gap: var(--app-spacing-2, 0.5rem);
-      }
-      .activity-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        background: var(--cds-global-color-gray-50, #fafafa);
-        cursor: pointer;
-        transition: background 0.15s;
-      }
-      .activity-row:hover {
-        background: var(--cds-global-color-gray-100, #f0f0f0);
-      }
-      .activity-info {
-        min-width: 0;
+        height: 100%;
         flex: 1;
+        min-height: 0;
+      }
+      .activities-container {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+      }
+      .grid-wrapper {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
       }
       .activity-customer {
-  font-size: var(--app-p0-font-size);
-  font-weight: var(--cds-alias-typography-font-weight-medium);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-      .activity-content {
         font-size: var(--app-p2-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-medium);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 2px;
+      }
+      .activity-content {
+        font-size: var(--app-p3-font-size);
         color: var(--cds-global-color-gray-600, #565656);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        max-width: 300px;
+        max-width: 400px;
       }
       .activity-chip {
-        flex-shrink: 0;
-        margin-left: var(--app-spacing-3, 0.75rem);
         display: inline-flex;
         align-items: center;
         height: 20px;
         padding: 0 var(--app-spacing-2, 0.5rem);
         border-radius: 10px;
         font-family: var(--app-font-mono);
-        font-size: var(--app-p2-font-size);
+        font-size: var(--app-p3-font-size);
         white-space: nowrap;
       }
       .chip-success {
@@ -82,34 +69,73 @@ import { DashboardActivity } from './dashboard-api.service';
         background: var(--cds-global-color-gray-200, #d9d9d9);
         color: var(--cds-global-color-gray-600, #565656);
       }
-      .empty-state {
-        text-align: center;
-        padding: var(--app-spacing-6, 2rem);
-        color: var(--cds-global-color-gray-600, #565656);
-        font-size: var(--app-p0-font-size);
+      .clickable-row {
+        cursor: pointer;
+      }
+      
+      /* Make datagrid transparent and fill all remaining height */
+      .recent-grid {
+        margin-top: 0;
+        flex: 1 1 auto !important;
+        height: 100% !important;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: transparent !important;
+        margin-bottom: 0 !important;
+      }
+      ::ng-deep .recent-grid .datagrid-outer-wrapper,
+      ::ng-deep .recent-grid .datagrid-inner-wrapper,
+      ::ng-deep .recent-grid .datagrid {
+        background: transparent !important;
+        background-color: transparent !important;
+        margin: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        height: 100% !important;
+        min-height: 0 !important;
+      }
+      ::ng-deep .recent-grid .datagrid-table {
+        background: transparent !important;
+      }
+      ::ng-deep .recent-grid .datagrid-row {
+        background-color: transparent !important;
+      }
+      ::ng-deep .recent-grid .datagrid-scrolling-cells {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: 100% !important;
       }
     `
   ],
   template: `
     <div class="activities-container">
-      <h3 class="activities-title">最近更新</h3>
-      @if (activities().length === 0) {
-        <div class="empty-state">暂无更新记录</div>
-      } @else {
-        <div class="activities-list">
-          @for (activity of activities(); track activity.id) {
-            <div class="activity-row" (click)="onActivityClick(activity)">
-              <div class="activity-info">
-                <div class="activity-customer">{{ activity.customerName }}</div>
-                <div class="activity-content">{{ activity.updateContent }}</div>
-              </div>
+      <div class="grid-wrapper">
+        <clr-datagrid class="datagrid-compact recent-grid">
+          <clr-dg-column>最近活动</clr-dg-column>
+          <clr-dg-column style="width: 140px;">状态</clr-dg-column>
+
+          <clr-dg-row *clrDgItems="let activity of activities()" class="clickable-row" (click)="onActivityClick(activity)">
+            <clr-dg-cell>
+              <div class="activity-customer" [title]="activity.customerName">{{ activity.customerName }}</div>
+              <div class="activity-content" [title]="activity.updateContent">{{ activity.updateContent }}</div>
+            </clr-dg-cell>
+            <clr-dg-cell>
               <span class="activity-chip" [class]="chipClass(activity.status)">
                 {{ activity.updateTime | date:'yyyy/MM/dd' }}
               </span>
-            </div>
-          }
-        </div>
-      }
+            </clr-dg-cell>
+          </clr-dg-row>
+          
+          <clr-dg-footer>
+            <clr-dg-pagination #pagination [clrDgPageSize]="15">
+              <clr-dg-page-size [clrPageSizeOptions]="[15, 25, 50]">每页条数</clr-dg-page-size>
+              {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }} 共 {{ pagination.totalItems }} 条
+            </clr-dg-pagination>
+          </clr-dg-footer>
+        </clr-datagrid>
+      </div>
     </div>
   `
 })
