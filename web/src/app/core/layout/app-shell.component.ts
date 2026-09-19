@@ -10,14 +10,14 @@ import { IdleTimeoutService } from '../auth/idle-timeout.service';
 import { AuthService } from '../auth/auth.service';
 import { PERMISSIONS, SETTINGS_RELATED_PERMISSIONS } from '../auth/permissions';
 
-interface NavItem {
+export interface NavItem {
   label: string;
   path: string;
   icon: string;
   permission?: string;
 }
 
-const MAIN_NAV_ITEMS: NavItem[] = [
+export const MAIN_NAV_ITEMS: NavItem[] = [
   { label: '概览', path: '/app/dashboard', icon: 'vmw-app', permission: PERMISSIONS.MENU_DASHBOARD },
   { label: '更新日志', path: '/app/changelog', icon: 'history', permission: PERMISSIONS.MENU_CHANGELOG },
   { label: '维护任务', path: '/app/maintenance', icon: 'tasks', permission: PERMISSIONS.MENU_MAINTENANCE },

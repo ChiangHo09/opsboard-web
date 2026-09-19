@@ -88,13 +88,11 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 				CustomerName    string      `orm:"customer_name"`
 				UpdateContent   string      `orm:"update_content"`
 				PublicationTime *gtime.Time `orm:"publication_time"`
-				UpdateTime      *gtime.Time `orm:"update_time"`
 				Status          string      `orm:"status"`
 			}
 			var vTickets []activityItem
-			var changelogs []activityItem
 
-			// 查询工单视图 (VTickets)
+			// 查询工单视图 (VTickets) - 已包含 Changelogs 和 Maintenance
 			if err := dao.VTickets.Ctx(egCtx).
 				Fields(dao.VTickets.Columns().Id + " as log_id, " +
 					dao.VTickets.Columns().CustomerName + " as customer_name, " +
@@ -105,31 +103,10 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 				return err
 			}
 
-			// 查询 changelogs 表
-			if err := dao.Changelogs.Ctx(egCtx).As("cl").
-				LeftJoin(dao.Customers.Table()+" c", "cl."+dao.Changelogs.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId).
-				Fields("cl." + dao.Changelogs.Columns().LogId + " as log_id, " +
-					"c." + dao.Customers.Columns().CustomerName + " as customer_name, " +
-					"cl." + dao.Changelogs.Columns().UpdateContent + " as update_content, " +
-					"cl." + dao.Changelogs.Columns().UpdateTime + " as update_time, " +
-					"cl." + dao.Changelogs.Columns().Status + " as status").
-				Scan(&changelogs); err != nil {
-				return err
-			}
-
-			// 合并
-			vTickets = append(vTickets, changelogs...)
-
 			// 排序 (降序)
 			sort.Slice(vTickets, func(i, j int) bool {
 				t1 := vTickets[i].PublicationTime
-				if t1 == nil {
-					t1 = vTickets[i].UpdateTime
-				}
 				t2 := vTickets[j].PublicationTime
-				if t2 == nil {
-					t2 = vTickets[j].UpdateTime
-				}
 
 				if t1 == nil && t2 == nil {
 					return false
@@ -148,8 +125,6 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 				timeStr := ""
 				if item.PublicationTime != nil {
 					timeStr = item.PublicationTime.String()
-				} else if item.UpdateTime != nil {
-					timeStr = item.UpdateTime.String()
 				}
 
 				recentActivities = append(recentActivities, model.RecentActivity{

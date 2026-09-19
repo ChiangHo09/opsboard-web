@@ -96,6 +96,16 @@ import { DashboardActivity } from './dashboard-api.service';
         height: 100% !important;
         min-height: 0 !important;
       }
+      ::ng-deep .recent-grid .datagrid-outer-wrapper {
+        overflow-x: hidden !important;
+      }
+      /* 状态列固定宽度，避免被横向滚动条挤出视野 */
+      ::ng-deep .recent-grid .datagrid-column:last-child,
+      ::ng-deep .recent-grid .datagrid-cell:last-child {
+        min-width: 120px !important;
+        max-width: 140px !important;
+        flex: 0 0 130px !important;
+      }
       ::ng-deep .recent-grid .datagrid-table {
         background: transparent !important;
       }
@@ -114,7 +124,7 @@ import { DashboardActivity } from './dashboard-api.service';
       <div class="grid-wrapper">
         <clr-datagrid class="datagrid-compact recent-grid">
           <clr-dg-column>最近活动</clr-dg-column>
-          <clr-dg-column style="width: 140px;">状态</clr-dg-column>
+          <clr-dg-column>状态</clr-dg-column>
 
           <clr-dg-row *clrDgItems="let activity of activities()" class="clickable-row" (click)="onActivityClick(activity)">
             <clr-dg-cell>
