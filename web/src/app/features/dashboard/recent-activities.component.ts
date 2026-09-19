@@ -17,6 +17,7 @@ import { DashboardActivity } from './dashboard-api.service';
         height: 100%;
         flex: 1;
         min-height: 0;
+        overflow-x: hidden;
       }
       .activities-container {
         height: 100%;
@@ -24,12 +25,15 @@ import { DashboardActivity } from './dashboard-api.service';
         flex-direction: column;
         flex: 1;
         min-height: 0;
+        overflow-x: hidden;
       }
       .grid-wrapper {
         flex: 1;
         min-height: 0;
         display: flex;
         flex-direction: column;
+        width: 100%;
+        overflow-x: hidden;
       }
       .activity-customer {
         font-size: var(--app-p2-font-size);
@@ -45,7 +49,7 @@ import { DashboardActivity } from './dashboard-api.service';
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        max-width: 400px;
+        /* max-width は削除 — 親コンテナの幅に任せる */
       }
       .activity-chip {
         display: inline-flex;
@@ -72,18 +76,25 @@ import { DashboardActivity } from './dashboard-api.service';
       .clickable-row {
         cursor: pointer;
       }
-      
-      /* Make datagrid transparent and fill all remaining height */
+
+      /* ─── Datagrid: fill remaining height, transparent bg ─── */
       .recent-grid {
         margin-top: 0;
         flex: 1 1 auto !important;
-        height: 100% !important;
         min-height: 0;
         display: flex;
         flex-direction: column;
         background: transparent !important;
         margin-bottom: 0 !important;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+        overflow-x: hidden !important;
+        scrollbar-gutter: stable;
       }
+
+      /* ─── 所有内部层级：锁死水平溢出 ─── */
       ::ng-deep .recent-grid .datagrid-outer-wrapper,
       ::ng-deep .recent-grid .datagrid-inner-wrapper,
       ::ng-deep .recent-grid .datagrid {
@@ -93,29 +104,53 @@ import { DashboardActivity } from './dashboard-api.service';
         display: flex !important;
         flex-direction: column !important;
         flex: 1 1 auto !important;
-        height: 100% !important;
         min-height: 0 !important;
-      }
-      ::ng-deep .recent-grid .datagrid-outer-wrapper {
+        max-width: 100% !important;
         overflow-x: hidden !important;
       }
-      /* 状态列固定宽度，避免被横向滚动条挤出视野 */
-      ::ng-deep .recent-grid .datagrid-column:last-child,
-      ::ng-deep .recent-grid .datagrid-cell:last-child {
-        min-width: 120px !important;
-        max-width: 140px !important;
-        flex: 0 0 130px !important;
-      }
+
+      /* ─── 表格行/列：百分比弹性布局 ─── */
+      ::ng-deep .recent-grid .datagrid-table-wrapper,
       ::ng-deep .recent-grid .datagrid-table {
         background: transparent !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
       }
       ::ng-deep .recent-grid .datagrid-row {
         background-color: transparent !important;
+        max-width: 100% !important;
       }
+      /* 覆盖 Clarity JS 动态设置的内联 width，交由 flex 控制列宽 */
+      ::ng-deep .recent-grid .datagrid-column,
+      ::ng-deep .recent-grid .datagrid-cell {
+        width: auto !important;
+        max-width: 100% !important;
+      }
+      /* 第一列（最近活动）按比例占 67% */
+      /* 注意：:first-child 不生效，因为前面有 .datagrid-pinned-cells，改用 :first-of-type */
+      ::ng-deep .recent-grid .datagrid-column:first-of-type,
+      ::ng-deep .recent-grid .datagrid-cell:first-of-type {
+        flex: 2 1 0% !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+      }
+      /* 第二列（状态/日期）占 33%，内容固定不压缩 */
+      ::ng-deep .recent-grid .datagrid-column:last-of-type,
+      ::ng-deep .recent-grid .datagrid-cell:last-of-type {
+        flex: 1 0 0% !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+      }
+      /* 隐藏列拖拽调整手柄，防止用户改变列宽 */
+      ::ng-deep .recent-grid .datagrid-column-handle {
+        display: none !important;
+      }
+
       ::ng-deep .recent-grid .datagrid-scrolling-cells {
         flex: 1 1 auto !important;
         min-height: 0 !important;
-        height: 100% !important;
+        overflow-x: hidden !important;
+        scrollbar-gutter: stable;
       }
     `
   ],

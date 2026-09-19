@@ -123,6 +123,11 @@
 * 可维护性：Props 均为接口、签名处解构、命名/事件规范符合；组件内无直接 fetch；Context 无滥用（仅 Auth/Layout/Notification 3 个全局）；错误边界层级齐全（error/not-found/ErrorBoundary/Global/Local）；数据驱动页面三态齐全；条件渲染无 `length && <Comp/>` 渲染 0 缺陷。
 
 ## 最近验证
+
+* 2026-09-19 23:47：概览页左侧面板添加快捷创建按钮。**改动文件**：`dashboard-page.component.ts`、`changelog-page.component.ts`、`maintenance-page.component.ts`。**改动**：① 在运维日历和统计卡片之间插入两个次要按钮（"创建更新日志"和"创建维护任务"），一上一下排列，宽度占满左半区；② 使用 `auth.hasPermission('changelog:create')` / `auth.hasPermission('maintenance:create')` 控制按钮可见性；③ 按钮导航到对应列表页并携带 `?new=1` 参数，页面通过 `pendingNew` signal + `effect` + `setTimeout(0)` 延迟调用 `listPage().onAddClick()` 自动打开新建弹窗；④ 修复 Clarity `btn` 默认 `max-width: 360px` 限制，添加 `max-width: none !important`；⑤ URL 消费后通过 `window.history.replaceState` 静默清理 `?new=1` 参数。**验证**：`ng build` 通过；浏览器实测两个按钮均正确跳转并自动打开新建弹窗，弹窗内含完整表单字段和"创建"按钮。
+
+* 2026-09-19 23:17：概览页数据网格状态列加宽 & 消除水平滚动条。**改动文件**：`web/src/app/features/dashboard/recent-activities.component.ts`。**改动**：① 状态列占比从25%提升到33%（flex 比例3:1 → 2:1），使用百分比弹性布局；② 从 `:host` 到内部7层 wrapper 逐级添加 `overflow-x: hidden` 防护；③ `.recent-grid` 添加 `box-sizing: border-box` + `width: 100%` + `scrollbar-gutter: stable` 防止垂直滚动条挤压导致水平溢出；④ 修复选择器 `:first-child` → `:first-of-type`，根因是 Clarity datagrid 的 `.datagrid-row-scrollable` 内第一个子元素是 `.datagrid-pinned-cells`（非 `.datagrid-column`），导致 `:first-child` 无法匹配目标列。**验证**：`ng build` 通过；浏览器实测确认列宽313px:169px ≈2:1，所有7层容器 `overflow-x: hidden` 均生效，body 和 datagrid 均无水平溢出。
+
 * 2026-09-19：优化仪表盘最近更新列表：获取全部更新和维护任务并完美处理富文本清洗。**改动**：① 后端 `internal/logic/dashboard/dashboard.go` 中 `GetDashboardStats` 重构查询逻辑，不仅移除了硬编码条数限制，还真正实现了从工单视图（`v_tickets`）与更新日志（`changelogs`）两表联合全量查询并按时间合并降序排序（共返回 28 条数据）；② 修正了底层组件 `utility.StripHTML`，由于 `bluemonday.StrictPolicy` 会将特殊符号（如 `&`, `<`）自动转义为 HTML 实体（如 `&amp;`），我们在保留纯文本的基础上追加了 `html.UnescapeString` 反转义，避免了 Angular 前端双重转义导致乱码的问题；③ 移除了前置缓存干扰并重启后端服务，分页组件使用 `*clrDgItems` 在客户端按每页 5 条完美切割数据，富文本摘要通过单行省略号优雅呈现。**验证**：`go build ./...` 全部通过，Browser Subagent 在真实环境中确认分页与字符渲染逻辑符合预期。
 
 

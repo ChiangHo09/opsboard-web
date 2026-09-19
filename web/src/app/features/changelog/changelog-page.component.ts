@@ -141,6 +141,9 @@ export class ChangelogPageComponent {
   /** 「跳转到源」过滤：按记录 ID 精确过滤列表 */
   readonly jumpId = signal<string>('');
 
+  /** 待触发的新建弹窗 */
+  readonly pendingNew = signal(false);
+
   toggleStatus(row: ChangelogRow, reloadData?: () => void): void {
     const isCompleted = row.status === '完成';
     const action = isCompleted ? this.api.markAsPending(row.id) : this.api.markAsCompleted(row.id);
@@ -193,6 +196,23 @@ export class ChangelogPageComponent {
       const j = params['jumpId'];
       if (j) {
         this.jumpId.set(j);
+      }
+      if (params['new'] === '1') {
+        this.pendingNew.set(true);
+        const url = window.location.pathname;
+        window.history.replaceState(null, '', url);
+      }
+    });
+
+    effect(() => {
+      const pending = this.pendingNew();
+      const lp = this.listPage();
+      if (pending && lp) {
+        // 延迟执行，确保 BaseListPage 内部的 viewChild 和 effect 全部就绪
+        setTimeout(() => {
+          lp.onAddClick();
+          this.pendingNew.set(false);
+        }, 0);
       }
     });
 

@@ -7,6 +7,8 @@ import {
   inject,
   signal
 } from '@angular/core';
+import { Router } from '@angular/router';
+import { ClrIconModule } from '@clr/angular';
 import { Subscription } from 'rxjs';
 import { DashboardApiService, DashboardStats } from './dashboard-api.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
@@ -19,7 +21,7 @@ import { RecentActivitiesComponent } from './recent-activities.component';
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
-  imports: [StatsOverviewComponent, MaintenanceCalendarComponent, RecentActivitiesComponent],
+  imports: [StatsOverviewComponent, MaintenanceCalendarComponent, RecentActivitiesComponent, ClrIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -65,6 +67,19 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       .panel-left app-stats-overview {
         flex-shrink: 0;
       }
+      .quick-actions {
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .quick-action-btn {
+        width: 100%;
+        max-width: none !important;
+        justify-content: center;
+        padding: 0.4rem 0.75rem;
+        font-size: var(--app-p0-font-size);
+      }
       .panel-right {
         display: flex;
         flex-direction: column;
@@ -98,6 +113,20 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       <div class="panels">
         <div class="panel-left">
           <app-maintenance-calendar />
+          @if (auth.hasPermission('changelog:create') || auth.hasPermission('maintenance:create')) {
+            <div class="quick-actions">
+              @if (auth.hasPermission('changelog:create')) {
+                <button type="button" class="btn btn-outline quick-action-btn" (click)="navigateToNew('/app/changelog')">
+                  <cds-icon shape="plus" size="14"></cds-icon> 创建更新日志
+                </button>
+              }
+              @if (auth.hasPermission('maintenance:create')) {
+                <button type="button" class="btn btn-outline quick-action-btn" (click)="navigateToNew('/app/maintenance')">
+                  <cds-icon shape="plus" size="14"></cds-icon> 创建维护任务
+                </button>
+              }
+            </div>
+          }
           <app-stats-overview [stats]="stats()" />
         </div>
         <div class="panel-right">
@@ -111,6 +140,7 @@ export class DashboardPageComponent implements OnInit, OnDestroy {
   private readonly dashboardApi = inject(DashboardApiService);
   private readonly notification = inject(NotificationService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
   readonly auth = inject(AuthService);
 
   readonly stats = signal<DashboardStats | null>(null);
@@ -127,6 +157,10 @@ export class DashboardPageComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
+  }
+
+  navigateToNew(path: string): void {
+    void this.router.navigate([path], { queryParams: { new: '1' } });
   }
 
   private fetchStats(): void {

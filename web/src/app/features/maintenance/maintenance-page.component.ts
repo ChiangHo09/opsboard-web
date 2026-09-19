@@ -128,6 +128,9 @@ export class MaintenancePageComponent {
   /** 「跳转到源」过滤：按记录 ID 精确过滤列表 */
   readonly jumpId = signal<string>('');
 
+  /** 待触发的新建弹窗 */
+  readonly pendingNew = signal(false);
+
   readonly rowActionsTpl = viewChild<TemplateRef<{ $implicit: MaintenanceRow }>>('actionsTpl');
   readonly rowStatusTpl = viewChild<TemplateRef<{ $implicit: MaintenanceRow }>>('statusTpl');
   readonly rowTypeTpl = viewChild<TemplateRef<{ $implicit: MaintenanceRow }>>('typeTpl');
@@ -175,6 +178,22 @@ export class MaintenancePageComponent {
       const j = params['jumpId'];
       if (j) {
         this.jumpId.set(j);
+      }
+      if (params['new'] === '1') {
+        this.pendingNew.set(true);
+        const url = window.location.pathname;
+        window.history.replaceState(null, '', url);
+      }
+    });
+
+    effect(() => {
+      const pending = this.pendingNew();
+      const lp = this.listPage();
+      if (pending && lp) {
+        setTimeout(() => {
+          lp.onAddClick();
+          this.pendingNew.set(false);
+        }, 0);
       }
     });
 
