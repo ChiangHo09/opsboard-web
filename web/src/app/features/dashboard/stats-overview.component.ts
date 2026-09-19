@@ -37,14 +37,14 @@ interface StatItem {
         align-items: center;
         gap: var(--app-spacing-3, 0.75rem);
         padding: var(--app-spacing-3, 0.75rem) var(--app-spacing-4, 1rem);
-        background: var(--cds-global-color-gray-50, #fafafa);
+        background: var(--cds-global-color-gray-100, #f0f0f0);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         text-decoration: none;
         color: inherit;
         transition: background 0.15s;
       }
       .stat-card:hover {
-        background: var(--cds-global-color-gray-100, #f0f0f0);
+        background: var(--cds-global-color-gray-200, #e0e0e0);
       }
       .stat-icon {
         font-size: 1.9em;
@@ -67,10 +67,11 @@ interface StatItem {
         text-overflow: ellipsis;
       }
       .stat-value {
-  font-size: var(--app-h2-font-size);
-  font-weight: var(--cds-alias-typography-font-weight-medium);
-  line-height: 1.2;
-}
+        font-size: var(--app-h2-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-medium);
+        line-height: 1.2;
+        color: var(--cds-alias-status-info, #0072a3);
+      }
     `
   ],
   template: `

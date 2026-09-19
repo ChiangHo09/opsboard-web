@@ -48,16 +48,27 @@ import { RecentActivitiesComponent } from './recent-activities.component';
         min-height: 0;
       }
       .panel-left {
-        flex: 45;
+        flex: 50;
         display: flex;
         flex-direction: column;
         gap: var(--app-spacing-4, 1rem);
         min-width: 0;
+        min-height: 0;
+      }
+      /* 日历占剩余高度；统计卡片行高固定 */
+      .panel-left app-maintenance-calendar {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .panel-left app-stats-overview {
+        flex-shrink: 0;
       }
       .panel-right {
         display: flex;
         flex-direction: column;
-        flex: 55;
+        flex: 50;
         min-width: 0;
         height: 100%;
       }
