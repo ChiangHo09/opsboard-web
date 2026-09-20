@@ -34,7 +34,8 @@ func (s *sTodo) GetPaginatedTodos(ctx context.Context, page, pageSize int, param
 
 	m := dao.Todos.Ctx(ctx).As("t").
 		LeftJoin(dao.Customers.Table()+" c", "t."+dao.Todos.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId).
-		LeftJoin(dao.Regions.Table()+" r", "c."+dao.Customers.Columns().RegionCode+" = r."+dao.Regions.Columns().RegionCode)
+		LeftJoin(dao.Regions.Table()+" r", "c."+dao.Customers.Columns().RegionCode+" = r."+dao.Regions.Columns().RegionCode).
+		LeftJoin(dao.SysCode.Table()+" sc_status", "sc_status.code_type = 'task_status' AND sc_status.code_value = t."+dao.Todos.Columns().Status)
 
 	if params.CustomerId > 0 {
 		m = m.Where("t."+dao.Todos.Columns().CustomerId, params.CustomerId)
@@ -53,7 +54,7 @@ func (s *sTodo) GetPaginatedTodos(ctx context.Context, page, pageSize int, param
 	total = count
 
 	err = m.
-		Fields("t.*, c."+dao.Customers.Columns().CustomerName+", c."+dao.Customers.Columns().RegionCode+", r."+dao.Regions.Columns().RegionName).
+		Fields("t.*, c."+dao.Customers.Columns().CustomerName+", c."+dao.Customers.Columns().RegionCode+", r."+dao.Regions.Columns().RegionName+", sc_status.code_label as status_name").
 		Page(page, pageSize).
 		Order("t." + dao.Todos.Columns().CreatedAt + " DESC, t." + dao.Todos.Columns().TodoId + " DESC").
 		Scan(&todos)
@@ -77,7 +78,8 @@ func (s *sTodo) GetTodoByID(ctx context.Context, id string) (*entity.TodoWithDet
 	err := dao.Todos.Ctx(ctx).As("t").
 		LeftJoin(dao.Customers.Table()+" c", "t."+dao.Todos.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId).
 		LeftJoin(dao.Regions.Table()+" r", "c."+dao.Customers.Columns().RegionCode+" = r."+dao.Regions.Columns().RegionCode).
-		Fields("t.*, c."+dao.Customers.Columns().CustomerName+", c."+dao.Customers.Columns().RegionCode+", r."+dao.Regions.Columns().RegionName).
+		LeftJoin(dao.SysCode.Table()+" sc_status", "sc_status.code_type = 'task_status' AND sc_status.code_value = t."+dao.Todos.Columns().Status).
+		Fields("t.*, c."+dao.Customers.Columns().CustomerName+", c."+dao.Customers.Columns().RegionCode+", r."+dao.Regions.Columns().RegionName+", sc_status.code_label as status_name").
 		Where("t."+dao.Todos.Columns().TodoId, id).
 		Scan(&item)
 
@@ -96,7 +98,7 @@ func (s *sTodo) CreateTodo(ctx context.Context, todo *entity.Todos) (*entity.Tod
 	// 富文本内容进行基础安全过滤
 	todo.Content = utility.SanitizeHTML(todo.Content)
 	if todo.Status == "" {
-		todo.Status = "pending"
+		todo.Status = "挂起"
 	}
 
 	var newID int64

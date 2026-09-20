@@ -37,10 +37,10 @@ import { handleAsyncError } from '../../shared/utils/error-handler';
           ></app-row-action-btn>
 
           <app-row-action-btn
-            [icon]="row.status === 'completed' ? 'undo' : 'check'"
-            [title]="row.status === 'completed' ? '重置为待办' : '标记为已完成'"
-            [ariaLabel]="row.status === 'completed' ? '重置为待办' : '标记为已完成'"
-            [colorClass]="row.status === 'completed' ? 'row-action-btn--warning' : 'row-action-btn--success'"
+            [icon]="row.status === '完成' ? 'undo' : 'check'"
+            [title]="row.status === '完成' ? '重置为挂起' : '标记为完成'"
+            [ariaLabel]="row.status === '完成' ? '重置为挂起' : '标记为完成'"
+            [colorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
             (btnClick)="toggleStatus(row, reloadData)"
           ></app-row-action-btn>
         }
@@ -58,10 +58,12 @@ import { handleAsyncError } from '../../shared/utils/error-handler';
     </ng-template>
 
     <ng-template #statusTpl let-row>
-      @if (row.status === 'completed') {
-        <span class="label label-success">已完成</span>
+      @if (row.status === '完成') {
+        <span class="label label-success">完成</span>
+      } @else if (row.status === '挂起') {
+        <span class="label label-warning">挂起</span>
       } @else {
-        <span class="label label-warning">待办</span>
+        <span class="label">{{ row.statusName || row.status || '未知' }}</span>
       }
     </ng-template>
 
@@ -128,10 +130,10 @@ export class TodosPageComponent implements AfterViewInit {
   }
 
   toggleStatus(row: TodoRow, reloadData?: () => void): void {
-    const nextStatus = row.status === 'completed' ? 'pending' : 'completed';
+    const nextStatus = row.status === '完成' ? '挂起' : '完成';
     this.api.toggleStatus(row.id, nextStatus, row.version)
       .then(() => {
-        this.notification.success(nextStatus === 'completed' ? '已标记为完成' : '已恢复为待办');
+        this.notification.success(nextStatus === '完成' ? '已标记为完成' : '已恢复为挂起');
         if (reloadData) reloadData();
         else this.baseList?.loadData();
       })

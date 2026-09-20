@@ -38,7 +38,7 @@ type CreateTodoReq struct {
 	g.Meta     `path:"/todos" method:"post" tags:"Todo" summary:"创建待办事项"`
 	CustomerId uint   `json:"customerId" v:"required#请选择关联客户"`
 	Content    string `json:"content" v:"required#待办内容不能为空"`
-	Status     string `json:"status" d:"pending"`
+	Status     string `json:"status" d:"挂起"`
 }
 
 type CreateTodoRes struct {

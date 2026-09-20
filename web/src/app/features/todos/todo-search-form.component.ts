@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { CustomSelectComponent } from '../../shared/components/custom-select.component';
 import { TodoSearchParams } from './todos-api.service';
+import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 
 @Component({
   selector: 'app-todo-search-form',
@@ -32,7 +33,7 @@ import { TodoSearchParams } from './todos-api.service';
       <div class="form-control-block">
         <label class="custom-select-label">完成状态</label>
         <app-custom-select
-          [options]="statusOptions"
+          [options]="statusOptions()"
           valueKey="value"
           labelKey="label"
           [value]="values().status"
@@ -43,15 +44,23 @@ import { TodoSearchParams } from './todos-api.service';
     </div>
   `
 })
-export class TodoSearchFormComponent {
+export class TodoSearchFormComponent implements OnInit {
   readonly values = input.required<TodoSearchParams>();
   readonly onChange = input.required<(v: TodoSearchParams) => void>();
 
-  readonly statusOptions = [
+  private readonly sysCodeApi = inject(SysCodeApiService);
+
+  /** 完成状态选项：动态加载 sys_code 字典 task_status（挂起/完成），禁止硬编码 */
+  readonly taskStatuses = signal<SysCodeRow[]>([]);
+
+  readonly statusOptions = computed(() => [
     { label: '全部状态', value: '' },
-    { label: '待办', value: 'pending' },
-    { label: '已完成', value: 'completed' }
-  ];
+    ...this.taskStatuses().map((s) => ({ label: s.codeLabel, value: s.codeValue })),
+  ]);
+
+  async ngOnInit(): Promise<void> {
+    this.taskStatuses.set(await this.sysCodeApi.getByType('task_status'));
+  }
 
   updateField(field: keyof TodoSearchParams, value: string): void {
     this.onChange()({ ...this.values(), [field]: value });

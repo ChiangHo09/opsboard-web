@@ -10,6 +10,7 @@ export interface TodoRow {
   regionName: string;
   content: string;
   status: string;
+  statusName?: string;
   createdAt: string;
   updatedAt?: string;
   version?: number;
@@ -36,6 +37,9 @@ interface BackendTodoRow {
   Content?: string;
   status?: string;
   Status?: string;
+  statusName?: string;
+  status_name?: string;
+  StatusName?: string;
   createdAt?: string;
   created_at?: string;
   CreatedAt?: string;
@@ -69,7 +73,8 @@ const adaptTodo = (r: BackendTodoRow): TodoRow => ({
   regionCode: r.regionCode ?? r.RegionCode ?? r.region_code ?? '',
   regionName: r.regionName ?? r.RegionName ?? r.region_name ?? '',
   content: r.content ?? r.Content ?? '',
-  status: r.status ?? r.Status ?? 'pending',
+  status: r.status ?? r.Status ?? '挂起',
+  statusName: r.statusName ?? r.StatusName ?? r.status_name ?? '',
   createdAt: r.createdAt ?? r.CreatedAt ?? r.created_at ?? '',
   updatedAt: r.updatedAt ?? r.UpdatedAt ?? r.updated_at ?? '',
   version: r.version ?? r.Version

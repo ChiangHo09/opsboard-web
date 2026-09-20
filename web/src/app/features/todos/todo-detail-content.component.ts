@@ -25,6 +25,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
 import { TodosApiService, TodoRow } from './todos-api.service';
 import { CustomersApiService, CustomerRow } from '../customers/customers-api.service';
+import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 
 interface RegionPath {
   provinceId: string;
@@ -184,9 +185,9 @@ interface RegionPath {
           <div class="select-field-block">
             <label class="select-field-label">完成状态 *</label>
             <app-custom-select
-              [options]="statusOptions"
-              valueKey="value"
-              labelKey="label"
+              [options]="taskStatuses()"
+              valueKey="codeValue"
+              labelKey="codeLabel"
               [value]="status()"
               (valueChange)="status.set($event)"
               [disabled]="!isEditing()"
@@ -229,6 +230,7 @@ export class TodoDetailContentComponent {
 
   private readonly api = inject(TodosApiService);
   private readonly customersApi = inject(CustomersApiService);
+  private readonly sysCodeApi = inject(SysCodeApiService);
   private readonly auth = inject(AuthService);
   private readonly notification = inject(NotificationService);
 
@@ -243,7 +245,7 @@ export class TodoDetailContentComponent {
 
   readonly customerId = signal<number>(0);
   readonly customerName = signal('');
-  readonly status = signal('pending');
+  readonly status = signal('挂起');
   readonly content = signal('');
   readonly createdAt = signal('');
   readonly version = signal<number | undefined>(undefined);
@@ -256,10 +258,8 @@ export class TodoDetailContentComponent {
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('todo:update'));
   readonly isEditing = signal(true);
 
-  readonly statusOptions = [
-    { label: '待办', value: 'pending' },
-    { label: '已完成', value: 'completed' }
-  ];
+  /** 完成状态选项：动态加载 sys_code 字典 task_status（挂起/完成），禁止硬编码 */
+  readonly taskStatuses = signal<SysCodeRow[]>([]);
 
   readonly filteredCustomers = computed(() => {
     const list = this.allCustomers();
@@ -284,7 +284,7 @@ export class TodoDetailContentComponent {
   private readonly hasChanges = computed(() => {
     const o = this.original();
     return this.customerId() !== (o['customerId'] ?? 0) ||
-      this.status() !== (o['status'] ?? 'pending') ||
+      this.status() !== (o['status'] ?? '挂起') ||
       this.content() !== (o['content'] ?? '');
   });
 
@@ -295,13 +295,20 @@ export class TodoDetailContentComponent {
       this.isEditing.set(!row);
       if (!this.regions().length) this.loadRegions();
       if (!this.allCustomers().length) this.loadCustomers();
+      if (!this.taskStatuses().length) this.loadTaskStatuses();
     });
+  }
+
+  private loadTaskStatuses(): void {
+    this.sysCodeApi.getByType('task_status')
+      .then((items) => this.taskStatuses.set(items))
+      .catch((error: unknown) => handleAsyncError(error, this.notification, '状态字典加载失败'));
   }
 
   private resetForm(row: TodoRow | null): void {
     const cId = row?.customerId ?? 0;
     const cName = row?.customerName ?? '';
-    const st = row?.status ?? 'pending';
+    const st = row?.status ?? '挂起';
     const cnt = row?.content ?? '';
     const cat = row?.createdAt ?? '';
     const ver = row?.version;
