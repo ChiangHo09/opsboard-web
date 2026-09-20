@@ -25,28 +25,6 @@ import { handleAsyncError } from '../../shared/utils/error-handler';
     GoNullTimePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [
-    `
-      .todo-status-badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 0.125rem 0.5rem;
-        border-radius: 9999px;
-        font-size: var(--app-p3-font-size, 0.75rem);
-        font-weight: var(--cds-alias-typography-font-weight-medium, 500);
-      }
-      .todo-status-pending {
-        background-color: var(--cds-global-color-warm-gray-100, #f2f2f2);
-        color: var(--cds-global-color-ochre-800, #b26b00);
-        border: 1px solid var(--cds-global-color-ochre-300, #ffe082);
-      }
-      .todo-status-completed {
-        background-color: var(--cds-global-color-green-50, #e8f5e9);
-        color: var(--cds-global-color-green-800, #2e7d32);
-        border: 1px solid var(--cds-global-color-green-300, #a5d6a7);
-      }
-    `
-  ],
   template: `
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete" let-reloadData="reloadData">
       <app-row-actions>
@@ -80,13 +58,11 @@ import { handleAsyncError } from '../../shared/utils/error-handler';
     </ng-template>
 
     <ng-template #statusTpl let-row>
-      <span
-        class="todo-status-badge"
-        [class.todo-status-pending]="row.status !== 'completed'"
-        [class.todo-status-completed]="row.status === 'completed'"
-      >
-        {{ row.status === 'completed' ? '已完成' : '待办' }}
-      </span>
+      @if (row.status === 'completed') {
+        <span class="label label-success">已完成</span>
+      } @else {
+        <span class="label label-warning">待办</span>
+      }
     </ng-template>
 
     <ng-template #contentTpl let-row>

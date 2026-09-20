@@ -114,7 +114,13 @@ export class ServersPageComponent {
 
   statusLabel(value: string): string { return (this.statusMap.get(value)?.codeLabel ?? value) || '-'; }
   roleLabel(value: string): string { return (this.roleMap.get(value)?.codeLabel ?? value) || '-'; }
-  statusClass(value: string): string { return this.statusMap.get(value)?.listClass ? `label-${this.statusMap.get(value)!.listClass}` : 'label-default'; }
+  statusClass(value: string): string {
+    const listClass = this.statusMap.get(value)?.listClass;
+    if (listClass) {
+      return `label-${listClass}`;
+    }
+    return value === '0' || value === '启用' ? 'label-success' : (value === '1' || value === '停用' ? 'label-danger' : 'label-default');
+  }
   readonly fetchPageFn = (page: number, rowsPerPage: number, params: ServerSearchParams) => this.serversApi.fetchAll(page, rowsPerPage, params);
   readonly deleteFn = (id: string) => this.serversApi.deleteById(id);
   readonly fetchDetailFn = (id: string) => this.serversApi.fetchById(id);

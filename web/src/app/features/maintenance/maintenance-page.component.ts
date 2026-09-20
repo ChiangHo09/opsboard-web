@@ -76,16 +76,16 @@ import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.
 
     <ng-template #statusTpl let-row>
       @if (row.status === '完成') {
-        <span class="tag tag-success">完成</span>
+        <span class="label label-success">完成</span>
       } @else if (row.status === '挂起') {
-        <span class="tag tag-warning">挂起</span>
+        <span class="label label-warning">挂起</span>
       } @else {
-        <span class="tag">{{ row.status || '未知' }}</span>
+        <span class="label">{{ row.status || '未知' }}</span>
       }
     </ng-template>
 
     <ng-template #typeTpl let-row>
-      <span class="tag tag-info">{{ row.type }}</span>
+      <span class="label label-info">{{ row.type }}</span>
     </ng-template>
 
     <ng-template #timeTpl let-row>
@@ -94,26 +94,6 @@ import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.
   `,
   styles: [`
     :host { display: block; }
-    .tag {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: var(--app-p2-font-size);
-      line-height: 18px;
-      font-weight: var(--cds-alias-typography-font-weight-medium);
-    }
-    .tag-success {
-      background-color: var(--app-color-success-50, #e3f8e5);
-      color: var(--cds-alias-status-success-dark, #266900);
-    }
-    .tag-warning {
-      background-color: var(--app-color-warning-50, #fff3cd);
-      color: var(--cds-alias-status-warning-dark, #664d03);
-    }
-    .tag-info {
-      background-color: var(--app-color-action-50, #e3eaf0);
-      color: var(--app-color-action-900, #00394e);
-    }
   `],
 })
 export class MaintenancePageComponent {

@@ -39,9 +39,6 @@ import { PrintService } from '../../shared/services/print.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .print-outlet { position: absolute; top: -9999px; left: -9999px; z-index: -1; opacity: 0; pointer-events: none; width: 100%; overflow: visible; }
-    .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-medium); }
-    .tag-success { background: var(--cds-alias-status-success-tint, #e5f5e0); color: var(--cds-alias-status-success-dark, #266900); }
-    .tag-warning { background: var(--cds-alias-status-warning-tint, #fef3cd); color: var(--cds-alias-status-warning-dark, #856404); }
   `],
   template: `
     <ng-template #publicationTimeTpl let-row>
@@ -50,11 +47,11 @@ import { PrintService } from '../../shared/services/print.service';
 
     <ng-template #statusTpl let-row>
       @if (row.status === '完成') {
-        <span class="tag tag-success">完成</span>
+        <span class="label label-success">完成</span>
       } @else if (row.status === '挂起') {
-        <span class="tag tag-warning">挂起</span>
+        <span class="label label-warning">挂起</span>
       } @else {
-        <span class="tag">{{ row.status || '未知' }}</span>
+        <span class="label">{{ row.status || '未知' }}</span>
       }
     </ng-template>
 
