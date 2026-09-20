@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
-import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrModalModule } from '@clr/angular/modal';
 import { ClrIconModule } from '@clr/angular/icon';
@@ -9,6 +8,8 @@ import { ClrIconModule } from '@clr/angular/icon';
 import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
 import { SelectOption } from '../../shared/components/searchable-select.component';
+import { CustomSelectComponent } from '../../shared/components/custom-select.component';
+import { SearchableSelectComponent } from '../../shared/components/searchable-select.component';
 import { RegionCascaderComponent, RegionSelection, Region as CascaderRegion } from '../../shared/components/region-cascader.component';
 import { DiskCapacityFieldComponent, DiskPartition } from '../../shared/components/disk-capacity-field.component';
 import { UnitSelectFieldComponent, StorageUnit } from '../../shared/components/unit-select-field.component';
@@ -30,7 +31,7 @@ interface CustomerGroup {
 @Component({
   selector: 'app-server-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrModalModule, ClrIconModule, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent, UnsavedChangesModalComponent],
+  imports: [FormsModule, ClrInputModule, ClrTextareaModule, ClrModalModule, ClrIconModule, CustomSelectComponent, SearchableSelectComponent, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent, UnsavedChangesModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
@@ -40,8 +41,8 @@ interface CustomerGroup {
         <h4>基础信息</h4>
         <clr-input-container><label>服务器名称 *</label><input clrInput [disabled]="!isEditing()" [value]="serverName()" (input)="serverName.set(toVal($event))" /></clr-input-container>
         <clr-input-container><label>IP 地址 *</label><input clrInput [disabled]="!isEditing()" [value]="ipAddress()" (input)="ipAddress.set(toVal($event))" /></clr-input-container>
-        <clr-select-container><label>状态</label><select clrSelect [disabled]="!isEditing()" [value]="status()" (change)="status.set(toSelectVal($event))"><option value="">请选择</option>@for (item of statuses(); track item.codeValue) {<option [value]="item.codeValue">{{ item.codeLabel }}</option>}</select></clr-select-container>
-        <clr-select-container><label>角色 *</label><select clrSelect [disabled]="!isEditing()" [value]="role()" (change)="role.set(toSelectVal($event))"><option value="">请选择</option>@for (item of roles(); track item.codeValue) {<option [value]="item.codeValue">{{ item.codeLabel }}</option>}</select></clr-select-container>
+        <div class="clr-form-control custom-field"><label class="clr-control-label">状态</label><div class="clr-control-container"><app-custom-select [options]="statuses()" valueKey="codeValue" labelKey="codeLabel" [value]="status()" (valueChange)="status.set($event)" [disabled]="!isEditing()" placeholder="请选择"></app-custom-select></div></div>
+        <div class="clr-form-control custom-field"><label class="clr-control-label">角色 *</label><div class="clr-control-container"><app-custom-select [options]="roles()" valueKey="codeValue" labelKey="codeLabel" [value]="role()" (valueChange)="role.set($event)" [disabled]="!isEditing()" placeholder="请选择"></app-custom-select></div></div>
         
         <div class="section-header full-width">
           <h4>所属客户</h4>
@@ -77,15 +78,18 @@ interface CustomerGroup {
             </div>
 
             <div class="customer-select-row">
-              <clr-select-container class="full-width-select">
-                <label>客户 *</label>
-                <select clrSelect [disabled]="!isEditing()" [value]="group.customerId ?? ''" (change)="onCustomerChange(i, toSelectNumVal($event))">
-                  <option value="">请选择客户</option>
-                  @for (opt of customerOptions(i); track opt.value) {
-                    <option [value]="opt.value">{{ opt.label }}</option>
-                  }
-                </select>
-              </clr-select-container>
+              <div class="clr-form-control custom-field full-width-select">
+                <label class="clr-control-label">客户 *</label>
+                <div class="clr-control-container">
+                  <app-searchable-select
+                    [options]="customerOptions(i)"
+                    [value]="group.customerId"
+                    (valueChange)="onCustomerChange(i, $event)"
+                    [disabled]="!isEditing()"
+                    placeholder="搜索客户..."
+                  ></app-searchable-select>
+                </div>
+              </div>
             </div>
           </div>
         }
@@ -96,7 +100,7 @@ interface CustomerGroup {
           </div>
         }
         <h4>配置与备注</h4>
-        <clr-textarea-container class="full-width"><label>使用备注</label><textarea clrTextarea [disabled]="!isEditing()" [value]="usageNote()" (input)="usageNote.set(toVal($event))" rows="3"></textarea></clr-textarea-container>
+        <div class="clr-form-control custom-field full-width"><label class="clr-control-label">使用备注</label><div class="clr-control-container"><textarea clrTextarea class="full-width-textarea" [disabled]="!isEditing()" [value]="usageNote()" (input)="usageNote.set(toVal($event))" rows="3"></textarea></div></div>
         <h4>硬件信息</h4>
         <clr-input-container><label>处理器型号</label><input clrInput [disabled]="!isEditing()" [value]="processorModel()" (input)="processorModel.set(toVal($event))" /></clr-input-container>
         <app-unit-select-field [label]="'内存'" [value]="memoryValue()" [unit]="memoryUnit()" [isEditing]="isEditing()" (valueChange)="memoryValue.set($event)" (unitChange)="memoryUnit.set($event)" />
@@ -183,12 +187,11 @@ interface CustomerGroup {
       justify-content: center;
     }
     ::ng-deep .full-width-select.clr-form-control,
-    ::ng-deep .full-width-select .clr-control-container,
-    ::ng-deep .full-width-select .clr-select-wrapper {
+    ::ng-deep .full-width-select .clr-control-container {
       width: 100% !important;
       max-width: 100% !important;
     }
-    ::ng-deep .full-width-select select.clr-select {
+    .full-width-textarea {
       width: 100% !important;
       max-width: 100% !important;
     }
@@ -261,7 +264,6 @@ export class ServerDetailContentComponent {
   removeCustomerGroup(index: number): void { this.customerGroups.update((groups) => groups.filter((_, i) => i !== index)); }
   onRegionChange(index: number, selection: RegionSelection): void { this.customerGroups.update((groups) => groups.map((group, i) => i === index ? { ...group, ...selection, customerId: null } : group)); }
   onCustomerChange(index: number, id: number | null): void { this.customerGroups.update((groups) => groups.map((group, i) => i === index ? { ...group, customerId: id } : group)); }
-  toSelectNumVal(event: Event): number | null { const val = (event.target as HTMLSelectElement).value; return val ? Number(val) : null; }
   addPartition(): void { this.partitions.update((items) => [...items, { mountPoint: '/', totalBytes: 0, usedBytes: 0, fsType: '' }]); }
   removePartition(index: number): void { this.partitions.update((items) => items.filter((_, i) => i !== index)); }
   updatePartition(event: { index: number; partition: DiskPartition }): void { this.partitions.update((items) => items.map((item, i) => i === event.index ? event.partition : item)); }
@@ -282,5 +284,4 @@ export class ServerDetailContentComponent {
   private bytes(value: UnitValue): number { return Number(value.value) * (value.unit === 'TB' ? 1024 ** 4 : 1024 ** 3); }
   private unitValue(bytes: number): UnitValue { return { value: bytes / 1024 ** 3, unit: 'GB' }; }
   toVal(event: Event): string { return (event.target as HTMLInputElement | HTMLTextAreaElement).value; }
-  toSelectVal(event: Event): string { return (event.target as HTMLSelectElement).value; }
 }
