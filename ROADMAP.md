@@ -124,6 +124,8 @@
 
 ## 最近验证
 
+* 2026-09-20 09:32：概览页按钮重排与日历间距优化。**改动文件**：`dashboard-page.component.ts`、`maintenance-calendar.component.ts`。**改动**：① 创建按钮从左侧面板移到 `.dashboard-header` 右上角，`justify-content: space-between` 实现左右分布，使用 `btn btn-sm btn-outline` 标准次级按钮；② 删除 `.panel-left` 内的 `.quick-actions` 容器和样式；③ 日历 `.day-bottom` 的 `gap` 从 `2px` 加大到 `8px`，使按钮间距一致。**验证**：`ng build` 通过；浏览器确认按钮在右上角横向排列，日历双按钮日间距正确。
+
 * 2026-09-19 23:47：概览页左侧面板添加快捷创建按钮。**改动文件**：`dashboard-page.component.ts`、`changelog-page.component.ts`、`maintenance-page.component.ts`。**改动**：① 在运维日历和统计卡片之间插入两个次要按钮（"创建更新日志"和"创建维护任务"），一上一下排列，宽度占满左半区；② 使用 `auth.hasPermission('changelog:create')` / `auth.hasPermission('maintenance:create')` 控制按钮可见性；③ 按钮导航到对应列表页并携带 `?new=1` 参数，页面通过 `pendingNew` signal + `effect` + `setTimeout(0)` 延迟调用 `listPage().onAddClick()` 自动打开新建弹窗；④ 修复 Clarity `btn` 默认 `max-width: 360px` 限制，添加 `max-width: none !important`；⑤ URL 消费后通过 `window.history.replaceState` 静默清理 `?new=1` 参数。**验证**：`ng build` 通过；浏览器实测两个按钮均正确跳转并自动打开新建弹窗，弹窗内含完整表单字段和"创建"按钮。
 
 * 2026-09-19 23:17：概览页数据网格状态列加宽 & 消除水平滚动条。**改动文件**：`web/src/app/features/dashboard/recent-activities.component.ts`。**改动**：① 状态列占比从25%提升到33%（flex 比例3:1 → 2:1），使用百分比弹性布局；② 从 `:host` 到内部7层 wrapper 逐级添加 `overflow-x: hidden` 防护；③ `.recent-grid` 添加 `box-sizing: border-box` + `width: 100%` + `scrollbar-gutter: stable` 防止垂直滚动条挤压导致水平溢出；④ 修复选择器 `:first-child` → `:first-of-type`，根因是 Clarity datagrid 的 `.datagrid-row-scrollable` 内第一个子元素是 `.datagrid-pinned-cells`（非 `.datagrid-column`），导致 `:first-child` 无法匹配目标列。**验证**：`ng build` 通过；浏览器实测确认列宽313px:169px ≈2:1，所有7层容器 `overflow-x: hidden` 均生效，body 和 datagrid 均无水平溢出。

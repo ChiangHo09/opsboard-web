@@ -8,7 +8,6 @@ import {
   signal
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { ClrIconModule } from '@clr/angular';
 import { Subscription } from 'rxjs';
 import { DashboardApiService, DashboardStats } from './dashboard-api.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
@@ -21,7 +20,7 @@ import { RecentActivitiesComponent } from './recent-activities.component';
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
-  imports: [StatsOverviewComponent, MaintenanceCalendarComponent, RecentActivitiesComponent, ClrIconModule],
+  imports: [StatsOverviewComponent, MaintenanceCalendarComponent, RecentActivitiesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -33,6 +32,9 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       .dashboard-header {
         margin-bottom: var(--app-spacing-5, 1.5rem);
         flex-shrink: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
       }
       .dashboard-header h2 {
         margin: 0 0 0.25rem;
@@ -42,6 +44,15 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       .dashboard-header .subtitle {
         color: var(--cds-global-color-gray-600, #565656);
         font-size: var(--app-p0-font-size);
+      }
+      .header-actions {
+        display: flex;
+        gap: 0.75rem;
+      }
+      .header-actions .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
       .panels {
         display: flex;
@@ -67,19 +78,6 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       .panel-left app-stats-overview {
         flex-shrink: 0;
       }
-      .quick-actions {
-        flex-shrink: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-      }
-      .quick-action-btn {
-        width: 100%;
-        max-width: none !important;
-        justify-content: center;
-        padding: 0.4rem 0.75rem;
-        font-size: var(--app-p0-font-size);
-      }
       .panel-right {
         display: flex;
         flex-direction: column;
@@ -104,6 +102,16 @@ import { RecentActivitiesComponent } from './recent-activities.component';
   template: `
     <div class="dashboard-header">
       <div class="subtitle">欢迎回来，{{ auth.user()?.nickname || '用户' }}。接下来做什么？</div>
+      @if (auth.hasPermission('changelog:create') || auth.hasPermission('maintenance:create')) {
+        <div class="header-actions">
+          @if (auth.hasPermission('changelog:create')) {
+            <button type="button" class="btn btn-outline" (click)="navigateToNew('/app/changelog')">创建更新日志</button>
+          }
+          @if (auth.hasPermission('maintenance:create')) {
+            <button type="button" class="btn btn-outline" (click)="navigateToNew('/app/maintenance')">创建维护任务</button>
+          }
+        </div>
+      }
     </div>
     @if (loading()) {
       <div style="text-align: center; padding: 2rem; color: var(--cds-global-color-gray-600, #565656)">
@@ -113,20 +121,6 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       <div class="panels">
         <div class="panel-left">
           <app-maintenance-calendar />
-          @if (auth.hasPermission('changelog:create') || auth.hasPermission('maintenance:create')) {
-            <div class="quick-actions">
-              @if (auth.hasPermission('changelog:create')) {
-                <button type="button" class="btn btn-outline quick-action-btn" (click)="navigateToNew('/app/changelog')">
-                  <cds-icon shape="plus" size="14"></cds-icon> 创建更新日志
-                </button>
-              }
-              @if (auth.hasPermission('maintenance:create')) {
-                <button type="button" class="btn btn-outline quick-action-btn" (click)="navigateToNew('/app/maintenance')">
-                  <cds-icon shape="plus" size="14"></cds-icon> 创建维护任务
-                </button>
-              }
-            </div>
-          }
           <app-stats-overview [stats]="stats()" />
         </div>
         <div class="panel-right">
