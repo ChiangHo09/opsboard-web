@@ -39,7 +39,9 @@ export type StorageUnit = 'GB' | 'TB';
     } @else {
       <div class="unit-select-field readonly-value-row">
         <label class="field-label">{{ label() }}</label>
-        <span class="readonly-value">{{ value() }} {{ unit() }}</span>
+        <div class="readonly-input-display">
+          <span class="readonly-value">{{ value() }} {{ unit() }}</span>
+        </div>
       </div>
     }
   `,
@@ -71,6 +73,11 @@ export type StorageUnit = 'GB' | 'TB';
         display: flex;
         flex-direction: column;
         gap: var(--app-spacing-1, 0.25rem);
+      }
+      .readonly-input-display {
+        border-bottom: 1px solid var(--cds-global-color-gray-500, #666666);
+        padding-bottom: var(--app-spacing-1, 0.25rem);
+        min-height: 1.5rem;
       }
       .readonly-value {
         font-size: var(--app-p2-font-size);

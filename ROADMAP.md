@@ -124,6 +124,14 @@
 
 ## 最近验证
 
+* 2026-09-20 16:11：修复服务器详情页客户信息无法正确获取的 bug（第二次修复）。**根因**：上一次修复添加的 `reResolveCustomerGroups` effect 存在逻辑缺陷——`load()` 中 `groupForCustomer(id)` 在 `customers()` 为空时返回 `null`，被 `.filter()` 过滤掉后 `customerGroups` 为空，`reResolveCustomerGroups` 检查 `currentGroups.length` 为 0 直接 return，永远无法恢复。**修复**：① `groupForCustomer` 改为始终返回 `CustomerGroup`（即使客户未加载也保留 `customerId`，地区 ID 留空）；② `load()` 中移除 `.filter()` 过滤。这样 `reResolveCustomerGroups` 能在 `customers`/`regions` 加载完成后正确填充地区 ID。**验证**：`ng build` 通过。
+
+* 2026-09-20 16:03：修复服务器详情页客户信息无法正确获取的 bug。**根因**：`regions`和 `customers` 是异步加载的，当 `item` 变化触发 `load` 方法时，如果这两个数据还未加载完成，`groupForCustomer` 会返回 `null`，导致客户组被过滤掉；当异步数据加载完成后，`customerGroups` 不会自动更新。**修复**：新增 `effect` 监听 `regions`和 `customers` 变化，当两者都加载完成后调用 `reResolveCustomerGroups` 方法重新解析客户组的地区信息。**验证**：`ng build` 通过。
+
+* 2026-09-20 15:46：统一服务器详情页客户选择器样式。**改动文件**：`web/src/app/features/servers/server-detail-content.component.ts`。**改动**：① 将自定义 `SearchableSelectComponent` 替换为与其他模块一致的 `SearchableComboboxComponent`；② 客户选择器使用 Clarity 表单布局（`clr-input-container`），与项目和维护任务模块统一；③ `customerOptions` 方法改为返回原始客户对象数组，通过 `labelKey`/`valueKey` 指定显示和值字段；④ 添加 `toString`/`toNumber` 辅助方法处理类型转换；⑤ 删除不再需要的 `.full-width-select` 样式。**验证**：`ng build` 通过。
+
+* 2026-09-20 15:30：优化服务器详情页硬件信息布局。**改动文件**：`web/src/app/features/servers/server-detail-content.component.ts`、`web/src/app/shared/components/unit-select-field.component.ts`。**改动**：① 处理器型号独占一行（添加 `full-width` class）；② 内存和磁盘容量并排显示，使用 `.hardware-row` CSS Grid 布局（`grid-template-columns: 1fr 1fr`）均分宽度；③ 只读模式下保留文本框底部线条——`unit-select-field` 组件新增 `.readonly-input-display` 容器，使用 `border-bottom: 1px solid var(--cds-global-color-gray-500)` 模拟输入框下划线。**验证**：`ng build` 通过。
+
 * 2026-09-20 09:32：概览页按钮重排与日历间距优化。**改动文件**：`dashboard-page.component.ts`、`maintenance-calendar.component.ts`。**改动**：① 创建按钮从左侧面板移到 `.dashboard-header` 右上角，`justify-content: space-between` 实现左右分布，使用 `btn btn-sm btn-outline` 标准次级按钮；② 删除 `.panel-left` 内的 `.quick-actions` 容器和样式；③ 日历 `.day-bottom` 的 `gap` 从 `2px` 加大到 `8px`，使按钮间距一致。**验证**：`ng build` 通过；浏览器确认按钮在右上角横向排列，日历双按钮日间距正确。
 
 * 2026-09-19 23:47：概览页左侧面板添加快捷创建按钮。**改动文件**：`dashboard-page.component.ts`、`changelog-page.component.ts`、`maintenance-page.component.ts`。**改动**：① 在运维日历和统计卡片之间插入两个次要按钮（"创建更新日志"和"创建维护任务"），一上一下排列，宽度占满左半区；② 使用 `auth.hasPermission('changelog:create')` / `auth.hasPermission('maintenance:create')` 控制按钮可见性；③ 按钮导航到对应列表页并携带 `?new=1` 参数，页面通过 `pendingNew` signal + `effect` + `setTimeout(0)` 延迟调用 `listPage().onAddClick()` 自动打开新建弹窗；④ 修复 Clarity `btn` 默认 `max-width: 360px` 限制，添加 `max-width: none !important`；⑤ URL 消费后通过 `window.history.replaceState` 静默清理 `?new=1` 参数。**验证**：`ng build` 通过；浏览器实测两个按钮均正确跳转并自动打开新建弹窗，弹窗内含完整表单字段和"创建"按钮。

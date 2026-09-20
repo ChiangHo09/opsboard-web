@@ -7,9 +7,8 @@ import { ClrIconModule } from '@clr/angular/icon';
 
 import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
-import { SelectOption } from '../../shared/components/searchable-select.component';
 import { CustomSelectComponent } from '../../shared/components/custom-select.component';
-import { SearchableSelectComponent } from '../../shared/components/searchable-select.component';
+import { SearchableComboboxComponent } from '../../shared/components/searchable-combobox.component';
 import { RegionCascaderComponent, RegionSelection, Region as CascaderRegion } from '../../shared/components/region-cascader.component';
 import { DiskCapacityFieldComponent, DiskPartition } from '../../shared/components/disk-capacity-field.component';
 import { UnitSelectFieldComponent, StorageUnit } from '../../shared/components/unit-select-field.component';
@@ -31,7 +30,7 @@ interface CustomerGroup {
 @Component({
   selector: 'app-server-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrTextareaModule, ClrModalModule, ClrIconModule, CustomSelectComponent, SearchableSelectComponent, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent, UnsavedChangesModalComponent],
+  imports: [FormsModule, ClrInputModule, ClrTextareaModule, ClrModalModule, ClrIconModule, CustomSelectComponent, SearchableComboboxComponent, RegionCascaderComponent, DiskCapacityFieldComponent, UnitSelectFieldComponent, UnsavedChangesModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
@@ -78,18 +77,18 @@ interface CustomerGroup {
             </div>
 
             <div class="customer-select-row">
-              <div class="clr-form-control custom-field full-width-select">
-                <label class="clr-control-label">客户 *</label>
-                <div class="clr-control-container">
-                  <app-searchable-select
-                    [options]="customerOptions(i)"
-                    [value]="group.customerId"
-                    (valueChange)="onCustomerChange(i, $event)"
-                    [disabled]="!isEditing()"
-                    placeholder="搜索客户..."
-                  ></app-searchable-select>
-                </div>
-              </div>
+              <app-searchable-combobox
+                [items]="customerOptions(i)"
+                [value]="toString(group.customerId)"
+                (valueChange)="onCustomerChange(i, toNumber($event))"
+                labelKey="customerName"
+                valueKey="id"
+                label="客户"
+                [required]="true"
+                [disabled]="!isEditing()"
+                [placeholder]="!isEditing() ? '' : '搜索客户...'"
+                [iconShape]="'user'"
+              />
             </div>
           </div>
         }
@@ -102,9 +101,11 @@ interface CustomerGroup {
         <h4>配置与备注</h4>
         <div class="clr-form-control custom-field full-width"><label class="clr-control-label">使用备注</label><div class="clr-control-container"><textarea clrTextarea class="full-width-textarea" [disabled]="!isEditing()" [value]="usageNote()" (input)="usageNote.set(toVal($event))" rows="3"></textarea></div></div>
         <h4>硬件信息</h4>
-        <clr-input-container><label>处理器型号</label><input clrInput [disabled]="!isEditing()" [value]="processorModel()" (input)="processorModel.set(toVal($event))" /></clr-input-container>
-        <app-unit-select-field [label]="'内存'" [value]="memoryValue()" [unit]="memoryUnit()" [isEditing]="isEditing()" (valueChange)="memoryValue.set($event)" (unitChange)="memoryUnit.set($event)" />
-        <app-unit-select-field [label]="'磁盘总容量'" [value]="diskTotalValue()" [unit]="diskTotalUnit()" [isEditing]="isEditing()" (valueChange)="diskTotalValue.set($event)" (unitChange)="diskTotalUnit.set($event)" />
+        <clr-input-container class="full-width"><label>处理器型号</label><input clrInput [disabled]="!isEditing()" [value]="processorModel()" (input)="processorModel.set(toVal($event))" /></clr-input-container>
+        <div class="hardware-row">
+          <app-unit-select-field [label]="'内存'" [value]="memoryValue()" [unit]="memoryUnit()" [isEditing]="isEditing()" (valueChange)="memoryValue.set($event)" (unitChange)="memoryUnit.set($event)" />
+          <app-unit-select-field [label]="'磁盘总容量'" [value]="diskTotalValue()" [unit]="diskTotalUnit()" [isEditing]="isEditing()" (valueChange)="diskTotalValue.set($event)" (unitChange)="diskTotalUnit.set($event)" />
+        </div>
         <app-disk-capacity-field [partitions]="partitions()" [isEditing]="isEditing()" (addPartition)="addPartition()" (removePartition)="removePartition($event)" (updatePartition)="updatePartition($event)" />
       </div>
       <app-unsaved-changes-modal
@@ -116,7 +117,13 @@ interface CustomerGroup {
     </form>
   `,
   styles: [DETAIL_FORM_STYLES, `
-    .form-grid h4, app-disk-capacity-field { grid-column: 1 / -1; }
+    .form-grid h4, .full-width, app-disk-capacity-field { grid-column: 1 / -1; }
+    .hardware-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--app-spacing-2, 0.5rem);
+      grid-column: 1 / -1;
+    }
     .section-header {
       display: flex;
       align-items: center;
@@ -186,11 +193,6 @@ interface CustomerGroup {
       align-items: center;
       justify-content: center;
     }
-    ::ng-deep .full-width-select.clr-form-control,
-    ::ng-deep .full-width-select .clr-control-container {
-      width: 100% !important;
-      max-width: 100% !important;
-    }
     .full-width-textarea {
       width: 100% !important;
       max-width: 100% !important;
@@ -242,6 +244,16 @@ export class ServerDetailContentComponent {
       const item = this.item();
       untracked(() => this.load(item));
     });
+    // 当 regions 或 customers 加载完成后，重新解析客户组的地区信息
+    effect(() => {
+      const regions = this.regions();
+      const customers = this.customers();
+      untracked(() => {
+        if (regions.length > 0 && customers.length > 0) {
+          this.reResolveCustomerGroups();
+        }
+      });
+    });
   }
 
   private load(row: ServerDetail | null): void {
@@ -250,15 +262,28 @@ export class ServerDetailContentComponent {
     }
     this.isEditing.set(false); this.serverName.set(row.serverName); this.ipAddress.set(row.ipAddress); this.status.set(row.status); this.role.set(row.role); this.usageNote.set(row.usageNote); this.processorModel.set(row.processorModel ?? ''); this.version.set(row.version);
     this.memoryValue.set(Number(row.memory?.value ?? 0)); this.memoryUnit.set(row.memory?.unit ?? 'GB'); this.diskTotalValue.set(Number(row.diskCapacity?.total.value ?? 0)); this.diskTotalUnit.set(row.diskCapacity?.total.unit ?? 'GB'); this.partitions.set((row.diskCapacity?.partitions ?? []).map((p) => this.toDiskPartition(p)));
-    this.customerGroups.set((row.customerIds ?? []).map((id) => this.groupForCustomer(id)).filter((group): group is CustomerGroup => !!group));
+    this.customerGroups.set((row.customerIds ?? []).map((id) => this.groupForCustomer(id)));
     if (!this.customerGroups().length) this.customerGroups.set([this.emptyGroup()]);
     this.original.set(this.snapshot());
   }
 
-  private groupForCustomer(id: number): CustomerGroup | null { const customer = this.customers().find((item) => Number(item.id) === id); if (!customer) return null; const path = this.regionPath(customer.regionCode); return { key: ++this.key, ...path, customerId: id }; }
+  private groupForCustomer(id: number): CustomerGroup { const customer = this.customers().find((item) => Number(item.id) === id); if (!customer) return { key: ++this.key, provinceId: '', cityId: '', districtId: '', customerId: id }; const path = this.regionPath(customer.regionCode); return { key: ++this.key, ...path, customerId: id }; }
+  private reResolveCustomerGroups(): void {
+    const currentGroups = this.customerGroups();
+    if (!currentGroups.length) return;
+    // 重新解析每个客户组的地区信息
+    const resolvedGroups = currentGroups.map((group) => {
+      if (!group.customerId) return group;
+      const customer = this.customers().find((item) => Number(item.id) === group.customerId);
+      if (!customer) return group;
+      const path = this.regionPath(customer.regionCode);
+      return { ...group, ...path };
+    });
+    this.customerGroups.set(resolvedGroups);
+  }
   private regionPath(code: string): Pick<CustomerGroup, 'provinceId' | 'cityId' | 'districtId'> { const current = this.regions().find((item) => item.code === code); if (!current) return { provinceId: '', cityId: '', districtId: '' }; if (current.regionLevel === 1) return { provinceId: code, cityId: '', districtId: '' }; if (current.regionLevel === 2) return { provinceId: current.parentCode, cityId: code, districtId: '' }; const city = this.regions().find((item) => item.code === current.parentCode); return { provinceId: city?.parentCode ?? '', cityId: current.parentCode, districtId: code }; }
   private emptyGroup(): CustomerGroup { return { key: ++this.key, provinceId: '', cityId: '', districtId: '', customerId: null }; }
-  customerOptions(index: number): SelectOption<number>[] { const group = this.customerGroups()[index]; const selectedRegion = group?.districtId || group?.cityId || group?.provinceId; const descendants = selectedRegion ? this.descendants(selectedRegion) : []; return this.customers().filter((item) => !selectedRegion || descendants.includes(item.regionCode)).map((item) => ({ value: Number(item.id), label: item.customerName })); }
+  customerOptions(index: number): CustomerRow[] { const group = this.customerGroups()[index]; const selectedRegion = group?.districtId || group?.cityId || group?.provinceId; const descendants = selectedRegion ? this.descendants(selectedRegion) : []; return this.customers().filter((item) => !selectedRegion || descendants.includes(item.regionCode)); }
   private descendants(code: string): string[] { const result = [code]; for (const region of this.regions()) if (result.includes(region.parentCode)) result.push(region.code); return result; }
   addCustomerGroup(): void { this.customerGroups.update((groups) => [...groups, this.emptyGroup()]); }
   removeCustomerGroup(index: number): void { this.customerGroups.update((groups) => groups.filter((_, i) => i !== index)); }
@@ -284,4 +309,6 @@ export class ServerDetailContentComponent {
   private bytes(value: UnitValue): number { return Number(value.value) * (value.unit === 'TB' ? 1024 ** 4 : 1024 ** 3); }
   private unitValue(bytes: number): UnitValue { return { value: bytes / 1024 ** 3, unit: 'GB' }; }
   toVal(event: Event): string { return (event.target as HTMLInputElement | HTMLTextAreaElement).value; }
+  toString(val: unknown): string | null { return val != null ? String(val) : null; }
+  toNumber(val: string | null): number | null { return val != null ? Number(val) : null; }
 }
