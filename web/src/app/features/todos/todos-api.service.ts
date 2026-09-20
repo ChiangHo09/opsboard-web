@@ -102,13 +102,13 @@ export class TodosApiService {
     });
   }
 
-  create(data: { customerId: number; content: string; status?: string }): Promise<TodoRow> {
+  create(data: { customerId: number; content: string; status?: string; createdAt?: string }): Promise<TodoRow> {
     return new Promise((resolve, reject) => {
       this.api.post<BackendTodoRow>('/todos', data).pipe(map(adaptTodo)).subscribe({ next: resolve, error: reject });
     });
   }
 
-  update(id: string, data: { customerId: number; content: string; status: string; version?: number }): Promise<{ version?: number }> {
+  update(id: string, data: { customerId: number; content: string; status: string; createdAt?: string; version?: number }): Promise<{ version?: number }> {
     return new Promise((resolve, reject) => {
       this.api.put<BackendUpdateResponse>(`/todos/${id}`, data).pipe(
         map((res) => ({ version: res.version ?? res.Version }))

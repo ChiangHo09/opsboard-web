@@ -70,32 +70,48 @@ interface RegionPath {
 
       .form-grid {
         display: grid;
-        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-rows: auto auto auto minmax(0, 1fr);
         gap: var(--app-form-grid-gap, 0.75rem);
         flex: 1;
         min-height: 0;
         height: 100%;
       }
 
-      .region-field-wrapper {
+      /* 级联选择器在切换只读/编辑模式时的过渡动画（对齐 maintenance 涉及对象实现） */
+      .region-collapse-wrapper {
         grid-column: 1 / -1;
+        max-height: 120px;
+        opacity: 1;
+        overflow: hidden;
+        transition: max-height 0.3s ease, opacity 0.3s ease;
         width: 100%;
+
+        &.hidden {
+          max-height: 0;
+          opacity: 0;
+          pointer-events: none;
+        }
       }
 
       .cascader-inner-content {
         width: 100%;
       }
 
-      .second-row-three-cols {
+      .customer-full-row {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+
+      .time-status-row {
         grid-column: 1 / -1;
         display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: 1fr 1fr;
         gap: var(--app-form-grid-gap, 0.75rem);
         align-items: end;
       }
 
       @media (max-width: 768px) {
-        .second-row-three-cols {
+        .time-status-row {
           grid-template-columns: 1fr;
         }
       }
@@ -130,8 +146,8 @@ interface RegionPath {
         margin-top: 0.25rem;
       }
 
-      ::ng-deep .second-row-three-cols clr-input-container,
-      ::ng-deep .second-row-three-cols .clr-form-control {
+      ::ng-deep .time-status-row clr-input-container,
+      ::ng-deep .time-status-row .clr-form-control {
         margin-top: 0 !important;
         width: 100%;
       }
@@ -140,8 +156,8 @@ interface RegionPath {
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
-        <!-- 第一行：级联选择器（省市区均分宽度并占满整行） -->
-        <div class="region-field-wrapper">
+        <!-- 第一行：级联选择器（编辑模式显示，只读模式折叠隐藏，对齐 maintenance 涉及对象实现） -->
+        <div class="region-collapse-wrapper" [class.hidden]="!isEditing()">
           <div class="cascader-inner-content">
             <app-region-cascader
               [regions]="regions()"
@@ -154,31 +170,32 @@ interface RegionPath {
           </div>
         </div>
 
-        <!-- 第二行：客户、创建时间、完成状态（均分三等分） -->
-        <div class="second-row-three-cols">
-          <div class="combobox-container">
-            <app-searchable-combobox
-              [items]="filteredCustomers()"
-              [value]="customerId() ? String(customerId()) : null"
-              (valueChange)="onCustomerChange($event)"
-              labelKey="customerName"
-              valueKey="id"
-              label="客户 *"
-              [required]="true"
-              [disabled]="!isEditing()"
-              [placeholder]="!isEditing() ? '' : '搜索并选择客户...'"
-              [iconShape]="'user'"
-            />
-          </div>
+        <!-- 第二行：客户（整行） -->
+        <div class="customer-full-row">
+          <app-searchable-combobox
+            [items]="filteredCustomers()"
+            [value]="customerId() ? String(customerId()) : null"
+            (valueChange)="onCustomerChange($event)"
+            labelKey="customerName"
+            valueKey="id"
+            label="客户 *"
+            [required]="true"
+            [disabled]="!isEditing()"
+            [placeholder]="!isEditing() ? '' : '搜索并选择客户...'"
+            [iconShape]="'user'"
+          />
+        </div>
 
+        <!-- 第三行：创建时间、完成状态（均分宽度） -->
+        <div class="time-status-row">
           <clr-input-container>
             <label>创建时间</label>
             <input
               clrInput
-              type="text"
-              [disabled]="true"
-              [value]="displayCreatedAt()"
-              readonly
+              type="date"
+              [disabled]="!isEditing()"
+              [value]="createdAt()"
+              (input)="createdAt.set(toVal($event))"
             />
           </clr-input-container>
 
@@ -196,7 +213,7 @@ interface RegionPath {
           </div>
         </div>
 
-        <!-- 第三行：待办内容（富文本编辑器，利用垂直剩余空间撑满） -->
+        <!-- 第四行：待办内容（富文本编辑器，利用垂直剩余空间撑满） -->
         <div class="clr-form-control custom-field rtf-editor-row">
           <label class="clr-control-label">待办内容 <span class="required">*</span></label>
           <div class="clr-control-container">
@@ -272,20 +289,12 @@ export class TodoDetailContentComponent {
     });
   });
 
-  readonly displayCreatedAt = computed(() => {
-    const time = this.createdAt();
-    if (!time) {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-    }
-    return time.replace('T', ' ').replace(/\.\d+Z?$/, '');
-  });
-
   private readonly hasChanges = computed(() => {
     const o = this.original();
     return this.customerId() !== (o['customerId'] ?? 0) ||
       this.status() !== (o['status'] ?? '挂起') ||
-      this.content() !== (o['content'] ?? '');
+      this.content() !== (o['content'] ?? '') ||
+      this.createdAt() !== (o['createdAt'] ?? '');
   });
 
   constructor() {
@@ -310,7 +319,8 @@ export class TodoDetailContentComponent {
     const cName = row?.customerName ?? '';
     const st = row?.status ?? '挂起';
     const cnt = row?.content ?? '';
-    const cat = row?.createdAt ?? '';
+    // 创建时间仅日期粒度（yyyy-MM-dd）；新建时默认今天
+    const cat = row?.createdAt ? this.formatDate(row.createdAt) : this.todayStr();
     const ver = row?.version;
 
     this.customerId.set(cId);
@@ -327,7 +337,23 @@ export class TodoDetailContentComponent {
       customerName: cName,
       status: st,
       content: cnt,
+      createdAt: cat,
     });
+  }
+
+  /** 提取日期部分 yyyy-MM-dd（对齐 maintenance 详情页 formatDate 实现） */
+  formatDate(dateStr: string): string {
+    if (!dateStr) return '';
+    return dateStr.replace(/\//g, '-').split(' ')[0].split('T')[0];
+  }
+
+  private todayStr(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  toVal(e: Event): string {
+    return (e.target as HTMLInputElement).value;
   }
 
   private loadRegions(): void {
@@ -449,6 +475,7 @@ export class TodoDetailContentComponent {
         customerId: this.customerId(),
         content: this.content(),
         status: this.status(),
+        createdAt: this.createdAt(),
         version: this.version()
       })
         .then((res) => {
@@ -462,7 +489,8 @@ export class TodoDetailContentComponent {
       this.api.create({
         customerId: this.customerId(),
         content: this.content(),
-        status: this.status()
+        status: this.status(),
+        createdAt: this.createdAt()
       })
         .then(() => {
           this.notification.success('待办事项创建成功');

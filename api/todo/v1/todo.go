@@ -39,6 +39,7 @@ type CreateTodoReq struct {
 	CustomerId uint   `json:"customerId" v:"required#请选择关联客户"`
 	Content    string `json:"content" v:"required#待办内容不能为空"`
 	Status     string `json:"status" d:"挂起"`
+	CreatedAt  string `json:"createdAt"`
 }
 
 type CreateTodoRes struct {
@@ -51,6 +52,7 @@ type UpdateTodoReq struct {
 	CustomerId uint   `json:"customerId" v:"required#请选择关联客户"`
 	Content    string `json:"content" v:"required#待办内容不能为空"`
 	Status     string `json:"status" v:"required#完成状态不能为空"`
+	CreatedAt  string `json:"createdAt"`
 	Version    *int   `json:"version"`
 }
 

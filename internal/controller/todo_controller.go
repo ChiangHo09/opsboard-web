@@ -96,6 +96,10 @@ func UpdateTodo(r *ghttp.Request) {
 	data := gconv.Map(req)
 	delete(data, "id")
 	delete(data, "v")
+	// createdAt 为可选字段：空字符串时不更新该列（防止空值写入 datetime 列报错）
+	if req.CreatedAt == "" {
+		delete(data, "createdAt")
+	}
 
 	newVersion, err := service.Todo().UpdateTodo(r.Context(), req.ID, data)
 	if err != nil {
