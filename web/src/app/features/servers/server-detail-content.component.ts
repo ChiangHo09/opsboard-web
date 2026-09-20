@@ -206,6 +206,7 @@ export class ServerDetailContentComponent {
   readonly saving = signal(false);
   readonly isEditing = signal(false);
   readonly showUnsavedConfirm = signal(false);
+  private readonly pendingClose = signal(false);
   readonly serverName = signal('');
   readonly ipAddress = signal('');
   readonly status = signal('');
@@ -258,7 +259,7 @@ export class ServerDetailContentComponent {
 
   private load(row: ServerDetail | null): void {
     if (!row) {
-      this.isEditing.set(true); this.customerGroups.set([this.emptyGroup()]); this.status.set('0'); this.original.set(''); return;
+      this.isEditing.set(true); this.customerGroups.set([this.emptyGroup()]); this.status.set('0'); this.original.set(this.snapshot()); return;
     }
     this.isEditing.set(false); this.serverName.set(row.serverName); this.ipAddress.set(row.ipAddress); this.status.set(row.status); this.role.set(row.role); this.usageNote.set(row.usageNote); this.processorModel.set(row.processorModel ?? ''); this.version.set(row.version);
     this.memoryValue.set(Number(row.memory?.value ?? 0)); this.memoryUnit.set(row.memory?.unit ?? 'GB'); this.diskTotalValue.set(Number(row.diskCapacity?.total.value ?? 0)); this.diskTotalUnit.set(row.diskCapacity?.total.unit ?? 'GB'); this.partitions.set((row.diskCapacity?.partitions ?? []).map((p) => this.toDiskPartition(p)));
@@ -280,6 +281,7 @@ export class ServerDetailContentComponent {
       return { ...group, ...path };
     });
     this.customerGroups.set(resolvedGroups);
+    this.original.set(this.snapshot());
   }
   private regionPath(code: string): Pick<CustomerGroup, 'provinceId' | 'cityId' | 'districtId'> { const current = this.regions().find((item) => item.code === code); if (!current) return { provinceId: '', cityId: '', districtId: '' }; if (current.regionLevel === 1) return { provinceId: code, cityId: '', districtId: '' }; if (current.regionLevel === 2) return { provinceId: current.parentCode, cityId: code, districtId: '' }; const city = this.regions().find((item) => item.code === current.parentCode); return { provinceId: city?.parentCode ?? '', cityId: current.parentCode, districtId: code }; }
   private emptyGroup(): CustomerGroup { return { key: ++this.key, provinceId: '', cityId: '', districtId: '', customerId: null }; }
@@ -293,8 +295,22 @@ export class ServerDetailContentComponent {
   removePartition(index: number): void { this.partitions.update((items) => items.filter((_, i) => i !== index)); }
   updatePartition(event: { index: number; partition: DiskPartition }): void { this.partitions.update((items) => items.map((item, i) => i === event.index ? event.partition : item)); }
   onEdit(): void { this.isEditing.set(true); }
-  onCancel(): void { if (this.isEditing() && this.snapshot() !== this.original()) this.showUnsavedConfirm.set(true); else this.closed.emit(); }
-  discard(): void { this.showUnsavedConfirm.set(false); this.load(this.item()); }
+  onCancel(): void {
+    this.pendingClose.set(false);
+    if (!this.isEditing()) { this.closed.emit(); return; }
+    if (this.snapshot() !== this.original()) { this.showUnsavedConfirm.set(true); return; }
+    if (this.isNew()) { this.closed.emit(); return; }
+    this.isEditing.set(false);
+  }
+  onCloseRequest(): void {
+    if (this.isEditing() && this.snapshot() !== this.original()) { this.pendingClose.set(true); this.showUnsavedConfirm.set(true); return; }
+    this.closed.emit();
+  }
+  discard(): void {
+    this.showUnsavedConfirm.set(false);
+    if (this.pendingClose()) { this.pendingClose.set(false); this.closed.emit(); return; }
+    this.load(this.item());
+  }
   onSave(): void {
     if (!this.isEditing()) return;
     const groups = this.customerGroups();

@@ -176,7 +176,8 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
           [clrModalOpen]="showDetailPanel()"
           [clrModalSize]="'lg'"
           [clrModalClosable]="true"
-          (clrModalOpenChange)="closeDetail()"
+          [clrModalPreventClose]="true"
+          (clrModalAlternateClose)="onModalClose()"
         >
           <h3 class="modal-title">
             {{ detailInstance()?.headerTitle?.() || '详情' }}
@@ -188,10 +189,21 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
             <ng-container #detailContainer></ng-container>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline" (click)="detailInstance()?.onCancel ? detailInstance().onCancel() : closeDetail()">取消</button>
+            @for (btn of detailInstance()?.secondaryButtons?.() ?? []; track btn.label) {
+              @if (btn.visible?.() ?? true) {
+                <button type="button"
+                        class="btn"
+                        [class.btn-outline]="(btn.style ?? 'outline') === 'outline'"
+                        [class.btn-primary]="btn.style === 'primary'"
+                        [class.btn-link]="btn.style === 'link'"
+                        [disabled]="btn.disabled?.() ?? false"
+                        (click)="btn.onClick()">{{ btn.label }}</button>
+              }
+            }
             @if (detailInstance()?.isEditing?.()) {
-               <button type="button" class="btn btn-primary" 
-                       [disabled]="detailInstance()?.saving?.()" 
+               <button type="button" class="btn btn-outline" (click)="detailInstance().onCancel()">放弃修改</button>
+               <button type="button" class="btn btn-primary"
+                       [disabled]="detailInstance()?.saving?.()"
                        (click)="detailInstance().onSave()">
                  {{ detailInstance()?.saving?.() ? '保存中...' : (detailInstance()?.isNew?.() ? '创建' : '保存') }}
                </button>
@@ -359,6 +371,17 @@ export class VersionLogTabComponent {
   onCreate(): void {
     this.selectedRow.set(null);
     this.showDetailPanel.set(true);
+  }
+
+  onModalClose(): void {
+    const inst = this.detailInstance();
+    if (inst?.onCloseRequest) {
+      inst.onCloseRequest();
+    } else if (inst?.onCancel) {
+      inst.onCancel();
+    } else {
+      this.closeDetail();
+    }
   }
 
   closeDetail(): void {

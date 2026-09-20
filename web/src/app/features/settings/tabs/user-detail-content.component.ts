@@ -189,6 +189,7 @@ export class UserDetailContentComponent {
   readonly roles = signal<RoleRow[]>([]);
   readonly saving = signal(false);
   readonly showUnsavedConfirm = signal(false);
+  private readonly pendingClose = signal(false);
 
   readonly username = signal('');
   readonly nickname = signal('');
@@ -298,6 +299,7 @@ export class UserDetailContentComponent {
   }
 
   onCancel(): void {
+    this.pendingClose.set(false);
     if (!this.isEditing()) {
       this.closed.emit();
     } else if (this.hasChanges()) {
@@ -309,8 +311,22 @@ export class UserDetailContentComponent {
     }
   }
 
+  onCloseRequest(): void {
+    if (this.isEditing() && this.hasChanges()) {
+      this.pendingClose.set(true);
+      this.showUnsavedConfirm.set(true);
+      return;
+    }
+    this.closed.emit();
+  }
+
   confirmDiscard(): void {
     this.showUnsavedConfirm.set(false);
+    if (this.pendingClose()) {
+      this.pendingClose.set(false);
+      this.closed.emit();
+      return;
+    }
     const row = this.item();
     if (row) {
       const rc = normalizeRoleCode(row.roleCode);

@@ -118,6 +118,7 @@ export class SysCodeDetailContentComponent {
   readonly isEditing = signal(true);
   readonly distinctTypes = signal<string[]>([]);
   readonly showUnsavedConfirm = signal(false);
+  private readonly pendingClose = signal(false);
 
   readonly formData = {
     codeType: '',
@@ -206,6 +207,7 @@ export class SysCodeDetailContentComponent {
   }
 
   onCancel(): void {
+    this.pendingClose.set(false);
     if (!this.isEditing()) {
       this.closed.emit();
     } else if (this.hasChanges()) {
@@ -217,8 +219,22 @@ export class SysCodeDetailContentComponent {
     }
   }
 
+  onCloseRequest(): void {
+    if (this.isEditing() && this.hasChanges()) {
+      this.pendingClose.set(true);
+      this.showUnsavedConfirm.set(true);
+      return;
+    }
+    this.closed.emit();
+  }
+
   confirmDiscard(): void {
     this.showUnsavedConfirm.set(false);
+    if (this.pendingClose()) {
+      this.pendingClose.set(false);
+      this.closed.emit();
+      return;
+    }
     const row = this.item();
     if (row) {
       this.initFormData(row);
@@ -228,7 +244,7 @@ export class SysCodeDetailContentComponent {
     }
   }
 
-  save(): void {
+  onSave(): void {
     if (!this.formData.codeType || !this.formData.codeLabel || !this.formData.codeValue) {
       this.notification.warning('请填写完整：代码类别、显示标签、存储键值');
       return;

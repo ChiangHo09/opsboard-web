@@ -141,6 +141,7 @@ export class ProjectDetailContentComponent {
 
   readonly saving = signal(false);
   readonly showUnsavedConfirm = signal(false);
+  private readonly pendingClose = signal(false);
   readonly projectName = signal('');
   readonly customerName = signal('');
   readonly customerId = signal<string | null>(null);
@@ -166,13 +167,19 @@ export class ProjectDetailContentComponent {
     description: '',
     version: undefined as number | undefined,
   });
-  private readonly hasChanges = computed(
-    () =>
-      this.projectName() !== this.original().projectName ||
-      this.customerId() !== this.original().customerId ||
-      this.deploymentType() !== this.original().deploymentType ||
-      this.description() !== this.original().description
-  );
+  private readonly hasChanges = computed(() => {
+    const orig = this.original();
+    const norm = (v: unknown) => String(v ?? '');
+    const normHtml = (v: unknown) => {
+      const s = norm(v);
+      return (s === '<p></p>' || s === '<p><br></p>') ? '' : s;
+    };
+
+    return norm(this.projectName()) !== norm(orig.projectName) ||
+           norm(this.customerId()) !== norm(orig.customerId) ||
+           norm(this.deploymentType()) !== norm(orig.deploymentType) ||
+           normHtml(this.description()) !== normHtml(orig.description);
+  });
 
   constructor() {
     effect(() => {
@@ -184,9 +191,10 @@ export class ProjectDetailContentComponent {
       this.deploymentType.set(row?.deploymentType ?? '');
       this.description.set(row?.description ?? '');
       this.version.set(row?.version);
+      const customerId = row?.customerId ?? '';
       this.original.set({
         projectName: row?.projectName ?? '',
-        customerId: row?.customerId ?? '',
+        customerId: customerId,
         customerName: row?.customerName ?? '',
         deploymentType: row?.deploymentType ?? '',
         description: row?.description ?? '',
@@ -206,7 +214,9 @@ export class ProjectDetailContentComponent {
         this.deploymentTypes.set(types);
         this.customersLoading.set(false);
         if (this.isNew() && !this.deploymentType() && types[0]) {
-          this.deploymentType.set(types[0].codeValue);
+          const deploymentType = types[0].codeValue;
+          this.deploymentType.set(deploymentType);
+          this.original.update((value) => ({ ...value, deploymentType }));
         }
       })
       .catch((error: unknown) => {
@@ -230,18 +240,29 @@ export class ProjectDetailContentComponent {
   }
 
   onCancel(): void {
-    if (this.isNew()) {
-      this.closed.emit();
-      return;
-    }
-    if (this.hasChanges()) {
-      this.showUnsavedConfirm.set(true);
-      return;
-    }
+    this.pendingClose.set(false);
+    if (!this.isEditing()) { this.closed.emit(); return; }
+    if (this.hasChanges()) { this.showUnsavedConfirm.set(true); return; }
+    if (this.isNew()) { this.closed.emit(); return; }
     this.isEditing.set(false);
   }
 
+  onCloseRequest(): void {
+    if (this.isEditing() && this.hasChanges()) {
+      this.pendingClose.set(true);
+      this.showUnsavedConfirm.set(true);
+      return;
+    }
+    this.closed.emit();
+  }
+
   confirmDiscard(): void {
+    this.showUnsavedConfirm.set(false);
+    if (this.pendingClose()) {
+      this.pendingClose.set(false);
+      this.closed.emit();
+      return;
+    }
     const original = this.original();
     this.projectName.set(original.projectName);
     this.customerId.set(original.customerId || null);

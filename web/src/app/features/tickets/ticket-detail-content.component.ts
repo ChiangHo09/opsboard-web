@@ -6,7 +6,6 @@ import {
   ElementRef,
   inject,
   input,
-  output,
   signal,
   TemplateRef,
   viewChild,
@@ -166,7 +165,6 @@ import { PrintService } from '../../shared/services/print.service';
 })
 export class TicketDetailContentComponent {
   readonly item = input.required<TicketDetail>();
-  readonly closeClick = output<void>();
 
   readonly titleTplRef = viewChild<TemplateRef<unknown>>('titleTpl');
   readonly footerTplRef = viewChild<TemplateRef<unknown>>('footerTpl');

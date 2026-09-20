@@ -4,7 +4,6 @@ import {
   computed,
   effect,
   input,
-  output,
   signal,
 } from '@angular/core';
 import { AuditLogRow } from '../audit-log-api.service';
@@ -91,7 +90,6 @@ interface ParsedDetails {
 })
 export class AuditLogDetailContentComponent {
   readonly item = input.required<AuditLogRow>();
-  readonly saved = output<void>();
 
   readonly showRaw = signal(false);
 

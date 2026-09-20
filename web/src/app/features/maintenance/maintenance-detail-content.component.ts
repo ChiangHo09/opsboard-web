@@ -100,6 +100,7 @@ export class MaintenanceDetailContentComponent {
   saving = signal(false);
   showConfirm = signal(false);
   showUnsavedConfirm = signal(false);
+  private pendingClose = signal(false);
 
   private initialized = false;
 
@@ -117,7 +118,8 @@ export class MaintenanceDetailContentComponent {
   readonly isEditing = signal(true);
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('maintenance:update'));
 
-  private originalRow = signal<MaintenanceRow | null>(null);
+  private originalTargetGroups = '';
+  private baseline = signal<Record<string, string>>({});
 
   private keyCounter = 0;
 
@@ -126,7 +128,6 @@ export class MaintenanceDetailContentComponent {
       const row = this.item();
       if (row && !this.initialized) {
         this.initialized = true;
-        this.originalRow.set(row);
         this.initData(row);
         this.isEditing.set(false);
       } else if (!row && !this.initialized) {
@@ -180,6 +181,21 @@ export class MaintenanceDetailContentComponent {
     }
 
     this.buildTargetGroups(row.targets || [], customers);
+    this.originalTargetGroups = this.targetGroupsSnapshot();
+    this.baseline.set(this.stringSnapshot());
+  }
+
+  private stringSnapshot(): Record<string, string> {
+    return {
+      taskName: this.taskName(),
+      type: this.type(),
+      status: this.status(),
+      publicationTime: this.formatDate(this.publicationTime()),
+      taskDetail: this.taskDetail(),
+      backupStartDate: this.formatDate(this.backupStartDate()),
+      backupEndDate: this.formatDate(this.backupEndDate()),
+      backupPath: this.backupPath(),
+    };
   }
 
   private buildTargetGroups(targets: MaintenanceTarget[], customers: CustomerRow[]): void {
@@ -494,6 +510,7 @@ export class MaintenanceDetailContentComponent {
   }
 
   onCancel() {
+    this.pendingClose.set(false);
     if (!this.isEditing()) {
       this.closed.emit();
     } else if (this.hasChanges()) {
@@ -506,26 +523,50 @@ export class MaintenanceDetailContentComponent {
   }
 
   private hasChanges(): boolean {
-    const orig = this.originalRow();
-    if (!orig) return true; // new
+    const current = this.stringSnapshot();
+    const base = this.baseline();
     if (
-      this.taskName() !== (orig.taskName || '') ||
-      this.type() !== (orig.type || '') ||
-      this.status() !== (orig.status || '') ||
-      this.publicationTime() !== (orig.publicationTime || '') ||
-      this.taskDetail() !== (orig.taskDetail || '') ||
-      this.backupStartDate() !== (orig.backupStartDate || '') ||
-      this.backupEndDate() !== (orig.backupEndDate || '') ||
-      this.backupPath() !== (orig.backupPath || '')
+      current['taskName'] !== (base['taskName'] ?? '') ||
+      current['type'] !== (base['type'] ?? '') ||
+      current['status'] !== (base['status'] ?? '') ||
+      current['publicationTime'] !== (base['publicationTime'] ?? '') ||
+      current['taskDetail'] !== (base['taskDetail'] ?? '') ||
+      current['backupStartDate'] !== (base['backupStartDate'] ?? '') ||
+      current['backupEndDate'] !== (base['backupEndDate'] ?? '') ||
+      current['backupPath'] !== (base['backupPath'] ?? '')
     ) {
       return true;
     }
-    // Deep comparison of targets is complex, simply return true if we changed something
-    return true; // Simple approach for now
+    return this.targetGroupsSnapshot() !== this.originalTargetGroups;
+  }
+
+  private targetGroupsSnapshot(): string {
+    return JSON.stringify(this.targetGroups().map(g => ({
+      customerId: g.customerId,
+      serverIds: g.serverIds,
+      projectIds: g.projectIds,
+      provinceId: g.provinceId,
+      cityId: g.cityId,
+      districtId: g.districtId,
+    })));
+  }
+
+  onCloseRequest() {
+    if (this.isEditing() && this.hasChanges()) {
+      this.pendingClose.set(true);
+      this.showUnsavedConfirm.set(true);
+      return;
+    }
+    this.closed.emit();
   }
 
   confirmDiscard() {
     this.showUnsavedConfirm.set(false);
+    if (this.pendingClose()) {
+      this.pendingClose.set(false);
+      this.closed.emit();
+      return;
+    }
     const row = this.item();
     if (row) {
       this.initData(row);

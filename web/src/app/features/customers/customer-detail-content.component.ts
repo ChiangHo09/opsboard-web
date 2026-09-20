@@ -159,6 +159,7 @@ export class CustomerDetailContentComponent {
   readonly saving = signal(false);
   readonly regionsLoading = signal(false);
   readonly showUnsavedConfirm = signal(false);
+  private readonly pendingClose = signal(false);
   readonly regions = signal<ClarityRegion[]>([]);
 
   readonly customerName = signal('');
@@ -254,6 +255,7 @@ export class CustomerDetailContentComponent {
   toVal(event: Event): string { return (event.target as HTMLInputElement).value; }
 
   onCancel(): void {
+    this.pendingClose.set(false);
     if (!this.isEditing()) {
       this.closed.emit();
     } else if (this.hasChanges()) {
@@ -265,8 +267,22 @@ export class CustomerDetailContentComponent {
     }
   }
 
+  onCloseRequest(): void {
+    if (this.isEditing() && this.hasChanges()) {
+      this.pendingClose.set(true);
+      this.showUnsavedConfirm.set(true);
+      return;
+    }
+    this.closed.emit();
+  }
+
   confirmDiscard(): void {
     this.showUnsavedConfirm.set(false);
+    if (this.pendingClose()) {
+      this.pendingClose.set(false);
+      this.closed.emit();
+      return;
+    }
     this.resetForm(this.source());
     this.isEditing.set(!this.source());
     if (this.source()) this.isEditing.set(false);

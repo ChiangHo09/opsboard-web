@@ -74,6 +74,7 @@ import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.
       [exportData]="exportFn"
       [SearchFormComponent]="SearchFormType"
       [DetailContentComponent]="DetailType"
+      [fetchDetail]="fetchDetailFn"
       [detailForNew]="true"
       [initialSearchParams]="initialParams"
       [canAdd]="auth.hasPermission('changelog:create')"
@@ -179,6 +180,8 @@ export class ChangelogPageComponent {
     this.api.fetchAll(page, rowsPerPage, { ...params, id: this.jumpId() || undefined });
 
   readonly deleteFn = (id: string) => this.api.deleteById(id);
+
+  readonly fetchDetailFn = (id: string) => this.api.fetchById(id);
 
   readonly exportFn = (params: ChangelogSearchParams) =>
     this.api.export({ ...params, id: this.jumpId() || undefined });

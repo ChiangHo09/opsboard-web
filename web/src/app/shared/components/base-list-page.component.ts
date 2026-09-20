@@ -32,6 +32,14 @@ export interface SearchFormContext<T> {
   onChange: (values: T) => void;
 }
 
+export interface DetailFooterButton {
+  label: string;
+  onClick: () => void;
+  style?: 'outline' | 'primary' | 'link';
+  disabled?: () => boolean;
+  visible?: () => boolean;
+}
+
 @Component({
   selector: 'app-base-list-page',
   standalone: true,
@@ -127,7 +135,8 @@ export interface SearchFormContext<T> {
           [clrModalOpen]="showDetailPanel()"
           [clrModalSize]="'lg'"
           [clrModalClosable]="true"
-          (clrModalOpenChange)="onModalClose($event)"
+          [clrModalPreventClose]="true"
+          (clrModalAlternateClose)="onModalClose()"
         >
           <h3 class="modal-title">
             @if (detailInstance()?.titleTemplate?.()) {
@@ -151,8 +160,19 @@ export interface SearchFormContext<T> {
             @if (detailInstance()?.footerTemplate?.()) {
               <ng-container *ngTemplateOutlet="detailInstance()!.footerTemplate!()!"></ng-container>
             } @else {
-              <button type="button" class="btn btn-outline" (click)="detailInstance()?.onCancel ? detailInstance()!.onCancel!() : closeDetail()">取消</button>
+              @for (btn of detailInstance()?.secondaryButtons?.() ?? []; track btn.label) {
+                @if (btn.visible?.() ?? true) {
+                  <button type="button"
+                          class="btn"
+                          [class.btn-outline]="(btn.style ?? 'outline') === 'outline'"
+                          [class.btn-primary]="btn.style === 'primary'"
+                          [class.btn-link]="btn.style === 'link'"
+                          [disabled]="btn.disabled?.() ?? false"
+                          (click)="btn.onClick()">{{ btn.label }}</button>
+                }
+              }
               @if (detailInstance()?.isEditing?.()) {
+                <button type="button" class="btn btn-outline" (click)="detailInstance()!.onCancel!()">放弃修改</button>
                 <button type="button" class="btn btn-primary"
                         [disabled]="detailInstance()?.saving?.()"
                         (click)="detailInstance()!.onSave!()">
@@ -354,9 +374,11 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
     isNew?: () => boolean;
     canEdit?: () => boolean;
     saving?: () => boolean;
+    secondaryButtons?: () => DetailFooterButton[];
     onEdit?: () => void;
     onCancel?: () => void;
     onSave?: () => void;
+    onCloseRequest?: () => void;
   } | null>(null);
 
   private readonly notification = inject(NotificationService);
@@ -410,9 +432,11 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
           isNew?: { (): boolean };
           canEdit?: { (): boolean };
           saving?: { (): boolean };
+          secondaryButtons?: { (): DetailFooterButton[] };
           onEdit?: { (): void };
           onCancel?: { (): void };
           onSave?: { (): void };
+          onCloseRequest?: { (): void };
         };
         this.detailInstance.set({
           headerTitle: instance.headerTitle?.bind(instance),
@@ -422,9 +446,11 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
           isNew: instance.isNew?.bind(instance),
           canEdit: instance.canEdit?.bind(instance),
           saving: instance.saving?.bind(instance),
+          secondaryButtons: instance.secondaryButtons?.bind(instance),
           onEdit: instance.onEdit?.bind(instance),
           onCancel: instance.onCancel?.bind(instance),
           onSave: instance.onSave?.bind(instance),
+          onCloseRequest: instance.onCloseRequest?.bind(instance),
         });
         instance.saved?.subscribe(() => {
           this.closeDetail();
@@ -567,8 +593,13 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
     this.loadData();
   }
 
-  onModalClose(isOpen: boolean): void {
-    if (!isOpen) {
+  onModalClose(): void {
+    const inst = this.detailInstance();
+    if (inst?.onCloseRequest) {
+      inst.onCloseRequest();
+    } else if (inst?.onCancel) {
+      inst.onCancel();
+    } else {
       this.closeDetail();
     }
   }

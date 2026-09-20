@@ -235,14 +235,14 @@ export class RichTextEditorComponent implements OnDestroy {
     effect(() => {
       const val = this.content();
       if (this.editor && val !== this.editor.getHTML()) {
-        this.editor.commands.setContent(val ?? '');
+        this.editor.commands.setContent(val ?? '', { emitUpdate: false });
       }
     });
 
     effect(() => {
       const isReadonly = this.readOnly();
       if (this.editor) {
-        this.editor.setEditable(!isReadonly);
+        this.editor.setEditable(!isReadonly, false);
       }
     });
   }

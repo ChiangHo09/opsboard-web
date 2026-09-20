@@ -164,6 +164,7 @@ export class ChangelogDetailContentComponent {
 
   readonly saving = signal(false);
   readonly showUnsavedConfirm = signal(false);
+  private readonly pendingClose = signal(false);
   readonly customerName = signal('');
   readonly customerId = signal('');
   readonly projectName = signal('');
@@ -209,7 +210,7 @@ export class ChangelogDetailContentComponent {
         this.projectName.set(row.projectName || '');
         this.updateType.set(row.updateType);
         this.status.set(row.status);
-        this.updateTime.set(row.updateTime);
+        this.updateTime.set(this.formatDate(row.updateTime));
         this.updateContent.set(row.updateContent);
         this.original.set({
           customerId: String(row.customerId || ''),
@@ -218,7 +219,7 @@ export class ChangelogDetailContentComponent {
           projectName: row.projectName || '',
           updateType: row.updateType,
           status: row.status,
-          updateTime: row.updateTime,
+          updateTime: this.formatDate(row.updateTime),
           updateContent: row.updateContent,
         });
         if (row.customerId) {
@@ -311,6 +312,7 @@ export class ChangelogDetailContentComponent {
   }
 
   onCancel(): void {
+    this.pendingClose.set(false);
     if (!this.isEditing()) {
       this.closed.emit();
     } else if (this.hasChanges()) {
@@ -322,8 +324,22 @@ export class ChangelogDetailContentComponent {
     }
   }
 
+  onCloseRequest(): void {
+    if (this.isEditing() && this.hasChanges()) {
+      this.pendingClose.set(true);
+      this.showUnsavedConfirm.set(true);
+      return;
+    }
+    this.closed.emit();
+  }
+
   confirmDiscard(): void {
     this.showUnsavedConfirm.set(false);
+    if (this.pendingClose()) {
+      this.pendingClose.set(false);
+      this.closed.emit();
+      return;
+    }
     const row = this.item();
     if (row) {
       this.customerId.set(String(row.customerId || ''));
@@ -332,7 +348,7 @@ export class ChangelogDetailContentComponent {
       this.projectName.set(row.projectName || '');
       this.updateType.set(row.updateType);
       this.status.set(row.status);
-      this.updateTime.set(row.updateTime);
+      this.updateTime.set(this.formatDate(row.updateTime));
       this.updateContent.set(row.updateContent);
       if (row.customerId) {
         this.loadProjects(String(row.customerId));

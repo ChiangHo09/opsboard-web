@@ -111,6 +111,7 @@ export class VersionLogDetailContentComponent {
 
   readonly saving = signal(false);
   readonly showUnsavedConfirm = signal(false);
+  private readonly pendingClose = signal(false);
 
   readonly formVersion = signal('Build ');
   readonly formBuildDate = signal(today());
@@ -160,6 +161,7 @@ export class VersionLogDetailContentComponent {
   }
 
   onCancel(): void {
+    this.pendingClose.set(false);
     if (!this.isEditing()) {
       this.closed.emit();
     } else if (this.hasChanges()) {
@@ -171,8 +173,22 @@ export class VersionLogDetailContentComponent {
     }
   }
 
+  onCloseRequest(): void {
+    if (this.isEditing() && this.hasChanges()) {
+      this.pendingClose.set(true);
+      this.showUnsavedConfirm.set(true);
+      return;
+    }
+    this.closed.emit();
+  }
+
   confirmDiscard(): void {
     this.showUnsavedConfirm.set(false);
+    if (this.pendingClose()) {
+      this.pendingClose.set(false);
+      this.closed.emit();
+      return;
+    }
     const row = this.item();
     if (row) {
       this.formVersion.set(row.version || 'Build ');
