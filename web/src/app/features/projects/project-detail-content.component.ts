@@ -10,9 +10,9 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
-import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { SearchableComboboxComponent } from '../../shared/components/searchable-combobox.component';
+import { CustomSelectComponent } from '../../shared/components/custom-select.component';
 import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
 import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
@@ -29,9 +29,9 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
   imports: [
     FormsModule,
     ClrInputModule,
-    ClrSelectModule,
     ClrFormsModule,
     SearchableComboboxComponent,
+    CustomSelectComponent,
     RichTextEditorComponent,
     UnsavedChangesModalComponent,
   ],
@@ -87,20 +87,20 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
           placeholder="搜索客户..."
         ></app-searchable-combobox>
 
-        <clr-select-container>
-          <label>部署类型{{ isEditing() ? ' *' : '' }}</label>
-          <select
-            clrSelect
-            [disabled]="!isEditing()"
-            [value]="deploymentType()"
-            (change)="deploymentType.set(toSelectVal($event))"
-          >
-            <option value="">请选择</option>
-            @for (type of deploymentTypes(); track type.codeValue) {
-              <option [value]="type.codeValue">{{ type.codeLabel }}</option>
-            }
-          </select>
-        </clr-select-container>
+        <div class="clr-form-control custom-field">
+          <label class="clr-control-label">部署类型{{ isEditing() ? ' *' : '' }}</label>
+          <div class="clr-control-container">
+            <app-custom-select
+              [options]="deploymentTypes()"
+              valueKey="codeValue"
+              labelKey="codeLabel"
+              [value]="deploymentType()"
+              (valueChange)="deploymentType.set($event)"
+              [disabled]="!isEditing()"
+              placeholder="请选择"
+            ></app-custom-select>
+          </div>
+        </div>
 
         <!-- 第 3 行：项目描述（富文本编辑器，fill 模式自适应撑满剩余高度） -->
         <div class="clr-form-control custom-field full-width rtf-container">
@@ -217,10 +217,6 @@ export class ProjectDetailContentComponent {
 
   toVal(event: Event): string {
     return (event.target as HTMLInputElement).value;
-  }
-
-  toSelectVal(event: Event): string {
-    return (event.target as HTMLSelectElement).value;
   }
 
   onCustomerChange(id: string | null): void {
