@@ -11,7 +11,6 @@ import { TooltipCellComponent } from '../../shared/components/tooltip-cell.compo
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
 import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 import { GoNullTimePipe } from '../../shared/pipes/go-null-time.pipe';
-import { StripHtmlPipe } from '../../shared/pipes/strip-html.pipe';
 import { handleAsyncError } from '../../shared/utils/error-handler';
 
 @Component({
@@ -24,7 +23,6 @@ import { handleAsyncError } from '../../shared/utils/error-handler';
     RowActionsComponent,
     RowActionButtonComponent,
     GoNullTimePipe,
-    StripHtmlPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
@@ -92,7 +90,7 @@ import { handleAsyncError } from '../../shared/utils/error-handler';
     </ng-template>
 
     <ng-template #contentTpl let-row>
-      <app-tooltip-cell [content]="(row.content | stripHtml) || '-'" />
+      <app-tooltip-cell [content]="row.content" [isHtml]="true" />
     </ng-template>
 
     <ng-template #timeTpl let-row>
@@ -147,9 +145,9 @@ export class TodosPageComponent implements AfterViewInit {
   ngAfterViewInit(): void {
     this.columns = [
       { id: 'customerName', label: '客户名称', field: 'customerName', width: '22%' },
-      { id: 'content', label: '待办内容', template: this.contentTpl },
+      { id: 'status', label: '完成状态', template: this.statusTpl, width: '12%' },
       { id: 'createdAt', label: '创建时间', template: this.timeTpl, width: '16%' },
-      { id: 'status', label: '完成状态', template: this.statusTpl, width: '12%' }
+      { id: 'content', label: '待办内容', template: this.contentTpl }
     ];
   }
 
