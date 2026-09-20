@@ -62,6 +62,21 @@ type PaginatedCustomersResult struct {
 	Data  []entity.CustomerWithDetails `json:"data"`
 }
 
+// --- Todo ---
+
+// TodoSearchParams 用于待办事项管理相关接口的复合查询参数
+type TodoSearchParams struct {
+	CustomerId   uint   `json:"customerId"`
+	CustomerName string `json:"customerName"`
+	Status       string `json:"status"`
+}
+
+// PaginatedTodosResult 封装分页返回的待办事项列表结果集
+type PaginatedTodosResult struct {
+	Total int                      `json:"total"`
+	Data  []entity.TodoWithDetails `json:"data"`
+}
+
 // --- Server ---
 
 // ServerSearchParams 封装服务器列表搜索时的多维度过滤参数

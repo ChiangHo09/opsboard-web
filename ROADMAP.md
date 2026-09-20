@@ -18,7 +18,8 @@
 
 ## 已完成
 
-* 后端分层架构：controller → service → logic → dao → model，含 auth / ticket / customer / server / project / maintenance / audit / permission / sys\_code / version\_log / changelog / dashboard 等模块。
+* 后端分层架构：controller → service → logic → dao → model，含 auth / ticket / customer / server / project / maintenance / audit / permission / sys\_code / version\_log / changelog / dashboard / todo 等模块。
+* 待办事项（Todos）模块全栈落地：2026-09-20 20:44 完成数据库结构设计（`todos` 表，乐观锁 `version`，外键级联，`permissions` 新增 `menu:todos` 及 `todo:*` 细粒度操作权限，`test_data.sql` 注入测试数据）；GoFrame 后端手写对齐 CLI 的 DAO/Entity/DO 映射，完成 controller / service / logic 分层及 `/api/todos` 增删改查与状态快捷切换接口（通过 `go vet` 与 `go build`）；Angular 前端使用全部公共组件（`BaseListPageComponent`、`DataTableComponent`、`RegionCascaderComponent`、`SearchableComboboxComponent`、`CustomSelectComponent`、`RichTextEditorComponent`、`UnsavedChangesModalComponent`）实现列表与详情（省市区第一行均分、第二行客户+创建时间+状态三等分、第三行富文本编辑器利用剩余空间撑满、禁用翻页），并通过 `ng build` 生产构建。
 
 * 安全相关：JWT 授权、密码加密、限流、操作日志、权限校验中间件，及对应测试。（CSRF 中间件已实现但当前停用：系统纯 JWT Header 认证 + CORS 禁用 Cookie 凭据，天然免疫传统 CSRF；`server.debug` 开关随之不再影响任何安全防护，仅作兼容保留。）
 

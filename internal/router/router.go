@@ -204,6 +204,38 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			})
 		}
 
+		// 待办事项管理
+		todos := api.Group("/todos")
+		todos.Middleware(serviceMiddleware.AuthMiddleware)
+		todos.Middleware(middleware.OperationLog)
+		{
+			// Read
+			todos.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("todo:view"))
+				g.GET("/list", controller.GetTodoList)
+			})
+			todos.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresAnyPermission("todo:view_detail", "todo:view"))
+				g.GET("/:id", controller.GetTodoByID)
+			})
+			// Create
+			todos.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("todo:create"))
+				g.POST("/", controller.CreateTodo)
+			})
+			// Update
+			todos.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("todo:update"))
+				g.PUT("/:id", controller.UpdateTodo)
+				g.PUT("/:id/status", controller.ToggleTodoStatus)
+			})
+			// Delete
+			todos.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("todo:delete"))
+				g.DELETE("/:id", controller.DeleteTodo)
+			})
+		}
+
 		// 项目管理
 		projects := api.Group("/projects")
 		projects.Middleware(serviceMiddleware.AuthMiddleware)

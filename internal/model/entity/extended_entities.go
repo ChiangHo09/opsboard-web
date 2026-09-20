@@ -59,6 +59,14 @@ type CustomerWithDetails struct {
 	RegionName string `json:"regionName" orm:"region_name"`
 }
 
+// TodoWithDetails 扩展 Todos 实体，包含关联的客户与地区信息。
+type TodoWithDetails struct {
+	Todos
+	CustomerName string `json:"customerName" orm:"customer_name"`
+	RegionCode   string `json:"regionCode"   orm:"region_code"`
+	RegionName   string `json:"regionName"   orm:"region_name"`
+}
+
 // ProjectWithDetails 扩展 Projects 实体，包含关联的客户名称。
 type ProjectWithDetails struct {
 	Projects

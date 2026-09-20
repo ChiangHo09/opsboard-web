@@ -6,6 +6,7 @@ DROP VIEW IF EXISTS v_tickets;
 
 -- 删除表
 DROP TABLE IF EXISTS tickets; -- 确认删除
+DROP TABLE IF EXISTS todos;
 DROP TABLE IF EXISTS changelogs;
 DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS user_roles; -- [New]
@@ -262,6 +263,23 @@ CREATE TABLE audit_logs
 ) engine = InnoDB
   default charset = utf8mb4 comment = '系统操作日志表';
 
+-- 待办事项表
+CREATE TABLE todos
+(
+    todo_id     int unsigned auto_increment primary key comment '待办事项ID',
+    customer_id int unsigned                       not null comment '关联客户ID',
+    content     longtext                           not null comment '待办内容 (富文本HTML)',
+    status      varchar(50)  default 'pending'     not null comment '完成状态 (pending: 待办, completed: 已完成)',
+    created_at  datetime     default current_timestamp not null comment '创建时间',
+    updated_at  datetime                           null on update current_timestamp comment '更新时间',
+    version     int          default 0             not null comment '乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测',
+    constraint fk_todos_customer foreign key (customer_id) references customers (customer_id) on delete cascade,
+    index idx_todos_customer_id (customer_id),
+    index idx_todos_status (status),
+    index idx_todos_created_at (created_at)
+) engine = InnoDB
+  default charset = utf8mb4 comment = '待办事项表';
+
 -- 更新日志表
 CREATE TABLE changelogs
 (
@@ -388,6 +406,7 @@ VALUES
 ('perm-m-008', 'menu:projects', '项目信息', 'MENU', null, 'menu_access', '菜单导航访问权', '/app/projects'),
 ('perm-m-009', 'menu:stats', '统计信息', 'MENU', null, 'menu_access', '菜单导航访问权', '/app/stats'),
 ('perm-m-010', 'menu:labs', '实验性功能', 'MENU', null, 'menu_access', '菜单导航访问权', '/app/labs'),
+('perm-m-011', 'menu:todos', '待办事项', 'MENU', null, 'menu_access', '菜单导航访问权', '/app/todos'),
 
 -- [二级] 设置中心 - 子项 (隶属于 系统设置)
 ('perm-s-001', 'settings:user', '用户管理Tab', 'MENU', 'perm-m-004', 'settings_tabs', '设置中心 - 功能标签', null),
@@ -449,6 +468,13 @@ VALUES
  null),
 ('perm-cust-004', 'customer:delete', '删除客户信息', 'BUTTON', 'perm-m-007', 'customer_actions', '客户模块 - 操作权',
  null),
+
+-- [二级] 待办事项操作
+('perm-todo-000', 'todo:view', '查看待办列表', 'BUTTON', 'perm-m-011', 'todo_actions', '待办模块 - 操作权', null),
+('perm-todo-001', 'todo:view_detail', '查看待办详情', 'BUTTON', 'perm-m-011', 'todo_actions', '待办模块 - 操作权', null),
+('perm-todo-002', 'todo:create', '新增待办事项', 'BUTTON', 'perm-m-011', 'todo_actions', '待办模块 - 操作权', null),
+('perm-todo-003', 'todo:update', '修改待办事项', 'BUTTON', 'perm-m-011', 'todo_actions', '待办模块 - 操作权', null),
+('perm-todo-004', 'todo:delete', '删除待办事项', 'BUTTON', 'perm-m-011', 'todo_actions', '待办模块 - 操作权', null),
 
 -- [二级] 项目操作
 ('perm-proj-000', 'project:view', '查看项目列表', 'BUTTON', 'perm-m-008', 'project_actions', '项目模块 - 操作权', null),
@@ -516,9 +542,10 @@ WHERE code IN (
     'menu:dashboard',
     'menu:servers', 'menu:tickets', 'menu:changelog',
     'menu:maintenance', 'menu:customers', 'menu:projects',
-    'menu:stats',
+    'menu:stats', 'menu:todos',
     'server:view', 'server:view_detail',
     'customer:view', 'customer:view_detail',
+    'todo:view', 'todo:view_detail',
     'project:view', 'project:view_detail',
     'changelog:view', 'changelog:view_detail',
     'maintenance:view', 'maintenance:view_detail',

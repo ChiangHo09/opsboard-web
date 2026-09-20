@@ -19,6 +19,7 @@ import (
 	_ "opsboard-backend/internal/logic/server"
 	_ "opsboard-backend/internal/logic/sys_code"
 	_ "opsboard-backend/internal/logic/ticket"
+	_ "opsboard-backend/internal/logic/todo"
 	_ "opsboard-backend/internal/logic/user"
 	_ "opsboard-backend/internal/logic/version_log"
 )
