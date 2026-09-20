@@ -45,7 +45,7 @@ func (s *sSysCode) GetSysCodeByType(ctx context.Context, codeType string) ([]ent
 	var codesList []entity.SysCode
 	err := dao.SysCode.Ctx(ctx).
 		Where(dao.SysCode.Columns().CodeType, codeType).
-		Where(dao.SysCode.Columns().Status, "0").
+		Where(dao.SysCode.Columns().Status, "1").
 		OrderAsc(dao.SysCode.Columns().Sort).
 		Scan(&codesList)
 

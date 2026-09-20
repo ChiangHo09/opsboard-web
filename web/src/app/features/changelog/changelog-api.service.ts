@@ -9,7 +9,9 @@ export interface ChangelogRow {
   projectId: string;
   projectName: string;
   updateType: string;
+  updateTypeName?: string;
   status: string;
+  statusName?: string;
   updateTime: string;
   updateContent: string;
   version?: number;
@@ -80,7 +82,9 @@ export class ChangelogApiService {
               projectId: String(r.projectId ?? ''),
               projectName: r.projectName ?? r.project_name ?? '',
               updateType: r.updateType ?? r.update_type ?? '',
+              updateTypeName: (r as Record<string, unknown>)['updateTypeName'] as string ?? (r as Record<string, unknown>)['update_type_name'] as string ?? '',
               status: r.status ?? '',
+              statusName: (r as Record<string, unknown>)['statusName'] as string ?? (r as Record<string, unknown>)['status_name'] as string ?? '',
               updateTime: r.updateTime ?? r.update_time ?? '',
               updateContent: r.updateContent ?? r.update_content ?? '',
             }))

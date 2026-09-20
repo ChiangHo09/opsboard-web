@@ -57,7 +57,8 @@ func (s *sProject) GetPaginatedProjects(ctx context.Context, page, pageSize int,
 	total = count
 
 	err = m.
-		Fields("p.*, c."+dao.Customers.Columns().CustomerName).
+		LeftJoin(dao.SysCode.Table()+" sc_type", "sc_type.code_type = 'project_deployment_type' AND sc_type.code_value = p."+dao.Projects.Columns().DeploymentType).
+		Fields("p.*, c."+dao.Customers.Columns().CustomerName+", sc_type.code_label as deployment_type_name").
 		Page(page, pageSize).
 		Order("p." + dao.Projects.Columns().CreatedAt + " DESC").
 		Scan(&projects)
@@ -80,7 +81,8 @@ func (s *sProject) GetProjectByID(ctx context.Context, id string) (*entity.Proje
 	var project entity.ProjectWithDetails
 	err := dao.Projects.Ctx(ctx).As("p").
 		LeftJoin(dao.Customers.Table()+" c", "p."+dao.Projects.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId).
-		Fields("p.*, c."+dao.Customers.Columns().CustomerName).
+		LeftJoin(dao.SysCode.Table()+" sc_type", "sc_type.code_type = 'project_deployment_type' AND sc_type.code_value = p."+dao.Projects.Columns().DeploymentType).
+		Fields("p.*, c."+dao.Customers.Columns().CustomerName+", sc_type.code_label as deployment_type_name").
 		Where("p."+dao.Projects.Columns().ProjectId, id).
 		Scan(&project)
 

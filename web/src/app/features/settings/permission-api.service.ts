@@ -117,7 +117,7 @@ function adaptRole(r: BackendRoleRow): RoleRow {
     roleId: r.roleId ?? r.role_id ?? '',
     code: r.code ?? '',
     name: r.name ?? '',
-    status: r.status ?? 1,
+    status: r.status !== undefined && r.status !== null ? Number(r.status) : 1,
     createdAt: r.createdAt ?? r.created_at,
     updatedAt: r.updatedAt ?? r.updated_at,
   };

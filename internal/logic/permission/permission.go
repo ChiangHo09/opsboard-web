@@ -108,7 +108,7 @@ func (s *sPermission) loadUserPermissions(ctx context.Context, userId string) ([
 	var roles []entity.Roles
 	err = dao.Roles.Ctx(ctx).
 		WhereIn(dao.Roles.Columns().RoleId, roleIds).
-		Where(dao.Roles.Columns().Status, "0").
+		Where(dao.Roles.Columns().Status, "1").
 		Scan(&roles)
 	if err == nil && len(roles) > 0 {
 		for _, r := range roles {
@@ -340,7 +340,7 @@ func (s *sPermission) CreateRole(ctx context.Context, code, name string) error {
 			RoleId: roleId,
 			Code:   code,
 			Name:   name,
-			Status: "0", // Default enabled (sys_status: 0)
+			Status: "1", // Default enabled (sys_status: 1)
 		}).Insert()
 		return err
 	})

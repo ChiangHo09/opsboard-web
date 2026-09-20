@@ -1,7 +1,9 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   inject,
+  ViewChild,
   viewChild,
   TemplateRef,
   effect,
@@ -48,7 +50,7 @@ import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.
       [canDelete]="auth.hasPermission('maintenance:delete')"
       [canViewDetail]="auth.hasPermission('maintenance:view_detail')"
       [canExport]="auth.hasPermission('maintenance:export')"
-      [actionColumnTemplate]="rowActionsTpl()"
+      [actionColumnTemplate]="rowActionsTpl"
       [filterBar]="jumpFilterTpl"
     />
 
@@ -96,7 +98,7 @@ import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.
     :host { display: block; }
   `],
 })
-export class MaintenancePageComponent {
+export class MaintenancePageComponent implements AfterViewInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(MaintenanceApiService);
   private readonly route = inject(ActivatedRoute);
@@ -111,10 +113,10 @@ export class MaintenancePageComponent {
   /** 待触发的新建弹窗 */
   readonly pendingNew = signal(false);
 
-  readonly rowActionsTpl = viewChild<TemplateRef<{ $implicit: MaintenanceRow }>>('actionsTpl');
-  readonly rowStatusTpl = viewChild<TemplateRef<{ $implicit: MaintenanceRow }>>('statusTpl');
-  readonly rowTypeTpl = viewChild<TemplateRef<{ $implicit: MaintenanceRow }>>('typeTpl');
-  readonly rowTimeTpl = viewChild<TemplateRef<{ $implicit: MaintenanceRow }>>('timeTpl');
+  @ViewChild('actionsTpl', { static: true }) rowActionsTpl!: TemplateRef<{ $implicit: MaintenanceRow }>;
+  @ViewChild('statusTpl', { static: true }) rowStatusTpl!: TemplateRef<{ $implicit: MaintenanceRow }>;
+  @ViewChild('typeTpl', { static: true }) rowTypeTpl!: TemplateRef<{ $implicit: MaintenanceRow }>;
+  @ViewChild('timeTpl', { static: true }) rowTimeTpl!: TemplateRef<{ $implicit: MaintenanceRow }>;
   readonly listPage = viewChild(BaseListPageComponent);
 
   readonly initialParams: MaintenanceSearchParams = {
@@ -125,15 +127,7 @@ export class MaintenancePageComponent {
     endTime: ''
   };
 
-  readonly columns: DataGridColumn<MaintenanceRow>[] = [
-    { id: 'regionName', label: '地区', field: 'regionName', width: '18%' },
-    { id: 'customerName', label: '客户名称', field: 'customerName', width: '18%' },
-    { id: 'target', label: '目标对象', field: 'target', width: '12%' },
-    { id: 'type', label: '类型', width: '8%' },
-    { id: 'status', label: '状态', width: '8%' },
-    { id: 'publicationTime', label: '发布时间', width: '10%' },
-    { id: 'taskName', label: '详情', field: 'taskName' }
-  ];
+  columns: DataGridColumn<MaintenanceRow>[] = [];
 
   readonly fetchPageFn = (page: number, rowsPerPage: number, params: MaintenanceSearchParams) =>
     this.api.fetchAll(page, rowsPerPage, { ...params, id: this.jumpId() || undefined });
@@ -176,24 +170,18 @@ export class MaintenancePageComponent {
         }, 0);
       }
     });
+  }
 
-    effect(() => {
-      const s = this.rowStatusTpl();
-      const t = this.rowTypeTpl();
-      const p = this.rowTimeTpl();
-      if (s) {
-        const col = this.columns.find(c => c.id === 'status');
-        if (col) col.template = s;
-      }
-      if (t) {
-        const col = this.columns.find(c => c.id === 'type');
-        if (col) col.template = t;
-      }
-      if (p) {
-        const col = this.columns.find(c => c.id === 'publicationTime');
-        if (col) col.template = p;
-      }
-    });
+  ngAfterViewInit(): void {
+    this.columns = [
+      { id: 'regionName', label: '地区', field: 'regionName', width: '18%' },
+      { id: 'customerName', label: '客户名称', field: 'customerName', width: '18%' },
+      { id: 'target', label: '目标对象', field: 'target', width: '12%' },
+      { id: 'type', label: '类型', width: '8%', template: this.rowTypeTpl },
+      { id: 'status', label: '状态', width: '8%', template: this.rowStatusTpl },
+      { id: 'publicationTime', label: '发布时间', width: '10%', template: this.rowTimeTpl },
+      { id: 'taskName', label: '详情', field: 'taskName' }
+    ];
   }
 
   async toggleStatus(row: MaintenanceRow): Promise<void> {

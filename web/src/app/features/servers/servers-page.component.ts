@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, TemplateRef, ViewChild, viewChild, effect, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, TemplateRef, ViewChild, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { BaseListPageComponent, DataGridColumn } from '../../shared/components/base-list-page.component';
 import { TooltipCellComponent } from '../../shared/components/tooltip-cell.component';
@@ -30,11 +30,11 @@ import { RowActionButtonComponent } from '../../shared/components/row-action-but
     </ng-template>
 
     <ng-template #statusTpl let-row>
-      <span class="label" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+      <span class="label" [class]="statusClass(row)">{{ statusLabel(row) }}</span>
     </ng-template>
 
     <ng-template #roleTpl let-row>
-      <app-tooltip-cell [content]="roleLabel(row.role)" />
+      <app-tooltip-cell [content]="roleLabel(row)" />
     </ng-template>
 
     <ng-template #noteTpl let-row>
@@ -60,14 +60,14 @@ import { RowActionButtonComponent } from '../../shared/components/row-action-but
     />
   `
 })
-export class ServersPageComponent {
+export class ServersPageComponent implements AfterViewInit {
   readonly auth = inject(AuthService);
   private readonly serversApi = inject(ServersApiService);
   private readonly sysCodeApi = inject(SysCodeApiService);
 
-  readonly rowStatusTpl = viewChild<TemplateRef<{ $implicit: ServerRow }>>('statusTpl');
-  readonly rowRoleTpl = viewChild<TemplateRef<{ $implicit: ServerRow }>>('roleTpl');
-  readonly rowNoteTpl = viewChild<TemplateRef<{ $implicit: ServerRow }>>('noteTpl');
+  @ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<{ $implicit: ServerRow }>;
+  @ViewChild('roleTpl', { static: true }) roleTpl!: TemplateRef<{ $implicit: ServerRow }>;
+  @ViewChild('noteTpl', { static: true }) noteTpl!: TemplateRef<{ $implicit: ServerRow }>;
 
   readonly SearchFormType = ServersSearchFormComponent;
   readonly DetailType = ServerDetailContentComponent;
@@ -75,14 +75,7 @@ export class ServersPageComponent {
   private statusMap = new Map<string, SysCodeRow>();
   private roleMap = new Map<string, SysCodeRow>();
 
-  readonly columns: DataGridColumn<ServerRow>[] = [
-    { id: 'serverName', label: '服务器名称', field: 'serverName', width: '20%' },
-    { id: 'status', label: '状态', field: 'status', width: '8%' },
-    { id: 'customerName', label: '所属客户', field: 'customerName', width: '20%' },
-    { id: 'ip', label: 'IP 地址', field: 'ip', width: '12%' },
-    { id: 'role', label: '角色', field: 'role', width: '8%' },
-    { id: 'note', label: '使用备注', field: 'note' }
-  ];
+  columns: DataGridColumn<ServerRow>[] = [];
 
   constructor() {
     this.sysCodeApi.getByType('sys_status').then((items) => {
@@ -91,36 +84,39 @@ export class ServersPageComponent {
     this.sysCodeApi.getByType('server_role').then((items) => {
       this.roleMap = new Map(items.map((item) => [item.codeValue, item]));
     });
-
-    effect(() => {
-      const s = this.rowStatusTpl();
-      const r = this.rowRoleTpl();
-      const n = this.rowNoteTpl();
-      
-      if (s) {
-        const col = this.columns.find(c => c.id === 'status');
-        if (col) col.template = s;
-      }
-      if (r) {
-        const col = this.columns.find(c => c.id === 'role');
-        if (col) col.template = r;
-      }
-      if (n) {
-        const col = this.columns.find(c => c.id === 'note');
-        if (col) col.template = n;
-      }
-    });
   }
 
-  statusLabel(value: string): string { return (this.statusMap.get(value)?.codeLabel ?? value) || '-'; }
-  roleLabel(value: string): string { return (this.roleMap.get(value)?.codeLabel ?? value) || '-'; }
-  statusClass(value: string): string {
-    const listClass = this.statusMap.get(value)?.listClass;
+  ngAfterViewInit(): void {
+    this.columns = [
+      { id: 'serverName', label: '服务器名称', field: 'serverName', width: '20%' },
+      { id: 'status', label: '状态', width: '8%', template: this.statusTpl },
+      { id: 'customerName', label: '所属客户', field: 'customerName', width: '20%' },
+      { id: 'ip', label: 'IP 地址', field: 'ip', width: '12%' },
+      { id: 'role', label: '角色', width: '8%', template: this.roleTpl },
+      { id: 'note', label: '使用备注', template: this.noteTpl }
+    ];
+  }
+
+  statusLabel(row: ServerRow): string {
+    if (row.statusName) return row.statusName;
+    const code = this.statusMap.get(row.status)?.codeLabel;
+    if (code) return code;
+    return row.status === '1' || row.status === '启用' ? '启用' : (row.status === '0' || row.status === '停用' ? '停用' : (row.status || '-'));
+  }
+
+  roleLabel(row: ServerRow): string {
+    if (row.roleName) return row.roleName;
+    return (this.roleMap.get(row.role)?.codeLabel ?? row.role) || '-';
+  }
+
+  statusClass(row: ServerRow): string {
+    const listClass = this.statusMap.get(row.status)?.listClass;
     if (listClass) {
       return `label-${listClass}`;
     }
-    return value === '0' || value === '启用' ? 'label-success' : (value === '1' || value === '停用' ? 'label-danger' : 'label-default');
+    return row.status === '1' || row.status === '启用' ? 'label-success' : 'label-danger';
   }
+
   readonly fetchPageFn = (page: number, rowsPerPage: number, params: ServerSearchParams) => this.serversApi.fetchAll(page, rowsPerPage, params);
   readonly deleteFn = (id: string) => this.serversApi.deleteById(id);
   readonly fetchDetailFn = (id: string) => this.serversApi.fetchById(id);

@@ -1,7 +1,9 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   inject,
+  ViewChild,
   viewChild,
   TemplateRef,
   effect,
@@ -21,6 +23,7 @@ import { StripHtmlPipe } from '../../shared/pipes/strip-html.pipe';
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
 import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.component';
+import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 
 @Component({
   selector: 'app-changelog-page',
@@ -83,13 +86,19 @@ import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.
       [canExport]="auth.hasPermission('changelog:export')"
     />
 
+    <ng-template #updateTypeTpl let-row>
+      <span class="label" [class]="getUpdateTypeClass(row.updateType)">
+        {{ row.updateTypeName || getUpdateTypeLabel(row.updateType) }}
+      </span>
+    </ng-template>
+
     <ng-template #statusTpl let-row>
       @if (row.status === '完成') {
         <span class="label label-success">完成</span>
       } @else if (row.status === '挂起') {
         <span class="label label-warning">挂起</span>
       } @else {
-        <span class="label">{{ row.status || '未知' }}</span>
+        <span class="label">{{ row.statusName || row.status || '未知' }}</span>
       }
     </ng-template>
 
@@ -113,9 +122,10 @@ import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.
     }
   `],
 })
-export class ChangelogPageComponent {
+export class ChangelogPageComponent implements AfterViewInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(ChangelogApiService);
+  private readonly sysCodeApi = inject(SysCodeApiService);
   private readonly notification = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -138,10 +148,13 @@ export class ChangelogPageComponent {
     }).catch((err) => handleAsyncError(err, this.notification));
   }
 
-  readonly rowStatusTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('statusTpl');
-  readonly rowTimeTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('timeTpl');
-  readonly rowContentTpl = viewChild<TemplateRef<{ $implicit: ChangelogRow }>>('contentTpl');
+  @ViewChild('updateTypeTpl', { static: true }) updateTypeTpl!: TemplateRef<{ $implicit: ChangelogRow }>;
+  @ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<{ $implicit: ChangelogRow }>;
+  @ViewChild('timeTpl', { static: true }) timeTpl!: TemplateRef<{ $implicit: ChangelogRow }>;
+  @ViewChild('contentTpl', { static: true }) contentTpl!: TemplateRef<{ $implicit: ChangelogRow }>;
   readonly listPage = viewChild(BaseListPageComponent);
+
+  private typeMap = new Map<string, SysCodeRow>();
 
   readonly initialParams: ChangelogSearchParams = {
     customerName: '',
@@ -152,13 +165,7 @@ export class ChangelogPageComponent {
     updateContent: ''
   };
 
-  readonly columns: DataGridColumn<ChangelogRow>[] = [
-    { id: 'customerName', label: '客户名称', field: 'customerName', width: '22%' },
-    { id: 'updateType', label: '更新类型', field: 'updateType', width: '12%' },
-    { id: 'status', label: '状态', width: '10%' },
-    { id: 'updateTime', label: '发布时间', width: '14%' },
-    { id: 'updateContent', label: '更新内容' }
-  ];
+  columns: DataGridColumn<ChangelogRow>[] = [];
 
   readonly fetchPageFn = (page: number, rowsPerPage: number, params: ChangelogSearchParams) =>
     this.api.fetchAll(page, rowsPerPage, { ...params, id: this.jumpId() || undefined });
@@ -179,6 +186,10 @@ export class ChangelogPageComponent {
   }
 
   constructor() {
+    this.sysCodeApi.getByType('changelog_type').then((items) => {
+      this.typeMap = new Map(items.map((item) => [item.codeValue, item]));
+    });
+
     this.route.queryParams.subscribe((params) => {
       const j = params['jumpId'];
       if (j) {
@@ -202,23 +213,27 @@ export class ChangelogPageComponent {
         }, 0);
       }
     });
+  }
 
-    effect(() => {
-      const tpl = this.rowStatusTpl();
-      const tpls = this.rowTimeTpl();
-      const ct = this.rowContentTpl();
-      if (tpl) {
-        const col = this.columns.find(c => c.id === 'status');
-        if (col) col.template = tpl;
-      }
-      if (tpls) {
-        const col = this.columns.find(c => c.id === 'updateTime');
-        if (col) col.template = tpls;
-      }
-      if (ct) {
-        const col = this.columns.find(c => c.id === 'updateContent');
-        if (col) col.template = ct;
-      }
-    });
+  ngAfterViewInit(): void {
+    this.columns = [
+      { id: 'customerName', label: '客户名称', field: 'customerName', width: '22%' },
+      { id: 'updateType', label: '更新类型', width: '12%', template: this.updateTypeTpl },
+      { id: 'status', label: '状态', width: '10%', template: this.statusTpl },
+      { id: 'updateTime', label: '发布时间', width: '14%', template: this.timeTpl },
+      { id: 'updateContent', label: '更新内容', template: this.contentTpl }
+    ];
+  }
+
+  getUpdateTypeLabel(value: string): string {
+    return this.typeMap.get(value)?.codeLabel || value || '未设置';
+  }
+
+  getUpdateTypeClass(value: string): string {
+    const listClass = this.typeMap.get(value)?.listClass;
+    if (listClass) {
+      return `label-${listClass}`;
+    }
+    return 'label-default';
   }
 }

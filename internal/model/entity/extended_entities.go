@@ -65,12 +65,14 @@ type TodoWithDetails struct {
 	CustomerName string `json:"customerName" orm:"customer_name"`
 	RegionCode   string `json:"regionCode"   orm:"region_code"`
 	RegionName   string `json:"regionName"   orm:"region_name"`
+	StatusName   string `json:"statusName"   orm:"status_name"`
 }
 
-// ProjectWithDetails 扩展 Projects 实体，包含关联的客户名称。
+// ProjectWithDetails 扩展 Projects 实体，包含关联的客户名称和部署类型名称。
 type ProjectWithDetails struct {
 	Projects
-	CustomerName string `json:"customerName" orm:"customer_name"`
+	CustomerName       string `json:"customerName"       orm:"customer_name"`
+	DeploymentTypeName string `json:"deploymentTypeName" orm:"deployment_type_name"`
 }
 
 // SysCodeTypeItem 用于存储去重后的代码类型及其名称

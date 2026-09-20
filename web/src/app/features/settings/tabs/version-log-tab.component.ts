@@ -1,8 +1,10 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
   TemplateRef,
+  ViewChild,
   effect,
   inject,
   signal,
@@ -220,7 +222,7 @@ import { VersionLogDetailContentComponent } from './version-log-detail-content.c
     </ng-template>
   `,
 })
-export class VersionLogTabComponent {
+export class VersionLogTabComponent implements AfterViewInit {
   private readonly api = inject(VersionLogApiService);
   private readonly auth = inject(AuthService);
   private readonly notification = inject(NotificationService);
@@ -228,7 +230,7 @@ export class VersionLogTabComponent {
 
   readonly searchFormContainer = viewChild<ViewContainerRef>('searchFormContainer');
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
-  readonly logContentTpl = viewChild<TemplateRef<{ $implicit: VersionLogRow }>>('logContentTpl');
+  @ViewChild('logContentTpl', { static: true }) logContentTpl!: TemplateRef<{ $implicit: VersionLogRow }>;
 
   readonly rows = signal<VersionLogRow[]>([]);
   readonly totalItems = signal(0);
@@ -251,20 +253,9 @@ export class VersionLogTabComponent {
   private detailRef?: ComponentRef<VersionLogDetailContentComponent>;
   private detailSub: Subscription | null = null;
 
-  readonly columns: DataGridColumn<VersionLogRow>[] = [
-    { id: 'version', label: '版本号', field: 'version', width: '15%' },
-    { id: 'buildDate', label: '构建日期', field: 'buildDate', width: '18%' },
-    { id: 'logContent', label: '日志', template: undefined },
-  ];
+  columns: DataGridColumn<VersionLogRow>[] = [];
 
   constructor() {
-    effect(() => {
-      const tpl = this.logContentTpl();
-      if (tpl && this.columns[2].template !== tpl) {
-        this.columns[2].template = tpl;
-      }
-    });
-
     effect(() => {
       const container = this.searchFormContainer();
       if (container && !this.searchFormRef) {
@@ -297,6 +288,14 @@ export class VersionLogTabComponent {
 
     this.registerActions();
     this.loadData();
+  }
+
+  ngAfterViewInit(): void {
+    this.columns = [
+      { id: 'version', label: '版本号', field: 'version', width: '15%' },
+      { id: 'buildDate', label: '构建日期', field: 'buildDate', width: '18%' },
+      { id: 'logContent', label: '日志', template: this.logContentTpl },
+    ];
   }
 
   readonly canCreate = () => this.auth.hasPermission('version_log:create');

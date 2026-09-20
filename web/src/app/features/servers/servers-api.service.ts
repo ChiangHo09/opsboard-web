@@ -8,8 +8,10 @@ export interface ServerRow {
   serverName: string;
   ip: string;
   role: string;
+  roleName?: string;
   note: string;
   status: string;
+  statusName?: string;
   createdAt: string;
   updatedAt: string;
   customerName: string;
@@ -169,8 +171,10 @@ const adaptServerRow = (r: BackendServerRow): ServerRow => ({
   serverName: r.serverName ?? r.ServerName ?? r.server_name ?? '',
   ip: r.ip ?? r.IP ?? r.ipAddress ?? r.IpAddress ?? r.ip_address ?? '',
   role: r.role ?? r.Role ?? '',
+  roleName: (r as Record<string, unknown>)['roleName'] as string ?? (r as Record<string, unknown>)['role_name'] as string ?? '',
   note: r.note ?? r.Note ?? r.usageNote ?? r.UsageNote ?? r.usage_note ?? '',
   status: r.status ?? r.Status ?? '',
+  statusName: (r as Record<string, unknown>)['statusName'] as string ?? (r as Record<string, unknown>)['status_name'] as string ?? '',
   createdAt: r.createdAt ?? r.CreatedAt ?? r.created_at ?? '',
   updatedAt: r.updatedAt ?? r.UpdatedAt ?? r.updated_at ?? '',
   customerName: r.customerName ?? r.CustomerName ?? r.customer_name ?? '',

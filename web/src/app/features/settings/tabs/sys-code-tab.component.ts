@@ -16,13 +16,16 @@ type SysCodeRowView = Omit<SysCodeRow, 'id'> & { id: string };
   standalone: true,
   imports: [
     BaseListPageComponent,
-    ChipClassPipe,
     GoNullTimePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #statusTpl let-row>
-      <span class="label" [class]="row.status | chipClass">{{ row.status === 1 ? '启用' : '停用' }}</span>
+      @if (row.status === 1 || row.status === '1') {
+        <span class="label label-success">启用</span>
+      } @else {
+        <span class="label label-danger">停用</span>
+      }
     </ng-template>
 
     <ng-template #createdAtTpl let-row>

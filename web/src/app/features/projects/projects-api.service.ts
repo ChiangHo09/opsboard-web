@@ -8,6 +8,7 @@ export interface ProjectRow {
   customerName: string;
   projectName: string;
   deploymentType: string;
+  deploymentTypeName?: string;
   description: string;
   createdAt: string;
   updatedAt: string;
@@ -68,6 +69,7 @@ const adaptProject = (r: BackendProjectRow): ProjectRow => ({
   customerName: r.customerName ?? r.CustomerName ?? r.customer_name ?? '',
   projectName: r.projectName ?? r.ProjectName ?? r.project_name ?? '',
   deploymentType: r.deploymentType ?? r.DeploymentType ?? r.deploymentTypeCode ?? r.DeploymentTypeCode ?? r.deployment_type ?? r.deployment_type_code ?? '',
+  deploymentTypeName: (r as Record<string, unknown>)['deploymentTypeName'] as string ?? (r as Record<string, unknown>)['deployment_type_name'] as string ?? '',
   description: r.description ?? r.Description ?? '',
   createdAt: r.createdAt ?? r.CreatedAt ?? r.created_at ?? '',
   updatedAt: r.updatedAt ?? r.UpdatedAt ?? r.updated_at ?? '',

@@ -1,7 +1,9 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   TemplateRef,
+  ViewChild,
   inject,
   signal,
   viewChild,
@@ -54,21 +56,16 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     </ng-template>
 
     <ng-template #deploymentTypeTpl let-row>
-      <span class="tag" [class.tag-primary]="deploymentTypeClass(row.deploymentType) === 'primary'" [class.tag-info]="deploymentTypeClass(row.deploymentType) === 'info'" [class.tag-success]="deploymentTypeClass(row.deploymentType) === 'success'" [class.tag-warning]="deploymentTypeClass(row.deploymentType) === 'warning'">
-        {{ deploymentTypeLabel(row.deploymentType) }}
+      <span class="label" [class]="deploymentTypeClass(row.deploymentType)">
+        {{ deploymentTypeLabel(row) }}
       </span>
     </ng-template>
   `,
   styles: [`
     :host { display: block; }
-    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: var(--app-p2-font-size); line-height: 18px; font-weight: var(--cds-alias-typography-font-weight-medium); }
-    .tag-primary { background: var(--app-color-action-100, #e5f3f8); color: var(--app-color-action-900, #004b6b); }
-    .tag-info { background: var(--app-color-info-50, #e5f3ff); color: var(--cds-alias-status-info-dark, #004b6b); }
-    .tag-success { background: var(--app-color-success-50, #e3f8e5); color: var(--cds-alias-status-success-dark, #266900); }
-    .tag-warning { background: var(--app-color-warning-50, #fff3cd); color: var(--cds-alias-status-warning-dark, #664d03); }
   `]
 })
-export class ProjectsPageComponent {
+export class ProjectsPageComponent implements AfterViewInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(ProjectsApiService);
   private readonly sysCodeApi = inject(SysCodeApiService);
@@ -76,16 +73,11 @@ export class ProjectsPageComponent {
   readonly DetailType = ProjectDetailContentComponent;
   readonly deploymentTypes = signal<SysCodeRow[]>([]);
   readonly rowActionsTpl = viewChild<TemplateRef<{ $implicit: ProjectRow }>>('actionsTpl');
-  readonly deploymentTypeTpl = viewChild<TemplateRef<{ $implicit: ProjectRow }>>('deploymentTypeTpl');
+  @ViewChild('deploymentTypeTpl', { static: true }) deploymentTypeTpl!: TemplateRef<{ $implicit: ProjectRow }>;
 
   readonly initialParams: ProjectSearchParams = { customerName: '', projectName: '', deploymentType: '' };
 
-  readonly columns: DataGridColumn<ProjectRow>[] = [
-    { id: 'customerName', label: '客户名称', field: 'customerName', width: '25%' },
-    { id: 'projectName', label: '项目名称', field: 'projectName', width: '25%' },
-    { id: 'deploymentType', label: '部署类型', field: 'deploymentType', width: '12%', template: this.deploymentTypeTpl() },
-    { id: 'description', label: '项目描述', field: 'description' }
-  ];
+  columns: DataGridColumn<ProjectRow>[] = [];
 
   readonly fetchPageFn = (page: number, rowsPerPage: number, params: ProjectSearchParams) =>
     this.api.fetchAll(page, rowsPerPage, params);
@@ -97,16 +89,26 @@ export class ProjectsPageComponent {
     this.sysCodeApi.getByType('project_deployment_type').then((types) => this.deploymentTypes.set(types));
   }
 
-  deploymentTypeLabel(value: string): string {
-    const fallback: Record<string, string> = { network: '网络版', standalone: '单机版' };
-    return (this.deploymentTypes().find((item) => item.codeValue === value)?.codeLabel ?? fallback[value] ?? value) || '未设置';
+  ngAfterViewInit(): void {
+    this.columns = [
+      { id: 'customerName', label: '客户名称', field: 'customerName', width: '25%' },
+      { id: 'projectName', label: '项目名称', field: 'projectName', width: '25%' },
+      { id: 'deploymentType', label: '部署类型', field: 'deploymentType', width: '14%', template: this.deploymentTypeTpl },
+      { id: 'description', label: '项目描述', field: 'description' }
+    ];
+  }
+
+  deploymentTypeLabel(row: ProjectRow): string {
+    if (row.deploymentTypeName) return row.deploymentTypeName;
+    const found = this.deploymentTypes().find((item) => item.codeValue === row.deploymentType);
+    return found?.codeLabel || row.deploymentType || '未设置';
   }
 
   deploymentTypeClass(value: string): string {
-    const type = value.toLowerCase();
-    if (type.includes('private') || type === 'network') return 'primary';
-    if (type.includes('public')) return 'success';
-    if (type.includes('hybrid')) return 'warning';
-    return 'info';
+    const type = (value || '').toLowerCase();
+    if (type.includes('private') || type === 'network') return 'label-purple';
+    if (type.includes('public')) return 'label-success';
+    if (type.includes('hybrid')) return 'label-warning';
+    return 'label-info';
   }
 }
