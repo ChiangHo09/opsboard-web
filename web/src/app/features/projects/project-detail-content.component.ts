@@ -53,9 +53,15 @@ interface RegionPath {
         flex: 1;
         min-height: 0;
       }
+      .form-grid.readonly {
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
       @media (max-width: 600px) {
         .form-grid {
           grid-template-rows: auto auto auto auto minmax(0, 1fr);
+        }
+        .form-grid.readonly {
+          grid-template-rows: auto auto auto minmax(0, 1fr);
         }
       }
       ::ng-deep .form-grid .clr-form-control,
@@ -84,7 +90,7 @@ interface RegionPath {
   ],
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
-      <div class="form-grid">
+      <div class="form-grid" [class.readonly]="!isEditing()">
         <!-- 第 1 行：项目名称（满宽） -->
         <div class="full-width">
           <clr-input-container>

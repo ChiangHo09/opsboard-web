@@ -76,6 +76,9 @@ interface RegionPath {
         min-height: 0;
         height: 100%;
       }
+      .form-grid.readonly {
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
 
       /* 级联选择器在切换只读/编辑模式时的过渡动画（对齐 maintenance 涉及对象实现） */
       .region-collapse-wrapper {
@@ -156,7 +159,7 @@ interface RegionPath {
   ],
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
-      <div class="form-grid">
+      <div class="form-grid" [class.readonly]="!isEditing()">
         <!-- 第一行：级联选择器（编辑模式显示，只读模式折叠隐藏，对齐 maintenance 涉及对象实现） -->
         <div class="region-collapse-wrapper" [class.hidden]="!isEditing()">
           <div class="cascader-inner-content">

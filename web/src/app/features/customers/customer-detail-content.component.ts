@@ -50,9 +50,15 @@ interface RegionPath {
       flex: 1;
       min-height: 0;
     }
+    .form-grid.readonly {
+      grid-template-rows: auto minmax(0, 1fr);
+    }
     @media (max-width: 600px) {
       .form-grid {
         grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      .form-grid.readonly {
+        grid-template-rows: auto minmax(0, 1fr);
       }
     }
     .region-field { grid-column: 1 / -1; }
@@ -92,7 +98,7 @@ interface RegionPath {
   `],
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
-      <div class="form-grid">
+      <div class="form-grid" [class.readonly]="!isEditing()">
         <div class="region-field cascader-collapse-wrapper" [class.hidden]="!isEditing()">
           <div class="cascader-inner-content">
             <app-region-cascader
