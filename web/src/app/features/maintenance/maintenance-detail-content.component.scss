@@ -3,9 +3,9 @@
   flex: none;
 }
 
-/* 底部富文本编辑器与滚动容器底部的缓冲间距，防止 1px 下边框贴边或被裁剪 */
-.rtf-container {
-  padding-bottom: 1px;
+app-unsaved-changes-modal,
+app-ticket-print-host {
+  display: contents;
 }
 
 .detail-header {
