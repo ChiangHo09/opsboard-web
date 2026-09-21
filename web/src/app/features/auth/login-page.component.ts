@@ -30,9 +30,25 @@ import { ClarityModule } from '@clr/angular';
         background: transparent !important;
         background-size: 100% !important;
         position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        min-height: 100vh;
+        padding: var(--app-spacing-6, 1.5rem);
       }
       .login-wrapper .login {
         z-index: 1;
+        width: 420px;
+        max-width: calc(50vw - var(--app-spacing-6, 1.5rem));
+        min-height: 0;
+        height: auto;
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+        padding: var(--app-spacing-8, 3rem) var(--app-spacing-7, 2rem);
+        margin-left: calc(25vw - 210px);
+      }
+      .login-wrapper .login::after {
+        content: none;
       }
       .login-header {
         display: none;
@@ -44,7 +60,7 @@ import { ClarityModule } from '@clr/angular';
         margin: 0 auto var(--app-spacing-5, 1.5rem);
       }
       .login .login-body {
-        width: 320px;
+        width: 100%;
         margin: 0 auto;
         text-align: center;
       }
