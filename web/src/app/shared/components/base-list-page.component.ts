@@ -24,7 +24,8 @@ import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../utils/error-handler';
 import { DataTableComponent, DataGridColumn } from './data-table.component';
 export type { DataGridColumn } from './data-table.component';
-import { ActionButtonsComponent } from './action-buttons.component';
+import { PageHeaderActionsComponent } from './page-header-actions.component';
+import { SearchPanelActionsComponent } from './search-panel-actions.component';
 import { DetailLoadingComponent } from './detail-loading.component';
 import { SearchFilterBarComponent } from './search-filter-bar.component';
 
@@ -49,7 +50,8 @@ export interface DetailFooterButton {
     ClrSpinnerModule,
     ClrModalModule,
     DataTableComponent,
-    ActionButtonsComponent,
+    PageHeaderActionsComponent,
+    SearchPanelActionsComponent,
     DetailLoadingComponent,
     SearchFilterBarComponent,
     NgComponentOutlet,
@@ -60,14 +62,30 @@ export interface DetailFooterButton {
     <div class="list-page">
       <div class="page-header">
         <h2 class="page-title">{{ title() }}</h2>
-        <app-action-buttons
-          [showAdd]="canAdd()"
-          [showExport]="canExport()"
-          [showSearch]="true"
-          (addClick)="onAddClick()"
-          (exportClick)="onExportClick()"
-          (searchClick)="toggleSearchPanel()"
-        ></app-action-buttons>
+        <app-page-header-actions>
+          @if (pageHeaderActionsTemplate()) {
+            <ng-container *ngTemplateOutlet="pageHeaderActionsTemplate()!"></ng-container>
+          } @else {
+            @if (canAdd()) {
+              <button type="button" class="btn btn-success-outline" (click)="onAddClick()">
+                <cds-icon shape="plus" size="16"></cds-icon>
+                添加
+              </button>
+            }
+            @if (canExport()) {
+              <button type="button" class="btn btn-outline" (click)="onExportClick()">
+                <cds-icon shape="download" size="16"></cds-icon>
+                导出
+              </button>
+            }
+            @if (SearchFormComponent()) {
+              <button type="button" class="btn btn-outline" (click)="toggleSearchPanel()">
+                <cds-icon shape="search" size="16"></cds-icon>
+                搜索
+              </button>
+            }
+          }
+        </app-page-header-actions>
       </div>
 
       @if (showSearchPanel()) {
@@ -87,8 +105,14 @@ export interface DetailFooterButton {
             }
           </div>
           <div class="search-panel-footer">
-            <button type="button" class="btn btn-outline" (click)="resetSearch()">重置</button>
-            <button type="button" class="btn btn-primary" (click)="executeSearch()">搜索</button>
+            <app-search-panel-actions>
+              @if (searchPanelActionsTemplate()) {
+                <ng-container *ngTemplateOutlet="searchPanelActionsTemplate()!"></ng-container>
+              } @else {
+                <button type="button" class="btn btn-outline" (click)="resetSearch()">重置</button>
+                <button type="button" class="btn btn-primary" (click)="executeSearch()">搜索</button>
+              }
+            </app-search-panel-actions>
           </div>
         </div>
       }
@@ -312,6 +336,8 @@ export interface DetailFooterButton {
 export class BaseListPageComponent<TRow extends { id: string }, TSearchParams extends object> {
   readonly title = input.required<string>();
   readonly columns = input.required<DataGridColumn<TRow>[]>();
+  readonly pageHeaderActionsTemplate = input<TemplateRef<unknown> | null | undefined>(null);
+  readonly searchPanelActionsTemplate = input<TemplateRef<unknown> | null | undefined>(null);
   readonly actionColumnTemplate = input<
     TemplateRef<{ $implicit: TRow; requestDelete?: (row: TRow) => void; openDetail?: (row: TRow) => void; reloadData?: () => void }> | null | undefined
   >(null);

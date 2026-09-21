@@ -10,7 +10,6 @@ import { ActivatedRoute } from '@angular/router';
 import { ClrTabsModule } from '@clr/angular/layout/tabs';
 import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
-import { SETTINGS_CONTEXT, SettingsContext } from '../../shared/components/settings-context';
 import { VersionLogApiService } from './version-log-api.service';
 import { UserTabComponent } from './tabs/user-tab.component';
 import { PermissionTabComponent } from './tabs/permission-tab.component';
@@ -40,23 +39,6 @@ interface TabDef {
     DeveloperOptionsTabComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [
-    {
-      provide: SETTINGS_CONTEXT,
-      useFactory: () => {
-        const actions: (() => void)[] = [];
-        return {
-          registerActions: (newActions: { handler: () => void }[]) => {
-            actions.length = 0;
-            newActions.forEach((a) => actions.push(a.handler));
-          },
-          unregisterActions: () => {
-            actions.length = 0;
-          },
-        } satisfies SettingsContext;
-      },
-    },
-  ],
   template: `
     <section class="settings-page">
       <clr-tabs>

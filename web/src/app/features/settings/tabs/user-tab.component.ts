@@ -14,11 +14,12 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
-import { SETTINGS_CONTEXT, SettingsAction, SettingsContext } from '../../../shared/components/settings-context';
 import { UserApiService, UserRow } from '../user-api.service';
 import { PermissionApiService } from '../permission-api.service';
 import { UserSearchFormComponent, UserSearchParams } from './user-search-form.component';
 import { UserDetailContentComponent } from './user-detail-content.component';
+import { PageHeaderActionsComponent } from '../../../shared/components/page-header-actions.component';
+import { SearchPanelActionsComponent } from '../../../shared/components/search-panel-actions.component';
 
 interface UserRowWithId extends UserRow {
   id: string;
@@ -36,7 +37,7 @@ function normalizeRoleCode(code: string): string {
 @Component({
   selector: 'app-user-tab',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ClrModalModule],
+  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ClrModalModule, PageHeaderActionsComponent, SearchPanelActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -44,6 +45,18 @@ function normalizeRoleCode(code: string): string {
         display: flex;
         flex-direction: column;
         gap: var(--app-spacing-4, 1rem);
+      }
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--app-spacing-2, 0.5rem);
+      }
+      .page-title {
+        margin: 0;
+        font-size: var(--app-h4-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
       .search-section {
         background: var(--cds-global-color-gray-50, #fafafa);
@@ -74,9 +87,6 @@ function normalizeRoleCode(code: string): string {
         transform: rotate(90deg);
       }
       .search-footer {
-        display: flex;
-        justify-content: flex-end;
-        gap: var(--app-spacing-2, 0.5rem);
         padding: 0 var(--app-spacing-4, 1rem) var(--app-spacing-3, 0.75rem);
         border-top: 1px solid var(--cds-global-color-gray-200, #cccccc);
         padding-top: var(--app-spacing-3, 0.75rem);
@@ -126,6 +136,24 @@ function normalizeRoleCode(code: string): string {
   ],
   template: `
     <div class="user-tab">
+      <div class="page-header">
+        <h2 class="page-title">用户管理</h2>
+        <app-page-header-actions>
+          @if (auth.hasPermission('user:create')) {
+            <button type="button" class="btn btn-success-outline" (click)="onCreateUser()">
+              <cds-icon shape="plus" size="16"></cds-icon>
+              新建用户
+            </button>
+          }
+          @if (auth.hasPermission('user:delete') && itemToDelete()) {
+            <button type="button" class="btn btn-danger" (click)="showDeleteConfirm.set(true)">
+              <cds-icon shape="trash" size="16"></cds-icon>
+              删除用户
+            </button>
+          }
+        </app-page-header-actions>
+      </div>
+
       <div class="search-section">
         <button type="button" class="search-toggle" (click)="toggleSearch()">
           <cds-icon shape="search" size="16"></cds-icon>
@@ -135,8 +163,10 @@ function normalizeRoleCode(code: string): string {
         @if (showSearch()) {
           <div #searchFormContainer></div>
           <div class="search-footer">
-            <button type="button" class="btn btn-outline btn-sm" (click)="resetSearch()">重置</button>
-            <button type="button" class="btn btn-primary btn-sm" (click)="executeSearch()">搜索</button>
+            <app-search-panel-actions>
+              <button type="button" class="btn btn-outline btn-sm" (click)="resetSearch()">重置</button>
+              <button type="button" class="btn btn-primary btn-sm" (click)="executeSearch()">搜索</button>
+            </app-search-panel-actions>
           </div>
         }
       </div>
@@ -225,11 +255,10 @@ function normalizeRoleCode(code: string): string {
   `,
 })
 export class UserTabComponent {
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly userApi = inject(UserApiService);
   private readonly permApi = inject(PermissionApiService);
   private readonly notification = inject(NotificationService);
-  private readonly settingsCtx = inject<SettingsContext | null>(SETTINGS_CONTEXT, { optional: true });
 
   readonly searchFormContainer = viewChild<ViewContainerRef>('searchFormContainer');
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
@@ -306,34 +335,6 @@ export class UserTabComponent {
         this.detailSub = sub;
       }
     });
-
-    this.registerActions();
-  }
-
-  private registerActions(): void {
-    if (!this.settingsCtx) return;
-
-    const actions: SettingsAction[] = [];
-
-    if (this.auth.hasPermission('user:create')) {
-      actions.push({
-        id: 'user-create',
-        label: '新建用户',
-        icon: 'plus',
-        handler: () => this.onCreateUser(),
-      });
-    }
-
-    if (this.auth.hasPermission('user:delete') && this.itemToDelete()) {
-      actions.push({
-        id: 'user-delete',
-        label: '删除用户',
-        icon: 'trash',
-        handler: () => this.showDeleteConfirm.set(true),
-      });
-    }
-
-    this.settingsCtx.registerActions(actions);
   }
 
   loadData(): void {
