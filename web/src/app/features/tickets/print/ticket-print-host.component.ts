@@ -26,11 +26,11 @@ import { InspectionTicketPrintComponent } from './inspection-ticket-print.compon
   template: `
     <div class="print-outlet" #printOutlet>
       @if (printDetail()) {
-        @if (printDetail()!.ticketType?.trim() === '更新') {
+        @if (printDetail()!.ticketType.trim() === '更新') {
           <app-update-ticket-print [data]="printDetail()!" />
-        } @else if (printDetail()!.ticketType?.trim() === '备份') {
+        } @else if (printDetail()!.ticketType.trim() === '备份') {
           <app-backup-ticket-print [data]="printDetail()!" />
-        } @else if (printDetail()!.ticketType?.trim() === '巡检') {
+        } @else if (printDetail()!.ticketType.trim() === '巡检') {
           <app-inspection-ticket-print [data]="printDetail()!" />
         } @else {
           <div style="padding:60px;text-align:center;background:#f9f9f9;border:1px solid #ddd">
