@@ -485,6 +485,22 @@ export class TodoDetailContentComponent {
       })
         .then((res) => {
           if (res.version !== undefined) this.version.set(res.version);
+          this.savedItem.set({
+            ...row,
+            customerId: this.customerId(),
+            customerName: this.customerName(),
+            content: this.content(),
+            status: this.status(),
+            createdAt: this.createdAt(),
+            version: this.version(),
+          });
+          this.original.set({
+            customerId: this.customerId(),
+            customerName: this.customerName(),
+            status: this.status(),
+            content: this.content(),
+            createdAt: this.createdAt(),
+          });
           this.notification.success('待办事项保存成功');
           this.isEditing.set(false);
           this.saved.emit();
@@ -500,7 +516,15 @@ export class TodoDetailContentComponent {
       })
         .then((row) => {
           this.notification.success('待办事项创建成功');
+          this.version.set(row.version);
           this.savedItem.set(row);
+          this.original.set({
+            customerId: row.customerId,
+            customerName: row.customerName,
+            status: row.status,
+            content: row.content,
+            createdAt: this.formatDate(row.createdAt),
+          });
           this.isEditing.set(false);
           this.saved.emit();
         })

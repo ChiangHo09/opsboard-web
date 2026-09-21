@@ -401,9 +401,24 @@ export class UserDetailContentComponent {
 
     this.userApi
       .updateMe(data as Partial<UserRow>)
-      .then(() => {
+      .then((res: any) => {
         this.notification.success('个人设置已更新');
         this.saving.set(false);
+        const row = this.source();
+        if (row) {
+          const newVer = res?.version ?? row.version;
+          this.savedItem.set({
+            ...row,
+            nickname: this.nickname().trim(),
+            roleCode: this.roleCode(),
+            version: newVer,
+          });
+        }
+        this.original.set({
+          username: this.username(),
+          nickname: this.nickname().trim(),
+          roleCode: this.roleCode(),
+        });
         this.isEditing.set(false);
         this.saved.emit();
       })
@@ -428,6 +443,11 @@ export class UserDetailContentComponent {
         this.notification.success('用户创建成功');
         this.saving.set(false);
         this.savedItem.set(row);
+        this.original.set({
+          username: row.username,
+          nickname: row.nickname,
+          roleCode: row.roleCode,
+        });
         this.isEditing.set(false);
         this.saved.emit();
       })
@@ -451,9 +471,21 @@ export class UserDetailContentComponent {
 
     this.userApi
       .update(row.userId, data as Partial<UserRow>)
-      .then(() => {
+      .then((res: any) => {
         this.notification.success('用户信息已更新');
         this.saving.set(false);
+        const newVer = res?.version ?? row.version;
+        this.savedItem.set({
+          ...row,
+          nickname: this.nickname().trim(),
+          roleCode: this.roleCode(),
+          version: newVer,
+        });
+        this.original.set({
+          username: this.username(),
+          nickname: this.nickname().trim(),
+          roleCode: this.roleCode(),
+        });
         this.isEditing.set(false);
         this.saved.emit();
       })

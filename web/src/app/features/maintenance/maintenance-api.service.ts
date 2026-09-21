@@ -161,7 +161,7 @@ export class MaintenanceApiService {
     });
   }
 
-  update(id: string, data: Partial<MaintenanceRow>): Promise<void> {
+  update(id: string, data: Partial<MaintenanceRow>): Promise<{ version?: number }> {
     const payload = {
       taskName: data.taskName,
       taskType: data.type,
@@ -175,7 +175,9 @@ export class MaintenanceApiService {
       version: data.version,
     };
     return new Promise((resolve, reject) => {
-      this.api.put(`/maintenance/${id}`, payload).subscribe({ next: () => resolve(), error: reject });
+      this.api.put<{ version?: number; Version?: number }>(`/maintenance/${id}`, payload).pipe(
+        map((res) => ({ version: res.version ?? res.Version }))
+      ).subscribe({ next: resolve, error: reject });
     });
   }
 

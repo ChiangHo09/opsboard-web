@@ -591,7 +591,7 @@ export class MaintenanceDetailContentComponent {
       this.closed.emit();
       return;
     }
-    const row = this.item();
+    const row = this.source();
     if (row) {
       this.initData(row);
       this.isEditing.set(false);
@@ -646,7 +646,7 @@ export class MaintenanceDetailContentComponent {
       payload.backupPath = this.backupPath();
     }
 
-    const row = this.item();
+    const row = this.source();
     const promise = row?.id
       ? this.api.update(row.id, payload)
       : this.api.create(payload);
@@ -655,8 +655,33 @@ export class MaintenanceDetailContentComponent {
       .then((result) => {
         this.saving.set(false);
         if (this.isNew() && result) {
-          this.savedItem.set(result as MaintenanceRow);
+          const created = result as MaintenanceRow;
+          this.version.set(created.version);
+          this.savedItem.set(created);
+        } else {
+          const res = result as { version?: number };
+          if (res?.version !== undefined) {
+            this.version.set(res.version);
+          }
+          if (row) {
+            const updatedRow: MaintenanceRow = {
+              ...row,
+              taskName: this.taskName(),
+              type: this.type(),
+              status: this.status(),
+              publicationTime: this.publicationTime(),
+              taskDetail: this.taskDetail(),
+              targets: payload.targets,
+              backupStartDate: payload.backupStartDate,
+              backupEndDate: payload.backupEndDate,
+              backupPath: payload.backupPath,
+              version: this.version(),
+            };
+            this.savedItem.set(updatedRow);
+          }
         }
+        this.originalTargetGroups = this.targetGroupsSnapshot();
+        this.baseline.set(this.stringSnapshot());
         this.isEditing.set(false);
         this.saved.emit();
       })

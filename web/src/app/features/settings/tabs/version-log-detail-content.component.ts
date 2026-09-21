@@ -220,7 +220,15 @@ export class VersionLogDetailContentComponent {
         this.notification.success(row?.id ? '更新成功' : '创建成功');
         if (this.isNew() && result) {
           this.savedItem.set(result as VersionLogRow);
+        } else if (row) {
+          this.savedItem.set({
+            ...row,
+            version: this.formVersion(),
+            buildDate: this.formBuildDate(),
+            logContent: this.formLogContent(),
+          });
         }
+        this.original.set({ version: this.formVersion(), buildDate: this.formBuildDate(), logContent: this.formLogContent() });
         this.isEditing.set(false);
         this.saved.emit();
       })

@@ -396,9 +396,9 @@ export class ProjectDetailContentComponent {
       description: this.description().trim(),
       version: this.version(),
     };
-    const row = this.item();
+    const row = this.source();
     const request = this.isNew()
-      ? this.api.create(payload).then(() => undefined)
+      ? this.api.create(payload)
       : this.api.update(row!.id, payload).then((result) => {
           if (result.version !== undefined) this.version.set(result.version);
         });
@@ -407,8 +407,28 @@ export class ProjectDetailContentComponent {
         this.notification.success(this.isNew() ? '项目创建成功' : '项目信息已更新');
         this.saving.set(false);
         if (this.isNew() && result) {
-          this.savedItem.set(result as ProjectRow);
+          const created = result as ProjectRow;
+          this.version.set(created.version);
+          this.savedItem.set(created);
+        } else if (row) {
+          this.savedItem.set({
+            ...row,
+            projectName: this.projectName().trim(),
+            customerId: this.customerId()!,
+            customerName: this.customerName(),
+            deploymentType: this.deploymentType(),
+            description: this.description().trim(),
+            version: this.version(),
+          });
         }
+        this.original.set({
+          projectName: this.projectName().trim(),
+          customerId: this.customerId() ?? '',
+          customerName: this.customerName(),
+          deploymentType: this.deploymentType(),
+          description: this.description().trim(),
+          version: this.version(),
+        });
         this.isEditing.set(false);
         this.saved.emit();
       })

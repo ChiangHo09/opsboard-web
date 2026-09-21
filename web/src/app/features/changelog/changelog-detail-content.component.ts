@@ -223,6 +223,7 @@ export class ChangelogDetailContentComponent {
   readonly updateTime = signal('');
   readonly status = signal('');
   readonly updateContent = signal('');
+  readonly version = signal<number | undefined>(undefined);
 
   readonly customers = signal<CustomerRow[]>([]);
   readonly projects = signal<ProjectRow[]>([]);
@@ -289,6 +290,7 @@ export class ChangelogDetailContentComponent {
         this.status.set(row.status);
         this.updateTime.set(this.formatDate(row.updateTime));
         this.updateContent.set(row.updateContent);
+        this.version.set(row.version);
         this.original.set({
           customerId: String(row.customerId || ''),
           customerName: row.customerName || '',
@@ -311,6 +313,7 @@ export class ChangelogDetailContentComponent {
         this.status.set('');
         this.updateTime.set('');
         this.updateContent.set('');
+        this.version.set(undefined);
         this.original.set({});
         this.projects.set([]);
         this.regionPath.set({ provinceId: '', cityId: '', districtId: '' });
@@ -467,7 +470,7 @@ export class ChangelogDetailContentComponent {
       this.closed.emit();
       return;
     }
-    const row = this.item();
+    const row = this.source();
     if (row) {
       this.customerId.set(String(row.customerId || ''));
       this.customerName.set(row.customerName || '');
@@ -477,6 +480,7 @@ export class ChangelogDetailContentComponent {
       this.status.set(row.status);
       this.updateTime.set(this.formatDate(row.updateTime));
       this.updateContent.set(row.updateContent);
+      this.version.set(row.version);
       if (row.customerId) {
         this.loadProjects(String(row.customerId));
       }
@@ -519,12 +523,12 @@ export class ChangelogDetailContentComponent {
       updateContent: this.updateContent().trim(),
     };
 
-    const row = this.item();
+    const row = this.source();
     const promise = this.isNew()
       ? this.api.create(data as Partial<ChangelogRow>)
       : this.api.update(row!.id, {
           ...data,
-          version: row?.version,
+          version: this.version(),
         } as Partial<ChangelogRow>);
     promise
       .then((result) => {
@@ -533,8 +537,40 @@ export class ChangelogDetailContentComponent {
         );
         this.saving.set(false);
         if (this.isNew()) {
-          this.savedItem.set(result as ChangelogRow);
+          const created = result as ChangelogRow;
+          this.version.set(created.version);
+          this.savedItem.set(created);
+        } else {
+          const res = result as { version?: number };
+          if (res?.version !== undefined) {
+            this.version.set(res.version);
+          }
+          if (row) {
+            const updatedRow: ChangelogRow = {
+              ...row,
+              customerId: String(data['customerId'] ?? ''),
+              customerName: this.customerName(),
+              projectId: String(data['projectId'] ?? ''),
+              projectName: this.projectName(),
+              updateType: String(data['updateType'] ?? ''),
+              status: String(data['status'] ?? ''),
+              updateTime: String(data['updateTime'] ?? ''),
+              updateContent: String(data['updateContent'] ?? ''),
+              version: this.version(),
+            };
+            this.savedItem.set(updatedRow);
+          }
         }
+        this.original.set({
+          customerId: this.customerId(),
+          customerName: this.customerName(),
+          projectId: this.projectId(),
+          projectName: this.projectName(),
+          updateType: this.updateType(),
+          status: this.status(),
+          updateTime: this.updateTime(),
+          updateContent: this.updateContent(),
+        });
         this.isEditing.set(false);
         this.saved.emit();
       })

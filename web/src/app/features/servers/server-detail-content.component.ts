@@ -311,15 +311,36 @@ export class ServerDetailContentComponent {
   discard(): void {
     this.showUnsavedConfirm.set(false);
     if (this.pendingClose()) { this.pendingClose.set(false); this.closed.emit(); return; }
-    this.load(this.item());
+    this.load(this.source());
   }
   onSave(): void {
     if (!this.isEditing()) return;
     const groups = this.customerGroups();
     if (!this.serverName().trim() || !this.ipAddress().trim() || !this.role() || !groups.length || groups.some((group) => !group.customerId)) { this.notification.warning('请检查服务器名称、IP 地址、角色和所属客户'); return; }
     const payload: Partial<ServerDetail> = { serverName: this.serverName().trim(), ipAddress: this.ipAddress().trim(), customerIds: groups.map((group) => group.customerId!).filter(Boolean), role: this.role(), status: this.status() || '0', usageNote: this.usageNote().trim(), processorModel: this.processorModel().trim() || undefined, memory: { value: this.memoryValue(), unit: this.memoryUnit() }, diskCapacity: { total: { value: this.diskTotalValue(), unit: this.diskTotalUnit() }, partitions: this.partitions().map((p) => this.fromDiskPartition(p)) }, version: this.version() };
-    this.saving.set(true); const request = this.isNew() ? this.api.create(payload) : this.api.update(String(this.item()!.id), payload);
-    request.then((result) => { if (this.isNew() && result && typeof result === 'object') { this.savedItem.set(result as ServerDetail); } else if (!this.isNew() && typeof result === 'object' && result) { this.version.set(result.version); } this.notification.success(this.isNew() ? '服务器创建成功' : '服务器信息已更新'); this.saving.set(false); this.isEditing.set(false); this.saved.emit(); }).catch((error: unknown) => { handleAsyncError(error, this.notification); this.saving.set(false); });
+    const row = this.source();
+    this.saving.set(true); const request = this.isNew() ? this.api.create(payload) : this.api.update(String(row!.id), payload);
+    request.then((result) => {
+      if (this.isNew() && result && typeof result === 'object') {
+        const created = result as ServerDetail;
+        this.version.set(created.version);
+        this.savedItem.set(created);
+      } else if (!this.isNew() && typeof result === 'object' && result) {
+        this.version.set(result.version);
+        if (row) {
+          this.savedItem.set({
+            ...row,
+            ...payload,
+            version: this.version(),
+          } as ServerDetail);
+        }
+      }
+      this.original.set(this.snapshot());
+      this.notification.success(this.isNew() ? '服务器创建成功' : '服务器信息已更新');
+      this.saving.set(false);
+      this.isEditing.set(false);
+      this.saved.emit();
+    }).catch((error: unknown) => { handleAsyncError(error, this.notification); this.saving.set(false); });
   }
   private snapshot(): string { return JSON.stringify({ serverName: this.serverName(), ipAddress: this.ipAddress(), status: this.status(), role: this.role(), usageNote: this.usageNote(), processorModel: this.processorModel(), memory: [this.memoryValue(), this.memoryUnit()], disk: [this.diskTotalValue(), this.diskTotalUnit(), this.partitions()], groups: this.customerGroups() }); }
   private toDiskPartition(partition: Partition): DiskPartition { return { mountPoint: partition.path, totalBytes: this.bytes(partition.totalSpace), usedBytes: this.bytes(partition.usedSpace), fsType: '' }; }

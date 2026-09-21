@@ -363,11 +363,34 @@ export class CustomerDetailContentComponent {
     promise
       .then((result) => {
         if (this.isNew() && result && typeof result === 'object' && 'id' in result) {
-          this.savedItem.set(result as CustomerRow);
+          const created = result as CustomerRow;
+          this.version.set(created.version);
+          this.originalVersion.set(created.version);
+          this.savedItem.set(created);
         } else if (!this.isNew() && result && typeof result === 'object' && 'version' in result) {
           this.version.set(result.version);
           this.originalVersion.set(result.version);
+          if (row) {
+            this.savedItem.set({
+              ...row,
+              customerName: this.customerName().trim(),
+              regionName: this.regionName().trim(),
+              regionCode: this.regionCode(),
+              contactPerson: this.contactPerson().trim(),
+              contactPhone: this.contactPhone().trim(),
+              note: this.note().trim(),
+              version: this.version(),
+            });
+          }
         }
+        this.original.set({
+          customerName: this.customerName().trim(),
+          regionName: this.regionName().trim(),
+          regionCode: this.regionCode(),
+          contactPerson: this.contactPerson().trim(),
+          contactPhone: this.contactPhone().trim(),
+          note: this.note().trim(),
+        });
         this.notification.success(this.isNew() ? '客户创建成功' : '客户信息已更新');
         this.saving.set(false);
         this.isEditing.set(false);

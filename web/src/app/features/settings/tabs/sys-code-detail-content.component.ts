@@ -252,7 +252,7 @@ export class SysCodeDetailContentComponent {
       return;
     }
 
-    const row = this.item();
+    const row = this.source();
     const payload = { ...this.formData };
     this.isSaving.set(true);
 
@@ -265,7 +265,13 @@ export class SysCodeDetailContentComponent {
         this.notification.success(row?.id ? '更新成功' : '创建成功');
         if (this.isNew() && result) {
           this.savedItem.set(result as SysCodeRow);
+        } else if (row) {
+          this.savedItem.set({
+            ...row,
+            ...this.formData,
+          });
         }
+        this.originalData = { ...this.formData };
         this.isEditing.set(false);
         this.saved.emit();
       })

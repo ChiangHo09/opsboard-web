@@ -135,9 +135,11 @@ export class ChangelogApiService {
     });
   }
 
-  update(id: string, data: Partial<ChangelogRow>): Promise<void> {
+  update(id: string, data: Partial<ChangelogRow>): Promise<{ version?: number }> {
     return new Promise((resolve, reject) => {
-      this.api.put(`/changelogs/${id}`, data).subscribe({ next: () => resolve(), error: reject });
+      this.api.put<{ version?: number; Version?: number }>(`/changelogs/${id}`, data).pipe(
+        map((res) => ({ version: res.version ?? res.Version }))
+      ).subscribe({ next: resolve, error: reject });
     });
   }
 
