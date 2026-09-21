@@ -1,22 +1,47 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ServerSearchParams } from './servers-api.service';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
+import { CustomSelectComponent } from '../../shared/components/custom-select.component';
 
 @Component({
   selector: 'app-servers-search-form',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, CustomSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="search-form">
       <clr-input-container><label>客户名称</label><input clrInput [ngModel]="values().customerName" (ngModelChange)="updateField('customerName', $event)" /></clr-input-container>
       <clr-input-container><label>服务器名称</label><input clrInput [ngModel]="values().serverName" (ngModelChange)="updateField('serverName', $event)" /></clr-input-container>
       <clr-input-container><label>IP 地址</label><input clrInput [ngModel]="values().ip" (ngModelChange)="updateField('ip', $event)" /></clr-input-container>
-      <clr-select-container><label>角色</label><select clrSelect [ngModel]="values().role" (ngModelChange)="updateField('role', $event)"><option value="">全部</option>@for (option of roles(); track option.codeValue) {<option [value]="option.codeValue">{{ option.codeLabel }}</option>}</select></clr-select-container>
-      <clr-select-container><label>状态</label><select clrSelect [ngModel]="values().status" (ngModelChange)="updateField('status', $event)"><option value="">全部</option>@for (option of statuses(); track option.codeValue) {<option [value]="option.codeValue">{{ option.codeLabel }}</option>}</select></clr-select-container>
+      <div class="clr-form-control" style="display: flex; flex-direction: column;">
+        <label class="clr-control-label">角色</label>
+        <div class="clr-control-container">
+          <app-custom-select
+            [options]="roleOptions()"
+            valueKey="codeValue"
+            labelKey="codeLabel"
+            [value]="values().role"
+            (valueChange)="updateField('role', $event)"
+            placeholder="全部"
+          ></app-custom-select>
+        </div>
+      </div>
+      <div class="clr-form-control" style="display: flex; flex-direction: column;">
+        <label class="clr-control-label">状态</label>
+        <div class="clr-control-container">
+          <app-custom-select
+            [options]="statusOptions()"
+            valueKey="codeValue"
+            labelKey="codeLabel"
+            [value]="values().status"
+            (valueChange)="updateField('status', $event)"
+            placeholder="全部"
+          ></app-custom-select>
+        </div>
+      </div>
     </div>
   `,
   styles: [`
@@ -30,6 +55,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     }
     ::ng-deep .search-form .clr-control-container,
     ::ng-deep .search-form .clr-input-wrapper,
+      ::ng-deep .search-form .clr-input-group,
     ::ng-deep .search-form .clr-select-wrapper {
       width: 100% !important;
       max-width: 100% !important;
@@ -49,6 +75,14 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     ::ng-deep .search-form input[type='date'] {
       display: flex;
     }
+      ::ng-deep .search-form input[type="date"] {
+        position: relative;
+      }
+      ::ng-deep .search-form input[type="date"]::-webkit-calendar-picker-indicator {
+        position: absolute;
+        right: 0;
+        cursor: pointer;
+      }
   `]
 })
 export class ServersSearchFormComponent {
@@ -56,6 +90,10 @@ export class ServersSearchFormComponent {
   readonly onChange = input.required<(v: ServerSearchParams) => void>();
   readonly roles = signal<SysCodeRow[]>([]);
   readonly statuses = signal<SysCodeRow[]>([]);
+  
+  readonly roleOptions = computed(() => [{ codeValue: '', codeLabel: '全部' }, ...this.roles()]);
+  readonly statusOptions = computed(() => [{ codeValue: '', codeLabel: '全部' }, ...this.statuses()]);
+  
   private readonly sysCodeApi = inject(SysCodeApiService);
 
   constructor() {

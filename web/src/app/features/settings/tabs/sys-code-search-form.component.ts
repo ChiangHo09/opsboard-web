@@ -32,6 +32,7 @@ export interface SysCodeSearchParams {
       }
       ::ng-deep .search-form .clr-control-container,
       ::ng-deep .search-form .clr-input-wrapper,
+      ::ng-deep .search-form .clr-input-group,
       ::ng-deep .search-form .clr-select-wrapper {
         width: 100% !important;
         max-width: 100% !important;
@@ -42,6 +43,14 @@ export interface SysCodeSearchParams {
         display: flex;
         width: 100% !important;
         max-width: 100% !important;
+      }
+      ::ng-deep .search-form input[type="date"] {
+        position: relative;
+      }
+      ::ng-deep .search-form input[type="date"]::-webkit-calendar-picker-indicator {
+        position: absolute;
+        right: 0;
+        cursor: pointer;
       }
     `
   ],

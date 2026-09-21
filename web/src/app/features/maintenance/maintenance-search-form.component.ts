@@ -1,15 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { MaintenanceSearchParams } from './maintenance-api.service';
 import { SysCodeApiService, SysCodeRow } from '../../features/settings/sys-code-api.service';
+import { CustomSelectComponent } from '../../shared/components/custom-select.component';
 
 @Component({
   selector: 'app-maintenance-search-form',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrFormsModule],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrFormsModule, CustomSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -23,6 +24,7 @@ import { SysCodeApiService, SysCodeRow } from '../../features/settings/sys-code-
       }
       ::ng-deep .search-form .clr-control-container,
       ::ng-deep .search-form .clr-input-wrapper,
+      ::ng-deep .search-form .clr-input-group,
       ::ng-deep .search-form .clr-select-wrapper {
         width: 100% !important;
         max-width: 100% !important;
@@ -42,6 +44,14 @@ import { SysCodeApiService, SysCodeRow } from '../../features/settings/sys-code-
       ::ng-deep .search-form input[type='date'] {
         display: flex;
       }
+      ::ng-deep .search-form input[type="date"] {
+        position: relative;
+      }
+      ::ng-deep .search-form input[type="date"]::-webkit-calendar-picker-indicator {
+        position: absolute;
+        right: 0;
+        cursor: pointer;
+      }
     `
   ],
   template: `
@@ -50,24 +60,32 @@ import { SysCodeApiService, SysCodeRow } from '../../features/settings/sys-code-
         <label>目标对象</label>
         <input clrInput type="text" [ngModel]="values().target" (ngModelChange)="updateField('target', $event)" />
       </clr-input-container>
-      <clr-select-container>
-        <label>类型</label>
-        <select clrSelect [ngModel]="values().type" (ngModelChange)="updateField('type', $event)">
-          <option value="">全部</option>
-          @for (t of taskTypes(); track t.codeValue) {
-            <option [value]="t.codeValue">{{ t.codeLabel }}</option>
-          }
-        </select>
-      </clr-select-container>
-      <clr-select-container>
-        <label>状态</label>
-        <select clrSelect [ngModel]="values().status" (ngModelChange)="updateField('status', $event)">
-          <option value="">全部</option>
-          @for (s of taskStatuses(); track s.codeValue) {
-            <option [value]="s.codeValue">{{ s.codeLabel }}</option>
-          }
-        </select>
-      </clr-select-container>
+      <div class="clr-form-control" style="display: flex; flex-direction: column;">
+        <label class="clr-control-label">类型</label>
+        <div class="clr-control-container">
+          <app-custom-select
+            [options]="taskTypeOptions()"
+            valueKey="codeValue"
+            labelKey="codeLabel"
+            [value]="values().type"
+            (valueChange)="updateField('type', $event)"
+            placeholder="全部"
+          ></app-custom-select>
+        </div>
+      </div>
+      <div class="clr-form-control" style="display: flex; flex-direction: column;">
+        <label class="clr-control-label">状态</label>
+        <div class="clr-control-container">
+          <app-custom-select
+            [options]="taskStatusOptions()"
+            valueKey="codeValue"
+            labelKey="codeLabel"
+            [value]="values().status"
+            (valueChange)="updateField('status', $event)"
+            placeholder="全部"
+          ></app-custom-select>
+        </div>
+      </div>
       <clr-input-container>
         <label>起始时间</label>
         <input clrInput type="date" [ngModel]="values().startTime" (ngModelChange)="updateField('startTime', $event)" />
@@ -87,6 +105,9 @@ export class MaintenanceSearchFormComponent implements OnInit {
 
   readonly taskTypes = signal<SysCodeRow[]>([]);
   readonly taskStatuses = signal<SysCodeRow[]>([]);
+
+  readonly taskTypeOptions = computed(() => [{ codeValue: '', codeLabel: '全部' }, ...this.taskTypes()]);
+  readonly taskStatusOptions = computed(() => [{ codeValue: '', codeLabel: '全部' }, ...this.taskStatuses()]);
 
   async ngOnInit(): Promise<void> {
     const [types, statuses] = await Promise.all([

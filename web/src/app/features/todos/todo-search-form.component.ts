@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
-import { ClrSelectModule } from '@clr/angular/forms/select';
+import { CustomSelectComponent } from '../../shared/components/custom-select.component';
+import { computed } from '@angular/core';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { TodoSearchParams } from './todos-api.service';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
@@ -9,7 +10,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
 @Component({
   selector: 'app-todo-search-form',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrFormsModule],
+  imports: [FormsModule, ClrInputModule, CustomSelectComponent, ClrFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -23,6 +24,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
       }
       ::ng-deep .search-form .clr-control-container,
       ::ng-deep .search-form .clr-input-wrapper,
+      ::ng-deep .search-form .clr-input-group,
       ::ng-deep .search-form .clr-select-wrapper {
         width: 100% !important;
         max-width: 100% !important;
@@ -42,6 +44,14 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
       ::ng-deep .search-form input[type='date'] {
         display: flex;
       }
+      ::ng-deep .search-form input[type="date"] {
+        position: relative;
+      }
+      ::ng-deep .search-form input[type="date"]::-webkit-calendar-picker-indicator {
+        position: absolute;
+        right: 0;
+        cursor: pointer;
+      }
     `
   ],
   template: `
@@ -51,15 +61,19 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
         <input clrInput type="text" placeholder="搜索客户名称..." [ngModel]="values().customerName" (ngModelChange)="updateField('customerName', $event)" />
       </clr-input-container>
 
-      <clr-select-container>
-        <label>完成状态</label>
-        <select clrSelect [ngModel]="values().status" (ngModelChange)="updateField('status', $event)">
-          <option value="">全部状态</option>
-          @for (s of taskStatuses(); track s.codeValue) {
-            <option [value]="s.codeValue">{{ s.codeLabel }}</option>
-          }
-        </select>
-      </clr-select-container>
+      <div class="clr-form-control" style="display: flex; flex-direction: column;">
+        <label class="clr-control-label">完成状态</label>
+        <div class="clr-control-container">
+          <app-custom-select
+            [options]="statusOptions()"
+            valueKey="codeValue"
+            labelKey="codeLabel"
+            [value]="values().status"
+            (valueChange)="updateField('status', $event)"
+            placeholder="全部状态"
+          ></app-custom-select>
+        </div>
+      </div>
     </div>
   `
 })
@@ -71,6 +85,10 @@ export class TodoSearchFormComponent implements OnInit {
 
   /** 完成状态选项：动态加载 sys_code 字典 task_status（挂起/完成），禁止硬编码 */
   readonly taskStatuses = signal<SysCodeRow[]>([]);
+  readonly statusOptions = computed(() => [
+    { codeLabel: '全部状态', codeValue: '' },
+    ...this.taskStatuses()
+  ]);
 
   async ngOnInit(): Promise<void> {
     this.taskStatuses.set(await this.sysCodeApi.getByType('task_status'));

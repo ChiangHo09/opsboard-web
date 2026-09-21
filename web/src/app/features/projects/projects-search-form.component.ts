@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
-import { ClrSelectModule } from '@clr/angular/forms/select';
+import { CustomSelectComponent } from '../../shared/components/custom-select.component';
+import { computed } from '@angular/core';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { ProjectSearchParams } from './projects-api.service';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
@@ -9,7 +10,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
 @Component({
   selector: 'app-projects-search-form',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrFormsModule],
+  imports: [FormsModule, ClrInputModule, CustomSelectComponent, ClrFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -23,6 +24,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
       }
       ::ng-deep .search-form .clr-control-container,
       ::ng-deep .search-form .clr-input-wrapper,
+      ::ng-deep .search-form .clr-input-group,
       ::ng-deep .search-form .clr-select-wrapper {
         width: 100% !important;
         max-width: 100% !important;
@@ -42,6 +44,14 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
       ::ng-deep .search-form input[type='date'] {
         display: flex;
       }
+      ::ng-deep .search-form input[type="date"] {
+        position: relative;
+      }
+      ::ng-deep .search-form input[type="date"]::-webkit-calendar-picker-indicator {
+        position: absolute;
+        right: 0;
+        cursor: pointer;
+      }
     `
   ],
   template: `
@@ -54,15 +64,19 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
         <label>项目名称</label>
         <input clrInput [ngModel]="values().projectName" (ngModelChange)="updateField('projectName', $event)" placeholder="请输入项目名称" />
       </clr-input-container>
-      <clr-select-container>
-        <label>部署类型</label>
-        <select clrSelect [ngModel]="values().deploymentType" (ngModelChange)="updateField('deploymentType', $event)">
-          <option value="">全部</option>
-          @for (type of deploymentTypes(); track type.codeValue) {
-            <option [value]="type.codeValue">{{ type.codeLabel }}</option>
-          }
-        </select>
-      </clr-select-container>
+      <div class="clr-form-control" style="display: flex; flex-direction: column;">
+        <label class="clr-control-label">部署类型</label>
+        <div class="clr-control-container">
+          <app-custom-select
+            [options]="deploymentTypeOptions()"
+            valueKey="codeValue"
+            labelKey="codeLabel"
+            [value]="values().deploymentType"
+            (valueChange)="updateField('deploymentType', $event)"
+            placeholder="全部"
+          ></app-custom-select>
+        </div>
+      </div>
     </div>
   `
 })
@@ -70,6 +84,11 @@ export class ProjectsSearchFormComponent implements OnInit {
   readonly values = input.required<ProjectSearchParams>();
   readonly onChange = input.required<(v: ProjectSearchParams) => void>();
   readonly deploymentTypes = signal<SysCodeRow[]>([]);
+
+  readonly deploymentTypeOptions = computed(() => [
+    { codeLabel: '全部', codeValue: '' },
+    ...this.deploymentTypes()
+  ]);
 
   private readonly sysCodeApi = inject(SysCodeApiService);
 
