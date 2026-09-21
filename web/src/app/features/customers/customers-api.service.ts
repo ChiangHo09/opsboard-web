@@ -101,9 +101,9 @@ export class CustomersApiService {
     });
   }
 
-  create(data: Partial<CustomerRow>): Promise<void> {
+  create(data: Partial<CustomerRow>): Promise<CustomerRow> {
     return new Promise((resolve, reject) => {
-      this.api.post('/customers', data).subscribe({ next: () => resolve(), error: reject });
+      this.api.post<BackendCustomerRow>('/customers', data).pipe(map(adaptCustomer)).subscribe({ next: resolve, error: reject });
     });
   }
 

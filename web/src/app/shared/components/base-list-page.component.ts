@@ -453,10 +453,12 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
           onCloseRequest: instance.onCloseRequest?.bind(instance),
         });
         instance.saved?.subscribe(() => {
+          this.loadData();
+        });
+        instance.closed?.subscribe(() => {
           this.closeDetail();
           this.loadData();
         });
-        instance.closed?.subscribe(() => this.closeDetail());
         detailSub = new Subscription(() => {
           if (v === this.detailVersion) {
             this.detailRef?.destroy();

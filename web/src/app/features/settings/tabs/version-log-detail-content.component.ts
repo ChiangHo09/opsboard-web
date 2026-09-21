@@ -118,7 +118,9 @@ export class VersionLogDetailContentComponent {
   readonly formLogContent = signal('');
 
   readonly isEditing = signal(true);
-  readonly isNew = computed(() => !this.item());
+  readonly savedItem = signal<VersionLogRow | null>(null);
+  readonly source = computed(() => this.savedItem() ?? this.item());
+  readonly isNew = computed(() => !this.source());
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('settings:update'));
 
   private readonly original = signal<Record<string, string>>({});
@@ -136,7 +138,7 @@ export class VersionLogDetailContentComponent {
 
   constructor() {
     effect(() => {
-      const row = this.item();
+      const row = this.source();
       if (row && !this.initialized) {
         this.initialized = true;
         this.formVersion.set(row.version || 'Build ');
@@ -189,7 +191,7 @@ export class VersionLogDetailContentComponent {
       this.closed.emit();
       return;
     }
-    const row = this.item();
+    const row = this.source();
     if (row) {
       this.formVersion.set(row.version || 'Build ');
       this.formBuildDate.set(row.buildDate?.slice(0, 10) || today());
@@ -208,14 +210,18 @@ export class VersionLogDetailContentComponent {
       return;
     }
 
-    const row = this.item();
+    const row = this.source();
     const payload = { version, buildDate, logContent: this.formLogContent() };
     const req = row?.id ? this.api.update(row.id, payload) : this.api.create(payload);
 
     this.saving.set(true);
     req
-      .then(() => {
+      .then((result) => {
         this.notification.success(row?.id ? '更新成功' : '创建成功');
+        if (this.isNew() && result) {
+          this.savedItem.set(result as VersionLogRow);
+        }
+        this.isEditing.set(false);
         this.saved.emit();
       })
       .catch((error: unknown) => {

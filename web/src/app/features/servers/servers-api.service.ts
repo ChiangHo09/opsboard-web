@@ -233,9 +233,9 @@ export class ServersApiService {
     });
   }
 
-  create(data: Partial<ServerDetail>): Promise<void> {
+  create(data: Partial<ServerDetail>): Promise<ServerDetail> {
     return new Promise((resolve, reject) => {
-      this.api.post('/servers', data).subscribe({ next: () => resolve(), error: reject });
+      this.api.post<BackendServerRow>('/servers', data).pipe(map(adaptServerDetail)).subscribe({ next: resolve, error: reject });
     });
   }
 

@@ -99,9 +99,9 @@ export class ProjectsApiService {
     });
   }
 
-  create(data: Partial<ProjectRow>): Promise<void> {
+  create(data: Partial<ProjectRow>): Promise<ProjectRow> {
     return new Promise((resolve, reject) => {
-      this.api.post('/projects', data).subscribe({ next: () => resolve(), error: reject });
+      this.api.post<BackendProjectRow>('/projects', data).pipe(map(adaptProject)).subscribe({ next: resolve, error: reject });
     });
   }
 

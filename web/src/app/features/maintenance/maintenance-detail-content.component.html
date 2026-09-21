@@ -76,8 +76,8 @@
             valueKey="id"
             label="客户"
             [required]="true"
-            [disabled]="!isEditing() || !group.provinceId"
-            [placeholder]="!isEditing() ? '' : (!group.provinceId ? '请先选择地区' : '搜索客户名称')"
+            [disabled]="!isEditing()"
+            [placeholder]="!isEditing() ? '' : '搜索客户名称'"
             [iconShape]="'user'"
           />
 

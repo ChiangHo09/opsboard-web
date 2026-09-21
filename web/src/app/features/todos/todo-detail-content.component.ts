@@ -90,6 +90,7 @@ interface RegionPath {
           max-height: 0;
           opacity: 0;
           pointer-events: none;
+          display: none;
         }
       }
 
@@ -270,7 +271,8 @@ export class TodoDetailContentComponent {
 
   private readonly original = signal<Record<string, unknown>>({});
 
-  readonly source = computed(() => this.detail() ?? this.item());
+  readonly savedItem = signal<TodoRow | null>(null);
+  readonly source = computed(() => this.savedItem() ?? this.detail() ?? this.item());
   readonly isNew = computed(() => !this.source());
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('todo:update'));
   readonly isEditing = signal(true);
@@ -481,6 +483,7 @@ export class TodoDetailContentComponent {
         .then((res) => {
           if (res.version !== undefined) this.version.set(res.version);
           this.notification.success('待办事项保存成功');
+          this.isEditing.set(false);
           this.saved.emit();
         })
         .catch((error: unknown) => handleAsyncError(error, this.notification, '保存失败'))
@@ -492,8 +495,10 @@ export class TodoDetailContentComponent {
         status: this.status(),
         createdAt: this.createdAt()
       })
-        .then(() => {
+        .then((row) => {
           this.notification.success('待办事项创建成功');
+          this.savedItem.set(row);
+          this.isEditing.set(false);
           this.saved.emit();
         })
         .catch((error: unknown) => handleAsyncError(error, this.notification, '创建失败'))

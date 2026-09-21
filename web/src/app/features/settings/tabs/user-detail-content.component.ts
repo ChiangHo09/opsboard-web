@@ -202,13 +202,16 @@ export class UserDetailContentComponent {
 
   private readonly original = signal<Record<string, string>>({});
 
+  readonly savedItem = signal<UserRow | null>(null);
+  readonly source = computed(() => this.savedItem() ?? this.item());
+
   readonly isMe = computed(() => {
-    const row = this.item();
+    const row = this.source();
     return !!row && !row.userId;
   });
 
   readonly isNew = computed(() => {
-    const row = this.item();
+    const row = this.source();
     return !row;
   });
 
@@ -239,7 +242,7 @@ export class UserDetailContentComponent {
     });
 
     effect(() => {
-      const row = this.item();
+      const row = this.source();
       this.isEditing.set(!row); // Personal settings open directly in edit mode, new opens in edit mode
       if (row) {
         const rc = normalizeRoleCode(row.roleCode);
@@ -327,7 +330,7 @@ export class UserDetailContentComponent {
       this.closed.emit();
       return;
     }
-    const row = this.item();
+    const row = this.source();
     if (row) {
       const rc = normalizeRoleCode(row.roleCode);
       this.username.set(row.username);
@@ -388,7 +391,7 @@ export class UserDetailContentComponent {
     const data: Record<string, unknown> = {
       nickname: this.nickname().trim(),
       roleCode: this.roleCode(),
-      version: this.item()?.version,
+      version: this.source()?.version,
     };
 
     if (this.password()) {
@@ -401,6 +404,7 @@ export class UserDetailContentComponent {
       .then(() => {
         this.notification.success('个人设置已更新');
         this.saving.set(false);
+        this.isEditing.set(false);
         this.saved.emit();
       })
       .catch((error: unknown) => {
@@ -420,9 +424,11 @@ export class UserDetailContentComponent {
 
     this.userApi
       .create(data)
-      .then(() => {
+      .then((row) => {
         this.notification.success('用户创建成功');
         this.saving.set(false);
+        this.savedItem.set(row);
+        this.isEditing.set(false);
         this.saved.emit();
       })
       .catch((error: unknown) => {
@@ -432,7 +438,7 @@ export class UserDetailContentComponent {
   }
 
   private updateExisting(): void {
-    const row = this.item()!;
+    const row = this.source()!;
     const data: Record<string, unknown> = {
       nickname: this.nickname().trim(),
       roleCode: this.roleCode(),
@@ -448,6 +454,7 @@ export class UserDetailContentComponent {
       .then(() => {
         this.notification.success('用户信息已更新');
         this.saving.set(false);
+        this.isEditing.set(false);
         this.saved.emit();
       })
       .catch((error: unknown) => {

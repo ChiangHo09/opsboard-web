@@ -139,14 +139,16 @@ export class SysCodeDetailContentComponent {
     return this.distinctTypes().filter((t) => t.toLowerCase().includes(typed));
   });
 
-  readonly isNew = computed(() => !this.item());
+  readonly savedItem = signal<SysCodeRow | null>(null);
+  readonly source = computed(() => this.savedItem() ?? this.item());
+  readonly isNew = computed(() => !this.source());
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('settings:update'));
 
   private loaded = false;
 
   constructor() {
     effect(() => {
-      const row = this.item();
+      const row = this.source();
       if (row && !this.loaded) {
         this.loaded = true;
         this.initFormData(row);
@@ -235,7 +237,7 @@ export class SysCodeDetailContentComponent {
       this.closed.emit();
       return;
     }
-    const row = this.item();
+    const row = this.source();
     if (row) {
       this.initFormData(row);
       this.isEditing.set(false);
@@ -259,8 +261,12 @@ export class SysCodeDetailContentComponent {
       : this.sysCodeApi.create(payload);
 
     req
-      .then(() => {
+      .then((result) => {
         this.notification.success(row?.id ? '更新成功' : '创建成功');
+        if (this.isNew() && result) {
+          this.savedItem.set(result as SysCodeRow);
+        }
+        this.isEditing.set(false);
         this.saved.emit();
       })
       .catch(() => {

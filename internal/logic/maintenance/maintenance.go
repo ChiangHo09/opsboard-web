@@ -184,7 +184,7 @@ func (s *sMaintenance) GetMaintenanceTaskByID(ctx context.Context, id string) (*
 	return &task, nil
 }
 
-func (s *sMaintenance) CreateMaintenanceTask(ctx context.Context, req *v1.CreateMaintenanceTaskReq) error {
+func (s *sMaintenance) CreateMaintenanceTask(ctx context.Context, req *v1.CreateMaintenanceTaskReq) (int64, error) {
 	err := utility.CheckFields(
 		func() error {
 			if req.CreatedAt == nil {
@@ -227,10 +227,11 @@ func (s *sMaintenance) CreateMaintenanceTask(ctx context.Context, req *v1.Create
 		},
 	)
 	if err != nil {
-		return err
+		return 0, err
 	}
 
-	return dao.Maintenance.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+	var lastInsertId int64
+	err = dao.Maintenance.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		task := do.Maintenance{
 			TaskName:        req.TaskName,
 			TaskType:        req.TaskType,
@@ -241,26 +242,31 @@ func (s *sMaintenance) CreateMaintenanceTask(ctx context.Context, req *v1.Create
 			TaskDetail:      utility.SanitizeHTML(req.TaskDetail),
 			CreatedAt:       req.CreatedAt,
 		}
-		lastInsertId, err := dao.Maintenance.Ctx(ctx).Data(task).InsertAndGetId()
-		if err != nil {
-			return err
+		var txErr error
+		lastInsertId, txErr = dao.Maintenance.Ctx(ctx).Data(task).InsertAndGetId()
+		if txErr != nil {
+			return txErr
 		}
 
 		if len(req.Targets) > 0 {
 			for _, target := range req.Targets {
-				_, err = dao.MaintenanceTargets.Ctx(ctx).Data(do.MaintenanceTargets{
+				_, txErr = dao.MaintenanceTargets.Ctx(ctx).Data(do.MaintenanceTargets{
 					TaskId:     lastInsertId,
 					TargetType: target.TargetType,
 					TargetId:   target.TargetID,
 					TargetName: target.TargetName,
 				}).Insert()
-				if err != nil {
-					return err
+				if txErr != nil {
+					return txErr
 				}
 			}
 		}
 		return nil
 	})
+	if err != nil {
+		return 0, err
+	}
+	return lastInsertId, nil
 }
 
 func (s *sMaintenance) UpdateMaintenanceTask(ctx context.Context, id string, req *v1.UpdateMaintenanceTaskReq) (int, error) {

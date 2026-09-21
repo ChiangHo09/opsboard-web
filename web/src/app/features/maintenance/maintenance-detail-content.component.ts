@@ -118,7 +118,9 @@ export class MaintenanceDetailContentComponent {
 
   readonly showBackup = computed(() => this.type() === '备份');
 
-  readonly isNew = computed(() => !this.item());
+  readonly savedItem = signal<MaintenanceRow | null>(null);
+  readonly source = computed(() => this.savedItem() ?? this.item());
+  readonly isNew = computed(() => !this.source());
   readonly isEditing = signal(true);
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('maintenance:update'));
 
@@ -140,7 +142,7 @@ export class MaintenanceDetailContentComponent {
 
   constructor() {
     effect(() => {
-      const row = this.item();
+      const row = this.source();
       if (row && !this.initialized) {
         this.initialized = true;
         this.initData(row);
@@ -650,8 +652,12 @@ export class MaintenanceDetailContentComponent {
       : this.api.create(payload);
 
     promise
-      .then(() => {
+      .then((result) => {
         this.saving.set(false);
+        if (this.isNew() && result) {
+          this.savedItem.set(result as MaintenanceRow);
+        }
+        this.isEditing.set(false);
         this.saved.emit();
       })
       .catch((err: unknown) => {

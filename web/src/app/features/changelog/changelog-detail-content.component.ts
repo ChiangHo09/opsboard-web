@@ -25,7 +25,15 @@ import { SearchableComboboxComponent } from '../../shared/components/searchable-
 import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
 import { DetailFooterButton } from '../../shared/components/base-list-page.component';
 import { TicketPrintHostComponent } from '../tickets/print/ticket-print-host.component';
+import { RegionCascaderComponent, type RegionSelection } from '../../shared/components/region-cascader.component';
+import type { Region as ClarityRegion } from '../../shared/components/region-cascader.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
+
+interface RegionPath {
+  provinceId: string;
+  cityId: string;
+  districtId: string;
+}
 
 @Component({
   selector: 'app-changelog-detail-content',
@@ -40,32 +48,63 @@ import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
     SearchableComboboxComponent,
     UnsavedChangesModalComponent,
     TicketPrintHostComponent,
+    RegionCascaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     DETAIL_FORM_STYLES,
     `
       .form-grid {
-        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-rows: auto auto auto minmax(0, 1fr);
         flex: 1;
         min-height: 0;
       }
       @media (max-width: 600px) {
         .form-grid {
-          grid-template-rows: auto auto auto minmax(0, 1fr);
+          grid-template-rows: auto auto auto auto minmax(0, 1fr);
         }
       }
       ::ng-deep .form-grid .clr-form-control,
       .custom-field {
         margin-top: 0 !important;
       }
+      .region-collapse-wrapper {
+        grid-column: 1 / -1;
+        max-height: 120px;
+        opacity: 1;
+        overflow: hidden;
+        transition: max-height 0.3s ease, opacity 0.3s ease;
+        width: 100%;
+        &.hidden {
+          max-height: 0;
+          opacity: 0;
+          pointer-events: none;
+          display: none;
+        }
+      }
+      .cascader-inner-content {
+        width: 100%;
+      }
     `,
   ],
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
+        <div class="region-collapse-wrapper" [class.hidden]="!isEditing()">
+          <div class="cascader-inner-content">
+            <app-region-cascader
+              [regions]="regions()"
+              [provinceId]="regionPath().provinceId"
+              [cityId]="regionPath().cityId"
+              [districtId]="regionPath().districtId"
+              [disabled]="regionsLoading() || !isEditing()"
+              (regionChange)="onRegionChange($event)"
+            />
+          </div>
+        </div>
+
         <app-searchable-combobox
-          [items]="customers()"
+          [items]="filteredCustomers()"
           [value]="customerId()"
           (valueChange)="onCustomerChange($event)"
           labelKey="customerName"
@@ -183,9 +222,14 @@ export class ChangelogDetailContentComponent {
   readonly projects = signal<ProjectRow[]>([]);
   readonly updateTypes = signal<SysCodeRow[]>([]);
   readonly taskStatuses = signal<SysCodeRow[]>([]);
+  readonly regions = signal<ClarityRegion[]>([]);
+  readonly regionsLoading = signal(false);
+  readonly regionPath = signal<RegionPath>({ provinceId: '', cityId: '', districtId: '' });
 
   private readonly original = signal<Record<string, string>>({});
-  readonly isNew = computed(() => !this.item());
+  readonly savedItem = signal<ChangelogRow | null>(null);
+  readonly source = computed(() => this.savedItem() ?? this.item());
+  readonly isNew = computed(() => !this.source());
   readonly isEditing = signal(true);
   readonly canEdit = computed(() => this.isNew() || true);
 
@@ -199,6 +243,17 @@ export class ChangelogDetailContentComponent {
       onClick: () => this.onPrintTicket(),
     },
   ]);
+
+  readonly filteredCustomers = computed(() => {
+    const list = this.customers();
+    const path = this.regionPath();
+    const selectedRegionCode = path.districtId || path.cityId || path.provinceId;
+    if (!selectedRegionCode) return list;
+    return list.filter((c) => {
+      if (!c.regionCode) return true;
+      return c.regionCode.startsWith(selectedRegionCode.substring(0, 2));
+    });
+  });
 
   readonly updateTypeLabel = computed(() => this.updateTypes().find((t) => t.codeValue === this.updateType())?.codeLabel ?? this.updateType());
   readonly statusLabel = computed(() => this.taskStatuses().find((s) => s.codeValue === this.status())?.codeLabel ?? this.status());
@@ -217,7 +272,7 @@ export class ChangelogDetailContentComponent {
 
   constructor() {
     effect(() => {
-      const row = this.item();
+      const row = this.source();
       this.isEditing.set(!row);
       if (row) {
         this.customerId.set(String(row.customerId || ''));
@@ -252,6 +307,7 @@ export class ChangelogDetailContentComponent {
         this.updateContent.set('');
         this.original.set({});
         this.projects.set([]);
+        this.regionPath.set({ provinceId: '', cityId: '', districtId: '' });
       }
     });
 
@@ -259,16 +315,55 @@ export class ChangelogDetailContentComponent {
   }
 
   private async loadRefData(): Promise<void> {
+    this.regionsLoading.set(true);
     try {
-      const [customers, types, statuses] = await Promise.all([
+      const [customers, types, statuses, regions] = await Promise.all([
         this.customersApi.fetchAll(1, 1000, { regionName: '', customerName: '', contactPerson: '' }),
         this.sysCodeApi.getByType('changelog_type'),
         this.sysCodeApi.getByType('task_status'),
+        this.customersApi.fetchRegions(),
       ]);
       this.customers.set(customers.data);
       this.updateTypes.set(types);
       this.taskStatuses.set(statuses);
-    } catch {}
+      this.regions.set(regions.map((r) => ({
+        code: r.regionCode,
+        name: r.regionName,
+        parentCode: r.parentCode,
+        regionLevel: r.regionLevel as 1 | 2 | 3,
+      })));
+      const row = this.item();
+      if (row?.customerId && !this.regionPath().provinceId) {
+        const current = customers.data.find((c) => String(c.id) === String(row.customerId));
+        if (current?.regionCode) {
+          this.regionPath.set(this.getRegionPath(current.regionCode));
+        }
+      }
+    } catch {} finally {
+      this.regionsLoading.set(false);
+    }
+  }
+
+  private getRegionPath(regionCode: string): RegionPath {
+    if (!regionCode) return { provinceId: '', cityId: '', districtId: '' };
+    const current = this.regions().find((r) => r.code === regionCode);
+    if (!current) return { provinceId: '', cityId: '', districtId: '' };
+    if (current.regionLevel === 1) return { provinceId: current.code, cityId: '', districtId: '' };
+    if (current.regionLevel === 2) return { provinceId: current.parentCode, cityId: current.code, districtId: '' };
+    const city = this.regions().find((r) => r.code === current.parentCode);
+    return { provinceId: city?.parentCode ?? '', cityId: city?.code ?? '', districtId: current.code };
+  }
+
+  onRegionChange(selection: RegionSelection): void {
+    this.regionPath.set(selection);
+    const available = this.filteredCustomers();
+    if (this.customerId() && !available.some((c) => String(c.id) === this.customerId())) {
+      this.customerId.set('');
+      this.customerName.set('');
+      this.projectId.set('');
+      this.projectName.set('');
+      this.projects.set([]);
+    }
   }
 
   onCustomerChange(id: string | null): void {
@@ -277,6 +372,9 @@ export class ChangelogDetailContentComponent {
       this.customerId.set(id);
       this.customerName.set(c?.customerName || '');
       this.loadProjects(id);
+      if (c?.regionCode) {
+        this.regionPath.set(this.getRegionPath(c.regionCode));
+      }
     } else {
       this.customerId.set('');
       this.customerName.set('');
@@ -423,11 +521,15 @@ export class ChangelogDetailContentComponent {
           version: row?.version,
         } as Partial<ChangelogRow>);
     promise
-      .then(() => {
+      .then((result) => {
         this.notification.success(
           this.isNew() ? '更新日志创建成功' : '更新日志已更新'
         );
         this.saving.set(false);
+        if (this.isNew()) {
+          this.savedItem.set(result as ChangelogRow);
+        }
+        this.isEditing.set(false);
         this.saved.emit();
       })
       .catch((e: unknown) => {

@@ -142,7 +142,7 @@ export class MaintenanceApiService {
     });
   }
 
-  create(data: Partial<MaintenanceRow>): Promise<void> {
+  create(data: Partial<MaintenanceRow>): Promise<MaintenanceRow> {
     const payload = {
       taskName: data.taskName,
       taskType: data.type,
@@ -155,7 +155,9 @@ export class MaintenanceApiService {
       createdAt: data.publicationTime,
     };
     return new Promise((resolve, reject) => {
-      this.api.post('/maintenance', payload).subscribe({ next: () => resolve(), error: reject });
+      this.api.post<BackendMaintenanceRow>('/maintenance', payload).pipe(
+        map((r) => this.adapt(r))
+      ).subscribe({ next: resolve, error: reject });
     });
   }
 

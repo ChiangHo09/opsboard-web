@@ -13,6 +13,8 @@ import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { SearchableComboboxComponent } from '../../shared/components/searchable-combobox.component';
 import { CustomSelectComponent } from '../../shared/components/custom-select.component';
+import { RegionCascaderComponent, type RegionSelection } from '../../shared/components/region-cascader.component';
+import type { Region as ClarityRegion } from '../../shared/components/region-cascader.component';
 import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
 import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
@@ -22,6 +24,12 @@ import { handleAsyncError } from '../../shared/utils/error-handler';
 import { ProjectsApiService, ProjectRow } from './projects-api.service';
 import { CustomersApiService, CustomerRow } from '../customers/customers-api.service';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
+
+interface RegionPath {
+  provinceId: string;
+  cityId: string;
+  districtId: string;
+}
 
 @Component({
   selector: 'app-project-detail-content',
@@ -34,24 +42,42 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     CustomSelectComponent,
     RichTextEditorComponent,
     UnsavedChangesModalComponent,
+    RegionCascaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     DETAIL_FORM_STYLES,
     `
       .form-grid {
-        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-rows: auto auto auto minmax(0, 1fr);
         flex: 1;
         min-height: 0;
       }
       @media (max-width: 600px) {
         .form-grid {
-          grid-template-rows: auto auto auto minmax(0, 1fr);
+          grid-template-rows: auto auto auto auto minmax(0, 1fr);
         }
       }
       ::ng-deep .form-grid .clr-form-control,
       .custom-field {
         margin-top: var(--app-form-control-margin-top, 0px) !important;
+        width: 100%;
+      }
+      .region-collapse-wrapper {
+        grid-column: 1 / -1;
+        max-height: 120px;
+        opacity: 1;
+        overflow: hidden;
+        transition: max-height 0.3s ease, opacity 0.3s ease;
+        width: 100%;
+        &.hidden {
+          max-height: 0;
+          opacity: 0;
+          pointer-events: none;
+          display: none;
+        }
+      }
+      .cascader-inner-content {
         width: 100%;
       }
     `,
@@ -74,9 +100,23 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
           </clr-input-container>
         </div>
 
-        <!-- 第 2 行：所属客户（可搜索下拉） + 部署类型（自定义下拉），各占 1/2 -->
+        <!-- 第 2 行：省市区级联选择器（编辑模式显示，只读模式折叠隐藏） -->
+        <div class="region-collapse-wrapper" [class.hidden]="!isEditing()">
+          <div class="cascader-inner-content">
+            <app-region-cascader
+              [regions]="regions()"
+              [provinceId]="regionPath().provinceId"
+              [cityId]="regionPath().cityId"
+              [districtId]="regionPath().districtId"
+              [disabled]="regionsLoading() || !isEditing()"
+              (regionChange)="onRegionChange($event)"
+            />
+          </div>
+        </div>
+
+        <!-- 第 3 行：所属客户（可搜索下拉） + 部署类型（自定义下拉），各占 1/2 -->
         <app-searchable-combobox
-          [items]="customers()"
+          [items]="filteredCustomers()"
           [value]="customerId()"
           (valueChange)="onCustomerChange($event)"
           labelKey="customerName"
@@ -151,8 +191,24 @@ export class ProjectDetailContentComponent {
   readonly customers = signal<CustomerRow[]>([]);
   readonly deploymentTypes = signal<SysCodeRow[]>([]);
   readonly customersLoading = signal(true);
+  readonly regions = signal<ClarityRegion[]>([]);
+  readonly regionsLoading = signal(false);
+  readonly regionPath = signal<RegionPath>({ provinceId: '', cityId: '', districtId: '' });
+
+  readonly filteredCustomers = computed(() => {
+    const list = this.customers();
+    const path = this.regionPath();
+    const selectedRegionCode = path.districtId || path.cityId || path.provinceId;
+    if (!selectedRegionCode) return list;
+    return list.filter((c) => {
+      if (!c.regionCode) return true;
+      return c.regionCode.startsWith(selectedRegionCode.substring(0, 2));
+    });
+  });
+  readonly savedItem = signal<ProjectRow | null>(null);
+  readonly source = computed(() => this.savedItem() ?? this.item());
   readonly isEditing = signal(false);
-  readonly isNew = computed(() => !this.item());
+  readonly isNew = computed(() => !this.source());
   readonly canEdit = computed(() => this.auth.hasPermission('project:update'));
   readonly deploymentTypeLabel = computed(
     () =>
@@ -183,7 +239,7 @@ export class ProjectDetailContentComponent {
 
   constructor() {
     effect(() => {
-      const row = this.item();
+      const row = this.source();
       this.isEditing.set(!row);
       this.projectName.set(row?.projectName ?? '');
       this.customerName.set(row?.customerName ?? '');
@@ -201,6 +257,7 @@ export class ProjectDetailContentComponent {
         version: row?.version,
       });
     });
+    this.regionsLoading.set(true);
     Promise.all([
       this.customersApi.fetchAll(1, 1000, {
         regionName: '',
@@ -208,11 +265,26 @@ export class ProjectDetailContentComponent {
         contactPerson: '',
       }),
       this.sysCodeApi.getByType('project_deployment_type'),
+      this.customersApi.fetchRegions(),
     ])
-      .then(([customers, types]) => {
+      .then(([customers, types, regionList]) => {
         this.customers.set(customers.data);
         this.deploymentTypes.set(types);
         this.customersLoading.set(false);
+        this.regions.set(regionList.map((r) => ({
+          code: r.regionCode,
+          name: r.regionName,
+          parentCode: r.parentCode,
+          regionLevel: r.regionLevel as 1 | 2 | 3,
+        })));
+        this.regionsLoading.set(false);
+        const row = this.item();
+        if (row?.customerId && !this.regionPath().provinceId) {
+          const current = customers.data.find((c) => String(c.id) === String(row.customerId));
+          if (current?.regionCode) {
+            this.regionPath.set(this.getRegionPath(current.regionCode));
+          }
+        }
         if (this.isNew() && !this.deploymentType() && types[0]) {
           const deploymentType = types[0].codeValue;
           this.deploymentType.set(deploymentType);
@@ -221,6 +293,7 @@ export class ProjectDetailContentComponent {
       })
       .catch((error: unknown) => {
         this.customersLoading.set(false);
+        this.regionsLoading.set(false);
         handleAsyncError(error, this.notification);
       });
   }
@@ -229,10 +302,32 @@ export class ProjectDetailContentComponent {
     return (event.target as HTMLInputElement).value;
   }
 
+  private getRegionPath(regionCode: string): RegionPath {
+    if (!regionCode) return { provinceId: '', cityId: '', districtId: '' };
+    const current = this.regions().find((r) => r.code === regionCode);
+    if (!current) return { provinceId: '', cityId: '', districtId: '' };
+    if (current.regionLevel === 1) return { provinceId: current.code, cityId: '', districtId: '' };
+    if (current.regionLevel === 2) return { provinceId: current.parentCode, cityId: current.code, districtId: '' };
+    const city = this.regions().find((r) => r.code === current.parentCode);
+    return { provinceId: city?.parentCode ?? '', cityId: city?.code ?? '', districtId: current.code };
+  }
+
+  onRegionChange(selection: RegionSelection): void {
+    this.regionPath.set(selection);
+    const available = this.filteredCustomers();
+    if (this.customerId() && !available.some((c) => String(c.id) === this.customerId())) {
+      this.customerId.set(null);
+      this.customerName.set('');
+    }
+  }
+
   onCustomerChange(id: string | null): void {
     const customer = this.customers().find((item) => item.id === id);
     this.customerId.set(id);
     this.customerName.set(customer?.customerName ?? '');
+    if (customer?.regionCode) {
+      this.regionPath.set(this.getRegionPath(customer.regionCode));
+    }
   }
 
   onEdit(): void {
@@ -302,9 +397,12 @@ export class ProjectDetailContentComponent {
           if (result.version !== undefined) this.version.set(result.version);
         });
     request
-      .then(() => {
+      .then((result) => {
         this.notification.success(this.isNew() ? '项目创建成功' : '项目信息已更新');
         this.saving.set(false);
+        if (this.isNew() && result) {
+          this.savedItem.set(result as ProjectRow);
+        }
         this.isEditing.set(false);
         this.saved.emit();
       })

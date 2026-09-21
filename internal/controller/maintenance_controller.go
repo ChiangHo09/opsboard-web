@@ -13,6 +13,7 @@ import (
 	"opsboard-backend/internal/service"
 
 	"github.com/gogf/gf/v2/net/ghttp"
+	"github.com/gogf/gf/v2/util/gconv"
 )
 
 // GetMaintenanceTaskList 处理获取维护工单列表的请求，支持多条件筛选及分页
@@ -65,11 +66,17 @@ func CreateMaintenanceTask(r *ghttp.Request) {
 		return
 	}
 
-	if err := service.Maintenance().CreateMaintenanceTask(r.Context(), req); err != nil {
+	id, err := service.Maintenance().CreateMaintenanceTask(r.Context(), req)
+	if err != nil {
 		r.SetError(err)
 		return
 	}
-	response.Success(r, nil)
+	task, err := service.Maintenance().GetMaintenanceTaskByID(r.Context(), gconv.String(id))
+	if err != nil {
+		r.SetError(err)
+		return
+	}
+	response.Success(r, task)
 }
 
 // UpdateMaintenanceTask 更新维护任务

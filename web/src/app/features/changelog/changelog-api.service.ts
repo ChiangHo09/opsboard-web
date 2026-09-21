@@ -116,9 +116,22 @@ export class ChangelogApiService {
     });
   }
 
-  create(data: Partial<ChangelogRow>): Promise<void> {
+  create(data: Partial<ChangelogRow>): Promise<ChangelogRow> {
     return new Promise((resolve, reject) => {
-      this.api.post('/changelogs', data).subscribe({ next: () => resolve(), error: reject });
+      this.api.post<BackendChangelogRow>('/changelogs', data).pipe(
+        map((r) => ({
+          id: r.id ?? String(r.logId ?? ''),
+          customerId: String(r.customerId ?? ''),
+          customerName: r.customerName ?? r.customer_name ?? '',
+          projectId: String(r.projectId ?? ''),
+          projectName: r.projectName ?? r.project_name ?? '',
+          updateType: r.updateType ?? r.update_type ?? '',
+          status: r.status ?? '',
+          updateTime: r.updateTime ?? r.update_time ?? '',
+          updateContent: r.updateContent ?? r.update_content ?? '',
+          version: r.version,
+        }))
+      ).subscribe({ next: resolve, error: reject });
     });
   }
 
