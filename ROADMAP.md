@@ -133,6 +133,8 @@
 
 ## 最近验证
 
+* 2026-09-21 23:39：完成 Angular 前端静态导出与部署脚手架审计及修复。**检查结果**：Angular 17+ 采用 `@angular/build:application` 且未开启 SSR，默认输出为 SPA（单页应用），构建产物位于 `web/dist/web/browser` 下，符合后端 Go 托管的静态资源要求；且 Go 服务层 `cmd/server.go` 现有的 `404` 兜底机制已正确支持向 SPA 的 `index.html` 的路由重定向。**修复内容**：修复了项目下 10 个平台构建脚本（`scripts/build/**/*.sh` 及 `.ps1`）在迁移过程中的遗漏。这些脚本仍硬编码了旧版 Next.js 的导出路径（`web/out`）与名称，现已将其统一更新为正确的 Angular 产物路径 `web/dist/web/browser`，确保编译后能被正确提取至发布包的 `resource/` 目录中。**验证**：成功运行 `npm run build` 并确认输出路径，随后验证了全部构建脚本的修改。
+
 * 2026-09-21 14:45：修复 11 个搜索表单的文本框和时间选择器未占满整行的问题。**改动范围**：涉及 changelog、customers、maintenance、projects、servers、tickets、todos 及 settings 下的 4 个（audit-log/sys-code/user/version-log）搜索表单组件。**根因**：Clarity 18 的 `ClrInputContainer` 内部结构中，`.clr-input` 外层除了 `.clr-input-wrapper` 以外，还多了一层 `.clr-input-group`。先前修复仅将 width 100% 作用于 wrapper，被未扩张的 group 层阻断；而 `ClrSelectContainer` 内部只有一层 wrapper，因此下拉选择器能正常撑满。**修复**：使用 sed 在这 11 个文件的 css `::ng-deep .search-form .clr-input-wrapper` 规则后，统一补充 `::ng-deep .search-form .clr-input-group` 的 100% 宽度声明。**验证**：代码 diff 检查确认替换正确，`npm run build` 编译通过。
 
 * 2026-09-21 12:26：搜索面板字段占满一行 + 按钮右对齐改造。改动范围：① `base-list-page.component.ts`——`.search-panel-footer` 增加 `justify-content: flex-end`，删除 `button { flex: 1 }` 等宽规则，重置/搜索按钮恢复 Clarity 标准尺寸并靠右排列；② 11 个搜索表单（changelog/maintenance/tickets/todos/customers/projects/servers/user/audit-log/version-log/sys-code）styles 追加占满规则（`clr-input-container`/`clr-select-container` 宿主与内部 `.clr-control-container`/`input`/`select` 均 `width: 100%`），仅改样式、模板与逻辑不动。验证方式：`npm run build` 通过。

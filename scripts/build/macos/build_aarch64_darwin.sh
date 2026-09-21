@@ -20,7 +20,7 @@ CONFIG_DIR="$MANIFEST_DIR/config"
 RESOURCE_DIR="$RELEASE_DIR/resource"
 LOGS_DIR="$RELEASE_DIR/logs"
 WEB_DIR="web"
-WEB_OUT_DIR="$WEB_DIR/out"
+WEB_OUT_DIR="$WEB_DIR/dist/web/browser"
 
 echo "清理旧文件..."
 rm -rf "$RELEASE_DIR"
@@ -31,7 +31,7 @@ mkdir -p "$CONFIG_DIR"
 mkdir -p "$RESOURCE_DIR"
 mkdir -p "$LOGS_DIR"
 
-echo "编译前端 (Next.js)..."
+echo "编译前端 (Angular)..."
 cd "$WEB_DIR"
 if [ ! -d "node_modules" ]; then
     echo "   正在安装前端依赖..."

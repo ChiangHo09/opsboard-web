@@ -11,7 +11,7 @@ $ConfigDir = Join-Path $ManifestDir "config"
 $ResourceDir = Join-Path $ReleaseDir "resource"
 $LogsDir = Join-Path $ReleaseDir "logs"
 $WebDir = Join-Path $ProjectRoot "web"
-$WebOutDir = Join-Path $WebDir "out"
+$WebOutDir = Join-Path $WebDir "dist\web\browser"
 
 Write-Host "开始跨平台构建 OpsBoard (当前环境: Windows, 目标: Linux amd64)..."
 
@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Force -Path $ConfigDir | Out-Null
 New-Item -ItemType Directory -Force -Path $ResourceDir | Out-Null
 New-Item -ItemType Directory -Force -Path $LogsDir | Out-Null
 
-Write-Host "正在构建前端 (Next.js)..."
+Write-Host "正在构建前端 (Angular)..."
 Push-Location $WebDir
 try {
     if (-not (Test-Path "node_modules")) {
