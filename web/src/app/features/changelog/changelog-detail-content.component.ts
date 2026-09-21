@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ClrInputModule } from '@clr/angular/forms/input';
@@ -22,6 +23,8 @@ import { CustomSelectComponent } from '../../shared/components/custom-select.com
 import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
 import { SearchableComboboxComponent } from '../../shared/components/searchable-combobox.component';
 import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
+import { DetailFooterButton } from '../../shared/components/base-list-page.component';
+import { TicketPrintHostComponent } from '../tickets/print/ticket-print-host.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
 
 @Component({
@@ -36,6 +39,7 @@ import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
     RichTextEditorComponent,
     SearchableComboboxComponent,
     UnsavedChangesModalComponent,
+    TicketPrintHostComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
@@ -149,6 +153,7 @@ import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
       (continueEditing)="showUnsavedConfirm.set(false)"
       (discard)="confirmDiscard()"
     />
+    <app-ticket-print-host />
   `,
 })
 export class ChangelogDetailContentComponent {
@@ -183,6 +188,17 @@ export class ChangelogDetailContentComponent {
   readonly isNew = computed(() => !this.item());
   readonly isEditing = signal(true);
   readonly canEdit = computed(() => this.isNew() || true);
+
+  readonly printHost = viewChild(TicketPrintHostComponent);
+
+  readonly secondaryButtons = computed<DetailFooterButton[]>(() => [
+    {
+      label: '打印工单',
+      style: 'outline',
+      visible: () => !this.isEditing() && !this.isNew(),
+      onClick: () => this.onPrintTicket(),
+    },
+  ]);
 
   readonly updateTypeLabel = computed(() => this.updateTypes().find((t) => t.codeValue === this.updateType())?.codeLabel ?? this.updateType());
   readonly statusLabel = computed(() => this.taskStatuses().find((s) => s.codeValue === this.status())?.codeLabel ?? this.status());
@@ -309,6 +325,13 @@ export class ChangelogDetailContentComponent {
 
   onEdit(): void {
     if (this.canEdit()) this.isEditing.set(true);
+  }
+
+  onPrintTicket(): void {
+    const row = this.item();
+    if (row?.id) {
+      void this.printHost()?.print(`C${row.id}`);
+    }
   }
 
   onCancel(): void {

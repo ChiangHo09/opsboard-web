@@ -6,6 +6,7 @@ import {
   signal,
   computed,
   effect,
+  viewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -36,6 +37,8 @@ import { ProjectsApiService, ProjectRow } from '../projects/projects-api.service
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
+import { DetailFooterButton } from '../../shared/components/base-list-page.component';
+import { TicketPrintHostComponent } from '../tickets/print/ticket-print-host.component';
 
 interface TargetGroup {
   _key: number;
@@ -67,6 +70,7 @@ interface TargetGroup {
     RichTextEditorComponent,
     SearchableComboboxComponent,
     UnsavedChangesModalComponent,
+    TicketPrintHostComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maintenance-detail-content.component.html',
@@ -117,6 +121,17 @@ export class MaintenanceDetailContentComponent {
   readonly isNew = computed(() => !this.item());
   readonly isEditing = signal(true);
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('maintenance:update'));
+
+  readonly printHost = viewChild(TicketPrintHostComponent);
+
+  readonly secondaryButtons = computed<DetailFooterButton[]>(() => [
+    {
+      label: '打印工单',
+      style: 'outline',
+      visible: () => !this.isEditing() && !this.isNew(),
+      onClick: () => this.onPrintTicket(),
+    },
+  ]);
 
   private originalTargetGroups = '';
   private baseline = signal<Record<string, string>>({});
@@ -507,6 +522,13 @@ export class MaintenanceDetailContentComponent {
 
   onEdit() {
     if (this.canEdit()) this.isEditing.set(true);
+  }
+
+  onPrintTicket(): void {
+    const row = this.item();
+    if (row?.id) {
+      void this.printHost()?.print(`M${row.id}`);
+    }
   }
 
   onCancel() {
