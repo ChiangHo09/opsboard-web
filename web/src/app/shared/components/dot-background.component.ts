@@ -7,24 +7,44 @@ import {
   ElementRef
 } from '@angular/core';
 
-interface Particle {
+interface Cell {
   x: number;
   y: number;
   size: number;
-  speedX: number;
-  speedY: number;
+  baseOpacity: number;
   opacity: number;
+  phase: number;
+  pulseSpeed: number;
   color: string;
+  isNode: boolean;
+  isDataFlow: boolean;
+  clusterId: number;
+  flowX: number;
+  flowY: number;
 }
 
-const PARTICLE_COLORS = [
-  'rgba(0, 114, 163, 0.6)',
-  'rgba(0, 114, 163, 0.4)',
-  'rgba(73, 175, 208, 0.5)',
-  'rgba(29, 115, 166, 0.5)',
-  'rgba(200, 230, 255, 0.5)',
-  'rgba(255, 255, 255, 0.7)',
+interface Cluster {
+  cx: number;
+  cy: number;
+  radius: number;
+}
+
+const CELL_COLORS = [
+  'rgba(29, 115, 166, 0.85)',
+  'rgba(29, 115, 166, 0.7)',
+  'rgba(0, 114, 163, 0.75)',
+  'rgba(0, 95, 139, 0.8)',
+  'rgba(0, 68, 124, 0.7)',
+  'rgba(73, 175, 208, 0.55)',
 ];
+
+const NODE_COLORS = [
+  'rgba(0, 68, 124, 0.95)',
+  'rgba(29, 115, 166, 0.9)',
+  'rgba(0, 95, 139, 0.95)',
+];
+
+const GRID_SIZE = 28;
 
 @Component({
   selector: 'app-dot-background',
@@ -33,7 +53,7 @@ const PARTICLE_COLORS = [
   template: `
     <canvas
       #canvas
-      style="width:100%;height:100%;background:linear-gradient(135deg,#f0f5fa 0%,#e4eef7 50%,#dce8f4 100%)"
+      style="width:100%;height:100%;background:linear-gradient(135deg,#f5f5f6 0%,#ececee 50%,#e2e2e4 100%)"
     ></canvas>
   `
 })
@@ -41,10 +61,14 @@ export class DotBackgroundComponent implements OnDestroy {
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
 
   private animationId = 0;
-  private particles: Particle[] = [];
+  private cells: Cell[] = [];
+  private clusters: Cluster[] = [];
   private width = 0;
   private height = 0;
   private ctx: CanvasRenderingContext2D | null = null;
+  private time = 0;
+  private gridCols = 0;
+  private gridRows = 0;
 
   constructor() {
     afterNextRender(() => {
@@ -84,48 +108,94 @@ export class DotBackgroundComponent implements OnDestroy {
     canvas.width = this.width * dpr;
     canvas.height = this.height * dpr;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.initParticles();
+
+    this.gridCols = Math.ceil(this.width / GRID_SIZE);
+    this.gridRows = Math.ceil(this.height / GRID_SIZE);
+    this.initCells();
   }
 
-  private initParticles(): void {
-    this.particles = [];
-    const count = Math.floor((this.width * this.height) / 3000);
-    for (let i = 0; i < count; i++) {
-      this.particles.push(this.createParticle());
+  private initCells(): void {
+    this.cells = [];
+    const cellCount = Math.floor((this.gridCols * this.gridRows) * 0.55);
+
+    const clusterCount = Math.max(5, Math.floor(cellCount / 20));
+    this.clusters = [];
+    for (let i = 0; i < clusterCount; i++) {
+      this.clusters.push({
+        cx: Math.random() * this.width,
+        cy: Math.random() * this.height,
+        radius: 60 + Math.random() * 100,
+      });
+    }
+
+    for (let i = 0; i < cellCount; i++) {
+      this.cells.push(this.createCell(i % clusterCount));
     }
   }
 
-  private createParticle(): Particle {
+  private createCell(clusterId: number): Cell {
+    const cluster = this.clusters[clusterId];
+    const angle = Math.random() * Math.PI * 2;
+    const dist = Math.abs(this.gaussianRandom()) * cluster.radius;
+    const cx = cluster.cx + Math.cos(angle) * dist;
+    const cy = cluster.cy + Math.sin(angle) * dist;
+
+    const gridX = Math.max(0, Math.min(this.gridCols - 1, Math.round(cx / GRID_SIZE)));
+    const gridY = Math.max(0, Math.min(this.gridRows - 1, Math.round(cy / GRID_SIZE)));
+
+    const isNode = Math.random() < 0.1;
+    const isDataFlow = !isNode && Math.random() < 0.2;
+    const baseOpacity = isNode
+      ? Math.random() * 0.3 + 0.6
+      : isDataFlow
+        ? Math.random() * 0.4 + 0.5
+        : Math.random() * 0.3 + 0.25;
+
+    const direction = Math.random() < 0.5 ? 'h' : 'v';
+    const speed = isDataFlow
+      ? 0.3 + Math.random() * 0.5
+      : isNode
+        ? 0.05 + Math.random() * 0.1
+        : 0.1 + Math.random() * 0.2;
+
     return {
-      x: Math.random() * this.width,
-      y: Math.random() * this.height,
-      size: Math.random() * 3 + 1,
-      speedX: (Math.random() - 0.5) * 0.3,
-      speedY: (Math.random() - 0.5) * 0.3,
-      opacity: Math.random() * 0.5 + 0.2,
-      color: PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)],
+      x: gridX * GRID_SIZE,
+      y: gridY * GRID_SIZE,
+      size: isNode ? 8 + Math.random() * 4 : 3 + Math.random() * 4,
+      baseOpacity,
+      opacity: baseOpacity,
+      phase: Math.random() * Math.PI * 2,
+      pulseSpeed: isDataFlow ? 0.03 + Math.random() * 0.05 : 0.006 + Math.random() * 0.01,
+      color: isNode
+        ? NODE_COLORS[Math.floor(Math.random() * NODE_COLORS.length)]
+        : CELL_COLORS[Math.floor(Math.random() * CELL_COLORS.length)],
+      isNode,
+      isDataFlow,
+      clusterId,
+      flowX: direction === 'h' ? speed : 0,
+      flowY: direction === 'v' ? speed : 0,
     };
+  }
+
+  private gaussianRandom(): number {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
   }
 
   private animate = (): void => {
     const ctx = this.ctx;
     if (!ctx) return;
 
+    this.time++;
     ctx.clearRect(0, 0, this.width, this.height);
 
-    for (const p of this.particles) {
-      p.x += p.speedX;
-      p.y += p.speedY;
-      if (p.x < 0) p.x = this.width;
-      if (p.x > this.width) p.x = 0;
-      if (p.y < 0) p.y = this.height;
-      if (p.y > this.height) p.y = 0;
+    this.drawGridLines(ctx);
 
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = p.opacity;
-      ctx.fill();
+    for (const c of this.cells) {
+      this.updateCell(c);
+      this.drawCell(ctx, c);
     }
 
     this.drawConnections(ctx);
@@ -134,22 +204,89 @@ export class DotBackgroundComponent implements OnDestroy {
     this.animationId = requestAnimationFrame(this.animate);
   };
 
-  private drawConnections(ctx: CanvasRenderingContext2D): void {
-    const maxDist = 100;
+  private drawGridLines(ctx: CanvasRenderingContext2D): void {
+    ctx.strokeStyle = 'rgba(29, 115, 166, 0.05)';
     ctx.lineWidth = 0.5;
-    for (let i = 0; i < this.particles.length; i++) {
-      for (let j = i + 1; j < this.particles.length; j++) {
-        const dx = this.particles[i].x - this.particles[j].x;
-        const dy = this.particles[i].y - this.particles[j].y;
+    ctx.globalAlpha = 1;
+
+    for (let x = 0; x <= this.width; x += GRID_SIZE) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, this.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= this.height; y += GRID_SIZE) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(this.width, y);
+      ctx.stroke();
+    }
+  }
+
+  private updateCell(c: Cell): void {
+    c.phase += c.pulseSpeed;
+
+    if (c.isDataFlow) {
+      c.opacity = c.baseOpacity * (0.5 + 0.5 * Math.sin(c.phase * 3));
+    } else {
+      c.opacity = c.baseOpacity * (0.7 + 0.3 * Math.sin(c.phase));
+    }
+
+    c.x += c.flowX;
+    c.y += c.flowY;
+
+    if (c.x > this.width + GRID_SIZE) c.x = -GRID_SIZE;
+    if (c.x < -GRID_SIZE) c.x = this.width + GRID_SIZE;
+    if (c.y > this.height + GRID_SIZE) c.y = -GRID_SIZE;
+    if (c.y < -GRID_SIZE) c.y = this.height + GRID_SIZE;
+  }
+
+  private drawCell(ctx: CanvasRenderingContext2D, c: Cell): void {
+    const half = c.size / 2;
+    const cx = c.x + GRID_SIZE / 2;
+    const cy = c.y + GRID_SIZE / 2;
+
+    if (c.isNode) {
+      const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, c.size * 2.5);
+      gradient.addColorStop(0, c.color);
+      gradient.addColorStop(1, 'rgba(29, 115, 166, 0)');
+      ctx.fillStyle = gradient;
+      ctx.globalAlpha = c.opacity * 0.25;
+      ctx.fillRect(cx - c.size * 2.5, cy - c.size * 2.5, c.size * 5, c.size * 5);
+    }
+
+    ctx.fillStyle = c.color;
+    ctx.globalAlpha = c.opacity;
+    ctx.fillRect(cx - half, cy - half, c.size, c.size);
+  }
+
+  private drawConnections(ctx: CanvasRenderingContext2D): void {
+    const maxDist = GRID_SIZE * 4;
+    for (let i = 0; i < this.cells.length; i++) {
+      for (let j = i + 1; j < this.cells.length; j++) {
+        const a = this.cells[i];
+        const b = this.cells[j];
+        if (a.clusterId !== b.clusterId) continue;
+
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < maxDist) {
-          ctx.beginPath();
-          ctx.moveTo(this.particles[i].x, this.particles[i].y);
-          ctx.lineTo(this.particles[j].x, this.particles[j].y);
-          ctx.strokeStyle = `rgba(0, 114, 163, ${(1 - dist / maxDist) * 0.2})`;
-          ctx.globalAlpha = 1;
-          ctx.stroke();
-        }
+        if (dist > maxDist) continue;
+
+        const strength = 1 - dist / maxDist;
+        const ax = a.x + GRID_SIZE / 2;
+        const ay = a.y + GRID_SIZE / 2;
+        const bx = b.x + GRID_SIZE / 2;
+        const by = b.y + GRID_SIZE / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, ay);
+        ctx.lineTo(bx, by);
+        ctx.lineWidth = 0.4 + strength * 1.0;
+        ctx.strokeStyle = `rgba(29, 115, 166, ${strength * 0.4})`;
+        ctx.globalAlpha = 1;
+        ctx.stroke();
       }
     }
   }
