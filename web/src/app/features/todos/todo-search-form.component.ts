@@ -1,25 +1,46 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
+import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrFormsModule } from '@clr/angular/forms';
-import { CustomSelectComponent } from '../../shared/components/custom-select.component';
 import { TodoSearchParams } from './todos-api.service';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
 
 @Component({
   selector: 'app-todo-search-form',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrFormsModule, CustomSelectComponent],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
-      .search-form { padding: 0; }
-      .form-control-block { margin-top: var(--app-spacing-3, 0.75rem); }
-      .custom-select-label {
-        font-size: var(--app-p2-font-size, 0.8125rem);
-        color: var(--cds-alias-typography-color-neutral, #565656);
-        margin-bottom: var(--app-spacing-1, 0.25rem);
-        display: block;
+      .search-form { padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+      ::ng-deep .search-form clr-input-container,
+      ::ng-deep .search-form clr-select-container,
+      ::ng-deep .search-form .clr-form-control {
+        margin-top: 0 !important;
+        width: 100%;
+        max-width: 100%;
+      }
+      ::ng-deep .search-form .clr-control-container,
+      ::ng-deep .search-form .clr-input-wrapper,
+      ::ng-deep .search-form .clr-select-wrapper {
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      ::ng-deep .search-form .clr-input,
+      ::ng-deep .search-form .clr-select {
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      ::ng-deep .search-form clr-input-container,
+      ::ng-deep .search-form clr-select-container {
+        display: flex;
+        flex-direction: column;
+      }
+      ::ng-deep .search-form .clr-input,
+      ::ng-deep .search-form .clr-select,
+      ::ng-deep .search-form input[type='date'] {
+        display: flex;
       }
     `
   ],
@@ -30,17 +51,15 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
         <input clrInput type="text" placeholder="搜索客户名称..." [ngModel]="values().customerName" (ngModelChange)="updateField('customerName', $event)" />
       </clr-input-container>
 
-      <div class="form-control-block">
-        <label class="custom-select-label">完成状态</label>
-        <app-custom-select
-          [options]="statusOptions()"
-          valueKey="value"
-          labelKey="label"
-          [value]="values().status"
-          (valueChange)="updateField('status', $event)"
-          placeholder="全部状态"
-        />
-      </div>
+      <clr-select-container>
+        <label>完成状态</label>
+        <select clrSelect [ngModel]="values().status" (ngModelChange)="updateField('status', $event)">
+          <option value="">全部状态</option>
+          @for (s of taskStatuses(); track s.codeValue) {
+            <option [value]="s.codeValue">{{ s.codeLabel }}</option>
+          }
+        </select>
+      </clr-select-container>
     </div>
   `
 })
@@ -52,11 +71,6 @@ export class TodoSearchFormComponent implements OnInit {
 
   /** 完成状态选项：动态加载 sys_code 字典 task_status（挂起/完成），禁止硬编码 */
   readonly taskStatuses = signal<SysCodeRow[]>([]);
-
-  readonly statusOptions = computed(() => [
-    { label: '全部状态', value: '' },
-    ...this.taskStatuses().map((s) => ({ label: s.codeLabel, value: s.codeValue })),
-  ]);
 
   async ngOnInit(): Promise<void> {
     this.taskStatuses.set(await this.sysCodeApi.getByType('task_status'));

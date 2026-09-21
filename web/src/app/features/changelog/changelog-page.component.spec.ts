@@ -56,7 +56,7 @@ describe('ChangelogPageComponent 详情数据来源', () => {
     await fixture.whenStable();
 
     const listPage = fixture.debugElement.query(By.directive(BaseListPageComponent))
-      .componentInstance as BaseListPageComponent<{ id: string }, unknown>;
+      .componentInstance as BaseListPageComponent<{ id: string }, Record<string, unknown>>;
 
     const fetcher = listPage.fetchDetail();
     expect(fetcher).toBeDefined();

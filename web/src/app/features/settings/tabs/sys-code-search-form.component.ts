@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ClrInputModule } from '@clr/angular/forms/input';
+import { ClrFormsModule } from '@clr/angular/forms';
 
 export interface SysCodeSearchParams {
   type: string;
@@ -11,49 +13,56 @@ export interface SysCodeSearchParams {
 @Component({
   selector: 'app-sys-code-search-form',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ClrInputModule, ClrFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
-      .search-form { padding: 0; }
-      .form-group {
-        display: flex; flex-direction: column;
-        margin-bottom: 1rem;
+      .search-form { padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+      ::ng-deep .search-form clr-input-container,
+      ::ng-deep .search-form clr-select-container {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 100%;
       }
-      .form-group label {
-        font-size: 0.75rem; font-weight: 600;
-        margin-bottom: 0.375rem;
-        color: var(--cds-global-color-gray-700, #565656);
+      ::ng-deep .search-form .clr-form-control {
+        margin-top: 0 !important;
+        width: 100%;
+        max-width: 100%;
       }
-      .form-group input {
-        padding: 0.5rem 0.75rem; font-size: 0.875rem;
-        border: 1px solid var(--cds-global-color-gray-400, #9a9a9a); border-radius: 4px;
-        background: white;
+      ::ng-deep .search-form .clr-control-container,
+      ::ng-deep .search-form .clr-input-wrapper,
+      ::ng-deep .search-form .clr-select-wrapper {
+        width: 100% !important;
+        max-width: 100% !important;
       }
-      .form-group input:focus {
-        outline: none;
-        border-color: var(--app-color-action-600, #0072a3);
+      ::ng-deep .search-form .clr-input,
+      ::ng-deep .search-form .clr-select,
+      ::ng-deep .search-form input[type="date"] {
+        display: flex;
+        width: 100% !important;
+        max-width: 100% !important;
       }
     `
   ],
   template: `
     <div class="search-form">
-      <div class="form-group">
+      <clr-input-container>
         <label>归属模块</label>
-        <input [ngModel]="values().type" (ngModelChange)="updateField('type', $event)" />
-      </div>
-      <div class="form-group">
+        <input clrInput type="text" [ngModel]="values().type" (ngModelChange)="updateField('type', $event)" />
+      </clr-input-container>
+      <clr-input-container>
         <label>模块别名</label>
-        <input [ngModel]="values().name" (ngModelChange)="updateField('name', $event)" />
-      </div>
-      <div class="form-group">
+        <input clrInput type="text" [ngModel]="values().name" (ngModelChange)="updateField('name', $event)" />
+      </clr-input-container>
+      <clr-input-container>
         <label>显示标签</label>
-        <input [ngModel]="values().label" (ngModelChange)="updateField('label', $event)" />
-      </div>
-      <div class="form-group">
+        <input clrInput type="text" [ngModel]="values().label" (ngModelChange)="updateField('label', $event)" />
+      </clr-input-container>
+      <clr-input-container>
         <label>存储键值</label>
-        <input [ngModel]="values().value" (ngModelChange)="updateField('value', $event)" />
-      </div>
+        <input clrInput type="text" [ngModel]="values().value" (ngModelChange)="updateField('value', $event)" />
+      </clr-input-container>
     </div>
   `
 })

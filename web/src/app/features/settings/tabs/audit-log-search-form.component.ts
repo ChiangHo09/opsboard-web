@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ClrInputModule } from '@clr/angular/forms/input';
+import { ClrFormsModule } from '@clr/angular/forms';
 
 export interface AuditLogSearchParams {
   userId: string;
@@ -9,41 +11,48 @@ export interface AuditLogSearchParams {
 @Component({
   selector: 'app-audit-log-search-form',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ClrInputModule, ClrFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
-      .search-form { padding: 0; }
-      .form-group {
-        display: flex; flex-direction: column;
-        margin-bottom: 1rem;
+      .search-form { padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+      ::ng-deep .search-form clr-input-container,
+      ::ng-deep .search-form clr-select-container {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 100%;
       }
-      .form-group label {
-        font-size: 0.75rem; font-weight: var(--cds-alias-typography-font-weight-semibold);
-        margin-bottom: 0.375rem;
-        color: var(--cds-global-color-gray-700, #565656);
+      ::ng-deep .search-form .clr-form-control {
+        margin-top: 0 !important;
+        width: 100%;
+        max-width: 100%;
       }
-      .form-group input {
-        padding: 0.5rem 0.75rem; font-size: 0.875rem;
-        border: 1px solid var(--cds-global-color-gray-400, #9a9a9a); border-radius: 4px;
-        background: white;
+      ::ng-deep .search-form .clr-control-container,
+      ::ng-deep .search-form .clr-input-wrapper,
+      ::ng-deep .search-form .clr-select-wrapper {
+        width: 100% !important;
+        max-width: 100% !important;
       }
-      .form-group input:focus {
-        outline: none;
-        border-color: var(--app-color-action-600, #0072a3);
+      ::ng-deep .search-form .clr-input,
+      ::ng-deep .search-form .clr-select,
+      ::ng-deep .search-form input[type="date"] {
+        display: flex;
+        width: 100% !important;
+        max-width: 100% !important;
       }
     `
   ],
   template: `
     <div class="search-form">
-      <div class="form-group">
+      <clr-input-container>
         <label>用户ID</label>
-        <input [ngModel]="values().userId" (ngModelChange)="updateField('userId', $event)" />
-      </div>
-      <div class="form-group">
+        <input clrInput type="text" [ngModel]="values().userId" (ngModelChange)="updateField('userId', $event)" />
+      </clr-input-container>
+      <clr-input-container>
         <label>行为(Action)</label>
-        <input [ngModel]="values().action" (ngModelChange)="updateField('action', $event)" />
-      </div>
+        <input clrInput type="text" [ngModel]="values().action" (ngModelChange)="updateField('action', $event)" />
+      </clr-input-container>
     </div>
   `
 })

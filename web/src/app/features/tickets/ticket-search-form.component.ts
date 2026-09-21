@@ -1,66 +1,79 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ClrInputModule } from '@clr/angular/forms/input';
+import { ClrSelectModule } from '@clr/angular/forms/select';
+import { ClrFormsModule } from '@clr/angular/forms';
 import { TicketSearchParams } from './ticket-api.service';
 
 @Component({
   selector: 'app-ticket-search-form',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
-      .search-form { padding: 0; }
-      .form-group {
-        display: flex; flex-direction: column;
-        margin-bottom: 1rem;
+      .search-form { padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+      ::ng-deep .search-form clr-input-container,
+      ::ng-deep .search-form clr-select-container,
+      ::ng-deep .search-form .clr-form-control {
+        margin-top: 0 !important;
+        width: 100%;
+        max-width: 100%;
       }
-      .form-group label {
-        font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-semibold);
-        margin-bottom: 0.375rem;
-        color: var(--cds-global-color-gray-700, #565656);
+      ::ng-deep .search-form .clr-control-container,
+      ::ng-deep .search-form .clr-input-wrapper,
+      ::ng-deep .search-form .clr-select-wrapper {
+        width: 100% !important;
+        max-width: 100% !important;
       }
-      .form-group input, .form-group select {
-        padding: 0.5rem 0.75rem; font-size: var(--app-p0-font-size);
-        border: 1px solid var(--cds-global-color-gray-400, #9a9a9a); border-radius: 4px;
-        background: white;
+      ::ng-deep .search-form .clr-input,
+      ::ng-deep .search-form .clr-select {
+        width: 100% !important;
+        max-width: 100% !important;
       }
-      .form-group input:focus, .form-group select:focus {
-        outline: none;
-        border-color: var(--app-color-action-600, #0072a3);
+      ::ng-deep .search-form clr-input-container,
+      ::ng-deep .search-form clr-select-container {
+        display: flex;
+        flex-direction: column;
+      }
+      ::ng-deep .search-form .clr-input,
+      ::ng-deep .search-form .clr-select,
+      ::ng-deep .search-form input[type='date'] {
+        display: flex;
       }
     `
   ],
   template: `
     <div class="search-form">
-      <div class="form-group">
+      <clr-input-container>
         <label>客户名称</label>
-        <input [ngModel]="values().customerName" (ngModelChange)="updateField('customerName', $event)" />
-      </div>
-      <div class="form-group">
+        <input clrInput type="text" [ngModel]="values().customerName" (ngModelChange)="updateField('customerName', $event)" />
+      </clr-input-container>
+      <clr-select-container>
         <label>工单类型</label>
-        <select [ngModel]="values().ticketType" (ngModelChange)="updateField('ticketType', $event)">
+        <select clrSelect [ngModel]="values().ticketType" (ngModelChange)="updateField('ticketType', $event)">
           <option value="">全部</option>
           <option value="更新">更新</option>
           <option value="备份">备份</option>
           <option value="巡检">巡检</option>
         </select>
-      </div>
-      <div class="form-group">
+      </clr-select-container>
+      <clr-select-container>
         <label>状态</label>
-        <select [ngModel]="values().status" (ngModelChange)="updateField('status', $event)">
+        <select clrSelect [ngModel]="values().status" (ngModelChange)="updateField('status', $event)">
           <option value="">全部</option>
           <option value="完成">完成</option>
           <option value="挂起">挂起</option>
         </select>
-      </div>
-      <div class="form-group">
+      </clr-select-container>
+      <clr-input-container>
         <label>起始时间</label>
-        <input type="date" [ngModel]="values().startTime" (ngModelChange)="updateField('startTime', $event)" />
-      </div>
-      <div class="form-group">
+        <input clrInput type="date" [ngModel]="values().startTime" (ngModelChange)="updateField('startTime', $event)" />
+      </clr-input-container>
+      <clr-input-container>
         <label>截止时间</label>
-        <input type="date" [ngModel]="values().endTime" (ngModelChange)="updateField('endTime', $event)" />
-      </div>
+        <input clrInput type="date" [ngModel]="values().endTime" (ngModelChange)="updateField('endTime', $event)" />
+      </clr-input-container>
     </div>
   `
 })

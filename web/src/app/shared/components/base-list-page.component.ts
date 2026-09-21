@@ -26,6 +26,7 @@ import { DataTableComponent, DataGridColumn } from './data-table.component';
 export type { DataGridColumn } from './data-table.component';
 import { ActionButtonsComponent } from './action-buttons.component';
 import { DetailLoadingComponent } from './detail-loading.component';
+import { SearchFilterBarComponent } from './search-filter-bar.component';
 
 export interface SearchFormContext<T> {
   values: T;
@@ -50,6 +51,7 @@ export interface DetailFooterButton {
     DataTableComponent,
     ActionButtonsComponent,
     DetailLoadingComponent,
+    SearchFilterBarComponent,
     NgComponentOutlet,
     NgTemplateOutlet,
   ],
@@ -85,12 +87,8 @@ export interface DetailFooterButton {
             }
           </div>
           <div class="search-panel-footer">
-            <button type="button" class="btn btn-pill btn-outline" (click)="resetSearch()">
-              重置
-            </button>
-            <button type="button" class="btn btn-pill btn-primary" (click)="executeSearch()">
-              搜索
-            </button>
+            <button type="button" class="btn btn-outline" (click)="resetSearch()">重置</button>
+            <button type="button" class="btn btn-primary" (click)="executeSearch()">搜索</button>
           </div>
         </div>
       }
@@ -99,6 +97,10 @@ export interface DetailFooterButton {
         @if (filterBar()) {
           <ng-container *ngTemplateOutlet="filterBar()!"></ng-container>
         }
+        <app-search-filter-bar
+          [activeCount]="activeSearchFilterCount()"
+          (clearAll)="resetSearch()"
+        />
         <app-data-table
           [columns]="columns()"
           [data]="rows()"
@@ -262,16 +264,9 @@ export interface DetailFooterButton {
       }
       .search-panel-footer {
         display: flex;
+        justify-content: flex-end;
         gap: var(--app-spacing-2, 0.5rem);
         padding: var(--app-spacing-4, 1rem);
-        border-top: 1px solid var(--cds-global-color-gray-200, #cccccc);
-      }
-      .btn-pill {
-        flex: 1;
-        height: 48px;
-        border-radius: 99px;
-        font-size: var(--app-h6-font-size);
-        font-weight: var(--cds-alias-typography-font-weight-medium, 500);
       }
       .detail-modal-body {
         display: flex !important;
@@ -314,7 +309,7 @@ export interface DetailFooterButton {
     `
   ]
 })
-export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
+export class BaseListPageComponent<TRow extends { id: string }, TSearchParams extends object> {
   readonly title = input.required<string>();
   readonly columns = input.required<DataGridColumn<TRow>[]>();
   readonly actionColumnTemplate = input<
@@ -358,6 +353,16 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams> {
   readonly page = signal(1);
   readonly rowsPerPage = signal(15);
   readonly searchParams = signal<TSearchParams>({} as TSearchParams);
+  readonly activeSearchFilterCount = computed(() => {
+    const current = this.searchParams();
+    const initial = this.initialSearchParams();
+    return Object.keys(initial as object).filter((key) => {
+      const cur = (current as Record<string, unknown>)?.[key];
+      const init = (initial as Record<string, unknown>)?.[key];
+      return cur !== init && cur !== '' && cur != null;
+    }).length;
+  });
+  readonly hasActiveSearchFilters = computed(() => this.activeSearchFilterCount() > 0);
   readonly showSearchPanel = signal(false);
   readonly showDeleteConfirm = signal(false);
   readonly itemToDelete = signal<TRow | null>(null);
