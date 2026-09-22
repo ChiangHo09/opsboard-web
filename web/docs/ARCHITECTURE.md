@@ -46,6 +46,10 @@ web/src/app/
 - HTTP：统一走 `authInterceptor`（token 注入/401 刷新重放/单飞）与 `errorInterceptor`（错误分流）（ARCH-04）
 - 守卫：Functional Guard（ARCH-05）
 
+## 通用模式
+
+- **标签页页头操作按钮（Action Hoisting）**：外层 tabs 页面组件 `implements TabActionsContext` 并在 `providers` 写 `{ provide: TAB_ACTIONS_CONTEXT, useExisting: <HostComponent> }`，页面页头放 `<h2 class="page-title">` + `<app-page-header-actions>` 内用 `*ngTemplateOutlet` 渲染已注册模板；各 tab 组件只写 `<ng-template appTabActions>…按钮…</ng-template>`（`TabActionsDirective` 自动注册/注销）。`BaseListPageComponent` 传 `[hoistActionsToPageHeader]="true"` 即走同一通道，无 context 时自动回退页内标题栏。实现见 `shared/components/tab-actions.directive.ts`、参照 `features/settings/settings-page.component.ts`。
+
 ## 样式与移动端预留（STYLE- / V6）
 
 - 只消费 Clarity Design Token（`--clr-*`），禁止硬编码颜色/字号/魔法断点

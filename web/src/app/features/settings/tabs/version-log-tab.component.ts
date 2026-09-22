@@ -22,8 +22,8 @@ import { VersionLogApiService, VersionLogRow } from '../version-log-api.service'
 import { VersionLogSearchFormComponent, VersionLogSearchParams } from './version-log-search-form.component';
 import { VersionLogDetailContentComponent } from './version-log-detail-content.component';
 import { GoNullTimePipe } from '../../../shared/pipes/go-null-time.pipe';
-import { PageHeaderActionsComponent } from '../../../shared/components/page-header-actions.component';
 import { SearchPanelActionsComponent } from '../../../shared/components/search-panel-actions.component';
+import { TabActionsDirective } from '../../../shared/components/tab-actions.directive';
 
 interface VersionLogRowWithId extends VersionLogRow {
   id: string;
@@ -38,9 +38,9 @@ interface VersionLogRowWithId extends VersionLogRow {
     DataTableComponent,
     ClrModalModule,
     GoNullTimePipe,
-    PageHeaderActionsComponent,
     SearchPanelActionsComponent,
     TooltipCellComponent,
+    TabActionsDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
@@ -49,18 +49,6 @@ interface VersionLogRowWithId extends VersionLogRow {
         display: flex;
         flex-direction: column;
         gap: var(--app-spacing-4, 1rem);
-      }
-      .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: var(--app-spacing-2, 0.5rem);
-      }
-      .page-title {
-        margin: 0;
-        font-size: var(--app-h4-font-size);
-        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
       .overview-cards {
         display: grid;
@@ -122,25 +110,22 @@ interface VersionLogRowWithId extends VersionLogRow {
     `,
   ],
   template: `
-    <div class="version-log-tab">
-      <div class="page-header">
-        <h2 class="page-title">版本变更</h2>
-        <app-page-header-actions>
-          @if (auth.hasPermission('version:create')) {
-            <button type="button" class="btn btn-success-outline" (click)="onCreateVersion()">
-              <cds-icon shape="plus" size="16"></cds-icon>
-              新增版本记录
-            </button>
-          }
-          @if (auth.hasPermission('version:delete') && itemToDelete()) {
-            <button type="button" class="btn btn-danger" (click)="showDeleteConfirm.set(true)">
-              <cds-icon shape="trash" size="16"></cds-icon>
-              删除版本
-            </button>
-          }
-        </app-page-header-actions>
-      </div>
+    <ng-template appTabActions>
+      @if (auth.hasPermission('version:create')) {
+        <button type="button" class="btn btn-success-outline" (click)="onCreateVersion()">
+          <cds-icon shape="plus" size="16"></cds-icon>
+          新增版本记录
+        </button>
+      }
+      @if (auth.hasPermission('version:delete') && itemToDelete()) {
+        <button type="button" class="btn btn-danger" (click)="showDeleteConfirm.set(true)">
+          <cds-icon shape="trash" size="16"></cds-icon>
+          删除版本
+        </button>
+      }
+    </ng-template>
 
+    <div class="version-log-tab">
       <div class="overview-cards">
         <div class="stat-card">
           <span class="stat-title">当前版本</span>

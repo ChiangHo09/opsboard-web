@@ -28,6 +28,7 @@ import { PageHeaderActionsComponent } from './page-header-actions.component';
 import { SearchPanelActionsComponent } from './search-panel-actions.component';
 import { DetailLoadingComponent } from './detail-loading.component';
 import { SearchFilterBarComponent } from './search-filter-bar.component';
+import { TabActionsDirective, TAB_ACTIONS_CONTEXT } from './tab-actions.directive';
 
 export interface SearchFormContext<T> {
   values: T;
@@ -56,37 +57,67 @@ export interface DetailFooterButton {
     SearchFilterBarComponent,
     NgComponentOutlet,
     NgTemplateOutlet,
+    TabActionsDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="list-page">
-      <div class="page-header">
-        <h2 class="page-title">{{ title() }}</h2>
-        <app-page-header-actions>
-          @if (pageHeaderActionsTemplate()) {
-            <ng-container *ngTemplateOutlet="pageHeaderActionsTemplate()!"></ng-container>
-          } @else {
-            @if (canAdd()) {
-              <button type="button" class="btn btn-success-outline" (click)="onAddClick()">
-                <cds-icon shape="plus" size="16"></cds-icon>
-                添加
-              </button>
-            }
-            @if (canExport()) {
-              <button type="button" class="btn btn-outline" (click)="onExportClick()">
-                <cds-icon shape="download" size="16"></cds-icon>
-                导出
-              </button>
-            }
-            @if (SearchFormComponent()) {
-              <button type="button" class="btn btn-outline" (click)="toggleSearchPanel()">
-                <cds-icon shape="search" size="16"></cds-icon>
-                搜索
-              </button>
-            }
+    @if (hoistActionsToPageHeader() && tabActionsAvailable()) {
+      <ng-template appTabActions>
+        @if (pageHeaderActionsTemplate()) {
+          <ng-container *ngTemplateOutlet="pageHeaderActionsTemplate()!"></ng-container>
+        } @else {
+          @if (canAdd()) {
+            <button type="button" class="btn btn-success-outline" (click)="onAddClick()">
+              <cds-icon shape="plus" size="16"></cds-icon>
+              添加
+            </button>
           }
-        </app-page-header-actions>
-      </div>
+          @if (canExport()) {
+            <button type="button" class="btn btn-outline" (click)="onExportClick()">
+              <cds-icon shape="download" size="16"></cds-icon>
+              导出
+            </button>
+          }
+          @if (SearchFormComponent()) {
+            <button type="button" class="btn btn-outline" (click)="toggleSearchPanel()">
+              <cds-icon shape="search" size="16"></cds-icon>
+              搜索
+            </button>
+          }
+        }
+      </ng-template>
+    }
+
+    <div class="list-page">
+      @if (!actionsHoisted()) {
+        <div class="page-header">
+          <h2 class="page-title">{{ title() }}</h2>
+          <app-page-header-actions>
+            @if (pageHeaderActionsTemplate()) {
+              <ng-container *ngTemplateOutlet="pageHeaderActionsTemplate()!"></ng-container>
+            } @else {
+              @if (canAdd()) {
+                <button type="button" class="btn btn-success-outline" (click)="onAddClick()">
+                  <cds-icon shape="plus" size="16"></cds-icon>
+                  添加
+                </button>
+              }
+              @if (canExport()) {
+                <button type="button" class="btn btn-outline" (click)="onExportClick()">
+                  <cds-icon shape="download" size="16"></cds-icon>
+                  导出
+                </button>
+              }
+              @if (SearchFormComponent()) {
+                <button type="button" class="btn btn-outline" (click)="toggleSearchPanel()">
+                  <cds-icon shape="search" size="16"></cds-icon>
+                  搜索
+                </button>
+              }
+            }
+          </app-page-header-actions>
+        </div>
+      }
 
       @if (showSearchPanel()) {
         <div class="search-panel-overlay" (click)="toggleSearchPanel()"></div>
@@ -336,6 +367,9 @@ export interface DetailFooterButton {
 export class BaseListPageComponent<TRow extends { id: string }, TSearchParams extends object> {
   readonly title = input.required<string>();
   readonly columns = input.required<DataGridColumn<TRow>[]>();
+  /** 开启后，页头操作按钮通过 TAB_ACTIONS_CONTEXT 提升到外层页面页头右侧；
+   *  若外层未提供 context 则回退为页内标题栏渲染，保证按钮不丢失。 */
+  readonly hoistActionsToPageHeader = input(false);
   readonly pageHeaderActionsTemplate = input<TemplateRef<unknown> | null | undefined>(null);
   readonly searchPanelActionsTemplate = input<TemplateRef<unknown> | null | undefined>(null);
   readonly actionColumnTemplate = input<
@@ -371,6 +405,15 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   readonly detailOpened = output<string>();
 
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
+
+  private readonly tabActionsContext = inject(TAB_ACTIONS_CONTEXT, { optional: true });
+
+  /** 外层是否存在可接收操作按钮的 tabs 容器（提供 TAB_ACTIONS_CONTEXT） */
+  protected readonly tabActionsAvailable = computed(() => this.tabActionsContext != null);
+  /** 操作按钮是否已提升到外层页面页头（此时页内不再渲染标题栏） */
+  protected readonly actionsHoisted = computed(
+    () => this.hoistActionsToPageHeader() && this.tabActionsAvailable()
+  );
 
   readonly rows = signal<TRow[]>([]);
   readonly totalItems = signal(0);

@@ -5,12 +5,19 @@ import {
   effect,
   inject,
   signal,
+  TemplateRef,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { ClrTabsModule } from '@clr/angular/layout/tabs';
 import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
 import { VersionLogApiService } from './version-log-api.service';
+import {
+  TAB_ACTIONS_CONTEXT,
+  TabActionsContext,
+} from '../../shared/components/tab-actions.directive';
+import { PageHeaderActionsComponent } from '../../shared/components/page-header-actions.component';
 import { UserTabComponent } from './tabs/user-tab.component';
 import { PermissionTabComponent } from './tabs/permission-tab.component';
 import { SysCodeTabComponent } from './tabs/sys-code-tab.component';
@@ -29,7 +36,9 @@ interface TabDef {
   selector: 'app-settings-page',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     ClrTabsModule,
+    PageHeaderActionsComponent,
     UserTabComponent,
     PermissionTabComponent,
     SysCodeTabComponent,
@@ -38,9 +47,20 @@ interface TabDef {
     AboutTabComponent,
     DeveloperOptionsTabComponent,
   ],
+  providers: [
+    { provide: TAB_ACTIONS_CONTEXT, useExisting: SettingsPageComponent },
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="settings-page">
+      <div class="page-header">
+        <h2 class="page-title">设置</h2>
+        <app-page-header-actions>
+          @if (activeActionsTemplate(); as tpl) {
+            <ng-container *ngTemplateOutlet="tpl"></ng-container>
+          }
+        </app-page-header-actions>
+      </div>
       <clr-tabs>
         @for (tab of visibleTabs(); track tab.key) {
           <clr-tab>
@@ -70,17 +90,44 @@ interface TabDef {
   styles: [
     `
       .settings-page {
+        display: flex;
+        flex-direction: column;
+      }
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--app-spacing-2, 0.5rem);
+      }
+      .page-title {
+        margin: 0;
+        font-size: var(--app-h4-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
     `,
   ],
 })
-export class SettingsPageComponent {
+export class SettingsPageComponent implements TabActionsContext {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly versionLogApi = inject(VersionLogApiService);
 
   readonly latestVersion = signal('');
   readonly latestBuildDate = signal('');
+
+  /** 当前激活 tab 注册到页面页头右侧的操作按钮模板 */
+  readonly activeActionsTemplate = signal<TemplateRef<unknown> | null>(null);
+
+  registerActionsTemplate(tpl: TemplateRef<unknown>): void {
+    this.activeActionsTemplate.set(tpl);
+  }
+
+  unregisterActionsTemplate(tpl: TemplateRef<unknown>): void {
+    if (this.activeActionsTemplate() === tpl) {
+      this.activeActionsTemplate.set(null);
+    }
+  }
 
   protected readonly visitedTabs = signal<Set<string>>(new Set<string>());
 

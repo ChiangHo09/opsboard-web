@@ -38,6 +38,7 @@ import { GoNullTimePipe } from '../../../shared/pipes/go-null-time.pipe';
       [canDelete]="false"
       [canViewDetail]="hasPermission(PERMISSIONS.SETTINGS_LOGS)"
       [canExport]="false"
+      [hoistActionsToPageHeader]="true"
     />
   `
 })

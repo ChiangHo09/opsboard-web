@@ -44,6 +44,7 @@ type SysCodeRowView = Omit<SysCodeRow, 'id'> & { id: string };
       [canDelete]="hasPermission(PERMISSIONS.SETTINGS_SYSCODE)"
       [canViewDetail]="hasPermission(PERMISSIONS.SETTINGS_SYSCODE)"
       [canExport]="false"
+      [hoistActionsToPageHeader]="true"
     />
   `
 })

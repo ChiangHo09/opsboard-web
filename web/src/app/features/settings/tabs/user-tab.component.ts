@@ -18,8 +18,8 @@ import { UserApiService, UserRow } from '../user-api.service';
 import { PermissionApiService } from '../permission-api.service';
 import { UserSearchFormComponent, UserSearchParams } from './user-search-form.component';
 import { UserDetailContentComponent } from './user-detail-content.component';
-import { PageHeaderActionsComponent } from '../../../shared/components/page-header-actions.component';
 import { SearchPanelActionsComponent } from '../../../shared/components/search-panel-actions.component';
+import { TabActionsDirective } from '../../../shared/components/tab-actions.directive';
 
 interface UserRowWithId extends UserRow {
   id: string;
@@ -37,7 +37,7 @@ function normalizeRoleCode(code: string): string {
 @Component({
   selector: 'app-user-tab',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ClrModalModule, PageHeaderActionsComponent, SearchPanelActionsComponent],
+  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ClrModalModule, SearchPanelActionsComponent, TabActionsDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -45,18 +45,6 @@ function normalizeRoleCode(code: string): string {
         display: flex;
         flex-direction: column;
         gap: var(--app-spacing-4, 1rem);
-      }
-      .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: var(--app-spacing-2, 0.5rem);
-      }
-      .page-title {
-        margin: 0;
-        font-size: var(--app-h4-font-size);
-        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
       .search-section {
         background: var(--cds-global-color-gray-50, #fafafa);
@@ -135,25 +123,22 @@ function normalizeRoleCode(code: string): string {
     `,
   ],
   template: `
-    <div class="user-tab">
-      <div class="page-header">
-        <h2 class="page-title">用户管理</h2>
-        <app-page-header-actions>
-          @if (auth.hasPermission('user:create')) {
-            <button type="button" class="btn btn-success-outline" (click)="onCreateUser()">
-              <cds-icon shape="plus" size="16"></cds-icon>
-              新建用户
-            </button>
-          }
-          @if (auth.hasPermission('user:delete') && itemToDelete()) {
-            <button type="button" class="btn btn-danger" (click)="showDeleteConfirm.set(true)">
-              <cds-icon shape="trash" size="16"></cds-icon>
-              删除用户
-            </button>
-          }
-        </app-page-header-actions>
-      </div>
+    <ng-template appTabActions>
+      @if (auth.hasPermission('user:create')) {
+        <button type="button" class="btn btn-success-outline" (click)="onCreateUser()">
+          <cds-icon shape="plus" size="16"></cds-icon>
+          新建用户
+        </button>
+      }
+      @if (auth.hasPermission('user:delete') && itemToDelete()) {
+        <button type="button" class="btn btn-danger" (click)="showDeleteConfirm.set(true)">
+          <cds-icon shape="trash" size="16"></cds-icon>
+          删除用户
+        </button>
+      }
+    </ng-template>
 
+    <div class="user-tab">
       <div class="search-section">
         <button type="button" class="search-toggle" (click)="toggleSearch()">
           <cds-icon shape="search" size="16"></cds-icon>

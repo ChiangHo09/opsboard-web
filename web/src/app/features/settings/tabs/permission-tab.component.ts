@@ -103,22 +103,20 @@ import { PermissionTreeComponent } from './permission-tree.component';
                   <span class="badge badge-锁定">内核锁定</span>
                 }
               </div>
-              @if (selectedRole()!.code !== 'ROLE_ADMIN') {
+              @if (selectedRole()!.code !== 'ROLE_ADMIN' && auth.hasPermission('role:update')) {
                 <div class="header-actions">
-                  @if (auth.hasPermission('role:update')) {
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-primary"
-                      [disabled]="!canSave()"
-                      (click)="savePermissions()"
-                    >
-                      @if (saving()) {
-                        <span class="spinner spinner-inline spinner-sm"></span> 保存中...
-                      } @else {
-                        保存权限
-                      }
-                    </button>
-                  }
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    [disabled]="!canSave()"
+                    (click)="savePermissions()"
+                  >
+                    @if (saving()) {
+                      <span class="spinner spinner-inline spinner-sm"></span> 保存中...
+                    } @else {
+                      保存权限
+                    }
+                  </button>
                 </div>
               }
             </div>
