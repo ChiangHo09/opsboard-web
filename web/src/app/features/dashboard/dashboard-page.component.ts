@@ -61,7 +61,7 @@ import { RecentActivitiesComponent } from './recent-activities.component';
         min-height: 0;
       }
       .panel-left {
-        flex: 50;
+        flex: 45;
         display: flex;
         flex-direction: column;
         gap: var(--app-spacing-4, 1rem);
@@ -81,7 +81,7 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       .panel-right {
         display: flex;
         flex-direction: column;
-        flex: 50;
+        flex: 55;
         min-width: 0;
         height: 100%;
       }

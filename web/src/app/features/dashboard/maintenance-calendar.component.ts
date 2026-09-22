@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   DestroyRef,
+  HostListener,
   OnDestroy,
   OnInit,
   inject,
@@ -99,6 +100,74 @@ interface CalendarDay {
         padding: 0 var(--app-spacing-5, 1.25rem);
         min-width: 110px;
       }
+      .month-picker-root {
+        position: relative;
+        display: inline-flex;
+      }
+      .month-picker {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 1000;
+        width: 232px;
+        padding: var(--app-spacing-3, 0.75rem);
+        background: var(--cds-alias-object-container-background, #ffffff);
+        border: 1px solid var(--cds-global-color-gray-300, #b3b3b3);
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
+      .picker-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: var(--app-spacing-2, 0.5rem);
+      }
+      .picker-year {
+        font-size: var(--app-p1-font-size, 0.8125rem);
+        font-weight: var(--cds-alias-typography-font-weight-semibold);
+        color: var(--cds-global-color-gray-900, #313131);
+      }
+      .picker-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: none;
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+        background: transparent;
+        color: var(--cds-global-color-gray-700, #313131);
+        font-size: 1.1rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .picker-arrow:hover {
+        background: var(--cds-global-color-gray-200, #e0e0e0);
+      }
+      .picker-months {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+      }
+      .picker-month {
+        height: 30px;
+        border: 1px solid transparent;
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+        background: var(--cds-global-color-gray-100, #f0f0f0);
+        color: var(--cds-global-color-gray-900, #313131);
+        font-size: var(--app-p2-font-size, 0.75rem);
+        cursor: pointer;
+      }
+      .picker-month:hover {
+        background: var(--cds-global-color-gray-200, #e0e0e0);
+      }
+      .picker-month.selected {
+        background: rgba(0, 114, 163, 0.15);
+        border-color: rgba(0, 114, 163, 0.3);
+        color: var(--cds-alias-status-info, #0072a3);
+        font-weight: var(--cds-alias-typography-font-weight-semibold);
+      }
       .today-btn {
         font-weight: 600;
         padding: 0 var(--app-spacing-3, 0.75rem);
@@ -194,8 +263,7 @@ interface CalendarDay {
         flex: 1;
         display: flex;
         align-items: center;
-        justify-content: center;
-        gap: 8px;
+        justify-content: space-evenly;
         min-height: 24px;
         border-top: 1px solid rgba(0, 0, 0, 0.05);
       
@@ -223,9 +291,36 @@ interface CalendarDay {
     <div class="calendar-container">
       <div class="calendar-nav">
         <div class="nav-left">
-          <button type="button" class="nav-btn month-btn">
-            {{ year() }}年 {{ month() + 1 | number:'2.0' }}月
-          </button>
+          <div class="month-picker-root">
+            <button type="button" class="nav-btn month-btn" (click)="toggleMonthPicker()">
+              {{ year() }}年 {{ month() + 1 | number:'2.0' }}月
+            </button>
+            @if (monthPanelOpen()) {
+              <div class="month-picker">
+                <div class="picker-header">
+                  <button type="button" class="picker-arrow" (click)="shiftPickerYear(-1)">
+                    ‹
+                  </button>
+                  <span class="picker-year">{{ pickerYear() }}年</span>
+                  <button type="button" class="picker-arrow" (click)="shiftPickerYear(1)">
+                    ›
+                  </button>
+                </div>
+                <div class="picker-months">
+                  @for (m of months; track m.value) {
+                    <button
+                      type="button"
+                      class="picker-month"
+                      [class.selected]="isSelectedMonth(m.value)"
+                      (click)="selectMonth(m.value)"
+                    >
+                      {{ m.label }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
           <button type="button" class="nav-btn today-btn" (click)="goToToday()">
             <clr-icon shape="calendar" size="16"></clr-icon>
             <span class="today-text">今天</span>
@@ -299,6 +394,7 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
   private readonly baseUrl = inject(ENVIRONMENT).apiUrl.replace(/\/+$/, '');
 
   readonly weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+  readonly months = Array.from({ length: 12 }, (_, i) => ({ value: i, label: `${i + 1}月` }));
 
   readonly changelogIcon = MAIN_NAV_ITEMS.find(i => i.path === '/app/changelog')?.icon || 'history';
   readonly maintenanceIcon = MAIN_NAV_ITEMS.find(i => i.path === '/app/maintenance')?.icon || 'tasks';
@@ -306,6 +402,8 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
   readonly year = signal(new Date().getFullYear());
   readonly month = signal(new Date().getMonth());
   readonly days = signal<CalendarDay[]>([]);
+  readonly monthPanelOpen = signal(false);
+  readonly pickerYear = signal(new Date().getFullYear());
 
   private taskMap = new Map<string, number>();
   private logMap = new Map<string, number>();
@@ -336,6 +434,33 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
     this.month.set(d.getMonth());
     this.buildCalendar();
     this.fetchMonthData();
+  }
+
+  toggleMonthPicker(): void {
+    const opening = !this.monthPanelOpen();
+    if (opening) {
+      this.pickerYear.set(this.year());
+    }
+    this.monthPanelOpen.set(opening);
+  }
+
+  shiftPickerYear(delta: number): void {
+    this.pickerYear.update((y) => y + delta);
+  }
+
+  selectMonth(value: number): void {
+    this.monthPanelOpen.set(false);
+    if (this.pickerYear() === this.year() && value === this.month()) {
+      return;
+    }
+    this.year.set(this.pickerYear());
+    this.month.set(value);
+    this.buildCalendar();
+    this.fetchMonthData();
+  }
+
+  isSelectedMonth(value: number): boolean {
+    return this.pickerYear() === this.year() && value === this.month();
   }
 
   goToToday(): void {
@@ -448,6 +573,17 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
       this.taskSub = null;
       this.logSub = null;
     });
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.monthPanelOpen()) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    if (!target.closest('.month-picker-root')) {
+      this.monthPanelOpen.set(false);
+    }
   }
 
   private formatDate(d: Date): string {

@@ -126,15 +126,15 @@ import { DashboardActivity } from './dashboard-api.service';
         width: auto !important;
         max-width: 100% !important;
       }
-      /* 第一列（最近活动）按比例占 67% */
+      /* 第一列（最近活动）按比例占 75% */
       /* 注意：:first-child 不生效，因为前面有 .datagrid-pinned-cells，改用 :first-of-type */
       ::ng-deep .recent-grid .datagrid-column:first-of-type,
       ::ng-deep .recent-grid .datagrid-cell:first-of-type {
-        flex: 2 1 0% !important;
+        flex: 3 1 0% !important;
         min-width: 0 !important;
         overflow: hidden !important;
       }
-      /* 第二列（状态/日期）占 33%，内容固定不压缩 */
+      /* 第二列（状态/日期）占 25%，内容固定不压缩 */
       ::ng-deep .recent-grid .datagrid-column:last-of-type,
       ::ng-deep .recent-grid .datagrid-cell:last-of-type {
         flex: 1 0 0% !important;
