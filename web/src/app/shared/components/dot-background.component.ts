@@ -30,18 +30,18 @@ interface Cluster {
 }
 
 const CELL_COLORS = [
-  'rgba(29, 115, 166, 0.85)',
-  'rgba(29, 115, 166, 0.7)',
-  'rgba(0, 114, 163, 0.75)',
-  'rgba(0, 95, 139, 0.8)',
-  'rgba(0, 68, 124, 0.7)',
-  'rgba(73, 175, 208, 0.55)',
+  'rgba(150, 155, 162, 0.85)',
+  'rgba(155, 160, 168, 0.7)',
+  'rgba(140, 146, 154, 0.75)',
+  'rgba(135, 141, 149, 0.8)',
+  'rgba(120, 126, 134, 0.7)',
+  'rgba(175, 180, 188, 0.55)',
 ];
 
 const NODE_COLORS = [
-  'rgba(0, 68, 124, 0.95)',
-  'rgba(29, 115, 166, 0.9)',
-  'rgba(0, 95, 139, 0.95)',
+  'rgba(120, 126, 134, 0.95)',
+  'rgba(150, 155, 162, 0.9)',
+  'rgba(135, 141, 149, 0.95)',
 ];
 
 const GRID_SIZE = 28;
@@ -53,7 +53,7 @@ const GRID_SIZE = 28;
   template: `
     <canvas
       #canvas
-      style="width:100%;height:100%;background:linear-gradient(135deg,#f5f5f6 0%,#ececee 50%,#e2e2e4 100%)"
+      style="width:100%;height:100%;background:linear-gradient(135deg,#fcfcfd 0%,#f6f6f8 50%,#efeff2 100%)"
     ></canvas>
   `
 })
@@ -116,7 +116,7 @@ export class DotBackgroundComponent implements OnDestroy {
 
   private initCells(): void {
     this.cells = [];
-    const cellCount = Math.floor((this.gridCols * this.gridRows) * 0.55);
+    const cellCount = Math.floor((this.gridCols * this.gridRows) * 0.42);
 
     const clusterCount = Math.max(5, Math.floor(cellCount / 20));
     this.clusters = [];
@@ -124,7 +124,7 @@ export class DotBackgroundComponent implements OnDestroy {
       this.clusters.push({
         cx: Math.random() * this.width,
         cy: Math.random() * this.height,
-        radius: 60 + Math.random() * 100,
+        radius: 90 + Math.random() * 140,
       });
     }
 
@@ -249,7 +249,7 @@ export class DotBackgroundComponent implements OnDestroy {
     if (c.isNode) {
       const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, c.size * 2.5);
       gradient.addColorStop(0, c.color);
-      gradient.addColorStop(1, 'rgba(29, 115, 166, 0)');
+      gradient.addColorStop(1, 'rgba(150, 155, 162, 0)');
       ctx.fillStyle = gradient;
       ctx.globalAlpha = c.opacity * 0.25;
       ctx.fillRect(cx - c.size * 2.5, cy - c.size * 2.5, c.size * 5, c.size * 5);
@@ -284,7 +284,7 @@ export class DotBackgroundComponent implements OnDestroy {
         ctx.lineTo(bx, ay);
         ctx.lineTo(bx, by);
         ctx.lineWidth = 0.4 + strength * 1.0;
-        ctx.strokeStyle = `rgba(29, 115, 166, ${strength * 0.4})`;
+        ctx.strokeStyle = `rgba(125, 145, 163, ${strength * 0.4})`;
         ctx.globalAlpha = 1;
         ctx.stroke();
       }
