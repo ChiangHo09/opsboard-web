@@ -283,7 +283,8 @@ $sidebar-transition-easing: ease-in-out;
 /* Reset Clarity datagrid default margin-top to maintain consistent layout spacing */
 clr-datagrid,
 .datagrid {
-  margin-top: 0 !important;
+  --clr-datagrid-margin-top: 0;
+  margin-top: var(--clr-datagrid-margin-top) !important;
 }
 
 /* 全局可复用的列表操作悬浮层（与数据网格 Overlay 保持一致） */

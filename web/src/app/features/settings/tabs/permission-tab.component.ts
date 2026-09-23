@@ -15,8 +15,10 @@ import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { PermissionApiService, RoleRow, PermissionRow } from '../permission-api.service';
 import { PermissionTreeComponent } from './permission-tree.component';
+import { DatePipe } from '@angular/common';
 import { RowActionsComponent } from '../../../shared/components/row-actions.component';
 import { RowActionButtonComponent } from '../../../shared/components/row-action-button.component';
+import { TabActionsDirective } from '../../../shared/components/tab-actions.directive';
 
 @Component({
   selector: 'app-permission-tab',
@@ -30,8 +32,10 @@ import { RowActionButtonComponent } from '../../../shared/components/row-action-
     FormsModule,
     ClrDatagridModule,
     PermissionTreeComponent,
+    DatePipe,
     RowActionsComponent,
     RowActionButtonComponent,
+    TabActionsDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'app-tab-content-wrapper' },
@@ -41,116 +45,109 @@ import { RowActionButtonComponent } from '../../../shared/components/row-action-
         <span class="spinner spinner-md">加载中...</span>
       </div>
     } @else {
-      <div class="clr-row">
-        <!-- 左侧：角色列表 -->
-        <div class="clr-col-12 clr-col-md-4 clr-col-lg-3">
-          <div class="card role-card">
-            <div class="card-header role-card-header">
-              <span class="panel-title">系统角色</span>
-              @if (auth.hasPermission(PERMISSIONS.ROLE_CREATE)) {
-                <button type="button" class="btn btn-sm btn-link add-btn" (click)="showCreateModal.set(true)">
-                  添加角色
-                </button>
-              }
-            </div>
-            <div class="card-block p-0 role-list-container">
-              <ul class="list-unstyled role-list">
-                @for (role of roles(); track role.roleId) {
-                  <li class="role-item" [class.active]="selectedRole()?.roleId === role.roleId" (click)="selectRole(role)">
-                    <div class="role-item-content">
-                      <span class="role-name" [class.disabled]="role.status === '0'">{{ role.name }}</span>
-                    </div>
-                    @if (role.code !== 'ROLE_ADMIN') {
-                      <div class="row-action-overlay role-actions">
-                        <app-row-actions>
-                          @if (auth.hasPermission(PERMISSIONS.ROLE_ENABLED)) {
-                            <app-row-action-btn
-                              [icon]="role.status === '1' ? 'minus-circle' : 'check'"
-                              [colorClass]="role.status === '1' ? 'row-action-btn--warning' : 'row-action-btn--success'"
-                              [title]="role.status === '1' ? '停用角色' : '启用角色'"
-                              (btnClick)="toggleStatus(role)"
-                            ></app-row-action-btn>
-                          }
-                          @if (auth.hasPermission(PERMISSIONS.ROLE_DELETE)) {
-                            <app-row-action-btn
-                              icon="trash"
-                              colorClass="row-action-btn--danger"
-                              title="删除角色"
-                              (btnClick)="promptDelete(role)"
-                            ></app-row-action-btn>
-                          }
-                        </app-row-actions>
-                      </div>
-                    }
-                  </li>
-                }
-              </ul>
-            </div>
-          </div>
-        </div>
+      <ng-template appTabActions>
+        @if (auth.hasPermission(PERMISSIONS.ROLE_CREATE)) {
+          <button type="button" class="btn btn-success-outline" (click)="showCreateModal.set(true)">
+            <cds-icon shape="plus" size="16"></cds-icon> 添加角色
+          </button>
+        }
+      </ng-template>
 
-        <!-- 右侧：权限配置 -->
-        <div class="clr-col-12 clr-col-md-8 clr-col-lg-9">
-          <div class="card tree-card">
-            @if (selectedRole()) {
-              <div class="card-header tree-card-header">
-                <div class="header-left">
-                  <h4 class="role-title">{{ selectedRole()!.name }}</h4>
-                  <span class="label">{{ selectedRole()!.code }}</span>
-                  @if (selectedRole()!.code === 'ROLE_ADMIN') {
-                    <span class="label label-warning">内核锁定</span>
+      <clr-datagrid class="role-grid">
+
+          <clr-dg-column>角色名称</clr-dg-column>
+          <clr-dg-column>角色标识</clr-dg-column>
+          <clr-dg-column>状态</clr-dg-column>
+          <clr-dg-column>创建时间</clr-dg-column>
+
+          <clr-dg-row *clrDgItems="let role of roles()" [clrDgItem]="role" class="role-row">
+            <clr-dg-cell>{{ role.name }}</clr-dg-cell>
+            <clr-dg-cell>{{ role.code }}</clr-dg-cell>
+            <clr-dg-cell>
+              @if (role.code === 'ROLE_ADMIN') {
+                <span class="label label-warning">内核锁定</span>
+              } @else if (role.status === '1') {
+                <span class="label label-success">正常</span>
+              } @else {
+                <span class="label label-danger">已停用</span>
+              }
+            </clr-dg-cell>
+            <clr-dg-cell>
+              {{ role.createdAt | date:'yyyy-MM-dd HH:mm' }}
+              <div class="row-action-overlay">
+                <app-row-actions>
+                  @if (role.code !== 'ROLE_ADMIN') {
+                    @if (auth.hasPermission(PERMISSIONS.ROLE_ENABLED)) {
+                      <app-row-action-btn
+                        [icon]="role.status === '1' ? 'pause' : 'play'"
+                        [title]="role.status === '1' ? '停用角色' : '启用角色'"
+                        [colorClass]="role.status === '1' ? 'row-action-btn--warning' : 'row-action-btn--success'"
+                        (btnClick)="toggleStatus(role)"
+                      ></app-row-action-btn>
+                    }
+                    @if (auth.hasPermission(PERMISSIONS.ROLE_DELETE)) {
+                      <app-row-action-btn
+                        icon="trash"
+                        title="删除角色"
+                        colorClass="row-action-btn--danger"
+                        (btnClick)="promptDelete(role)"
+                      ></app-row-action-btn>
+                    }
                   }
+                </app-row-actions>
+              </div>
+            </clr-dg-cell>
+          </clr-dg-row>
+
+          <clr-dg-detail *clrIfDetail="selectedRole(); let detailRole" (clrIfDetailChange)="onRoleSelect($any($event))">
+            <clr-dg-detail-header>
+              {{ detailRole.name }}
+              <span class="label" style="margin-left: 0.5rem;">{{ detailRole.code }}</span>
+            </clr-dg-detail-header>
+            
+            <clr-dg-detail-body>
+              @if (detailRole.code !== 'ROLE_ADMIN' && auth.hasPermission(PERMISSIONS.ROLE_UPDATE)) {
+                <div style="margin-bottom: 1rem;">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    [disabled]="!canSave()"
+                    (click)="savePermissions()"
+                  >
+                    @if (saving()) {
+                      <span class="spinner spinner-inline spinner-sm"></span> 保存中...
+                    } @else {
+                      <cds-icon shape="floppy"></cds-icon> 保存权限
+                    }
+                  </button>
                 </div>
-                @if (selectedRole()!.code !== 'ROLE_ADMIN' && auth.hasPermission(PERMISSIONS.ROLE_UPDATE)) {
-                  <div class="header-actions">
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-primary"
-                      [disabled]="!canSave()"
-                      (click)="savePermissions()"
-                    >
-                      @if (saving()) {
-                        <span class="spinner spinner-inline spinner-sm"></span> 保存中...
-                      } @else {
-                        <cds-icon shape="floppy"></cds-icon> 保存权限
-                      }
-                    </button>
+              }
+
+              @if (detailRole.code === 'ROLE_ADMIN') {
+                <clr-alert [clrAlertType]="'info'" [clrAlertClosable]="false" class="admin-alert">
+                  <clr-alert-item>
+                    <span class="alert-text">超级管理员角色拥有系统所有权限，不可修改。</span>
+                  </clr-alert-item>
+                </clr-alert>
+              }
+
+              <div style="position: relative; min-height: 200px;">
+                @if (roleLoading()) {
+                  <div class="tree-loading">
+                    <span class="spinner spinner-md">加载权限...</span>
                   </div>
                 }
+                <app-permission-tree
+                  [permissions]="allPermissions()"
+                  [checkedIds]="selectedRolePermissionIds()"
+                  [disabled]="isAdminRole() || detailRole.status === '0' || saving()"
+                  (checkedIdsChange)="onCheckedIdsChange($event)"
+                ></app-permission-tree>
               </div>
-              <div class="card-block tree-card-block">
-                @if (selectedRole()!.code === 'ROLE_ADMIN') {
-                  <clr-alert [clrAlertType]="'info'" [clrAlertClosable]="false" class="admin-alert">
-                    <clr-alert-item>
-                      <span class="alert-text">超级管理员角色拥有系统所有权限，不可修改。</span>
-                    </clr-alert-item>
-                  </clr-alert>
-                }
-                
-                <div class="tree-body-wrapper">
-                  @if (roleLoading()) {
-                    <div class="tree-loading">
-                      <span class="spinner spinner-md">加载权限...</span>
-                    </div>
-                  }
-                  <app-permission-tree
-                    [permissions]="allPermissions()"
-                    [checkedIds]="selectedRolePermissionIds()"
-                    [disabled]="isAdminRole() || selectedRole()!.status === '0' || saving()"
-                    (checkedIdsChange)="onCheckedIdsChange($event)"
-                  ></app-permission-tree>
-                </div>
-              </div>
-            } @else {
-              <div class="card-block empty-state">
-                <cds-icon shape="info-circle" size="48"></cds-icon>
-                <p>请在左侧选择一个角色以查看权限</p>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
-
+            </clr-dg-detail-body>
+          </clr-dg-detail>
+        </clr-datagrid>
+    }
       @if (showDeleteConfirm()) {
         <clr-modal [clrModalOpen]="showDeleteConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="cancelDelete()">
           <h3 class="modal-title">确认删除角色</h3>
@@ -206,7 +203,6 @@ import { RowActionButtonComponent } from '../../../shared/components/row-action-
           </button>
         </div>
       </clr-modal>
-    }
   `,
   styles: [`
     .loading-state {
@@ -217,136 +213,39 @@ import { RowActionButtonComponent } from '../../../shared/components/row-action-
       color: var(--cds-global-color-gray-600, #565656);
     }
 
-    .clr-row {
-      height: 100%;
-      min-height: 0;
-      margin: 0;
-    }
-
-    .clr-col-12 {
-      padding: 0 var(--app-spacing-3, 0.75rem);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .card {
-      margin-top: 0;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-
-    .role-card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: var(--app-spacing-4, 1rem);
-    }
-
-    .panel-title {
-      font-weight: 600;
-      font-size: var(--app-p2-font-size, 0.6rem);
-    }
-
-    .add-btn {
-      margin: 0;
-    }
-
-    .role-list-container {
-      flex: 1;
-      overflow-y: auto;
-      padding: 0 !important;
-    }
-
-    .role-list {
-      margin: 0;
-      padding: var(--app-spacing-3, 0.75rem);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .role-item {
-      position: relative;
-      display: flex;
-      align-items: center;
-      padding: var(--app-spacing-4, 1rem);
-      padding-right: 3.5rem;
-      border-radius: var(--clr-basemap-border-radius, 0.25rem);
-      cursor: pointer;
-      transition: background-color 0.2s;
-    }
-
-    .role-item:hover {
-      background-color: var(--cds-global-color-gray-50, #f5f5f5);
-    }
-
-    .role-item.active {
-      background-color: var(--cds-alias-status-info-tint, #5674ff0d);
-    }
-    .role-item.active .role-name {
-      color: var(--cds-alias-status-info, #005691);
-      font-weight: 600;
-    }
-
-    .role-item-content {
-      flex: 1;
-      min-width: 0;
+    :host ::ng-deep .role-grid .datagrid-cell {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      position: relative;
     }
 
-    .role-name.disabled {
-      color: var(--cds-global-color-gray-500, #6a6a6a);
-      text-decoration: line-through;
+    .role-grid {
+      height: 100%;
+      flex: 1;
+      min-height: 0;
     }
 
-    .role-actions {
-      right: 12px;
+    .role-row {
+      position: relative;
+    }
+
+    .role-row:hover .row-action-overlay {
+      display: flex;
+    }
+
+    .row-action-overlay {
+      position: absolute;
+      right: var(--app-spacing-4, 1rem);
       top: 50%;
       transform: translateY(-50%);
-    }
-
-    .role-item:hover .role-actions,
-    .role-item.active .role-actions {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-    }
-
-    .tree-card-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      padding: var(--app-spacing-4, 1rem);
-    }
-
-    .header-left {
-      display: flex;
+      display: none;
       align-items: center;
-      gap: var(--app-spacing-3, 0.75rem);
-      flex-wrap: wrap;
-    }
-
-    .role-title {
-      margin: 0;
-      font-weight: 600;
-    }
-
-    .tree-card-block {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      padding: var(--app-spacing-4, 1rem);
-    }
-
-    .tree-body-wrapper {
-      flex: 1;
-      overflow-y: auto;
-      position: relative;
+      background: var(--cds-global-color-gray-50, #f5f5f5);
+      padding: 0.2rem 0.4rem;
+      border-radius: var(--app-action-btn-radius, 0.25rem);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+      z-index: 10;
     }
 
     .tree-loading {
@@ -360,14 +259,8 @@ import { RowActionButtonComponent } from '../../../shared/components/row-action-
       z-index: 1;
     }
 
-    .empty-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100%;
-      color: var(--cds-global-color-gray-500, #6a6a6a);
-      gap: var(--app-spacing-3, 0.75rem);
+    .admin-alert {
+      margin-bottom: var(--app-spacing-4, 1rem);
     }
   `],
 })
@@ -434,8 +327,7 @@ export class PermissionTabComponent {
       });
   }
 
-  onRoleSelect(items: RoleRow[] | undefined | null): void {
-    const role = items && items.length > 0 ? items[0] : null;
+  onRoleSelect(role: RoleRow | undefined | null): void {
     if (role) {
       this.selectRole(role);
     } else {

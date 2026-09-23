@@ -1,18 +1,23 @@
-import {
+import { ChangeDetectorRef, inject, 
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   input,
   output,
-  signal,
 } from '@angular/core';
 import { ClrIcon } from '@clr/angular';
 import { ClrTreeViewModule, ClrSelectedState } from '@clr/angular/data/tree-view';
 import { PermissionRow } from '../permission-api.service';
 
-export interface PermissionNode extends PermissionRow {
-  children: PermissionNode[];
+export interface TreeNode {
+  id: string;
+  isGroup: boolean;
+  name: string;
+  code?: string;
+  children: TreeNode[];
+  originalPermission?: PermissionRow;
+  selected: ClrSelectedState;
 }
 
 @Component({
@@ -21,213 +26,181 @@ export interface PermissionNode extends PermissionRow {
   imports: [ClrIcon, ClrTreeViewModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="permission-tree" [class.disabled]="disabled()">
-      @for (group of groupedTrees(); track group.groupId) {
-        <div class="tree-group">
-          <div class="group-header">
-            <cds-icon shape="folder" size="16"></cds-icon>
-            <span class="group-name">{{ group.groupName }}</span>
-          </div>
-          <clr-tree>
-            <ng-container *clrRecursiveFor="let node of group.nodes; getChildren: getChildren; let level = level; trackBy: trackByNode">
-              <clr-tree-node
-                [clrSelected]="getSelectionState(node)"
-                (clrSelectedChange)="onSelectionChange(node, $event)">
-                <div class="node-content">
-                  <div class="node-label">
-                    <span class="node-name">{{ node.name }}</span>
-                    <span class="node-code">{{ node.code }}</span>
-                  </div>
-                </div>
-              </clr-tree-node>
-            </ng-container>
-          </clr-tree>
-        </div>
-      }
+    <div class="permission-tree-container" [class.disabled]="disabled()">
+      <clr-tree>
+        <ng-container *clrRecursiveFor="let node of treeData(); getChildren: getChildren; trackBy: trackByNode">
+          <clr-tree-node
+            [(clrSelected)]="node.selected"
+            (clrSelectedChange)="onSelectionChange(node, $event)">
+            <div class="node-content">
+              @if (node.isGroup) {
+                <cds-icon shape="folder" size="16" solid class="group-icon"></cds-icon>
+              }
+              <div class="node-label">
+                <span class="node-name">{{ node.name }}</span>
+                @if (!node.isGroup) {
+                  <span class="node-code">{{ node.code }}</span>
+                }
+              </div>
+            </div>
+          </clr-tree-node>
+        </ng-container>
+      </clr-tree>
     </div>
   `,
   styles: [`
-    .permission-tree {
-      display: flex;
-      flex-direction: column;
-      gap: var(--app-spacing-5, 1.25rem);
+    .permission-tree-container {
+      width: 100%;
     }
-
-    .permission-tree.disabled {
+    .permission-tree-container.disabled {
       opacity: 0.6;
       pointer-events: none;
     }
-
-    .tree-group {
-      border: 1px solid var(--cds-global-color-gray-200, #e0e0e0);
-      border-radius: var(--clr-basemap-border-radius, 0.25rem);
-      overflow: hidden;
-    }
-
-    .group-header {
-      display: flex;
-      align-items: center;
-      gap: var(--app-spacing-3, 0.75rem);
-      padding: var(--app-spacing-3, 0.75rem) var(--app-spacing-4, 1rem);
-      background: var(--cds-global-color-gray-50, #f5f5f5);
-      border-bottom: 1px solid var(--cds-global-color-gray-200, #e0e0e0);
-      font-weight: 600;
-      font-size: var(--app-p3-font-size, 0.65rem);
-      color: var(--cds-global-color-gray-700, #333333);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .group-name {
-      line-height: 1;
-    }
-
     .node-content {
       display: flex;
       align-items: center;
-      gap: var(--app-spacing-3, 0.75rem);
-      padding: var(--app-spacing-1, 0.25rem) 0;
+      gap: 0.5rem;
     }
-
+    .group-icon {
+      color: var(--cds-global-color-blue-500, #0072a3);
+    }
     .node-label {
       display: flex;
       flex-direction: column;
       gap: 1px;
     }
-
     .node-name {
-      font-size: var(--app-p2-font-size, 0.6rem);
+      font-size: var(--app-p2-font-size, 0.65rem);
       font-weight: 500;
       color: var(--cds-global-color-gray-800, #222222);
-      line-height: 1.3;
     }
-
     .node-code {
       font-size: var(--app-caption-font-size, 0.55rem);
       color: var(--cds-global-color-gray-500, #6a6a6a);
-      line-height: 1.3;
     }
   `],
 })
 export class PermissionTreeComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
   readonly permissions = input.required<PermissionRow[]>();
   readonly checkedIds = input.required<Set<string>>();
   readonly disabled = input(false);
 
   readonly checkedIdsChange = output<Set<string>>();
 
-  private readonly _indeterminateMap = signal<Map<string, boolean>>(new Map());
-
-  readonly indeterminateMap = this._indeterminateMap.asReadonly();
-
-  readonly groupedTrees = computed(() => {
+  readonly treeData = computed(() => {
     const perms = this.permissions();
-    const nodeMap = new Map<string, PermissionNode>();
+    const nodeMap = new Map<string, TreeNode>();
+    
+    // First pass: create nodes for all permissions
     for (const p of perms) {
-      nodeMap.set(p.permissionId, { ...p, children: [] });
+      nodeMap.set(p.permissionId, {
+        id: p.permissionId,
+        isGroup: false,
+        name: p.name,
+        code: p.code,
+        children: [],
+        originalPermission: p,
+        selected: ClrSelectedState.UNSELECTED
+      });
     }
+
+    // Second pass: build hierarchy for permissions
     for (const p of perms) {
       if (p.parentId && nodeMap.has(p.parentId)) {
         nodeMap.get(p.parentId)!.children.push(nodeMap.get(p.permissionId)!);
       }
     }
-    const roots = perms
+
+    // Find roots (permissions without a valid parentId)
+    const permRoots = perms
       .filter((p) => !p.parentId || !nodeMap.has(p.parentId))
       .map((p) => nodeMap.get(p.permissionId)!);
 
-    const groupMap = new Map<string, { groupName: string; groupId: string; nodes: PermissionNode[] }>();
-    for (const root of roots) {
-      const existing = groupMap.get(root.groupId);
-      if (existing) {
-        existing.nodes.push(root);
-      } else {
-        groupMap.set(root.groupId, {
-          groupName: root.groupName,
-          groupId: root.groupId,
-          nodes: [root],
+    // Group roots by groupId
+    const groupMap = new Map<string, TreeNode>();
+    for (const root of permRoots) {
+      const gId = root.originalPermission!.groupId;
+      if (!groupMap.has(gId)) {
+        groupMap.set(gId, {
+          id: 'group_' + gId,
+          isGroup: true,
+          name: root.originalPermission!.groupName,
+          children: [],
+          selected: ClrSelectedState.UNSELECTED
         });
       }
+      groupMap.get(gId)!.children.push(root);
     }
-    return Array.from(groupMap.values()).sort((a, b) => a.groupId.localeCompare(b.groupId));
+
+    return Array.from(groupMap.values()).sort((a, b) => a.id.localeCompare(b.id));
   });
 
   constructor() {
     effect(() => {
       const checked = this.checkedIds();
-      const map = new Map<string, boolean>();
-      const groups = this.groupedTrees();
-      for (const group of groups) {
-        for (const root of group.nodes) {
-          this.computeIndeterminate(root, checked, map);
+      const roots = this.treeData();
+      
+      const traverse = (node: TreeNode): ClrSelectedState => {
+        if (node.children.length === 0) {
+          const state = !node.isGroup && checked.has(node.id) 
+            ? ClrSelectedState.SELECTED 
+            : ClrSelectedState.UNSELECTED;
+          node.selected = state;
+          return state;
         }
-      }
-      this._indeterminateMap.set(map);
+        
+        let allSelected = true;
+        let someSelected = false;
+        let indeterminate = false;
+        
+        for (const child of node.children) {
+          const childState = traverse(child);
+          if (childState === ClrSelectedState.SELECTED) someSelected = true;
+          else if (childState === ClrSelectedState.UNSELECTED) allSelected = false;
+          else if (childState === ClrSelectedState.INDETERMINATE) {
+             someSelected = true;
+             allSelected = false;
+             indeterminate = true;
+          }
+        }
+        
+        let state = ClrSelectedState.UNSELECTED;
+        if (allSelected) state = ClrSelectedState.SELECTED;
+        else if (someSelected || indeterminate) state = ClrSelectedState.INDETERMINATE;
+        
+        node.selected = state;
+        return state;
+      };
+      
+      for (const root of roots) traverse(root);
+      this.cdr.markForCheck();
     });
   }
 
-  getSelectionState(node: PermissionNode): ClrSelectedState {
-    const isIndeterminate = this.indeterminateMap().get(node.permissionId);
-    if (isIndeterminate) {
-      return ClrSelectedState.INDETERMINATE;
-    }
-    return this.checkedIds().has(node.permissionId) ? ClrSelectedState.SELECTED : ClrSelectedState.UNSELECTED;
-  }
-
-  onSelectionChange(node: PermissionNode, state: ClrSelectedState): void {
+  onSelectionChange(node: TreeNode, state: ClrSelectedState): void {
     if (this.disabled()) return;
     
     const isChecked = state === ClrSelectedState.SELECTED;
-    const checked = this.checkedIds();
-    const childIds = this.getAllChildIds(node);
-    const newSet = new Set<string>(checked);
+    const checked = new Set(this.checkedIds());
+    
+    const toggleNodeAndDescendants = (n: TreeNode, check: boolean) => {
+      if (!n.isGroup) {
+        if (check) checked.add(n.id);
+        else checked.delete(n.id);
+      }
+      for (const child of n.children) toggleNodeAndDescendants(child, check);
+    };
 
-    if (!isChecked) {
-      newSet.delete(node.permissionId);
-      for (const id of childIds) {
-        newSet.delete(id);
-      }
-    } else {
-      newSet.add(node.permissionId);
-      for (const id of childIds) {
-        newSet.add(id);
-      }
-    }
-    this.checkedIdsChange.emit(newSet);
+    toggleNodeAndDescendants(node, isChecked);
+    this.checkedIdsChange.emit(checked);
   }
 
-  trackByNode(_index: number, node: PermissionNode): string {
-    return node.permissionId;
+  trackByNode(_index: number, node: TreeNode): string {
+    return node.id;
   }
 
-  getChildren = (node: PermissionNode): PermissionNode[] => {
+  getChildren = (node: TreeNode): TreeNode[] => {
     return node.children;
   };
-
-  private getAllChildIds(node: PermissionNode): string[] {
-    const ids: string[] = [];
-    for (const child of node.children) {
-      ids.push(child.permissionId);
-      ids.push(...this.getAllChildIds(child));
-    }
-    return ids;
-  }
-
-  private computeIndeterminate(
-    node: PermissionNode,
-    checked: Set<string>,
-    map: Map<string, boolean>
-  ): void {
-    const childIds = this.getAllChildIds(node);
-    if (childIds.length === 0) {
-      return;
-    }
-    const allChecked = childIds.every((id) => checked.has(id));
-    const someChecked = childIds.some((id) => checked.has(id)) || checked.has(node.permissionId);
-    if (someChecked && !allChecked) {
-      map.set(node.permissionId, true);
-    }
-    for (const child of node.children) {
-      this.computeIndeterminate(child, checked, map);
-    }
-  }
 }
