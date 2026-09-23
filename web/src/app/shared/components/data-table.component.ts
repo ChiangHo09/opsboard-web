@@ -226,28 +226,6 @@ export type SelectionType = 'single' | 'multi' | 'none';
         display: flex;
         align-items: center;
       }
-
-      .row-action-overlay {
-        position: absolute;
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        z-index: 100;
-        transition: opacity var(--app-action-overlay-transition, 0.15s ease),
-                    visibility var(--app-action-overlay-transition, 0.15s ease);
-        display: flex;
-        align-items: center;
-        gap: var(--app-action-btn-gap, 0.375rem);
-        padding: var(--app-action-overlay-padding, 0.25rem 0.375rem);
-        background-color: var(--app-action-overlay-bg, #ffffff);
-        border-radius: var(--app-action-btn-radius, 0.25rem);
-        box-shadow: 0 1px 4px rgba(0,0,0,0.1);
-      }
-      .row-action-overlay--visible {
-        opacity: 1;
-        visibility: visible;
-        pointer-events: auto;
-      }
     `
   ]
 })

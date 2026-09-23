@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ClrIcon } from '@clr/angular';
-import { ClrTreeViewModule } from '@clr/angular/data/tree-view';
+import { ClrTreeViewModule, ClrSelectedState } from '@clr/angular/data/tree-view';
 import { PermissionRow } from '../permission-api.service';
 
 export interface PermissionNode extends PermissionRow {
@@ -29,17 +29,11 @@ export interface PermissionNode extends PermissionRow {
             <span class="group-name">{{ group.groupName }}</span>
           </div>
           <clr-tree>
-            <ng-container *clrRecursiveFor="let node of group.nodes; let level = level; trackBy: trackByNode">
-              <clr-tree-node>
+            <ng-container *clrRecursiveFor="let node of group.nodes; getChildren: getChildren; let level = level; trackBy: trackByNode">
+              <clr-tree-node
+                [clrSelected]="getSelectionState(node)"
+                (clrSelectedChange)="onSelectionChange(node, $event)">
                 <div class="node-content">
-                  <input
-                    type="checkbox"
-                    [checked]="checkedIds().has(node.permissionId)"
-                    [indeterminate]="indeterminateMap().get(node.permissionId) ?? false"
-                    [disabled]="disabled()"
-                    (change)="toggleNode(node)"
-                    class="node-checkbox"
-                  />
                   <div class="node-label">
                     <span class="node-name">{{ node.name }}</span>
                     <span class="node-code">{{ node.code }}</span>
@@ -93,17 +87,6 @@ export interface PermissionNode extends PermissionRow {
       align-items: center;
       gap: var(--app-spacing-3, 0.75rem);
       padding: var(--app-spacing-1, 0.25rem) 0;
-    }
-
-    .node-checkbox {
-      flex-shrink: 0;
-      cursor: pointer;
-      width: 1rem;
-      height: 1rem;
-    }
-
-    .node-checkbox:disabled {
-      cursor: not-allowed;
     }
 
     .node-label {
@@ -182,13 +165,23 @@ export class PermissionTreeComponent {
     });
   }
 
-  toggleNode(node: PermissionNode): void {
+  getSelectionState(node: PermissionNode): ClrSelectedState {
+    const isIndeterminate = this.indeterminateMap().get(node.permissionId);
+    if (isIndeterminate) {
+      return ClrSelectedState.INDETERMINATE;
+    }
+    return this.checkedIds().has(node.permissionId) ? ClrSelectedState.SELECTED : ClrSelectedState.UNSELECTED;
+  }
+
+  onSelectionChange(node: PermissionNode, state: ClrSelectedState): void {
+    if (this.disabled()) return;
+    
+    const isChecked = state === ClrSelectedState.SELECTED;
     const checked = this.checkedIds();
-    const isChecked = checked.has(node.permissionId);
     const childIds = this.getAllChildIds(node);
     const newSet = new Set<string>(checked);
 
-    if (isChecked) {
+    if (!isChecked) {
       newSet.delete(node.permissionId);
       for (const id of childIds) {
         newSet.delete(id);
@@ -205,6 +198,10 @@ export class PermissionTreeComponent {
   trackByNode(_index: number, node: PermissionNode): string {
     return node.permissionId;
   }
+
+  getChildren = (node: PermissionNode): PermissionNode[] => {
+    return node.children;
+  };
 
   private getAllChildIds(node: PermissionNode): string[] {
     const ids: string[] = [];
