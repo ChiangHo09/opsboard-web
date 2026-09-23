@@ -279,3 +279,39 @@ $sidebar-transition-easing: ease-in-out;
 .form-row .clr-control-container {
   width: 100%;
 }
+
+/* ───────────────── 页面通用布局 (Page Layout) ───────────────── */
+.app-page-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.app-page-wrapper > clr-tabs,
+.app-page-wrapper > .clr-tabs {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+}
+
+.app-page-wrapper > clr-tabs > clr-tab-content,
+.app-page-wrapper > .clr-tabs > clr-tab-content,
+.app-page-wrapper > clr-tabs > section[role="tabpanel"],
+.app-page-wrapper > .clr-tabs > section[role="tabpanel"] {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+.app-tab-content-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+}

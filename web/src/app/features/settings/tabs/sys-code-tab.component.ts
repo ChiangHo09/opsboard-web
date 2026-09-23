@@ -18,6 +18,7 @@ type SysCodeRowView = Omit<SysCodeRow, 'id'> & { id: string };
     GoNullTimePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'app-tab-content-wrapper' },
   template: `
     <ng-template #statusTpl let-row>
       @if (row.status === '1') {

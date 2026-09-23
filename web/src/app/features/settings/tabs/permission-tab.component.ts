@@ -27,6 +27,7 @@ import { PermissionTreeComponent } from './permission-tree.component';
     PermissionTreeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'app-tab-content-wrapper' },
   template: `
     @if (loading()) {
       <div class="loading-state">

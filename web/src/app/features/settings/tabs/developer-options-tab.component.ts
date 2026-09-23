@@ -34,6 +34,7 @@ interface ErrorOption {
   standalone: true,
   imports: [ClrIcon, ClrButtonModule, ClrModalModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'app-tab-content-wrapper' },
   template: `
     <div class="dev-options-tab">
       <div class="alert alert-warning" role="alert">

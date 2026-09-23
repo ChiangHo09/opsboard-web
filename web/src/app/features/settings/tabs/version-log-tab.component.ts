@@ -63,6 +63,8 @@ interface DetailInstanceShape {
       .version-log-tab {
         display: flex;
         flex-direction: column;
+        flex: 1;
+        min-height: 0;
         gap: var(--app-spacing-4, 1rem);
       }
       .overview-cards {

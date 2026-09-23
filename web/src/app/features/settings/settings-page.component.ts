@@ -54,7 +54,7 @@ interface TabDef {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="settings-page">
+    <section class="settings-page app-page-wrapper">
       <div class="page-header">
         <h2 class="page-title">设置</h2>
         <app-page-header-actions>

@@ -54,11 +54,14 @@ function normalizeRoleCode(code: string): string {
   standalone: true,
   imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ClrModalModule, SearchPanelActionsComponent, TabActionsDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'app-tab-content-wrapper' },
   styles: [
     `
       .user-tab {
         display: flex;
         flex-direction: column;
+        flex: 1;
+        min-height: 0;
         gap: var(--app-spacing-4, 1rem);
       }
       .search-section {

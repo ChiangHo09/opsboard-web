@@ -18,6 +18,7 @@ import { GoNullTimePipe } from '../../../shared/pipes/go-null-time.pipe';
     TooltipCellComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'app-tab-content-wrapper' },
   template: `
     <ng-template #detailsTpl let-row>
       <app-tooltip-cell [content]="truncDetails(row.details)"></app-tooltip-cell>

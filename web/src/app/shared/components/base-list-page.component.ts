@@ -88,7 +88,7 @@ export interface DetailFooterButton {
       </ng-template>
     }
 
-    <div class="list-page">
+    <div class="list-page app-page-wrapper">
       @if (!actionsHoisted()) {
         <div class="page-header">
           <h2 class="page-title">{{ title() }}</h2>

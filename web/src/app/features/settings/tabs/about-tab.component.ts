@@ -11,6 +11,7 @@ interface StackGroup {
   standalone: true,
   imports: [ClrIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'app-tab-content-wrapper' },
   template: `
     <div class="about-tab">
       <div class="brand">
