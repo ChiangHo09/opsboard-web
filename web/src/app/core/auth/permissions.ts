@@ -24,9 +24,21 @@ export const PERMISSIONS = {
   SETTINGS_ABOUT: 'settings:about',
 
   VERSION_LOG_VIEW: 'version_log:view',
+  VERSION_LOG_VIEW_DETAIL: 'version_log:view_detail',
   VERSION_LOG_CREATE: 'version_log:create',
   VERSION_LOG_UPDATE: 'version_log:update',
   VERSION_LOG_DELETE: 'version_log:delete',
+
+  USER_VIEW_DETAIL: 'user:view_detail',
+  USER_CREATE: 'user:create',
+  USER_UPDATE: 'user:update',
+  USER_DELETE: 'user:delete',
+
+  ROLE_VIEW_DETAIL: 'role:view_detail',
+  ROLE_CREATE: 'role:create',
+  ROLE_UPDATE: 'role:update',
+  ROLE_ENABLED: 'role:enabled',
+  ROLE_DELETE: 'role:delete',
 
   TICKET_VIEW_DETAIL: 'ticket:view_detail',
 

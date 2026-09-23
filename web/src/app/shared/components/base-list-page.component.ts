@@ -553,7 +553,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
             this.appRef.tick();
           });
       } else {
-        Promise.resolve(null).then((detail) => createDetail(detail));
+        // 无 fetchDetail 时把当前行数据作为 item 传入（新建场景 selectedRow 为 null，仍传 null）
+        Promise.resolve(row ?? null).then((detail) => createDetail(detail));
       }
     });
 

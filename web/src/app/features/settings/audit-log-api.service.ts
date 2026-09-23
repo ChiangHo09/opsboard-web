@@ -16,8 +16,17 @@ interface PaginatedResponse<T> {
   data: T[];
 }
 
+interface BackendAuditLogUser {
+  userId?: string;
+  user_id?: string;
+  username?: string;
+  nickname?: string;
+}
+
 interface BackendAuditLogRow {
-  id?: string;
+  id?: string | number;
+  logId?: string | number;
+  log_id?: string | number;
   userId?: string;
   user_id?: string;
   action?: string;
@@ -26,6 +35,7 @@ interface BackendAuditLogRow {
   created_at?: string;
   userName?: string;
   user_name?: string;
+  user?: BackendAuditLogUser;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -64,12 +74,13 @@ export class AuditLogApiService {
 }
 
 function adaptAuditLog(r: BackendAuditLogRow): AuditLogRow {
+  const rawId = r.logId ?? r.log_id ?? r.id;
   return {
-    id: r.id ?? '',
+    id: rawId !== undefined && rawId !== null ? String(rawId) : '',
     userId: r.userId ?? r.user_id ?? '',
     action: r.action ?? '',
     details: r.details ?? '',
     createdAt: r.createdAt ?? r.created_at ?? '',
-    userName: r.userName ?? r.user_name,
+    userName: r.user?.nickname ?? r.user?.username ?? r.userName ?? r.user_name,
   };
 }

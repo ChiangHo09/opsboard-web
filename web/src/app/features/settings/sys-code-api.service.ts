@@ -11,7 +11,7 @@ export interface SysCodeRow {
   sort: number;
   cssClass: string;
   listClass: string;
-  status: number;
+  status: string;
   remark: string;
   createdAt: string;
   updatedAt: string;
@@ -38,7 +38,7 @@ interface BackendSysCodeRow {
   css_class?: string;
   listClass?: string;
   list_class?: string;
-  status?: number;
+  status?: string | number;
   remark?: string;
   createdAt?: string;
   created_at?: string;
@@ -54,7 +54,7 @@ export class SysCodeApiService {
   getByType(codeType: string): Promise<SysCodeRow[]> {
     return new Promise((resolve, reject) => {
       this.api
-        .get<PaginatedResponse<BackendSysCodeRow>>('/sys-codes', { page: '1', size: '3000', type: codeType })
+        .get<{ data: BackendSysCodeRow[] }>(`/sys-codes/type/${encodeURIComponent(codeType)}`)
         .pipe(
           map((res) => (res.data ?? []).map(adaptSysCode))
         )
@@ -88,14 +88,8 @@ export class SysCodeApiService {
   getById(id: number): Promise<SysCodeRow> {
     return new Promise((resolve, reject) => {
       this.api
-        .get<PaginatedResponse<BackendSysCodeRow>>('/sys-codes', { page: '1', size: '3000' })
-        .pipe(
-          map((res) => {
-            const raw = (res.data ?? []).find((r) => r.id === id);
-            if (!raw) throw new Error('SysCode not found');
-            return adaptSysCode(raw);
-          })
-        )
+        .get<BackendSysCodeRow>(`/sys-codes/${id}`)
+        .pipe(map(adaptSysCode))
         .subscribe({ next: resolve, error: reject });
     });
   }
@@ -170,7 +164,7 @@ function adaptSysCode(r: BackendSysCodeRow): SysCodeRow {
     sort: r.sort ?? 0,
     cssClass: r.cssClass ?? r.css_class ?? '',
     listClass: r.listClass ?? r.list_class ?? '',
-    status: (r.status !== undefined && r.status !== null) ? Number(r.status) : 0,
+    status: (r.status !== undefined && r.status !== null) ? String(r.status) : '0',
     remark: r.remark ?? '',
     createdAt: r.createdAt ?? r.created_at ?? '',
     updatedAt: r.updatedAt ?? r.updated_at ?? '',

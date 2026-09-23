@@ -102,6 +102,14 @@ func (c *cSysCode) GetDistinctTypes(ctx context.Context, req *v1.GetDistinctType
 	return &v1.GetDistinctTypesRes{Data: items}, nil
 }
 
+func (c *cSysCode) GetSysCode(ctx context.Context, req *v1.GetSysCodeReq) (res *v1.GetSysCodeRes, err error) {
+	item, err := service.SysCode().GetSysCodeById(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return &v1.GetSysCodeRes{SysCode: item}, nil
+}
+
 func (c *cSysCode) GetMaxSort(ctx context.Context, req *v1.GetMaxSortReq) (res *v1.GetMaxSortRes, err error) {
 	maxSort, err := service.SysCode().GetMaxSort(ctx, req.CodeType)
 	if err != nil {

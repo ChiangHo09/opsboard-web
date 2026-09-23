@@ -8,6 +8,8 @@ import {
   TemplateRef,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { NgTemplateOutlet } from '@angular/common';
 import { ClrTabsModule } from '@clr/angular/layout/tabs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -64,8 +66,8 @@ interface TabDef {
       <clr-tabs>
         @for (tab of visibleTabs(); track tab.key) {
           <clr-tab>
-            <button clrTabLink>{{ tab.label }}</button>
-            <ng-template [(clrIfActive)]="tabActiveMap[tab.key]" (clrIfActiveChange)="onTabChange(tab.key)">
+            <button clrTabLink (click)="onTabChange(tab.key)">{{ tab.label }}</button>
+            <ng-template [clrIfActive]="activeKey() === tab.key">
               <clr-tab-content>
                 @if (visitedTabs().has(tab.key)) {
                   @switch (tab.key) {
@@ -131,7 +133,8 @@ export class SettingsPageComponent implements TabActionsContext {
 
   protected readonly visitedTabs = signal<Set<string>>(new Set<string>());
 
-  tabActiveMap: Record<string, boolean> = {};
+  /** 当前激活的 tab key，驱动 *clrIfActive 渲染 */
+  protected readonly activeKey = signal<string>('');
 
   protected readonly allTabs: TabDef[] = [
     { key: 'users', label: '用户管理', permission: PERMISSIONS.SETTINGS_USER },
@@ -147,35 +150,45 @@ export class SettingsPageComponent implements TabActionsContext {
     this.allTabs.filter((t) => this.auth.hasPermission(t.permission))
   );
 
-  constructor() {
-    const tabParam = this.route.snapshot.paramMap.get('tab') ?? '';
-    const initialKey =
-      this.allTabs.some((t) => t.key === tabParam) ? tabParam : this.allTabs[0]?.key ?? 'users';
+  private readonly tabParam = toSignal(
+    this.route.paramMap.pipe(map((p) => p.get('tab') ?? '')),
+    { initialValue: '' }
+  );
 
+  constructor() {
+    // activeKey 跟随路由 :tab 参数；无参数或非法值时回退第一个可见 tab
     effect(() => {
-      const tabs = this.visibleTabs();
-      for (const t of tabs) {
-        this.tabActiveMap[t.key] = t.key === initialKey;
-      }
-      this.visitedTabs.update((s) => new Set(s).add(initialKey));
+      const key = this.resolveActiveKey(this.tabParam());
+      this.activeKey.set(key);
+      this.visitedTabs.update((s) => new Set(s).add(key));
     });
 
-    // AboutTab 契约：构建信息取版本日志最新一条（非构建时间戳）
-    this.versionLogApi
-      .getList({ page: 1, pageSize: 1 })
-      .then((result) => {
-        const latest = result.data[0];
-        if (latest) {
-          this.latestVersion.set(latest.version);
-          this.latestBuildDate.set(latest.buildDate);
-        }
-      })
-      .catch(() => {
-        // 版本日志不可用时不阻塞设置页
-      });
+    // AboutTab 契约：构建信息取版本日志最新一条（非构建时间戳）。
+    // 仅有版本变更权限时才预取，避免无权限用户触发 403 全局错误提示。
+    if (this.auth.hasPermission(PERMISSIONS.SETTINGS_VERSION)) {
+      this.versionLogApi
+        .getList({ page: 1, pageSize: 1 })
+        .then((result) => {
+          const latest = result.data[0];
+          if (latest) {
+            this.latestVersion.set(latest.version);
+            this.latestBuildDate.set(latest.buildDate);
+          }
+        })
+        .catch(() => {
+          // 版本日志不可用时不阻塞设置页
+        });
+    }
   }
 
-  onTabChange(activeKey: string): void {
-    this.visitedTabs.update((s) => new Set(s).add(activeKey));
+  private resolveActiveKey(param: string): string {
+    const tabs = this.visibleTabs();
+    if (param && tabs.some((t) => t.key === param)) return param;
+    return tabs[0]?.key ?? this.allTabs[0]?.key ?? 'users';
+  }
+
+  onTabChange(key: string): void {
+    this.activeKey.set(key);
+    this.visitedTabs.update((s) => new Set(s).add(key));
   }
 }

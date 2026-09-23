@@ -6,18 +6,18 @@ export interface RoleRow {
   roleId: string;
   code: string;
   name: string;
-  status: number;
+  status: string;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export interface PermissionRow {
-  permissionId: number;
+  permissionId: string;
   code: string;
   name: string;
   type: string;
-  parentId?: number;
-  groupId: number;
+  parentId?: string;
+  groupId: string;
   groupName: string;
 }
 
@@ -26,7 +26,7 @@ interface BackendRoleRow {
   role_id?: string;
   code?: string;
   name?: string;
-  status?: number;
+  status?: string | number;
   createdAt?: string;
   created_at?: string;
   updatedAt?: string;
@@ -34,15 +34,15 @@ interface BackendRoleRow {
 }
 
 interface BackendPermissionRow {
-  permissionId?: number;
-  permission_id?: number;
+  permissionId?: string;
+  permission_id?: string;
   code?: string;
   name?: string;
   type?: string;
-  parentId?: number;
-  parent_id?: number;
-  groupId?: number;
-  group_id?: number;
+  parentId?: string;
+  parent_id?: string;
+  groupId?: string;
+  group_id?: string;
   groupName?: string;
   group_name?: string;
 }
@@ -60,11 +60,11 @@ export class PermissionApiService {
     });
   }
 
-  getRolePermissions(roleId: string): Promise<number[]> {
+  getRolePermissions(roleId: string): Promise<string[]> {
     return new Promise((resolve, reject) => {
       this.api
-        .get<{ list: number[] }>(`/permission/role-permissions/${roleId}`)
-        .pipe(map((res) => (res.list ?? []).map(Number)))
+        .get<{ list: string[] }>(`/permission/role-permissions/${roleId}`)
+        .pipe(map((res) => res.list ?? []))
         .subscribe({ next: resolve, error: reject });
     });
   }
@@ -87,7 +87,7 @@ export class PermissionApiService {
     });
   }
 
-  updateRolePermissions(data: { roleId: string; permissionIds: number[] }): Promise<void> {
+  updateRolePermissions(data: { roleId: string; permissionIds: string[] }): Promise<void> {
     return new Promise((resolve, reject) => {
       this.api
         .post<void>('/permission/role-permissions', data)
@@ -95,7 +95,7 @@ export class PermissionApiService {
     });
   }
 
-  updateRoleStatus(roleId: string, status: number): Promise<void> {
+  updateRoleStatus(roleId: string, status: string): Promise<void> {
     return new Promise((resolve, reject) => {
       this.api
         .put<void>(`/permission/roles/${roleId}/status`, { status })
@@ -117,7 +117,7 @@ function adaptRole(r: BackendRoleRow): RoleRow {
     roleId: r.roleId ?? r.role_id ?? '',
     code: r.code ?? '',
     name: r.name ?? '',
-    status: r.status !== undefined && r.status !== null ? Number(r.status) : 1,
+    status: r.status !== undefined && r.status !== null ? String(r.status) : '1',
     createdAt: r.createdAt ?? r.created_at,
     updatedAt: r.updatedAt ?? r.updated_at,
   };
@@ -125,12 +125,12 @@ function adaptRole(r: BackendRoleRow): RoleRow {
 
 function adaptPermission(r: BackendPermissionRow): PermissionRow {
   return {
-    permissionId: r.permissionId ?? r.permission_id ?? 0,
+    permissionId: r.permissionId ?? r.permission_id ?? '',
     code: r.code ?? '',
     name: r.name ?? '',
     type: r.type ?? '',
     parentId: r.parentId ?? r.parent_id,
-    groupId: r.groupId ?? r.group_id ?? 0,
+    groupId: r.groupId ?? r.group_id ?? '',
     groupName: r.groupName ?? r.group_name ?? '',
   };
 }

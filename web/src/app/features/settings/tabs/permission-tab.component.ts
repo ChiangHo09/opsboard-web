@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { ClrIcon, ClrModalModule, ClrInputModule } from '@clr/angular';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
+import { PERMISSIONS } from '../../../core/auth/permissions';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { PermissionApiService, RoleRow, PermissionRow } from '../permission-api.service';
@@ -36,7 +37,7 @@ import { PermissionTreeComponent } from './permission-tree.component';
         <div class="role-panel">
           <div class="panel-header">
             <span class="panel-title">角色列表</span>
-            @if (auth.hasPermission('role:create')) {
+            @if (auth.hasPermission(PERMISSIONS.ROLE_CREATE)) {
               <button type="button" class="btn btn-sm btn-link" (click)="showCreateModal.set(true)">
                 <cds-icon shape="plus-circle" size="16"></cds-icon> 添加角色
               </button>
@@ -50,8 +51,8 @@ import { PermissionTreeComponent } from './permission-tree.component';
                 (click)="selectRole(role)"
               >
                 <div class="role-info">
-                  <span class="role-name" [class.disabled]="role.status === 0">{{ role.name }}</span>
-                  @if (role.status === 0) {
+                  <span class="role-name" [class.disabled]="role.status === '0'">{{ role.name }}</span>
+                  @if (role.status === '0') {
                     <span class="badge badge-停用">已停用</span>
                   }
                   @if (role.code === 'ROLE_ADMIN') {
@@ -60,23 +61,23 @@ import { PermissionTreeComponent } from './permission-tree.component';
                 </div>
                 <div class="role-actions">
                   @if (role.code !== 'ROLE_ADMIN') {
-                    @if (auth.hasPermission('role:enabled')) {
+                    @if (auth.hasPermission(PERMISSIONS.ROLE_ENABLED)) {
                       <button
                         type="button"
                         class="btn btn-icon btn-sm"
-                        [title]="role.status === 1 ? '停用' : '启用'"
+                        [title]="role.status === '1' ? '停用' : '启用'"
                         (click)="toggleStatus($event, role)"
                       >
                         <cds-icon
-                          [shape]="role.status === 1 ? 'times-circle' : 'check-circle'"
+                          [shape]="role.status === '1' ? 'times-circle' : 'check-circle'"
                           class="status-icon"
-                          [class.icon-warn]="role.status === 1"
-                          [class.icon-success]="role.status !== 1"
+                          [class.icon-warn]="role.status === '1'"
+                          [class.icon-success]="role.status !== '1'"
                           size="16"
                         ></cds-icon>
                       </button>
                     }
-                    @if (auth.hasPermission('role:delete')) {
+                    @if (auth.hasPermission(PERMISSIONS.ROLE_DELETE)) {
                       <button
                         type="button"
                         class="btn btn-icon btn-sm"
@@ -103,7 +104,7 @@ import { PermissionTreeComponent } from './permission-tree.component';
                   <span class="badge badge-锁定">内核锁定</span>
                 }
               </div>
-              @if (selectedRole()!.code !== 'ROLE_ADMIN' && auth.hasPermission('role:update')) {
+              @if (selectedRole()!.code !== 'ROLE_ADMIN' && auth.hasPermission(PERMISSIONS.ROLE_UPDATE)) {
                 <div class="header-actions">
                   <button
                     type="button"
@@ -135,7 +136,7 @@ import { PermissionTreeComponent } from './permission-tree.component';
               <app-permission-tree
                 [permissions]="allPermissions()"
                 [checkedIds]="selectedRolePermissionIds()"
-                [disabled]="isAdminRole() || selectedRole()!.status === 0 || saving()"
+                [disabled]="isAdminRole() || selectedRole()!.status === '0' || saving()"
                 (checkedIdsChange)="onCheckedIdsChange($event)"
               ></app-permission-tree>
             </div>
@@ -425,6 +426,7 @@ import { PermissionTreeComponent } from './permission-tree.component';
   `],
 })
 export class PermissionTabComponent {
+  readonly PERMISSIONS = PERMISSIONS;
   private readonly permApi = inject(PermissionApiService);
   private readonly notification = inject(NotificationService);
   protected readonly auth = inject(AuthService);
@@ -432,7 +434,7 @@ export class PermissionTabComponent {
   protected readonly roles = signal<RoleRow[]>([]);
   protected readonly allPermissions = signal<PermissionRow[]>([]);
   protected readonly selectedRoleId = signal<string | null>(null);
-  protected readonly selectedRolePermissionIds = signal<Set<number>>(new Set());
+  protected readonly selectedRolePermissionIds = signal<Set<string>>(new Set());
   protected readonly loading = signal(true);
   protected readonly roleLoading = signal(false);
   protected readonly saving = signal(false);
@@ -456,7 +458,7 @@ export class PermissionTabComponent {
 
   protected readonly canSave = computed(() => {
     const role = this.selectedRole();
-    return role !== null && role.code !== 'ROLE_ADMIN' && role.status === 1 && !this.saving();
+    return role !== null && role.code !== 'ROLE_ADMIN' && role.status === '1' && !this.saving();
   });
 
   protected readonly deleteDialogContent = computed(() => {
@@ -487,7 +489,7 @@ export class PermissionTabComponent {
   }
 
   selectRole(role: RoleRow): void {
-    if (!this.auth.hasPermission('role:view_detail')) return;
+    if (!this.auth.hasPermission(PERMISSIONS.ROLE_VIEW_DETAIL)) return;
     this.selectedRoleId.set(role.roleId);
     this.roleLoading.set(true);
     this.permApi
@@ -504,11 +506,11 @@ export class PermissionTabComponent {
 
   toggleStatus(event: MouseEvent, role: RoleRow): void {
     event.stopPropagation();
-    const newStatus = role.status === 1 ? 0 : 1;
+    const newStatus = role.status === '1' ? '0' : '1';
     this.permApi
       .updateRoleStatus(role.roleId, newStatus)
       .then(() => {
-        this.notification.success(`已${newStatus === 1 ? '启用' : '停用'}角色`);
+        this.notification.success(`已${newStatus === '1' ? '启用' : '停用'}角色`);
         this.roles.update((list) =>
           list.map((r) => (r.roleId === role.roleId ? { ...r, status: newStatus } : r))
         );
@@ -564,7 +566,7 @@ export class PermissionTabComponent {
       });
   }
 
-  onCheckedIdsChange(newSet: Set<number>): void {
+  onCheckedIdsChange(newSet: Set<string>): void {
     this.selectedRolePermissionIds.set(newSet);
   }
 

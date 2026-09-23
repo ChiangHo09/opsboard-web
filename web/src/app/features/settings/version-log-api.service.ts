@@ -17,7 +17,7 @@ interface PaginatedResponse<T> {
 }
 
 interface BackendVersionLogRow {
-  id?: string;
+  id?: string | number;
   version?: string;
   buildDate?: string;
   build_date?: string;
@@ -94,7 +94,7 @@ export class VersionLogApiService {
 
 function adaptVersionLog(r: BackendVersionLogRow): VersionLogRow {
   return {
-    id: r.id ?? '',
+    id: r.id !== undefined && r.id !== null ? String(r.id) : '',
     version: r.version ?? '',
     buildDate: r.buildDate ?? r.build_date ?? '',
     logContent: r.logContent ?? r.log_content ?? '',

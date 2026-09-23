@@ -79,6 +79,15 @@ type DeleteSysCodeReq struct {
 
 type DeleteSysCodeRes struct{}
 
+type GetSysCodeReq struct {
+	g.Meta `path:"/:id" method:"get" tags:"SysCode" summary:"获取单个系统代码项详情"`
+	Id     int64 `json:"id" in:"path" v:"required#代码ID不能为空"`
+}
+
+type GetSysCodeRes struct {
+	*entity.SysCode
+}
+
 type GetDistinctTypesReq struct {
 	g.Meta `path:"/distinct-types" method:"get" tags:"SysCode" summary:"获取所有唯一的代码类别及匹配的名称"`
 }

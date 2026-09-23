@@ -14,9 +14,11 @@ import {
 import { Subscription } from 'rxjs';
 import { ClrIcon, ClrSpinnerModule, ClrModalModule } from '@clr/angular';
 import { AuthService } from '../../../core/auth/auth.service';
+import { PERMISSIONS } from '../../../core/auth/permissions';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
+import { DetailFooterButton } from '../../../shared/components/base-list-page.component';
 import { TooltipCellComponent } from '../../../shared/components/tooltip-cell.component';
 import { VersionLogApiService, VersionLogRow } from '../version-log-api.service';
 import { VersionLogSearchFormComponent, VersionLogSearchParams } from './version-log-search-form.component';
@@ -27,6 +29,19 @@ import { TabActionsDirective } from '../../../shared/components/tab-actions.dire
 
 interface VersionLogRowWithId extends VersionLogRow {
   id: string;
+}
+
+interface DetailInstanceShape {
+  headerTitle?: () => string;
+  secondaryButtons?: () => DetailFooterButton[];
+  isEditing: () => boolean;
+  isNew: () => boolean;
+  canEdit: () => boolean;
+  saving: () => boolean;
+  onEdit: () => void;
+  onCancel: () => void;
+  onSave: () => void;
+  onCloseRequest: () => void;
 }
 
 @Component({
@@ -111,13 +126,13 @@ interface VersionLogRowWithId extends VersionLogRow {
   ],
   template: `
     <ng-template appTabActions>
-      @if (auth.hasPermission('version:create')) {
+      @if (auth.hasPermission(PERMISSIONS.VERSION_LOG_CREATE)) {
         <button type="button" class="btn btn-success-outline" (click)="onCreateVersion()">
           <cds-icon shape="plus" size="16"></cds-icon>
           新增版本记录
         </button>
       }
-      @if (auth.hasPermission('version:delete') && itemToDelete()) {
+      @if (auth.hasPermission(PERMISSIONS.VERSION_LOG_DELETE) && itemToDelete()) {
         <button type="button" class="btn btn-danger" (click)="showDeleteConfirm.set(true)">
           <cds-icon shape="trash" size="16"></cds-icon>
           删除版本
@@ -219,14 +234,14 @@ interface VersionLogRowWithId extends VersionLogRow {
               }
             }
             @if (detailInstance()?.isEditing?.()) {
-               <button type="button" class="btn btn-outline" (click)="detailInstance().onCancel()">放弃修改</button>
+               <button type="button" class="btn btn-outline" (click)="detailInstance()!.onCancel()">放弃修改</button>
                <button type="button" class="btn btn-primary"
                        [disabled]="detailInstance()?.saving?.()"
-                       (click)="detailInstance().onSave()">
+                       (click)="detailInstance()!.onSave()">
                  {{ detailInstance()?.saving?.() ? '保存中...' : (detailInstance()?.isNew?.() ? '创建' : '保存') }}
                </button>
             } @else if (detailInstance()?.canEdit?.()) {
-               <button type="button" class="btn btn-primary" (click)="detailInstance().onEdit()">编辑</button>
+               <button type="button" class="btn btn-primary" (click)="detailInstance()!.onEdit()">编辑</button>
             }
           </div>
         </clr-modal>
@@ -239,11 +254,12 @@ interface VersionLogRowWithId extends VersionLogRow {
   `,
 })
 export class VersionLogTabComponent implements AfterViewInit {
+  readonly PERMISSIONS = PERMISSIONS;
   readonly auth = inject(AuthService);
   private readonly api = inject(VersionLogApiService);
   private readonly notification = inject(NotificationService);
 
-  readonly searchFormContainer = viewChild<ViewContainerRef>('searchFormContainer');
+  readonly searchFormContainer = viewChild('searchFormContainer', { read: ViewContainerRef });
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
   @ViewChild('logContentTpl', { static: true }) logContentTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
 
@@ -261,7 +277,7 @@ export class VersionLogTabComponent implements AfterViewInit {
   readonly itemToDelete = signal<VersionLogRowWithId | null>(null);
   readonly selectedRow = signal<VersionLogRowWithId | null>(null);
   readonly showDetailPanel = signal(false);
-  readonly detailInstance = signal<any>(null);
+  readonly detailInstance = signal<DetailInstanceShape | null>(null);
 
   private searchFormRef?: ComponentRef<VersionLogSearchFormComponent>;
   private detailRef?: ComponentRef<VersionLogDetailContentComponent>;
@@ -353,7 +369,7 @@ export class VersionLogTabComponent implements AfterViewInit {
   }
 
   onRowClick(row: VersionLogRowWithId): void {
-    if (this.auth.hasPermission('version:view_detail')) {
+    if (this.auth.hasPermission(PERMISSIONS.VERSION_LOG_VIEW_DETAIL)) {
       this.selectedRow.set(row);
       this.showDetailPanel.set(true);
     }

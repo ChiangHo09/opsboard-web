@@ -30,6 +30,7 @@ function today(): string {
 
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { PERMISSIONS } from '../../../core/auth/permissions';
 
 @Component({
   selector: 'app-version-log-detail-content',
@@ -121,7 +122,7 @@ export class VersionLogDetailContentComponent {
   readonly savedItem = signal<VersionLogRow | null>(null);
   readonly source = computed(() => this.savedItem() ?? this.item());
   readonly isNew = computed(() => !this.source());
-  readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('settings:update'));
+  readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission(PERMISSIONS.VERSION_LOG_UPDATE));
 
   private readonly original = signal<Record<string, string>>({});
 

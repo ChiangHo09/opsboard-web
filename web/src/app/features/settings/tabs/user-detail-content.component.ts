@@ -19,6 +19,7 @@ import { DETAIL_FORM_STYLES } from '../../../shared/styles/detail-form-styles';
 import { UserApiService, UserRow } from '../user-api.service';
 import { PermissionApiService, RoleRow } from '../permission-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { PERMISSIONS } from '../../../core/auth/permissions';
 
 const LEGACY_ROLE_MAP: Record<string, string> = {
   ADMIN: 'ROLE_ADMIN',
@@ -60,7 +61,7 @@ function normalizeRoleCode(code: string): string {
       <div class="form-grid">
         <div>
           <label class="clr-control-label">UUID</label>
-          <input class="readonly-value" type="text" [value]="item()?.uuid || '-'" disabled />
+          <input class="readonly-value" type="text" [value]="item()?.userId || '-'" disabled />
         </div>
 
         <div>
@@ -88,8 +89,8 @@ function normalizeRoleCode(code: string): string {
           <label>角色权限 <span class="required">*</span></label>
           <select
             clrSelect
-            [value]="roleCode()"
-            (change)="onRoleCodeChange($event)"
+            [value]="role()"
+            (change)="onRoleChange($event)"
             [disabled]="isMe() || !isEditing()"
           >
             <option value="">请选择角色</option>
@@ -193,7 +194,7 @@ export class UserDetailContentComponent {
 
   readonly username = signal('');
   readonly nickname = signal('');
-  readonly roleCode = signal('');
+  readonly role = signal('');
   readonly password = signal('');
   readonly confirmPassword = signal('');
   readonly oldPassword = signal('');
@@ -216,11 +217,11 @@ export class UserDetailContentComponent {
   });
 
   readonly canEdit = computed(() => {
-    return this.isNew() || this.isMe() || true; // Replace with auth logic. Assuming auth logic in AuthService: `this.auth.hasPermission('settings:update')`
+    return this.isNew() || this.isMe() || this.auth.hasPermission(PERMISSIONS.USER_UPDATE);
   });
 
   readonly roleName = computed(() => {
-    const rc = this.roleCode();
+    const rc = this.role();
     return this.roles().find((r) => r.code === rc)?.name || rc;
   });
 
@@ -229,7 +230,7 @@ export class UserDetailContentComponent {
     return (
       this.username() !== (orig['username'] ?? '') ||
       this.nickname() !== (orig['nickname'] ?? '') ||
-      this.roleCode() !== (orig['roleCode'] ?? '') ||
+      this.role() !== (orig['role'] ?? '') ||
       this.password() !== '' ||
       this.confirmPassword() !== '' ||
       this.oldPassword() !== ''
@@ -245,22 +246,22 @@ export class UserDetailContentComponent {
       const row = this.source();
       this.isEditing.set(!row); // Personal settings open directly in edit mode, new opens in edit mode
       if (row) {
-        const rc = normalizeRoleCode(row.roleCode);
+        const rc = normalizeRoleCode(row.role);
         this.username.set(row.username);
         this.nickname.set(row.nickname);
-        this.roleCode.set(rc);
+        this.role.set(rc);
         this.password.set('');
         this.confirmPassword.set('');
         this.oldPassword.set('');
         this.original.set({
           username: row.username,
           nickname: row.nickname,
-          roleCode: rc,
+          role: rc,
         });
       } else {
         this.username.set('');
         this.nickname.set('');
-        this.roleCode.set('');
+        this.role.set('');
         this.password.set('');
         this.confirmPassword.set('');
         this.oldPassword.set('');
@@ -277,8 +278,8 @@ export class UserDetailContentComponent {
     this.nickname.set((event.target as HTMLInputElement).value);
   }
 
-  onRoleCodeChange(event: Event): void {
-    this.roleCode.set((event.target as HTMLSelectElement).value);
+  onRoleChange(event: Event): void {
+    this.role.set((event.target as HTMLSelectElement).value);
   }
 
   onPasswordInput(event: Event): void {
@@ -294,7 +295,7 @@ export class UserDetailContentComponent {
   }
 
   isRoleDisabled(role: RoleRow): boolean {
-    return role.status !== 1;
+    return role.status !== '1';
   }
 
   onEdit(): void {
@@ -332,10 +333,10 @@ export class UserDetailContentComponent {
     }
     const row = this.source();
     if (row) {
-      const rc = normalizeRoleCode(row.roleCode);
+      const rc = normalizeRoleCode(row.role);
       this.username.set(row.username);
       this.nickname.set(row.nickname);
-      this.roleCode.set(rc);
+      this.role.set(rc);
       this.password.set('');
       this.confirmPassword.set('');
       this.oldPassword.set('');
@@ -355,7 +356,7 @@ export class UserDetailContentComponent {
       this.notification.warning('显示名称不能为空');
       return;
     }
-    if (!this.roleCode()) {
+    if (!this.role()) {
       this.notification.warning('请选择角色权限');
       return;
     }
@@ -390,10 +391,11 @@ export class UserDetailContentComponent {
   private saveMe(): void {
     const data: Record<string, unknown> = {
       nickname: this.nickname().trim(),
-      roleCode: this.roleCode(),
-      version: this.source()?.version,
     };
-
+    const uname = this.username().trim();
+    if (uname) {
+      data['username'] = uname;
+    }
     if (this.password()) {
       data['password'] = this.password();
       data['oldPassword'] = this.oldPassword();
@@ -401,23 +403,21 @@ export class UserDetailContentComponent {
 
     this.userApi
       .updateMe(data as Partial<UserRow>)
-      .then((res: any) => {
+      .then(() => {
         this.notification.success('个人设置已更新');
         this.saving.set(false);
         const row = this.source();
         if (row) {
-          const newVer = res?.version ?? row.version;
           this.savedItem.set({
             ...row,
+            username: uname || row.username,
             nickname: this.nickname().trim(),
-            roleCode: this.roleCode(),
-            version: newVer,
           });
         }
         this.original.set({
           username: this.username(),
           nickname: this.nickname().trim(),
-          roleCode: this.roleCode(),
+          role: this.role(),
         });
         this.isEditing.set(false);
         this.saved.emit();
@@ -430,11 +430,11 @@ export class UserDetailContentComponent {
 
   private createNew(): void {
     const data = {
-      uuid: '',
       username: this.username().trim(),
       nickname: this.nickname().trim(),
-      roleCode: this.roleCode(),
-      version: 0,
+      role: normalizeRoleCode(this.role()),
+      password: this.password(),
+      confirmPassword: this.confirmPassword(),
     };
 
     this.userApi
@@ -446,7 +446,7 @@ export class UserDetailContentComponent {
         this.original.set({
           username: row.username,
           nickname: row.nickname,
-          roleCode: row.roleCode,
+          role: row.role,
         });
         this.isEditing.set(false);
         this.saved.emit();
@@ -460,31 +460,33 @@ export class UserDetailContentComponent {
   private updateExisting(): void {
     const row = this.source()!;
     const data: Record<string, unknown> = {
+      username: this.username().trim() || row.username,
       nickname: this.nickname().trim(),
-      roleCode: this.roleCode(),
+      role: normalizeRoleCode(this.role()),
       version: row.version,
     };
 
     if (this.password()) {
       data['password'] = this.password();
+      data['confirmPassword'] = this.confirmPassword();
     }
 
     this.userApi
       .update(row.userId, data as Partial<UserRow>)
-      .then((res: any) => {
+      .then(() => {
         this.notification.success('用户信息已更新');
         this.saving.set(false);
-        const newVer = res?.version ?? row.version;
+        const newRole = normalizeRoleCode(this.role());
         this.savedItem.set({
           ...row,
+          username: this.username().trim() || row.username,
           nickname: this.nickname().trim(),
-          roleCode: this.roleCode(),
-          version: newVer,
+          role: newRole,
         });
         this.original.set({
           username: this.username(),
           nickname: this.nickname().trim(),
-          roleCode: this.roleCode(),
+          role: this.role(),
         });
         this.isEditing.set(false);
         this.saved.emit();

@@ -19,6 +19,7 @@ import { UnsavedChangesModalComponent } from '../../../shared/components/unsaved
 import { DETAIL_FORM_STYLES } from '../../../shared/styles/detail-form-styles';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { PERMISSIONS } from '../../../core/auth/permissions';
 
 @Component({
   selector: 'app-sys-code-detail-content',
@@ -80,8 +81,8 @@ import { AuthService } from '../../../core/auth/auth.service';
           <clr-select-container>
             <label>状态</label>
             <select clrSelect [(ngModel)]="formData.status" [disabled]="!isEditing()">
-              <option [value]="1">启用</option>
-              <option [value]="0">停用</option>
+              <option [ngValue]="'1'">启用</option>
+              <option [ngValue]="'0'">停用</option>
             </select>
           </clr-select-container>
         </div>
@@ -126,7 +127,7 @@ export class SysCodeDetailContentComponent {
     codeLabel: '',
     codeValue: '',
     sort: 0,
-    status: 1,
+    status: '1',
     remark: '',
     version: undefined as number | undefined,
   };
@@ -142,7 +143,7 @@ export class SysCodeDetailContentComponent {
   readonly savedItem = signal<SysCodeRow | null>(null);
   readonly source = computed(() => this.savedItem() ?? this.item());
   readonly isNew = computed(() => !this.source());
-  readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission('settings:update'));
+  readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission(PERMISSIONS.SETTINGS_SYSCODE));
 
   private loaded = false;
 

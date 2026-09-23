@@ -20,6 +20,7 @@ type (
 		MarkTaskAsPending(ctx context.Context, id string) error
 		GetDistinctTypes(ctx context.Context) ([]entity.SysCodeTypeItem, error)
 		GetMaxSort(ctx context.Context, codeType string) (int, error)
+		GetSysCodeById(ctx context.Context, id int64) (*entity.SysCode, error)
 	}
 )
 

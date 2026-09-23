@@ -4,13 +4,20 @@ import { ApiClient } from '../../core/http/api-client.service';
 
 export interface UserRow {
   userId: string;
-  uuid: string;
   username: string;
   nickname: string;
-  roleCode: string;
+  role: string;
   version: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CreateUserPayload {
+  username: string;
+  nickname: string;
+  role: string;
+  password: string;
+  confirmPassword: string;
 }
 
 interface PaginatedResponse<T> {
@@ -21,11 +28,9 @@ interface PaginatedResponse<T> {
 interface BackendUserRow {
   userId?: string;
   user_id?: string;
-  uuid?: string;
   username?: string;
   nickname?: string;
-  roleCode?: string;
-  role_code?: string;
+  role?: string;
   version?: number;
   createdAt?: string;
   created_at?: string;
@@ -68,7 +73,7 @@ export class UserApiService {
     });
   }
 
-  create(data: Omit<UserRow, 'userId' | 'createdAt' | 'updatedAt'>): Promise<UserRow> {
+  create(data: CreateUserPayload): Promise<UserRow> {
     return new Promise((resolve, reject) => {
       this.api
         .post<BackendUserRow>('/users', data)
@@ -116,10 +121,9 @@ export class UserApiService {
 function adaptUser(r: BackendUserRow): UserRow {
   return {
     userId: r.userId ?? r.user_id ?? '',
-    uuid: r.uuid ?? '',
     username: r.username ?? '',
     nickname: r.nickname ?? '',
-    roleCode: r.roleCode ?? r.role_code ?? '',
+    role: r.role ?? '',
     version: r.version ?? 0,
     createdAt: r.createdAt ?? r.created_at ?? '',
     updatedAt: r.updatedAt ?? r.updated_at ?? '',

@@ -175,6 +175,15 @@ func (s *sSysCode) GetDistinctTypes(ctx context.Context) ([]entity.SysCodeTypeIt
 	return list, err
 }
 
+func (s *sSysCode) GetSysCodeById(ctx context.Context, id int64) (*entity.SysCode, error) {
+	var item entity.SysCode
+	err := dao.SysCode.Ctx(ctx).Where(dao.SysCode.Columns().Id, id).Scan(&item)
+	if err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
 func (s *sSysCode) GetMaxSort(ctx context.Context, codeType string) (int, error) {
 	v, err := dao.SysCode.Ctx(ctx).
 		Where(dao.SysCode.Columns().CodeType, codeType).

@@ -6,7 +6,6 @@ import { PERMISSIONS } from '../../../core/auth/permissions';
 import { SysCodeApiService, SysCodeRow } from '../sys-code-api.service';
 import { SysCodeSearchFormComponent, SysCodeSearchParams } from './sys-code-search-form.component';
 import { SysCodeDetailContentComponent } from './sys-code-detail-content.component';
-import { ChipClassPipe } from '../../../shared/pipes/chip-class.pipe';
 import { GoNullTimePipe } from '../../../shared/pipes/go-null-time.pipe';
 
 type SysCodeRowView = Omit<SysCodeRow, 'id'> & { id: string };
@@ -21,7 +20,7 @@ type SysCodeRowView = Omit<SysCodeRow, 'id'> & { id: string };
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #statusTpl let-row>
-      @if (row.status === 1 || row.status === '1') {
+      @if (row.status === '1') {
         <span class="label label-success">启用</span>
       } @else {
         <span class="label label-danger">停用</span>
@@ -36,6 +35,7 @@ type SysCodeRowView = Omit<SysCodeRow, 'id'> & { id: string };
       [title]="'代码表维护'"
       [columns]="columns"
       [fetchPage]="fetchPageFn"
+      [fetchDetail]="fetchDetailFn"
       [deleteItem]="deleteFn"
       [SearchFormComponent]="SearchFormType"
       [DetailContentComponent]="DetailContentType"
@@ -76,6 +76,8 @@ export class SysCodeTabComponent implements AfterViewInit {
       .then((result) => ({ total: result.total, data: result.data.map((r) => ({ ...r, id: String(r.id) }) as SysCodeRowView) }));
 
   readonly deleteFn = (id: string) => this.api.delete(Number(id));
+
+  readonly fetchDetailFn = (id: string) => this.api.getById(Number(id));
 
   ngAfterViewInit(): void {
     this.columns = [

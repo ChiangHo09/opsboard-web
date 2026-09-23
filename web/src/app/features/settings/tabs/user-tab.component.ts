@@ -11,9 +11,11 @@ import {
 import { Subscription } from 'rxjs';
 import {  ClrIcon, ClrSpinnerModule , ClrModalModule } from '@clr/angular';
 import { AuthService } from '../../../core/auth/auth.service';
+import { PERMISSIONS } from '../../../core/auth/permissions';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
+import { DetailFooterButton } from '../../../shared/components/base-list-page.component';
 import { UserApiService, UserRow } from '../user-api.service';
 import { PermissionApiService } from '../permission-api.service';
 import { UserSearchFormComponent, UserSearchParams } from './user-search-form.component';
@@ -23,6 +25,19 @@ import { TabActionsDirective } from '../../../shared/components/tab-actions.dire
 
 interface UserRowWithId extends UserRow {
   id: string;
+}
+
+interface DetailInstanceShape {
+  headerTitle?: () => string;
+  secondaryButtons?: () => DetailFooterButton[];
+  isEditing: () => boolean;
+  isNew: () => boolean;
+  canEdit: () => boolean;
+  saving: () => boolean;
+  onEdit: () => void;
+  onCancel: () => void;
+  onSave: () => void;
+  onCloseRequest: () => void;
 }
 
 const LEGACY_ROLE_MAP: Record<string, string> = {
@@ -124,13 +139,13 @@ function normalizeRoleCode(code: string): string {
   ],
   template: `
     <ng-template appTabActions>
-      @if (auth.hasPermission('user:create')) {
+      @if (auth.hasPermission(PERMISSIONS.USER_CREATE)) {
         <button type="button" class="btn btn-success-outline" (click)="onCreateUser()">
           <cds-icon shape="plus" size="16"></cds-icon>
           新建用户
         </button>
       }
-      @if (auth.hasPermission('user:delete') && itemToDelete()) {
+      @if (auth.hasPermission(PERMISSIONS.USER_DELETE) && itemToDelete()) {
         <button type="button" class="btn btn-danger" (click)="showDeleteConfirm.set(true)">
           <cds-icon shape="trash" size="16"></cds-icon>
           删除用户
@@ -224,14 +239,14 @@ function normalizeRoleCode(code: string): string {
               }
             }
             @if (detailInstance()?.isEditing?.()) {
-               <button type="button" class="btn btn-outline" (click)="detailInstance().onCancel()">放弃修改</button>
+               <button type="button" class="btn btn-outline" (click)="detailInstance()!.onCancel()">放弃修改</button>
                <button type="button" class="btn btn-primary"
                        [disabled]="detailInstance()?.saving?.()"
-                       (click)="detailInstance().onSave()">
+                       (click)="detailInstance()!.onSave()">
                  {{ detailInstance()?.saving?.() ? '保存中...' : (detailInstance()?.isNew?.() ? '创建' : '保存') }}
                </button>
             } @else if (detailInstance()?.canEdit?.()) {
-               <button type="button" class="btn btn-primary" (click)="detailInstance().onEdit()">编辑</button>
+               <button type="button" class="btn btn-primary" (click)="detailInstance()!.onEdit()">编辑</button>
             }
           </div>
         </clr-modal>
@@ -240,12 +255,13 @@ function normalizeRoleCode(code: string): string {
   `,
 })
 export class UserTabComponent {
+  readonly PERMISSIONS = PERMISSIONS;
   readonly auth = inject(AuthService);
   private readonly userApi = inject(UserApiService);
   private readonly permApi = inject(PermissionApiService);
   private readonly notification = inject(NotificationService);
 
-  readonly searchFormContainer = viewChild<ViewContainerRef>('searchFormContainer');
+  readonly searchFormContainer = viewChild('searchFormContainer', { read: ViewContainerRef });
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
 
   readonly rows = signal<UserRowWithId[]>([]);
@@ -259,7 +275,7 @@ export class UserTabComponent {
   readonly itemToDelete = signal<UserRowWithId | null>(null);
   readonly selectedRow = signal<UserRowWithId | null>(null);
   readonly showDetailPanel = signal(false);
-  readonly detailInstance = signal<any>(null);
+  readonly detailInstance = signal<DetailInstanceShape | null>(null);
 
   private roleNameMap = new Map<string, string>();
   private searchFormRef?: ComponentRef<UserSearchFormComponent>;
@@ -267,10 +283,10 @@ export class UserTabComponent {
   private detailSub: Subscription | null = null;
 
   readonly columns: DataGridColumn<UserRowWithId>[] = [
-    { id: 'uuid', label: 'UUID', field: 'uuid', width: '28%' },
+    { id: 'userId', label: 'UUID', field: 'userId', width: '28%' },
     { id: 'username', label: '登录账号', field: 'username', width: '14%' },
     { id: 'nickname', label: '显示名称', field: 'nickname', width: '14%' },
-    { id: 'roleCode', label: '角色权限', field: 'roleCode', width: '12%' },
+    { id: 'role', label: '角色权限', field: 'role', width: '12%' },
     { id: 'createdAt', label: '创建时间', field: 'createdAt', width: '14%' },
   ];
 
@@ -334,7 +350,7 @@ export class UserTabComponent {
         const mapped = result.data.map((r: UserRow) => ({
           ...r,
           id: r.userId,
-          roleCode: this.formatRoleName(normalizeRoleCode(r.roleCode)),
+          role: this.formatRoleName(normalizeRoleCode(r.role)),
           createdAt: r.createdAt,
         }));
         this.rows.set(mapped);
@@ -364,7 +380,7 @@ export class UserTabComponent {
   }
 
   onRowClick(row: UserRowWithId): void {
-    if (this.auth.hasPermission('user:view_detail')) {
+    if (this.auth.hasPermission(PERMISSIONS.USER_VIEW_DETAIL)) {
       this.selectedRow.set(row);
       this.showDetailPanel.set(true);
     }

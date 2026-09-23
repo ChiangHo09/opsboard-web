@@ -128,18 +128,18 @@ export interface PermissionNode extends PermissionRow {
 })
 export class PermissionTreeComponent {
   readonly permissions = input.required<PermissionRow[]>();
-  readonly checkedIds = input.required<Set<number>>();
+  readonly checkedIds = input.required<Set<string>>();
   readonly disabled = input(false);
 
-  readonly checkedIdsChange = output<Set<number>>();
+  readonly checkedIdsChange = output<Set<string>>();
 
-  private readonly _indeterminateMap = signal<Map<number, boolean>>(new Map());
+  private readonly _indeterminateMap = signal<Map<string, boolean>>(new Map());
 
   readonly indeterminateMap = this._indeterminateMap.asReadonly();
 
   readonly groupedTrees = computed(() => {
     const perms = this.permissions();
-    const nodeMap = new Map<number, PermissionNode>();
+    const nodeMap = new Map<string, PermissionNode>();
     for (const p of perms) {
       nodeMap.set(p.permissionId, { ...p, children: [] });
     }
@@ -152,7 +152,7 @@ export class PermissionTreeComponent {
       .filter((p) => !p.parentId || !nodeMap.has(p.parentId))
       .map((p) => nodeMap.get(p.permissionId)!);
 
-    const groupMap = new Map<number, { groupName: string; groupId: number; nodes: PermissionNode[] }>();
+    const groupMap = new Map<string, { groupName: string; groupId: string; nodes: PermissionNode[] }>();
     for (const root of roots) {
       const existing = groupMap.get(root.groupId);
       if (existing) {
@@ -165,13 +165,13 @@ export class PermissionTreeComponent {
         });
       }
     }
-    return Array.from(groupMap.values()).sort((a, b) => a.groupId - b.groupId);
+    return Array.from(groupMap.values()).sort((a, b) => a.groupId.localeCompare(b.groupId));
   });
 
   constructor() {
     effect(() => {
       const checked = this.checkedIds();
-      const map = new Map<number, boolean>();
+      const map = new Map<string, boolean>();
       const groups = this.groupedTrees();
       for (const group of groups) {
         for (const root of group.nodes) {
@@ -186,7 +186,7 @@ export class PermissionTreeComponent {
     const checked = this.checkedIds();
     const isChecked = checked.has(node.permissionId);
     const childIds = this.getAllChildIds(node);
-    const newSet = new Set<number>(checked);
+    const newSet = new Set<string>(checked);
 
     if (isChecked) {
       newSet.delete(node.permissionId);
@@ -202,12 +202,12 @@ export class PermissionTreeComponent {
     this.checkedIdsChange.emit(newSet);
   }
 
-  trackByNode(_index: number, node: PermissionNode): number {
+  trackByNode(_index: number, node: PermissionNode): string {
     return node.permissionId;
   }
 
-  private getAllChildIds(node: PermissionNode): number[] {
-    const ids: number[] = [];
+  private getAllChildIds(node: PermissionNode): string[] {
+    const ids: string[] = [];
     for (const child of node.children) {
       ids.push(child.permissionId);
       ids.push(...this.getAllChildIds(child));
@@ -217,8 +217,8 @@ export class PermissionTreeComponent {
 
   private computeIndeterminate(
     node: PermissionNode,
-    checked: Set<number>,
-    map: Map<number, boolean>
+    checked: Set<string>,
+    map: Map<string, boolean>
   ): void {
     const childIds = this.getAllChildIds(node);
     if (childIds.length === 0) {
