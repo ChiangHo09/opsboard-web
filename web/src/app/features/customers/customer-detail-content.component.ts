@@ -16,7 +16,6 @@ import { ClrModalModule } from '@clr/angular/modal';
 import { RegionCascaderComponent } from '../../shared/components/region-cascader.component';
 import { type RegionSelection, type Region as ClarityRegion } from '../../shared/components/region-cascader.component';
 import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
-import { SearchableComboboxComponent } from '../../shared/components/searchable-combobox.component';
 import { UnsavedChangesModalComponent } from '../../shared/components/unsaved-changes-modal.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
 import { NotificationService } from '../../core/notify/notification.service';
@@ -40,7 +39,6 @@ interface RegionPath {
     ClrModalModule,
     RegionCascaderComponent,
     RichTextEditorComponent,
-    SearchableComboboxComponent,
     UnsavedChangesModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -113,18 +111,10 @@ interface RegionPath {
         </div>
 
         <div class="customer-info-row">
-          <app-searchable-combobox
-            [items]="allCustomers()"
-            [value]="customerIdValue()"
-            (valueChange)="onCustomerChange($event)"
-            labelKey="customerName"
-            valueKey="id"
-            label="客户名称"
-            [required]="true"
-            [disabled]="!isEditing()"
-            placeholder="搜索客户..."
-            [iconShape]="'user'"
-          />
+          <clr-input-container>
+            <label>客户名称</label>
+            <input clrInput type="text" [disabled]="!isEditing()" [value]="customerName()" (input)="customerName.set(toVal($event))" placeholder="请输入客户名称" />
+          </clr-input-container>
 
           <clr-input-container>
             <label>联系人</label>
@@ -179,10 +169,7 @@ export class CustomerDetailContentComponent {
   private readonly pendingClose = signal(false);
   readonly regions = signal<ClarityRegion[]>([]);
 
-  readonly customerId = signal<number>(0);
-  readonly customerIdValue = computed(() => this.customerId() ? String(this.customerId()) : null);
   readonly customerName = signal('');
-  readonly allCustomers = signal<CustomerRow[]>([]);
   readonly regionName = signal('');
   readonly regionCode = signal('');
   readonly contactPerson = signal('');
@@ -216,35 +203,10 @@ export class CustomerDetailContentComponent {
       this.resetForm(row);
       this.isEditing.set(!row);
       if (!this.regions().length) this.loadRegions();
-      if (!this.allCustomers().length) this.loadCustomers();
     });
   }
 
-  private loadCustomers(): void {
-    this.api.fetchAll(1, 3000, { regionName: '', customerName: '', contactPerson: '' })
-      .then((res) => this.allCustomers.set(res.data))
-      .catch((error: unknown) => handleAsyncError(error, this.notification, '客户列表加载失败'));
-  }
-
-  onCustomerChange(id: string | null): void {
-    if (!id) {
-      this.customerId.set(0);
-      this.customerName.set('');
-      return;
-    }
-    const numId = Number(id);
-    this.customerId.set(numId);
-    const found = this.allCustomers().find((c) => Number(c.id) === numId);
-    this.customerName.set(found?.customerName ?? '');
-    if (found?.regionCode) {
-      this.regionCode.set(found.regionCode);
-      this.regionName.set(found.regionName ?? '');
-      this.regionPath.set(this.getRegionPath(found.regionCode));
-    }
-  }
-
   private resetForm(row: CustomerRow | null): void {
-    this.customerId.set(row?.id ? Number(row.id) : 0);
     this.customerName.set(row?.customerName ?? '');
     this.regionName.set(row?.regionName ?? '');
     this.regionCode.set(row?.regionCode ?? '');
