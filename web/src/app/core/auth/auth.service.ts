@@ -2,13 +2,13 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, BehaviorSubject, of, throwError } from 'rxjs';
-import { catchError, filter, map, take, tap, switchMap } from 'rxjs/operators';
+import { catchError, map, skip, take, tap, switchMap } from 'rxjs/operators';
 import { ENVIRONMENT } from '../../../environments/environment';
 import { ApiResponse } from '../../shared/models/api';
 import { STORAGE_KEYS } from '../../shared/constants/storage-keys';
 import { Credentials, LoginResponse, User } from '../../shared/models/user';
 import { LoggerService } from '../logging/logger.service';
-import { ApiError, SKIP_ERROR_HANDLING, SKIP_TOKEN_REFRESH } from '../http/api-error';
+import { ApiError, isUnauthorizedError, SKIP_ERROR_HANDLING, SKIP_TOKEN_REFRESH } from '../http/api-error';
 
 /** 会话不活动超时（毫秒）：60 分钟 */
 export const INACTIVITY_TIMEOUT = 60 * 60 * 1000;
@@ -101,16 +101,24 @@ export class AuthService {
    */
   refreshOnce(): Observable<string> {
     if (this.refreshState === 'refreshing') {
-      // 正在刷新，等待结果
+      // skip(1)：BehaviorSubject 会重放当前值（初始为 null 或上一次刷新结果），
+      // 跳过它并等待本次刷新的结果；null 表示失败，需抛错而非让并发等待者永久挂起。
       return this.refreshTokenSubject.pipe(
-        filter((token): token is string => token !== null),
-        take(1)
+        skip(1),
+        take(1),
+        switchMap((token) =>
+          token !== null ? of(token) : throwError(() => new Error('Token refresh failed'))
+        )
       );
     }
 
     if (this.refreshState === 'failed') {
-      // 刷新失败，直接返回错误
-      return throwError(() => new Error('Token refresh failed'));
+      // 仅在 refreshToken 已不存在时短路；仍持有 refreshToken 时允许重试，
+      // 避免一次瞬时失败（网络抖动 / 后端重启）导致后续刷新永久被拒并登出。
+      if (!this.refreshToken) {
+        return throwError(() => new Error('Token refresh failed'));
+      }
+      this.refreshState = 'idle';
     }
 
     this.refreshState = 'refreshing';
@@ -275,11 +283,12 @@ export class AuthService {
           return newAccessToken;
         }),
         catchError((error: unknown) => {
-          // 延迟处理，让所有并发请求都收到错误
-          setTimeout(() => {
-            this.clearSession();
-            this.navigateToLogin();
-          }, 100);
+          if (isUnauthorizedError(error)) {
+            setTimeout(() => {
+              this.clearSession();
+              this.navigateToLogin();
+            }, 100);
+          }
           return throwError(() => error);
         })
       );

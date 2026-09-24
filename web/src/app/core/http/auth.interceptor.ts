@@ -3,13 +3,14 @@ import { inject } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService } from '../auth/auth.service';
-import { ApiError, isSessionLocked, SKIP_TOKEN_REFRESH } from './api-error';
+import { ApiError, isSessionLocked, isUnauthorizedError, SKIP_TOKEN_REFRESH } from './api-error';
 
 /**
  * 认证拦截器（对位 client.ts api() 的 token 注入 + 401 刷新重放）：
  * - 携带 token 的请求注入 Authorization: Bearer <accessToken>
  * - token 即将过期（5 分钟内）时主动刷新，避免 401 重试开销
- * - 401 → refreshOnce() 单飞刷新 → 重放原请求
+ * - 未授权 → refreshOnce() 单飞刷新 → 重放原请求
+ * - 未授权识别兼容两种返回形态：HTTP 401，或 HTTP 200 + 业务码 code=10002（ErrorCode.Unauthorized）
  * - 认证端点（SKIP_TOKEN_REFRESH）与锁屏态不触发刷新，避免死循环
  */
 export const authInterceptor: HttpInterceptorFn = (
@@ -41,7 +42,7 @@ export const authInterceptor: HttpInterceptorFn = (
     catchError((error: unknown) => {
       if (
         !(error instanceof ApiError) ||
-        error.status !== 401 ||
+        (error.status !== 401 && !isUnauthorizedError(error)) ||
         skipRefresh ||
         isSessionLocked()
       ) {

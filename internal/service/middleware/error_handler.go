@@ -57,6 +57,13 @@ func ErrorHandler(r *ghttp.Request) {
 		detail = bizErr.Detail()
 		status = http.StatusOK
 
+		// [Fix]: 未授权类业务错误（会话/令牌失效）返回真实 HTTP 401，
+		// 使前端拦截器能按 HTTP 状态语义识别并触发 token 刷新重放；
+		// 其余业务错误保持 HTTP 200 + code 的既有契约不变。
+		if code == codes.Unauthorized.Code() {
+			status = http.StatusUnauthorized
+		}
+
 		// 记录 INFO 日志
 		g.Log().Infof(r.Context(), "Business Error: code=%d, msg=%s, detail=%v", code, message, detail)
 	} else {
