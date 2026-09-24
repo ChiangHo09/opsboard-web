@@ -1,24 +1,34 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
+  ViewChild,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrIcon, ClrModalModule, ClrInputModule, ClrAlertModule } from '@clr/angular';
 import { ClrFormsModule } from '@clr/angular/forms';
-import { ClrDatagridModule } from '@clr/angular/data/datagrid';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PERMISSIONS } from '../../../core/auth/permissions';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { PermissionApiService, RoleRow, PermissionRow } from '../permission-api.service';
 import { PermissionTreeComponent } from './permission-tree.component';
-import { DatePipe } from '@angular/common';
+import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
 import { RowActionsComponent } from '../../../shared/components/row-actions.component';
 import { RowActionButtonComponent } from '../../../shared/components/row-action-button.component';
 import { TabActionsDirective } from '../../../shared/components/tab-actions.directive';
+import { GoNullTimePipe } from '../../../shared/pipes/go-null-time.pipe';
+import { SanitizeHtmlPipe } from '../../../shared/pipes/sanitize-html.pipe';
+import { UnsavedChangesModalComponent } from '../../../shared/components/unsaved-changes-modal.component';
+
+interface RoleRowView extends RoleRow {
+  id: string;
+}
 
 @Component({
   selector: 'app-permission-tab',
@@ -30,222 +40,207 @@ import { TabActionsDirective } from '../../../shared/components/tab-actions.dire
     ClrAlertModule,
     ClrFormsModule,
     FormsModule,
-    ClrDatagridModule,
+    DataTableComponent,
     PermissionTreeComponent,
-    DatePipe,
     RowActionsComponent,
     RowActionButtonComponent,
     TabActionsDirective,
+    GoNullTimePipe,
+    SanitizeHtmlPipe,
+    UnsavedChangesModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'app-tab-content-wrapper' },
   template: `
-    @if (loading()) {
-      <div class="loading-state">
-        <span class="spinner spinner-md">加载中...</span>
-      </div>
-    } @else {
-      <ng-template appTabActions>
-        @if (auth.hasPermission(PERMISSIONS.ROLE_CREATE)) {
-          <button type="button" class="btn btn-success-outline" (click)="showCreateModal.set(true)">
-            <cds-icon shape="plus" size="16"></cds-icon> 添加角色
-          </button>
-        }
-      </ng-template>
-
-      <clr-datagrid class="role-grid">
-
-          <clr-dg-column>角色名称</clr-dg-column>
-          <clr-dg-column>角色标识</clr-dg-column>
-          <clr-dg-column>状态</clr-dg-column>
-          <clr-dg-column>创建时间</clr-dg-column>
-
-          <clr-dg-row *clrDgItems="let role of roles()" [clrDgItem]="role" class="role-row">
-            <clr-dg-cell>{{ role.name }}</clr-dg-cell>
-            <clr-dg-cell>{{ role.code }}</clr-dg-cell>
-            <clr-dg-cell>
-              @if (role.code === 'ROLE_ADMIN') {
-                <span class="label label-warning">内核锁定</span>
-              } @else if (role.status === '1') {
-                <span class="label label-success">正常</span>
-              } @else {
-                <span class="label label-danger">已停用</span>
-              }
-            </clr-dg-cell>
-            <clr-dg-cell>
-              {{ role.createdAt | date:'yyyy-MM-dd HH:mm' }}
-              <div class="row-action-overlay">
-                <app-row-actions>
-                  @if (role.code !== 'ROLE_ADMIN') {
-                    @if (auth.hasPermission(PERMISSIONS.ROLE_ENABLED)) {
-                      <app-row-action-btn
-                        [icon]="role.status === '1' ? 'pause' : 'play'"
-                        [title]="role.status === '1' ? '停用角色' : '启用角色'"
-                        [colorClass]="role.status === '1' ? 'row-action-btn--warning' : 'row-action-btn--success'"
-                        (btnClick)="toggleStatus(role)"
-                      ></app-row-action-btn>
-                    }
-                    @if (auth.hasPermission(PERMISSIONS.ROLE_DELETE)) {
-                      <app-row-action-btn
-                        icon="trash"
-                        title="删除角色"
-                        colorClass="row-action-btn--danger"
-                        (btnClick)="promptDelete(role)"
-                      ></app-row-action-btn>
-                    }
-                  }
-                </app-row-actions>
-              </div>
-            </clr-dg-cell>
-          </clr-dg-row>
-
-          <clr-dg-detail *clrIfDetail="selectedRole(); let detailRole" (clrIfDetailChange)="onRoleSelect($any($event))">
-            <clr-dg-detail-header>
-              {{ detailRole.name }}
-              <span class="label" style="margin-left: 0.5rem;">{{ detailRole.code }}</span>
-            </clr-dg-detail-header>
-            
-            <clr-dg-detail-body>
-              @if (detailRole.code !== 'ROLE_ADMIN' && auth.hasPermission(PERMISSIONS.ROLE_UPDATE)) {
-                <div style="margin-bottom: 1rem;">
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-primary"
-                    [disabled]="!canSave()"
-                    (click)="savePermissions()"
-                  >
-                    @if (saving()) {
-                      <span class="spinner spinner-inline spinner-sm"></span> 保存中...
-                    } @else {
-                      <cds-icon shape="floppy"></cds-icon> 保存权限
-                    }
-                  </button>
-                </div>
-              }
-
-              @if (detailRole.code === 'ROLE_ADMIN') {
-                <clr-alert [clrAlertType]="'info'" [clrAlertClosable]="false" class="admin-alert">
-                  <clr-alert-item>
-                    <span class="alert-text">超级管理员角色拥有系统所有权限，不可修改。</span>
-                  </clr-alert-item>
-                </clr-alert>
-              }
-
-              <div style="position: relative; min-height: 200px;">
-                @if (roleLoading()) {
-                  <div class="tree-loading">
-                    <span class="spinner spinner-md">加载权限...</span>
-                  </div>
-                }
-                <app-permission-tree
-                  [permissions]="allPermissions()"
-                  [checkedIds]="selectedRolePermissionIds()"
-                  [disabled]="isAdminRole() || detailRole.status === '0' || saving()"
-                  (checkedIdsChange)="onCheckedIdsChange($event)"
-                ></app-permission-tree>
-              </div>
-            </clr-dg-detail-body>
-          </clr-dg-detail>
-        </clr-datagrid>
-    }
-      @if (showDeleteConfirm()) {
-        <clr-modal [clrModalOpen]="showDeleteConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="cancelDelete()">
-          <h3 class="modal-title">确认删除角色</h3>
-          <div class="modal-body" [innerHTML]="deleteDialogContent()"></div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-outline" (click)="cancelDelete()">取消</button>
-            <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="confirmDelete()">
-              @if (deleting()) {
-                <span class="spinner spinner-inline spinner-sm"></span>
-              }
-              {{ deleting() ? '删除中...' : '确认删除' }}
-            </button>
-          </div>
-        </clr-modal>
+    <ng-template appTabActions>
+      @if (auth.hasPermission(PERMISSIONS.ROLE_CREATE)) {
+        <button type="button" class="btn btn-success-outline" (click)="showCreateModal.set(true)">
+          <cds-icon shape="plus" size="16"></cds-icon> 添加角色
+        </button>
       }
+    </ng-template>
 
+    <ng-template #statusTpl let-role>
+      @if (role.code === 'ROLE_ADMIN') {
+        <span class="label label-warning">内核锁定</span>
+      } @else if (role.status === '1') {
+        <span class="label label-success">正常</span>
+      } @else {
+        <span class="label label-danger">已停用</span>
+      }
+    </ng-template>
+
+    <ng-template #createdAtTpl let-role>
+      <span>{{ role.createdAt | goNullTime }}</span>
+    </ng-template>
+
+    <ng-template #actionsTpl let-role>
+      <app-row-actions>
+        @if (role.code !== 'ROLE_ADMIN') {
+          @if (auth.hasPermission(PERMISSIONS.ROLE_ENABLED)) {
+            <app-row-action-btn
+              [icon]="role.status === '1' ? 'pause' : 'play'"
+              [title]="role.status === '1' ? '停用角色' : '启用角色'"
+              [colorClass]="role.status === '1' ? 'row-action-btn--warning' : 'row-action-btn--success'"
+              (btnClick)="toggleStatus(role)"
+            ></app-row-action-btn>
+          }
+          @if (auth.hasPermission(PERMISSIONS.ROLE_DELETE)) {
+            <app-row-action-btn
+              icon="trash"
+              title="删除角色"
+              colorClass="row-action-btn--danger"
+              (btnClick)="promptDelete(role)"
+            ></app-row-action-btn>
+          }
+        }
+      </app-row-actions>
+    </ng-template>
+
+    <div class="table-container">
+      <app-data-table
+        [columns]="columns"
+        [data]="roles()"
+        [totalItems]="roles().length"
+        [page]="1"
+        [rowsPerPage]="roles().length || 15"
+        [loading]="loading()"
+        [selectionType]="'none'"
+        [actionColumnTemplate]="rowActionsTpl()"
+        (rowClick)="onRowClick($event)"
+      ></app-data-table>
+    </div>
+
+    @if (showDetailModal()) {
       <clr-modal
-        [clrModalOpen]="showCreateModal()"
+        [clrModalOpen]="showDetailModal()"
+        [clrModalSize]="'lg'"
         [clrModalClosable]="true"
-        [clrModalSize]="'sm'"
-        (clrModalOpenChange)="showCreateModal.set(false)"
+        [clrModalPreventClose]="true"
+        (clrModalAlternateClose)="onCloseRequest()"
       >
-        <h3 class="modal-title">添加角色</h3>
+        <h3 class="modal-title">
+          {{ selectedRole()?.name }}
+          <span class="label" style="margin-left: 0.5rem;">{{ selectedRole()?.code }}</span>
+        </h3>
         <div class="modal-body">
-          <clr-input-container>
-            <label>角色名称</label>
-            <input clrInput type="text" [(ngModel)]="newRoleName" placeholder="请输入角色名称" />
-          </clr-input-container>
-          <clr-input-container>
-            <label>角色编码</label>
-            <input
-              clrInput
-              type="text"
-              [(ngModel)]="newRoleCode"
-              placeholder="自动生成（自动大写）"
-              (input)="onCodeInput()"
-            />
-          </clr-input-container>
+          @if (selectedRole()?.code === 'ROLE_ADMIN') {
+            <clr-alert [clrAlertType]="'info'" [clrAlertClosable]="false" class="admin-alert">
+              <clr-alert-item>
+                <span class="alert-text">超级管理员角色拥有系统所有权限，不可修改。</span>
+              </clr-alert-item>
+            </clr-alert>
+          }
+
+          <div class="tree-wrapper">
+            @if (roleLoading()) {
+              <div class="tree-loading">
+                <span class="spinner spinner-md">加载权限...</span>
+              </div>
+            }
+            <app-permission-tree
+              [permissions]="allPermissions()"
+              [checkedIds]="selectedRolePermissionIds()"
+              [disabled]="isAdminRole() || selectedRole()?.status === '0' || saving()"
+              (checkedIdsChange)="onCheckedIdsChange($event)"
+            ></app-permission-tree>
+          </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline" (click)="showCreateModal.set(false)">取消</button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            [disabled]="!newRoleName || !newRoleCode || creating()"
-            (click)="createRole()"
-          >
-            @if (creating()) {
-              <span class="spinner spinner-inline spinner-sm"></span> 创建中...
-            } @else {
-              创建
+          <button type="button" class="btn btn-outline" (click)="onDiscardRequest()">放弃修改</button>
+          @if (selectedRole()?.code !== 'ROLE_ADMIN' && auth.hasPermission(PERMISSIONS.ROLE_UPDATE)) {
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="!canSave()"
+              (click)="savePermissions()"
+            >
+              @if (saving()) {
+                <span class="spinner spinner-inline spinner-sm"></span> 保存中...
+              } @else {
+                保存权限
+              }
+            </button>
+          }
+        </div>
+      </clr-modal>
+    }
+
+    <app-unsaved-changes-modal
+      [open]="showUnsavedConfirm()"
+      (openChange)="showUnsavedConfirm.set($event)"
+      (continueEditing)="showUnsavedConfirm.set(false)"
+      (discard)="confirmDiscard()"
+    />
+
+    @if (showDeleteConfirm()) {
+      <clr-modal [clrModalOpen]="showDeleteConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="cancelDelete()">
+        <h3 class="modal-title">确认删除角色</h3>
+        <div class="modal-body" [innerHTML]="deleteDialogContent() | sanitizeHtml"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" (click)="cancelDelete()">取消</button>
+          <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="confirmDelete()">
+            @if (deleting()) {
+              <span class="spinner spinner-inline spinner-sm"></span>
             }
+            {{ deleting() ? '删除中...' : '确认删除' }}
           </button>
         </div>
       </clr-modal>
+    }
+
+    <clr-modal
+      [clrModalOpen]="showCreateModal()"
+      [clrModalClosable]="true"
+      [clrModalSize]="'sm'"
+      (clrModalOpenChange)="showCreateModal.set(false)"
+    >
+      <h3 class="modal-title">添加角色</h3>
+      <div class="modal-body">
+        <clr-input-container>
+          <label>角色名称</label>
+          <input clrInput type="text" [(ngModel)]="newRoleName" placeholder="请输入角色名称" />
+        </clr-input-container>
+        <clr-input-container>
+          <label>角色编码</label>
+          <input
+            clrInput
+            type="text"
+            [(ngModel)]="newRoleCode"
+            placeholder="自动生成（自动大写）"
+            (input)="onCodeInput()"
+          />
+        </clr-input-container>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="showCreateModal.set(false)">取消</button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!newRoleName || !newRoleCode || creating()"
+          (click)="createRole()"
+        >
+          @if (creating()) {
+            <span class="spinner spinner-inline spinner-sm"></span> 创建中...
+          } @else {
+            创建
+          }
+        </button>
+      </div>
+    </clr-modal>
   `,
   styles: [`
-    .loading-state {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 60vh;
-      color: var(--cds-global-color-gray-600, #565656);
-    }
-
-    :host ::ng-deep .role-grid .datagrid-cell {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      position: relative;
-    }
-
-    .role-grid {
-      height: 100%;
+    .table-container {
       flex: 1;
       min-height: 0;
-    }
-
-    .role-row {
-      position: relative;
-    }
-
-    .role-row:hover .row-action-overlay {
       display: flex;
+      flex-direction: column;
     }
 
-    .row-action-overlay {
-      position: absolute;
-      right: var(--app-spacing-4, 1rem);
-      top: 50%;
-      transform: translateY(-50%);
-      display: none;
-      align-items: center;
-      background: var(--cds-global-color-gray-50, #f5f5f5);
-      padding: 0.2rem 0.4rem;
-      border-radius: var(--app-action-btn-radius, 0.25rem);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
-      z-index: 10;
+    .tree-wrapper {
+      position: relative;
+      height: 55vh;
+      overflow-y: auto;
     }
 
     .tree-loading {
@@ -264,16 +259,21 @@ import { TabActionsDirective } from '../../../shared/components/tab-actions.dire
     }
   `],
 })
-export class PermissionTabComponent {
+export class PermissionTabComponent implements AfterViewInit {
   readonly PERMISSIONS = PERMISSIONS;
   private readonly permApi = inject(PermissionApiService);
   private readonly notification = inject(NotificationService);
   protected readonly auth = inject(AuthService);
 
-  protected readonly roles = signal<RoleRow[]>([]);
+  @ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<{ $implicit: RoleRowView }>;
+  @ViewChild('createdAtTpl', { static: true }) createdAtTpl!: TemplateRef<{ $implicit: RoleRowView }>;
+  readonly rowActionsTpl = viewChild<TemplateRef<{ $implicit: RoleRowView }>>('actionsTpl');
+
+  protected readonly roles = signal<RoleRowView[]>([]);
   protected readonly allPermissions = signal<PermissionRow[]>([]);
   protected readonly selectedRoleId = signal<string | null>(null);
   protected readonly selectedRolePermissionIds = signal<Set<string>>(new Set());
+  protected readonly baselinePermissionIds = signal<Set<string>>(new Set());
   protected readonly loading = signal(true);
   protected readonly roleLoading = signal(false);
   protected readonly saving = signal(false);
@@ -281,9 +281,14 @@ export class PermissionTabComponent {
   protected readonly deleting = signal(false);
   protected readonly showDeleteConfirm = signal(false);
   protected readonly showCreateModal = signal(false);
+  protected readonly showDetailModal = signal(false);
+  protected readonly showUnsavedConfirm = signal(false);
+  protected readonly pendingClose = signal(false);
 
   protected newRoleName = '';
   protected newRoleCode = '';
+
+  columns: DataGridColumn<RoleRowView>[] = [];
 
   protected readonly selectedRole = computed(() => {
     const id = this.selectedRoleId();
@@ -300,6 +305,16 @@ export class PermissionTabComponent {
     return role !== null && role.code !== 'ROLE_ADMIN' && role.status === '1' && !this.saving();
   });
 
+  protected readonly hasChanges = computed(() => {
+    const current = this.selectedRolePermissionIds();
+    const baseline = this.baselinePermissionIds();
+    if (current.size !== baseline.size) return true;
+    for (const id of current) {
+      if (!baseline.has(id)) return true;
+    }
+    return false;
+  });
+
   protected readonly deleteDialogContent = computed(() => {
     const role = this.selectedRole();
     if (!role) return '';
@@ -310,15 +325,21 @@ export class PermissionTabComponent {
     this.loadData();
   }
 
+  ngAfterViewInit(): void {
+    this.columns = [
+      { id: 'name', label: '角色名称', field: 'name', width: '30%' },
+      { id: 'code', label: '角色标识', field: 'code', width: '30%' },
+      { id: 'status', label: '状态', width: '15%', template: this.statusTpl },
+      { id: 'createdAt', label: '创建时间', width: '25%', template: this.createdAtTpl },
+    ];
+  }
+
   private loadData(): void {
     this.loading.set(true);
     Promise.all([this.permApi.getRoles(), this.permApi.getAllPermissions()])
       .then(([roles, perms]) => {
-        this.roles.set(roles);
+        this.roles.set(roles.map((r) => ({ ...r, id: r.roleId })));
         this.allPermissions.set(perms);
-        if (roles.length > 0) {
-          this.selectRole(roles[0]);
-        }
         this.loading.set(false);
       })
       .catch((error) => {
@@ -327,23 +348,20 @@ export class PermissionTabComponent {
       });
   }
 
-  onRoleSelect(role: RoleRow | undefined | null): void {
-    if (role) {
-      this.selectRole(role);
-    } else {
-      this.selectedRoleId.set(null);
-      this.selectedRolePermissionIds.set(new Set());
-    }
-  }
-
-  selectRole(role: RoleRow): void {
+  onRowClick(role: RoleRowView): void {
     if (!this.auth.hasPermission(PERMISSIONS.ROLE_VIEW_DETAIL)) return;
     this.selectedRoleId.set(role.roleId);
+    this.selectedRolePermissionIds.set(new Set());
+    this.baselinePermissionIds.set(new Set());
+    this.pendingClose.set(false);
+    this.showDetailModal.set(true);
     this.roleLoading.set(true);
     this.permApi
       .getRolePermissions(role.roleId)
       .then((ids) => {
-        this.selectedRolePermissionIds.set(new Set(ids));
+        const set = new Set(ids);
+        this.selectedRolePermissionIds.set(set);
+        this.baselinePermissionIds.set(new Set(set));
         this.roleLoading.set(false);
       })
       .catch((error) => {
@@ -352,7 +370,41 @@ export class PermissionTabComponent {
       });
   }
 
-  toggleStatus(role: RoleRow): void {
+  closeDetail(): void {
+    this.showDetailModal.set(false);
+    this.showUnsavedConfirm.set(false);
+    this.pendingClose.set(false);
+    this.selectedRoleId.set(null);
+    this.selectedRolePermissionIds.set(new Set());
+    this.baselinePermissionIds.set(new Set());
+  }
+
+  onDiscardRequest(): void {
+    this.pendingClose.set(false);
+    if (this.hasChanges()) {
+      this.showUnsavedConfirm.set(true);
+    } else {
+      this.closeDetail();
+    }
+  }
+
+  onCloseRequest(): void {
+    this.pendingClose.set(true);
+    if (this.hasChanges()) {
+      this.showUnsavedConfirm.set(true);
+    } else {
+      this.closeDetail();
+    }
+  }
+
+  confirmDiscard(): void {
+    this.showUnsavedConfirm.set(false);
+    this.pendingClose.set(false);
+    this.selectedRolePermissionIds.set(new Set(this.baselinePermissionIds()));
+    this.closeDetail();
+  }
+
+  toggleStatus(role: RoleRowView): void {
     const newStatus = role.status === '1' ? '0' : '1';
     this.permApi
       .updateRoleStatus(role.roleId, newStatus)
@@ -367,7 +419,7 @@ export class PermissionTabComponent {
       });
   }
 
-  promptDelete(role: RoleRow): void {
+  promptDelete(role: RoleRowView): void {
     this.selectedRoleId.set(role.roleId);
     this.showDeleteConfirm.set(true);
   }
@@ -404,6 +456,7 @@ export class PermissionTabComponent {
       .updateRolePermissions({ roleId: role.roleId, permissionIds: ids })
       .then(() => {
         this.notification.success('权限配置更新成功');
+        this.baselinePermissionIds.set(new Set(this.selectedRolePermissionIds()));
         this.saving.set(false);
       })
       .catch((error) => {

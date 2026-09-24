@@ -18,6 +18,7 @@ export interface TreeNode {
   children: TreeNode[];
   originalPermission?: PermissionRow;
   selected: ClrSelectedState;
+  expanded: boolean;
 }
 
 @Component({
@@ -28,9 +29,11 @@ export interface TreeNode {
   template: `
     <div class="permission-tree-container" [class.disabled]="disabled()">
       <clr-tree>
-        <ng-container *clrRecursiveFor="let node of treeData(); getChildren: getChildren; trackBy: trackByNode">
+        <ng-container *clrRecursiveFor="let node of treeData(); getChildren: getChildren">
           <clr-tree-node
             [(clrSelected)]="node.selected"
+            [(clrExpanded)]="node.expanded"
+            [clrExpandable]="node.isGroup ? false : undefined"
             (clrSelectedChange)="onSelectionChange(node, $event)">
             <div class="node-content">
               @if (node.isGroup) {
@@ -101,7 +104,8 @@ export class PermissionTreeComponent {
         code: p.code,
         children: [],
         originalPermission: p,
-        selected: ClrSelectedState.UNSELECTED
+        selected: ClrSelectedState.UNSELECTED,
+        expanded: false
       });
     }
 
@@ -127,7 +131,8 @@ export class PermissionTreeComponent {
           isGroup: true,
           name: root.originalPermission!.groupName,
           children: [],
-          selected: ClrSelectedState.UNSELECTED
+          selected: ClrSelectedState.UNSELECTED,
+          expanded: true
         });
       }
       groupMap.get(gId)!.children.push(root);
@@ -194,10 +199,6 @@ export class PermissionTreeComponent {
 
     toggleNodeAndDescendants(node, isChecked);
     this.checkedIdsChange.emit(checked);
-  }
-
-  trackByNode(_index: number, node: TreeNode): string {
-    return node.id;
   }
 
   getChildren = (node: TreeNode): TreeNode[] => {
