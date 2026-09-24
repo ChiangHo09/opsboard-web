@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
+  computed,
   effect,
   inject,
   signal,
@@ -21,6 +22,7 @@ import { PermissionApiService } from '../permission-api.service';
 import { UserSearchFormComponent, UserSearchParams } from './user-search-form.component';
 import { UserDetailContentComponent } from './user-detail-content.component';
 import { SearchPanelActionsComponent } from '../../../shared/components/search-panel-actions.component';
+import { SearchFilterBarComponent } from '../../../shared/components/search-filter-bar.component';
 import { TabActionsDirective } from '../../../shared/components/tab-actions.directive';
 
 interface UserRowWithId extends UserRow {
@@ -52,7 +54,7 @@ function normalizeRoleCode(code: string): string {
 @Component({
   selector: 'app-user-tab',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ClrModalModule, SearchPanelActionsComponent, TabActionsDirective],
+  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ClrModalModule, SearchPanelActionsComponent, SearchFilterBarComponent, TabActionsDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'app-tab-content-wrapper' },
   styles: [
@@ -64,38 +66,56 @@ function normalizeRoleCode(code: string): string {
         min-height: 0;
         gap: var(--app-spacing-4, 1rem);
       }
-      .search-section {
-        background: var(--cds-global-color-gray-50, #fafafa);
-        border: 1px solid var(--cds-global-color-gray-200, #cccccc);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        overflow: hidden;
+      .search-panel-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.28);
+        z-index: 1040;
       }
-      .search-toggle {
+      .search-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 360px;
+        background: white;
+        border-left: 1px solid var(--cds-global-color-gray-200, #cccccc);
+        box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+        z-index: 1050;
         display: flex;
+        flex-direction: column;
+        animation: user-search-slide-in 0.28s ease-out;
+      }
+      @keyframes user-search-slide-in {
+        from {
+          transform: translateX(100%);
+        }
+        to {
+          transform: translateX(0);
+        }
+      }
+      .search-panel-header {
+        display: flex;
+        justify-content: space-between;
         align-items: center;
+        padding: var(--app-spacing-4, 1rem);
+        border-bottom: 1px solid var(--cds-global-color-gray-200, #cccccc);
+      }
+      .search-panel-header h3 {
+        margin: 0;
+        font-size: var(--app-h4-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
+      }
+      .search-panel-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: var(--app-spacing-4, 1rem);
+      }
+      .search-panel-footer {
+        display: flex;
+        justify-content: flex-end;
         gap: var(--app-spacing-2, 0.5rem);
-        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-4, 1rem);
-        cursor: pointer;
-        font-size: 0.875rem;
-        font-weight: 500;
-        background: none;
-        border: none;
-        width: 100%;
-        text-align: left;
-      }
-      .search-toggle:hover {
-        background: var(--cds-global-color-gray-100, #f0f0f0);
-      }
-      .search-toggle cds-icon {
-        transition: transform 0.2s ease;
-      }
-      .search-toggle cds-icon.open {
-        transform: rotate(90deg);
-      }
-      .search-footer {
-        padding: 0 var(--app-spacing-4, 1rem) var(--app-spacing-3, 0.75rem);
-        border-top: 1px solid var(--cds-global-color-gray-200, #cccccc);
-        padding-top: var(--app-spacing-3, 0.75rem);
+        padding: var(--app-spacing-4, 1rem);
       }
       .table-container {
         flex: 1;
@@ -154,27 +174,36 @@ function normalizeRoleCode(code: string): string {
           删除用户
         </button>
       }
+      <button type="button" class="btn btn-outline" (click)="toggleSearchPanel()">
+        <cds-icon shape="search" size="16"></cds-icon>
+        搜索
+      </button>
     </ng-template>
 
     <div class="user-tab">
-      <div class="search-section">
-        <button type="button" class="search-toggle" (click)="toggleSearch()">
-          <cds-icon shape="search" size="16"></cds-icon>
-          <span>搜索条件</span>
-          <cds-icon shape="angle" size="12" [class.open]="showSearch()"></cds-icon>
-        </button>
-        @if (showSearch()) {
-          <div #searchFormContainer></div>
-          <div class="search-footer">
+      @if (showSearchPanel()) {
+        <div class="search-panel-overlay" (click)="toggleSearchPanel()"></div>
+        <div class="search-panel">
+          <div class="search-panel-header">
+            <h3>用户搜索</h3>
+            <button type="button" class="btn btn-icon" (click)="toggleSearchPanel()">
+              <cds-icon shape="close" size="16"></cds-icon>
+            </button>
+          </div>
+          <div class="search-panel-content">
+            <div #searchFormContainer></div>
+          </div>
+          <div class="search-panel-footer">
             <app-search-panel-actions>
-              <button type="button" class="btn btn-outline btn-sm" (click)="resetSearch()">重置</button>
-              <button type="button" class="btn btn-primary btn-sm" (click)="executeSearch()">搜索</button>
+              <button type="button" class="btn btn-outline" (click)="resetSearch()">重置</button>
+              <button type="button" class="btn btn-primary" (click)="executeSearch()">搜索</button>
             </app-search-panel-actions>
           </div>
-        }
-      </div>
+        </div>
+      }
 
       <div class="table-container">
+        <app-search-filter-bar [activeCount]="activeSearchFilterCount()" (clearAll)="resetSearch()" />
         @if (loading()) {
           <div class="loading-state">
             <clr-spinner clrSmall></clr-spinner>
@@ -273,7 +302,10 @@ export class UserTabComponent {
   readonly page = signal(1);
   readonly rowsPerPage = signal(15);
   readonly searchParams = signal<UserSearchParams>({ uuid: '', username: '', nickname: '' });
-  readonly showSearch = signal(false);
+  readonly activeSearchFilterCount = computed(() =>
+    Object.values(this.searchParams()).filter((v) => v !== '' && v != null).length
+  );
+  readonly showSearchPanel = signal(false);
   readonly showDeleteConfirm = signal(false);
   readonly itemToDelete = signal<UserRowWithId | null>(null);
   readonly selectedRow = signal<UserRowWithId | null>(null);
@@ -415,8 +447,8 @@ export class UserTabComponent {
     this.detailRef = undefined;
   }
 
-  toggleSearch(): void {
-    this.showSearch.update((v) => !v);
+  toggleSearchPanel(): void {
+    this.showSearchPanel.update((v) => !v);
   }
 
   resetSearch(): void {
@@ -426,6 +458,7 @@ export class UserTabComponent {
   }
 
   executeSearch(): void {
+    this.showSearchPanel.set(false);
     this.page.set(1);
     this.loadData();
   }
