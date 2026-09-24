@@ -8,7 +8,7 @@ import { ApiResponse } from '../../shared/models/api';
 import { STORAGE_KEYS } from '../../shared/constants/storage-keys';
 import { Credentials, LoginResponse, User } from '../../shared/models/user';
 import { LoggerService } from '../logging/logger.service';
-import { SKIP_ERROR_HANDLING, SKIP_TOKEN_REFRESH } from '../http/api-error';
+import { ApiError, SKIP_ERROR_HANDLING, SKIP_TOKEN_REFRESH } from '../http/api-error';
 
 /** 会话不活动超时（毫秒）：60 分钟 */
 export const INACTIVITY_TIMEOUT = 60 * 60 * 1000;
@@ -257,12 +257,18 @@ export class AuthService {
         map((res) => {
           // 兼容两种响应结构：标准 ApiResponse 或根部直接携带 accessToken
           const data = res as ApiResponse<{ accessToken: string }> & { accessToken?: string };
+          // 业务错误（如 refresh token 失效 code=10002 会话已失效）：保留真实 code/message，
+          // 让 isUnauthorizedError/notifyApiError 识别为未授权静默登出，而非误报系统错误。
+          if (typeof res?.code === 'number' && res.code !== 0) {
+            throw new ApiError(res.message || '刷新令牌失败', 200, res.code, res.data ?? null);
+          }
           const newAccessToken =
             (res.code !== undefined && res.data ? res.data.accessToken : undefined) ??
             data.accessToken ??
             '';
           if (!newAccessToken) {
-            throw new Error('Invalid token response');
+            // 成功响应但缺少 accessToken：契约异常，归入系统错误便于排查
+            throw new ApiError('刷新令牌响应缺少访问令牌', 0, 10000, res ?? null);
           }
           sessionStorage.setItem(STORAGE_KEYS.accessToken, newAccessToken);
           this.broadcastTokenRefresh(newAccessToken);

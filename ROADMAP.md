@@ -18,6 +18,8 @@
 
 ## 已完�?
 
+* 允许同一账号多设备同时在线：2026-09-24 15:03 调整后端会话策略，移除了 internal/logic/auth/auth.go 中用户正常登录（Login）与续接（Reauth）时强制递增 session_version 的单点互踢逻辑，改为复用当前版本号签发 refresh token。同一账号可以在多个浏览器标签页、不同设备或窗口并发保持在线，不再因新登录使旧 token 作废而造成意外登出；主动安全锁定（/auth/lock）保留递增逻辑以维持应急吊销能力。通过 go build 验证。
+
 * 后端分层架构：controller �?service �?logic �?dao �?model，含 auth / ticket / customer / server / project / maintenance / audit / permission / sys\_code / version\_log / changelog / dashboard / todo 等模块�?
 * 待办事项（Todos）模块全栈落地：2026-09-20 20:44 完成数据库结构设计（`todos` 表，乐观�?`version`，外键级联，`permissions` 新增 `menu:todos` �?`todo:*` 细粒度操作权限，`test_data.sql` 注入测试数据）；GoFrame 后端手写对齐 CLI �?DAO/Entity/DO 映射，完�?controller / service / logic 分层�?`/api/todos` 增删改查与状态快捷切换接口（通过 `go vet` �?`go build`）；Angular 前端使用全部公共组件（`BaseListPageComponent`、`DataTableComponent`、`RegionCascaderComponent`、`SearchableComboboxComponent`、`CustomSelectComponent`、`RichTextEditorComponent`、`UnsavedChangesModalComponent`）实现列表与详情（省市区第一行均分、第二行客户+创建时间+状态三等分、第三行富文本编辑器利用剩余空间撑满、禁用翻页），并通过 `ng build` 生产构建�?026-09-20 21:51 完成待办事项数据网格字段布局优化：使用项目自定义样式�?`BaseListPage` + `DataTableComponent` 统一数据网格体系，字段展示顺序严格调整为「客户名称、完成状态、创建时间、待办内容」，富文本待办内容通过 `TooltipCell` 实现省略截断与悬停预览，通过构建校验�?
 * 数据网格状态列表现对齐 Clarity 官方标签组件�?026-09-20 22:02 完成更新日志（changelog）、维护任务（maintenance）、待办事项（todos）、工单（tickets）与服务器（servers�? 个功能模块数据网格状态列的重构，全面清除各页面私有的 `.tag`、`.todo-status-badge` 等硬编码样式，统一改用 Clarity 官方标准标签组件（`.label` / `.label-success` / `.label-warning` / `.label-info` / `.label-danger` 等），并通过 Angular 生产构建校验�?

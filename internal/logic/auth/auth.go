@@ -155,12 +155,9 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 	// 成功登录，重置失败计数
 	_ = service.User().ResetFailedAttempts(ctx, user.UserId)
 
-	// [Security] 递增会话版本号，使之前签发的 refresh token 全部失效
-	newSessionVersion, err := service.User().IncrementSessionVersion(ctx, user.UserId)
-	if err != nil {
-		g.Log().Errorf(ctx, "[Auth Error] IncrementSessionVersion failed: %v", err)
-		return nil, codes.ServerInternal
-	}
+	// [Multi-device]: 允许同一账号多设备同时在线，登录时不递增 session_version，
+	// 使用当前用户的 session_version 签发 refresh token，避免踢出已有登录会话。
+	currentSessionVersion := user.SessionVersion
 
 	// [Security] 8. 签发 Token
 	accessToken, err := utility.GenerateAccessToken(user.UserId)
@@ -169,7 +166,7 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 		return nil, codes.ServerInternal
 	}
 
-	refreshToken, err := utility.GenerateRefreshToken(user.UserId, newSessionVersion)
+	refreshToken, err := utility.GenerateRefreshToken(user.UserId, currentSessionVersion)
 	if err != nil {
 		g.Log().Errorf(ctx, "[Auth Error] GenerateRefreshToken failed: %v", err)
 		return nil, codes.ServerInternal
@@ -242,12 +239,8 @@ func (s *sAuth) Reauth(ctx context.Context, in *service.ReauthInput) (*service.R
 	// 5. 成功，重置失败计数
 	_ = service.User().ResetFailedAttempts(ctx, user.UserId)
 
-	// [Security] 递增会话版本号，使旧 refresh token 失效
-	newSessionVersion, err := service.User().IncrementSessionVersion(ctx, user.UserId)
-	if err != nil {
-		g.Log().Errorf(ctx, "[Reauth] IncrementSessionVersion failed: %v", err)
-		return nil, codes.ServerInternal
-	}
+	// [Multi-device]: 允许多设备同时在线，续接时不递增全局 session_version，避免踢出其他设备
+	currentSessionVersion := user.SessionVersion
 
 	// 6. 签发新 Token
 	accessToken, err := utility.GenerateAccessToken(user.UserId)
@@ -255,7 +248,7 @@ func (s *sAuth) Reauth(ctx context.Context, in *service.ReauthInput) (*service.R
 		g.Log().Errorf(ctx, "[Reauth] GenerateAccessToken failed: %v", err)
 		return nil, codes.ServerInternal
 	}
-	refreshToken, err := utility.GenerateRefreshToken(user.UserId, newSessionVersion)
+	refreshToken, err := utility.GenerateRefreshToken(user.UserId, currentSessionVersion)
 	if err != nil {
 		g.Log().Errorf(ctx, "[Reauth] GenerateRefreshToken failed: %v", err)
 		return nil, codes.ServerInternal
