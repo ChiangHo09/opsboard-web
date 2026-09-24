@@ -21,6 +21,7 @@ import { ClrCommonStringsService, ClrDatagrid, ClrDatagridPagination, ClrIcon } 
 import { ClrDatagridModule } from '@clr/angular/data/datagrid';
 import { ClrSpinnerModule } from '@clr/angular';
 import { StripHtmlPipe } from '../pipes/strip-html.pipe';
+import { TooltipCellComponent } from './tooltip-cell.component';
 
 export interface DataGridColumn<T = unknown> {
   id: string;
@@ -36,7 +37,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
 @Component({
   selector: 'app-data-table',
   standalone: true,
-  imports: [CommonModule, ClrDatagridModule, ClrIcon, ClrSpinnerModule, StripHtmlPipe],
+  imports: [CommonModule, ClrDatagridModule, ClrIcon, ClrSpinnerModule, StripHtmlPipe, TooltipCellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="data-table-container" #container>
@@ -56,7 +57,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
           <clr-dg-column
             [style.width]="col.width ?? 'auto'"
             [style.flex]="col.width ? '0 0 ' + col.width : '1 1 0'">
-            <span [title]="col.label">{{ col.label }}</span>
+            <app-tooltip-cell>{{ col.label }}</app-tooltip-cell>
           </clr-dg-column>
         }
 
@@ -72,14 +73,16 @@ export type SelectionType = 'single' | 'multi' | 'none';
             <clr-dg-cell
               [style.width]="col.width ?? 'auto'"
               [style.flex]="col.width ? '0 0 ' + col.width : '1 1 0'">
-              @if (col.template) {
-                <ng-container
-                  [ngTemplateOutlet]="col.template"
-                  [ngTemplateOutletContext]="{ $implicit: item }"
-                ></ng-container>
-              } @else {
-                <span class="cell-text-overflow" [title]="item[col.field!] | stripHtml">{{ item[col.field!] | stripHtml }}</span>
-              }
+              <app-tooltip-cell>
+                @if (col.template) {
+                  <ng-container
+                    [ngTemplateOutlet]="col.template"
+                    [ngTemplateOutletContext]="{ $implicit: item }"
+                  ></ng-container>
+                } @else {
+                  {{ item[col.field!] | stripHtml }}
+                }
+              </app-tooltip-cell>
             </clr-dg-cell>
           }
         </clr-dg-row>
@@ -213,13 +216,6 @@ export type SelectionType = 'single' | 'multi' | 'none';
         height: 100%;
         min-width: 0 !important;
         flex-shrink: 0;
-      }
-      .cell-text-overflow {
-        display: block;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        width: 100%;
       }
       :host ::ng-deep .datagrid-row-flex,
       :host ::ng-deep .datagrid-row-scrollable,

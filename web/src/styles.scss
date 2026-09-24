@@ -231,6 +231,15 @@ $sidebar-transition-easing: ease-in-out;
   padding: 0 !important;
 }
 
+/* ───────────────── 数据网格 TooltipCell 提示框宽度（全局） ─────────────────
+   clr-tooltip-content 由 Clarity 传送到 body 的 cdk-overlay-pane，组件样式无法命中；
+   覆盖 Clarity tooltip-sm 固定 120px 窄宽：自适应内容宽 + 480px 上限折行 */
+clr-tooltip-content.tooltip-content {
+  width: max-content !important;
+  max-width: 480px;
+  overflow-wrap: anywhere;
+}
+
 /* ───────────────── 自定义下拉菜单组件（全局共享） ───────────────── */
 /* 
  * 统一系统的自定义选单样式，旨在还原原生 <select> 紧凑的视觉体验。

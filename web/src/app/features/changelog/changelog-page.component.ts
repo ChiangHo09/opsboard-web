@@ -19,7 +19,7 @@ import { ChangelogApiService, ChangelogRow, ChangelogSearchParams } from './chan
 import { ChangelogSearchFormComponent } from './changelog-search-form.component';
 import { ChangelogDetailContentComponent } from './changelog-detail-content.component';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
-import { StripHtmlPipe } from '../../shared/pipes/strip-html.pipe';
+import { TooltipCellComponent } from '../../shared/components/tooltip-cell.component';
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
 import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.component';
@@ -28,7 +28,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
 @Component({
   selector: 'app-changelog-page',
   standalone: true,
-  imports: [BaseListPageComponent, DatePipe, StripHtmlPipe, RowActionsComponent, RowActionButtonComponent, JumpFilterBarComponent],
+  imports: [BaseListPageComponent, DatePipe, TooltipCellComponent, RowActionsComponent, RowActionButtonComponent, JumpFilterBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #jumpFilterTpl>
@@ -107,19 +107,11 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
     </ng-template>
 
     <ng-template #contentTpl let-row>
-      <span class="cell-tooltip" [title]="row.updateContent | stripHtml">{{ row.updateContent | stripHtml }}</span>
+      <app-tooltip-cell [content]="row.updateContent" [isHtml]="true" />
     </ng-template>
   `,
   styles: [`
     :host { display: block; }
-    .cell-tooltip {
-      display: inline-block;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      vertical-align: middle;
-    }
   `],
 })
 export class ChangelogPageComponent implements AfterViewInit {

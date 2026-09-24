@@ -76,9 +76,9 @@ export class AuditLogTabComponent implements AfterViewInit {
         if (entries.length === 0) return '-';
         return entries.map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(', ');
       }
-      return details.length > 80 ? details.slice(0, 80) + '...' : details;
+      return details;
     } catch {
-      return details.length > 80 ? details.slice(0, 80) + '...' : details;
+      return details;
     }
   }
 
