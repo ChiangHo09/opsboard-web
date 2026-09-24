@@ -8,6 +8,7 @@ import {
   OnDestroy,
   TemplateRef,
   ViewContainerRef,
+  computed,
   effect,
   inject,
   input,
@@ -16,7 +17,7 @@ import {
   AfterViewInit
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ClrDatagrid, ClrDatagridPagination } from '@clr/angular';
+import { ClrCommonStringsService, ClrDatagrid, ClrDatagridPagination, ClrIcon } from '@clr/angular';
 import { ClrDatagridModule } from '@clr/angular/data/datagrid';
 import { ClrSpinnerModule } from '@clr/angular';
 import { StripHtmlPipe } from '../pipes/strip-html.pipe';
@@ -35,7 +36,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
 @Component({
   selector: 'app-data-table',
   standalone: true,
-  imports: [CommonModule, ClrDatagridModule, ClrSpinnerModule, StripHtmlPipe],
+  imports: [CommonModule, ClrDatagridModule, ClrIcon, ClrSpinnerModule, StripHtmlPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="data-table-container" #container>
@@ -94,6 +95,48 @@ export type SelectionType = 'single' | 'multi' | 'none';
               每页行数
             </clr-dg-page-size>
             {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }} 共 {{ totalItems() }} 条
+            <div class="pagination-list pagination-list-persistent">
+              <button
+                type="button"
+                class="pagination-first"
+                [disabled]="page() <= 1"
+                (click)="goToPage(1)"
+                [attr.aria-label]="commonStrings.keys.firstPage"
+              >
+                <span class="clr-sr-only">{{ commonStrings.keys.firstPage }}</span>
+                <cds-icon shape="step-forward-2" direction="down"></cds-icon>
+              </button>
+              <button
+                type="button"
+                class="pagination-previous"
+                [disabled]="page() <= 1"
+                (click)="goToPage(page() - 1)"
+                [attr.aria-label]="commonStrings.keys.previousPage"
+              >
+                <span class="clr-sr-only">{{ commonStrings.keys.previousPage }}</span>
+                <cds-icon shape="angle" direction="left"></cds-icon>
+              </button>
+              <button
+                type="button"
+                class="pagination-next"
+                [disabled]="page() >= lastPage()"
+                (click)="goToPage(page() + 1)"
+                [attr.aria-label]="commonStrings.keys.nextPage"
+              >
+                <span class="clr-sr-only">{{ commonStrings.keys.nextPage }}</span>
+                <cds-icon shape="angle" direction="right"></cds-icon>
+              </button>
+              <button
+                type="button"
+                class="pagination-last"
+                [disabled]="page() >= lastPage()"
+                (click)="goToPage(lastPage())"
+                [attr.aria-label]="commonStrings.keys.lastPage"
+              >
+                <span class="clr-sr-only">{{ commonStrings.keys.lastPage }}</span>
+                <cds-icon shape="step-forward-2" direction="up"></cds-icon>
+              </button>
+            </div>
           </clr-dg-pagination>
         </clr-dg-footer>
       </clr-datagrid>
@@ -226,6 +269,14 @@ export type SelectionType = 'single' | 'multi' | 'none';
         display: flex;
         align-items: center;
       }
+      :host ::ng-deep clr-dg-pagination > .pagination-list {
+        display: none;
+      }
+      .pagination-list-persistent {
+        display: inline-flex;
+        vertical-align: middle;
+        margin-left: var(--clr-base-gap-s);
+      }
     `
   ]
 })
@@ -255,6 +306,8 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   readonly singleSelected = input<T | null>(null);
   readonly multiSelected = input<T[]>([]);
 
+  readonly lastPage = computed(() => Math.max(1, Math.ceil(this.totalItems() / this.rowsPerPage())));
+
   readonly pageChange = output<number>();
   readonly rowsPerPageChange = output<number>();
   readonly rowClick = output<T>();
@@ -262,6 +315,8 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   readonly selectedItems: T[] = [];
 
   overlayVisible = false;
+
+  readonly commonStrings = inject(ClrCommonStringsService);
 
   private readonly ngZone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -306,6 +361,13 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
     const size = event.page?.size;
     if (size && size !== this.rowsPerPage()) {
       this.rowsPerPageChange.emit(size);
+    }
+  }
+
+  goToPage(target: number): void {
+    const clamped = Math.min(Math.max(target, 1), this.lastPage());
+    if (clamped !== this.page()) {
+      this.onPageChange(clamped);
     }
   }
 

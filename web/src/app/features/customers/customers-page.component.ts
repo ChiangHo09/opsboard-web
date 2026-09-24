@@ -30,7 +30,7 @@ import { RowActionButtonComponent } from '../../shared/components/row-action-but
     </ng-template>
 
     <ng-template #noteTpl let-row>
-      <app-tooltip-cell [content]="row.note || '-'" />
+      <app-tooltip-cell [content]="row.note || '-'" [isHtml]="true" />
     </ng-template>
 
     <app-base-list-page

@@ -44,6 +44,8 @@
 
 ## 进行�?
 
+* 数据网格分页按钮常驻显示修复（Task 1 / data-table 已完成，spec/tasks 见 `.trae/specs/fix-datagrid-pagination-buttons/`）：修复 Clarity `ClrDatagridPagination` 用 `@if (page.last > 1)` 包住 `.pagination-list` 导致每页行数切到最大值（记录数不足）时翻页按钮整块从 DOM 消失、切回可翻页行数后不再恢复的问题。`web/src/app/shared/components/data-table.component.ts` 三项改动：① 组件样式 `:host ::ng-deep clr-dg-pagination > .pagination-list` 隐藏内置按钮区（仅命中 `clr-dg-pagination` 直接子级，不影响自定义按钮）；② 新增 `lastPage` computed（`max(1, ceil(totalItems / rowsPerPage))`）与常驻首页/上一页/下一页/末页按钮，复用 Clarity `.pagination-first` / `.pagination-previous` / `.pagination-next` / `.pagination-last` CSS 类与 `cds-icon` 图标（`ClrIcon`）及 `ClrCommonStringsService` 无障碍文案，到达边界呈 `disabled` 而非消失；③ 按钮事件经 `goToPage` 钳制 `[1, lastPage]` 后接入既有 `onPageChange` → `pageChange` 链路，每页行数选择器与「x - y 共 N 条」描述不变。**验证**：改动文件定向 `npx eslint` 0 errors；`npx ng test --include src/app/shared/components/data-table.component.spec.ts` 3/3 通过（组件模板编译正常）；`npm run build` 当前失败但 4 处 NG8001 全部来自并行实施中的 `recent-activities.component.ts`（Task 2 模板已用 `cds-icon` 但未导入 `ClrIcon`），本文件零错误。**剩余**：Task 2（recent-activities 客户端分页常驻化）并行进行中；Task 3（两文件定向 eslint + `npm run build` + 人工核对）依赖 Task 1、Task 2。
+
 * 分页器翻页回顶：`DataTable` 组件（web/src/components/ui/DataTable.tsx）新�?useEffect，监�?`page` / `rowsPerPage` 变化后将内部滚动容器 `scrollTo({ top: 0 })`，修复翻页后视口停留在原滚动位置、看不到第一行的问题；BaseListPage / SettingsListPage 所有列表模块统一生效。已通过 `tsc --noEmit` 验证（浏览器实测待确认）�?
 
 * 跨平台构建脚本的 Windows PowerShell 版本：已�?5 �?`.ps1` 文件补充 UTF-8 BOM 头，修复 Windows PowerShell 5.1 下中文乱码导致的「语句块缺少�?}」解析错误；语法已通过 AST 校验�?
@@ -133,6 +135,8 @@
 * 可维护性：Props 均为接口、签名处解构、命�?事件规范符合；组件内无直�?fetch；Context 无滥用（�?Auth/Layout/Notification 3 个全局）；错误边界层级齐全（error/not-found/ErrorBoundary/Global/Local）；数据驱动页面三态齐全；条件渲染�?`length && <Comp/>` 渲染 0 缺陷�?
 
 ## 最近验证
+
+* 2026-09-24 10:19：修复客户列表备注列将富文本 HTML 当纯文本显示。**根因**：客户备注在详情页由 `app-rich-text-editor` 富文本录入、存储 HTML，而 `web/src/app/features/customers/customers-page.component.ts` 的 `noteTpl` 列模板未传 `[isHtml]`，`TooltipCellComponent` 走纯文本分支直接输出 HTML 源码。**改动**：`noteTpl` 的 `<app-tooltip-cell>` 补 `[isHtml]="true"`（内部经 `stripHtml` 管道渲染纯文本，无 XSS 风险），与 todos 待办内容、version-log 日志内容等富文本列写法一致。**验证**：`npm run build`（AOT）通过（bundle 预算告警为既有）；未做浏览器实测。**待确认**：servers 页备注列（`servers-page.component.ts` 同为富文本备注）存在同样问题，不在本次范围。
 
 * 2026-09-24 09:58：修复 Angular 登录页错误时表单内不显示错误提示。**根因**：Clarity 登录页样式（`@clr/ui` 的 `clr-ui.css`）对 `.login-wrapper .login .login-group .error` 默认 `display: none`，仅 `.error.active` 才 `display: flex`；`web/src/app/features/auth/login-page.component.ts` 错误提示块只写了 `class="error"` 未带 `active` 类，导致 `errorMessage` 信号已正确赋值但 DOM 被 CSS 强制隐藏。**参照**：原 React 版（`react-web/src/app/login/page.tsx` + `react-web/src/contexts/AuthContext.tsx`）用 MUI `<Alert severity="error">` 渲染 `error` 状态，错误始终可见；其错误解析（`ApiError.data` 为 string 优先、否则 `err.message`）与 Angular 版 `parseLoginError` 逻辑一致，无需改动。**改动**：`login-page.component.ts` 错误提示块 `<div class="error">` 改为 `<div class="error active">`，使其在 `@if (errorMessage())` 渲染时满足 Clarity 显示条件。**验证**：改动文件定向 `npx eslint` 0 errors；`npm run build` 通过（bundle 预算告警为既有）；登录错误解析逻辑与 React 版逐字段核对一致（`AuthContext.tsx` L293-309 与 `parseLoginError`），空值校验 / PoW 超时 / Challenge 加载失败 / 登录失败 / 网络异常 5 条错误路径均会渲染带 `active` 的错误块。
 

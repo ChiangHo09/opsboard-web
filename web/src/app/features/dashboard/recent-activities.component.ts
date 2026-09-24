@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { ClrDatagridModule } from '@clr/angular';
+import { ClrDatagridModule, ClrIconModule, type ClrDatagridPagination } from '@clr/angular';
 import { DashboardActivity } from './dashboard-api.service';
 
 @Component({
   selector: 'app-recent-activities',
   standalone: true,
-  imports: [DatePipe, ClrDatagridModule],
+  imports: [DatePipe, ClrDatagridModule, ClrIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -152,6 +152,16 @@ import { DashboardActivity } from './dashboard-api.service';
         overflow-x: hidden !important;
         scrollbar-gutter: stable;
       }
+
+      /* ─── 分页按钮常驻：隐藏 Clarity 内置 .pagination-list（@if (page.last > 1) 显隐逻辑） ─── */
+      ::ng-deep .recent-grid clr-dg-pagination .pagination-list:not(.pagination-list-persistent) {
+        display: none !important;
+      }
+      ::ng-deep .recent-grid .pagination-description {
+        display: flex;
+        align-items: center;
+        gap: var(--clr-datagrid-footer-pagination-gap, 0.5rem);
+      }
     `
   ],
   template: `
@@ -177,6 +187,48 @@ import { DashboardActivity } from './dashboard-api.service';
             <clr-dg-pagination #pagination [clrDgPageSize]="15">
               <clr-dg-page-size [clrPageSizeOptions]="[15, 25, 50]">每页条数</clr-dg-page-size>
               {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }} 共 {{ pagination.totalItems }} 条
+              <div class="pagination-list pagination-list-persistent">
+                <button
+                  type="button"
+                  class="pagination-first"
+                  [disabled]="pagination.currentPage <= 1"
+                  (click)="goToPage(1, pagination)"
+                  aria-label="首页"
+                >
+                  <span class="clr-sr-only">首页</span>
+                  <cds-icon shape="step-forward-2" direction="down"></cds-icon>
+                </button>
+                <button
+                  type="button"
+                  class="pagination-previous"
+                  [disabled]="pagination.currentPage <= 1"
+                  (click)="goToPage(pagination.currentPage - 1, pagination)"
+                  aria-label="上一页"
+                >
+                  <span class="clr-sr-only">上一页</span>
+                  <cds-icon shape="angle" direction="left"></cds-icon>
+                </button>
+                <button
+                  type="button"
+                  class="pagination-next"
+                  [disabled]="pagination.currentPage >= pagination.lastPage"
+                  (click)="goToPage(pagination.currentPage + 1, pagination)"
+                  aria-label="下一页"
+                >
+                  <span class="clr-sr-only">下一页</span>
+                  <cds-icon shape="angle" direction="right"></cds-icon>
+                </button>
+                <button
+                  type="button"
+                  class="pagination-last"
+                  [disabled]="pagination.currentPage >= pagination.lastPage"
+                  (click)="goToPage(pagination.lastPage, pagination)"
+                  aria-label="末页"
+                >
+                  <span class="clr-sr-only">末页</span>
+                  <cds-icon shape="step-forward-2" direction="up"></cds-icon>
+                </button>
+              </div>
             </clr-dg-pagination>
           </clr-dg-footer>
         </clr-datagrid>
@@ -188,6 +240,11 @@ export class RecentActivitiesComponent {
   readonly activities = input.required<DashboardActivity[]>();
 
   private readonly router = inject(Router);
+
+  goToPage(target: number, pagination: ClrDatagridPagination): void {
+    const last = Math.max(pagination.lastPage, 1);
+    pagination.currentPage = Math.min(Math.max(target, 1), last);
+  }
 
   chipClass(status: string): string {
     if (status === '完成') return 'activity-chip chip-success';
