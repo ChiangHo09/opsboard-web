@@ -1,66 +1,69 @@
-import { inject } from '@angular/core';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  signal
+  ElementRef,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { ClrPasswordModule } from '@clr/angular/forms/password';
+import { ClrIconModule } from '@clr/angular/icon';
 import { AuthService } from './auth.service';
 import { AuthApiService } from '../../features/auth/auth-api.service';
 import { ApiError } from '../http/api-error';
+import { DotBackgroundComponent } from '../../shared/components/dot-background.component';
 
 @Component({
   selector: 'app-session-expired-overlay',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ClrPasswordModule, ClrIconModule, DotBackgroundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="overlay">
+      <app-dot-background />
       <div class="panel">
         <h2>会话已锁定</h2>
-        <p>您已长时间未操作，会话已安全锁定。</p>
-        @if (!showReauth()) {
+        <p>您已长时间未操作，会话已安全锁定。请输入密码继续使用。</p>
+        <form class="reauth-form" (ngSubmit)="onReauth()">
+          <clr-password-container>
+            <label for="reauth-password">密码</label>
+            <input
+              clrPassword
+              id="reauth-password"
+              #reauthPasswordInput
+              name="reauth-password"
+              [(ngModel)]="reauthPassword"
+              autocomplete="current-password"
+            />
+          </clr-password-container>
+          @if (reauthError()) {
+            <div class="error active">
+              <cds-icon shape="info-circle" class="is-solid" status="danger"></cds-icon>
+              <span>{{ reauthError() }}</span>
+            </div>
+          }
           <div class="actions">
-            <button type="button" class="btn-primary" (click)="showReauth.set(true)">密码续接</button>
-            <button type="button" class="btn-outline" (click)="relogin()">退出登录</button>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="reauthLoading()"
+            >
+              {{ reauthLoading() ? '验证中...' : '密码续接' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="reauthLoading()"
+              (click)="relogin()"
+            >
+              退出登录
+            </button>
           </div>
-        } @else {
-          <div class="reauth-form">
-            <div class="form-group">
-              <label for="reauth-password">密码</label>
-              <input
-                id="reauth-password"
-                type="password"
-                [(ngModel)]="reauthPassword"
-                autocomplete="current-password"
-                (keydown.enter)="onReauth()"
-              />
-            </div>
-            @if (reauthError()) {
-              <div class="error-message">{{ reauthError() }}</div>
-            }
-            <div class="actions">
-              <button
-                type="button"
-                class="btn-primary"
-                [disabled]="reauthLoading()"
-                (click)="onReauth()"
-              >
-                {{ reauthLoading() ? '验证中...' : '确认' }}
-              </button>
-              <button
-                type="button"
-                class="btn-outline"
-                [disabled]="reauthLoading()"
-                (click)="relogin()"
-              >
-                退出登录
-              </button>
-            </div>
-          </div>
-        }
+        </form>
       </div>
     </div>
   `,
@@ -72,16 +75,19 @@ import { ApiError } from '../http/api-error';
         display: flex;
         align-items: center;
         justify-content: center;
-        background: var(--cds-global-color-gray-700, #313131);
+        overflow: hidden;
         z-index: 9999;
       }
       .panel {
+        position: relative;
+        z-index: 1;
         background: var(--cds-global-color-gray-0, #ffffff);
-        padding: var(--app-spacing-7, 2rem);
+        padding: var(--app-spacing-8, 3rem) var(--app-spacing-7, 2rem);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
         text-align: center;
         width: 100%;
-        max-width: 380px;
+        max-width: 420px;
       }
       .panel h2 {
         margin: 0 0 0.5rem;
@@ -94,75 +100,32 @@ import { ApiError } from '../http/api-error';
       }
       .reauth-form {
         text-align: left;
-      }
-      .form-group {
-        margin-bottom: var(--app-spacing-3, 0.75rem);
-      }
-      .form-group label {
-        display: block;
-        margin-bottom: 0.25rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-        text-transform: uppercase;
-      }
-      .form-group input {
         width: 100%;
-        padding: 0.5rem 0.75rem;
-        font-size: 0.875rem;
-        border: 1px solid var(--cds-global-color-gray-600, #6a6a6a);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        outline: none;
-        box-sizing: border-box;
+        margin: 0 auto;
       }
-      .form-group input:focus {
-        border-color: var(--app-color-action-600, #0072a3);
-        box-shadow: 0 0 0 2px var(--app-color-action-200, #e1f0ff);
+      .reauth-form clr-password-container {
+        display: block;
+        width: 100%;
       }
-      .error-message {
-        margin-bottom: var(--app-spacing-3, 0.75rem);
-        padding: var(--app-spacing-2, 0.5rem);
-        background: var(--cds-alias-status-danger-tint, #e627000d);
-        border-left: 3px solid var(--cds-alias-status-danger, #e62700);
-        color: var(--cds-alias-status-danger-shade, #a21c00);
-        font-size: 0.8125rem;
+      ::ng-deep .reauth-form .clr-control-container,
+      ::ng-deep .reauth-form .clr-input-wrapper,
+      ::ng-deep .reauth-form .clr-input-group {
+        width: 100%;
+        max-width: 100%;
+      }
+      .reauth-form input {
+        width: 100%;
+        min-width: 0;
       }
       .actions {
         display: flex;
-        gap: var(--app-spacing-3, 0.75rem);
-        justify-content: center;
+        flex-direction: column;
+        gap: var(--app-spacing-2, 0.5rem);
         margin-top: var(--app-spacing-4, 1rem);
       }
-      .btn-primary {
-        padding: 0.5rem 1.5rem;
-        font-size: 0.875rem;
-        color: var(--cds-global-color-gray-0, #fff);
-        background: var(--app-color-action-600, #0072a3);
-        border: none;
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        cursor: pointer;
-      }
-      .btn-primary:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-      .btn-primary:hover:not(:disabled) {
-        background: var(--app-color-action-700, #005f8b);
-      }
-      .btn-outline {
-        padding: 0.5rem 1.5rem;
-        font-size: 0.875rem;
-        color: var(--cds-global-color-gray-600, #565656);
-        background: var(--cds-global-color-gray-0, #fff);
-        border: 1px solid var(--cds-global-color-gray-400, #9a9a9a);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        cursor: pointer;
-      }
-      .btn-outline:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-      .btn-outline:hover:not(:disabled) {
-        background: var(--cds-global-color-gray-100, #f0f0f0);
+      .actions .btn {
+        width: 100%;
+        margin: 0;
       }
     `
   ]
@@ -173,10 +136,17 @@ export class SessionExpiredOverlayComponent {
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  readonly showReauth = signal(false);
   readonly reauthLoading = signal(false);
   readonly reauthError = signal('');
   reauthPassword = '';
+
+  private readonly passwordRef = viewChild<ElementRef<HTMLInputElement>>('reauthPasswordInput');
+
+  constructor() {
+    afterNextRender(() => {
+      this.passwordRef()?.nativeElement?.focus();
+    });
+  }
 
   onReauth(): void {
     const password = this.reauthPassword.trim();
