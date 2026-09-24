@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { ClrDatagridModule, ClrIconModule, type ClrDatagridPagination } from '@clr/angular';
+import { ClrDatagridModule, ClrIcon, type ClrDatagridPagination } from '@clr/angular';
 import { DashboardActivity } from './dashboard-api.service';
 
 @Component({
   selector: 'app-recent-activities',
   standalone: true,
-  imports: [DatePipe, ClrDatagridModule, ClrIconModule],
+  imports: [DatePipe, ClrDatagridModule, ClrIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
