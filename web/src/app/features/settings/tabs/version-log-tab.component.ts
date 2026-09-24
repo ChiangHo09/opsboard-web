@@ -5,6 +5,7 @@ import {
   ComponentRef,
   TemplateRef,
   ViewChild,
+  computed,
   effect,
   inject,
   signal,
@@ -25,6 +26,7 @@ import { VersionLogSearchFormComponent, VersionLogSearchParams } from './version
 import { VersionLogDetailContentComponent } from './version-log-detail-content.component';
 import { GoNullTimePipe } from '../../../shared/pipes/go-null-time.pipe';
 import { SearchPanelActionsComponent } from '../../../shared/components/search-panel-actions.component';
+import { SearchFilterBarComponent } from '../../../shared/components/search-filter-bar.component';
 import { TabActionsDirective } from '../../../shared/components/tab-actions.directive';
 
 interface VersionLogRowWithId extends VersionLogRow {
@@ -54,10 +56,12 @@ interface DetailInstanceShape {
     ClrModalModule,
     GoNullTimePipe,
     SearchPanelActionsComponent,
+    SearchFilterBarComponent,
     TooltipCellComponent,
     TabActionsDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'app-tab-content-wrapper' },
   styles: [
     `
       .version-log-tab {
@@ -65,12 +69,14 @@ interface DetailInstanceShape {
         flex-direction: column;
         flex: 1;
         min-height: 0;
+        overflow: hidden;
         gap: var(--app-spacing-4, 1rem);
       }
       .overview-cards {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: var(--app-spacing-4, 1rem);
+        flex-shrink: 0;
       }
       .stat-card {
         background: white;
@@ -88,17 +94,61 @@ interface DetailInstanceShape {
         text-transform: uppercase;
       }
       .stat-value {
+        font-family: var(--app-font-mono);
         font-size: 1.5rem;
         font-weight: 600;
         color: var(--cds-global-color-gray-900, #000000);
       }
-      .search-section {
-        background: var(--cds-global-color-gray-50, #fafafa);
-        border: 1px solid var(--cds-global-color-gray-200, #cccccc);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+      .search-panel-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.28);
+        z-index: 1040;
       }
-      .search-footer {
-        padding: 0 var(--app-spacing-4, 1rem) var(--app-spacing-3, 0.75rem);
+      .search-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 360px;
+        background: white;
+        border-left: 1px solid var(--cds-global-color-gray-200, #cccccc);
+        box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+        z-index: 1050;
+        display: flex;
+        flex-direction: column;
+        animation: version-search-slide-in 0.28s ease-out;
+      }
+      @keyframes version-search-slide-in {
+        from {
+          transform: translateX(100%);
+        }
+        to {
+          transform: translateX(0);
+        }
+      }
+      .search-panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: var(--app-spacing-4, 1rem);
+        border-bottom: 1px solid var(--cds-global-color-gray-200, #cccccc);
+      }
+      .search-panel-header h3 {
+        margin: 0;
+        font-size: var(--app-h4-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
+      }
+      .search-panel-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: var(--app-spacing-4, 1rem);
+      }
+      .search-panel-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--app-spacing-2, 0.5rem);
+        padding: var(--app-spacing-4, 1rem);
       }
       .edit-tag {
         margin-left: 8px;
@@ -110,8 +160,11 @@ interface DetailInstanceShape {
         vertical-align: middle;
       }
       .table-container {
+        display: flex;
+        flex-direction: column;
         flex: 1;
         min-height: 0;
+        overflow: hidden;
         position: relative;
       }
       .loading-state,
@@ -140,6 +193,10 @@ interface DetailInstanceShape {
           删除版本
         </button>
       }
+      <button type="button" class="btn btn-outline" (click)="toggleSearchPanel()">
+        <cds-icon shape="search" size="16"></cds-icon>
+        搜索
+      </button>
     </ng-template>
 
     <div class="version-log-tab">
@@ -158,17 +215,29 @@ interface DetailInstanceShape {
         </div>
       </div>
 
-      <div class="search-section">
-        <div #searchFormContainer></div>
-        <div class="search-footer">
-          <app-search-panel-actions>
-            <button type="button" class="btn btn-outline btn-sm" (click)="resetSearch()">重置</button>
-            <button type="button" class="btn btn-primary btn-sm" (click)="executeSearch()">搜索</button>
-          </app-search-panel-actions>
+      @if (showSearchPanel()) {
+        <div class="search-panel-overlay" (click)="toggleSearchPanel()"></div>
+        <div class="search-panel">
+          <div class="search-panel-header">
+            <h3>版本搜索</h3>
+            <button type="button" class="btn btn-icon" (click)="toggleSearchPanel()">
+              <cds-icon shape="close" size="16"></cds-icon>
+            </button>
+          </div>
+          <div class="search-panel-content">
+            <div #searchFormContainer></div>
+          </div>
+          <div class="search-panel-footer">
+            <app-search-panel-actions>
+              <button type="button" class="btn btn-outline" (click)="resetSearch()">重置</button>
+              <button type="button" class="btn btn-primary" (click)="executeSearch()">搜索</button>
+            </app-search-panel-actions>
+          </div>
         </div>
-      </div>
+      }
 
       <div class="table-container">
+        <app-search-filter-bar [activeCount]="activeSearchFilterCount()" (clearAll)="resetSearch()" />
         @if (loading()) {
           <div class="loading-state">
             <clr-spinner clrSmall></clr-spinner>
@@ -253,6 +322,14 @@ interface DetailInstanceShape {
     <ng-template #logContentTpl let-row>
       <app-tooltip-cell [content]="row.logContent" [isHtml]="true"></app-tooltip-cell>
     </ng-template>
+
+    <ng-template #buildDateTpl let-row>
+      <span>{{ row.buildDate | goNullTime }}</span>
+    </ng-template>
+
+    <ng-template #createdAtTpl let-row>
+      <span>{{ row.createdAt | goNullTime }}</span>
+    </ng-template>
   `,
 })
 export class VersionLogTabComponent implements AfterViewInit {
@@ -264,6 +341,8 @@ export class VersionLogTabComponent implements AfterViewInit {
   readonly searchFormContainer = viewChild('searchFormContainer', { read: ViewContainerRef });
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
   @ViewChild('logContentTpl', { static: true }) logContentTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
+  @ViewChild('buildDateTpl', { static: true }) buildDateTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
+  @ViewChild('createdAtTpl', { static: true }) createdAtTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
 
   readonly rows = signal<VersionLogRowWithId[]>([]);
   readonly totalItems = signal(0);
@@ -271,6 +350,10 @@ export class VersionLogTabComponent implements AfterViewInit {
   readonly page = signal(1);
   readonly rowsPerPage = signal(15);
   readonly searchParams = signal<VersionLogSearchParams>({ version: '', startTime: '', endTime: '', logContent: '' });
+  readonly activeSearchFilterCount = computed(() =>
+    Object.values(this.searchParams()).filter((v) => v !== '' && v != null).length
+  );
+  readonly showSearchPanel = signal(false);
   
   readonly latestVersion = signal('');
   readonly latestBuildDate = signal('');
@@ -403,6 +486,10 @@ export class VersionLogTabComponent implements AfterViewInit {
     this.detailRef = undefined;
   }
 
+  toggleSearchPanel(): void {
+    this.showSearchPanel.update((v) => !v);
+  }
+
   resetSearch(): void {
     this.searchParams.set({ version: '', startTime: '', endTime: '', logContent: '' });
     this.page.set(1);
@@ -410,6 +497,7 @@ export class VersionLogTabComponent implements AfterViewInit {
   }
 
   executeSearch(): void {
+    this.showSearchPanel.set(false);
     this.page.set(1);
     this.loadData();
   }
@@ -439,9 +527,9 @@ export class VersionLogTabComponent implements AfterViewInit {
   ngAfterViewInit(): void {
     this.columns = [
       { id: 'version', label: '版本号', field: 'version', width: '20%' },
-      { id: 'buildDate', label: '构建日期', field: 'buildDate', width: '20%' },
+      { id: 'buildDate', label: '构建日期', template: this.buildDateTpl, width: '20%' },
       { id: 'logContent', label: '日志', template: this.logContentTpl, width: '30%' },
-      { id: 'createdAt', label: '记录时间', field: 'createdAt', width: '30%' },
+      { id: 'createdAt', label: '记录时间', template: this.createdAtTpl, width: '30%' },
     ];
   }
 }

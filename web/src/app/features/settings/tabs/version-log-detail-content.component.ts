@@ -54,18 +54,19 @@ import { PERMISSIONS } from '../../../core/auth/permissions';
           <label>构建日期</label>
           <input clrInput type="date" name="buildDate" [(ngModel)]="formBuildDate" [disabled]="!isEditing()" />
         </clr-input-container>
-      </div>
 
-      <div class="editor-field">
-        <label class="editor-label">变更内容</label>
-        @if (isEditing()) {
-          <app-rich-text-editor
-            [content]="formLogContent()"
-            (contentChange)="onLogContentChange($event)"
-          />
-        } @else {
-          <app-rich-text-editor [content]="formLogContent()" [readOnly]="true" [hideToolbar]="true"></app-rich-text-editor>
-        }
+        <div class="clr-form-control custom-field full-width rtf-container">
+          <label class="clr-control-label">变更内容</label>
+          <div class="clr-control-container">
+            <app-rich-text-editor
+              [content]="formLogContent()"
+              (contentChange)="onLogContentChange($event)"
+              [readOnly]="!isEditing()"
+              [hideToolbar]="!isEditing()"
+              [minHeight]="0"
+            ></app-rich-text-editor>
+          </div>
+        </div>
       </div>
     </form>
 
@@ -87,15 +88,15 @@ import { PERMISSIONS } from '../../../core/auth/permissions';
         padding: 0.5rem;
         background: var(--cds-global-color-gray-50, #f9f9f9);
       }
-      .editor-field {
-        display: flex;
-        flex-direction: column;
-        gap: 0.375rem;
+      .form-grid {
+        grid-template-rows: auto minmax(0, 1fr);
+        flex: 1;
+        min-height: 0;
       }
-      .editor-label {
-        font-size: var(--app-p2-font-size);
-        font-weight: 600;
-        color: var(--cds-global-color-gray-600, #565656);
+      @media (max-width: 600px) {
+        .form-grid {
+          grid-template-rows: auto auto minmax(0, 1fr);
+        }
       }
     `,
   ],
