@@ -18,6 +18,7 @@ import { Credentials } from '../../shared/models/user';
 import { ApiError } from '../../core/http/api-error';
 import { DotBackgroundComponent } from '../../shared/components/dot-background.component';
 import { ClarityModule } from '@clr/angular';
+import CryptoJS from 'crypto-js';
 
 @Component({
   selector: 'app-login-page',
@@ -126,7 +127,7 @@ import { ClarityModule } from '@clr/angular';
               />
             </div>
             @if (errorMessage()) {
-              <div class="error">
+              <div class="error active">
                 <cds-icon shape="info-circle" class="is-solid" status="danger"></cds-icon>
                 <span>{{ errorMessage() }}</span>
               </div>
@@ -220,7 +221,7 @@ export class LoginPageComponent implements AfterViewInit, OnDestroy {
         const prefix = '0'.repeat(challengeData.pd);
         const maxNonce = 500_000;
         while (nonce <= maxNonce) {
-          const hash = await this.sha256Hex(`${challengeData.ps}${nonce}`);
+          const hash = this.sha256Hex(`${challengeData.ps}${nonce}`);
           if (hash.startsWith(prefix)) break;
           nonce++;
           if (nonce > maxNonce) {
@@ -302,13 +303,7 @@ export class LoginPageComponent implements AfterViewInit, OnDestroy {
     return '登录失败，请检查网络连接后重试。';
   }
 
-  private async sha256Hex(plainText: string): Promise<string> {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(plainText);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    const hashArray = new Uint8Array(hashBuffer);
-    return Array.from(hashArray)
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
+  private sha256Hex(plainText: string): string {
+    return CryptoJS.SHA256(plainText).toString(CryptoJS.enc.Hex);
   }
 }

@@ -132,7 +132,11 @@
 
 * 可维护性：Props 均为接口、签名处解构、命�?事件规范符合；组件内无直�?fetch；Context 无滥用（�?Auth/Layout/Notification 3 个全局）；错误边界层级齐全（error/not-found/ErrorBoundary/Global/Local）；数据驱动页面三态齐全；条件渲染�?`length && <Comp/>` 渲染 0 缺陷�?
 
-## 最近验
+## 最近验证
+
+* 2026-09-24 09:58：修复 Angular 登录页错误时表单内不显示错误提示。**根因**：Clarity 登录页样式（`@clr/ui` 的 `clr-ui.css`）对 `.login-wrapper .login .login-group .error` 默认 `display: none`，仅 `.error.active` 才 `display: flex`；`web/src/app/features/auth/login-page.component.ts` 错误提示块只写了 `class="error"` 未带 `active` 类，导致 `errorMessage` 信号已正确赋值但 DOM 被 CSS 强制隐藏。**参照**：原 React 版（`react-web/src/app/login/page.tsx` + `react-web/src/contexts/AuthContext.tsx`）用 MUI `<Alert severity="error">` 渲染 `error` 状态，错误始终可见；其错误解析（`ApiError.data` 为 string 优先、否则 `err.message`）与 Angular 版 `parseLoginError` 逻辑一致，无需改动。**改动**：`login-page.component.ts` 错误提示块 `<div class="error">` 改为 `<div class="error active">`，使其在 `@if (errorMessage())` 渲染时满足 Clarity 显示条件。**验证**：改动文件定向 `npx eslint` 0 errors；`npm run build` 通过（bundle 预算告警为既有）；登录错误解析逻辑与 React 版逐字段核对一致（`AuthContext.tsx` L293-309 与 `parseLoginError`），空值校验 / PoW 超时 / Challenge 加载失败 / 登录失败 / 网络异常 5 条错误路径均会渲染带 `active` 的错误块。
+
+* 2026-09-24 09:46：修复 Windows 7 生产环境（HTTP 部署）无法登录。**根因**：`web/src/app/features/auth/login-page.component.ts` 的 `sha256Hex` 在迁移时改用 `crypto.subtle.digest`，而 Web Crypto subtle 仅在 secure context（HTTPS 或 localhost）暴露，Win7 生产以 HTTP + IP 访问时 `crypto.subtle` 为 `undefined`，登录 PoW 计算必抛 TypeError，被外层 catch 捕获并提示「登录处理异常，请重试。」（后端 `GenerateChallenge` 固定 `PoWDifficulty: 3`，PoW 循环必执行）；开发环境 localhost 属 secure context 故未暴露。**改动**：① `login-page.component.ts` 的 `sha256Hex` 恢复为 react-web 同款 crypto-js 纯 JS 实现（`CryptoJS.SHA256(...).toString(CryptoJS.enc.Hex)`，同步方法，PoW 循环去掉 `await`）；② `web/package.json` 新增 `crypto-js@^4.2.0` + `@types/crypto-js@^4.2.2`（对齐 `react-web/src/api/crypto.ts` 版本）；③ `web/angular.json` 声明 `allowedCommonJsDependencies: ["crypto-js"]` 消除构建告警。**验证**：改动文件定向 `npx eslint` 0 errors；`npm run build` 通过（bundle 预算告警为既有）；`npx ng test` 96 用例 89 通过、7 失败，失败全部位于本次未改动文件（auth.service / auth.interceptor / project-detail-content / jump-filter-bar / enter-submit），与本次改动无关（`sha256Hex` 仅登录 PoW 调用）。**注意**：① `crypto-js@4.2.0` 已被 npm 标记 deprecated（停止维护），沿用 react-web 同版本，后续可评估替换；② 待确认 Win7 现场浏览器内核版本：Angular 21 产物 target ES2022，Chrome ≤109 / Firefox ≤115 / IE11 可能整体无法解析（白屏），`queueMicrotask`（Chrome 71+）等新 API 亦有同类风险；③ 生产复测方式：HTTP 页面 F12 控制台输入 `crypto.subtle` 显示 `undefined` 即坐实根因。
 
 * 2026-09-23 16:25：修复权限管理标签页数据获取 Bug 并使用 Clarity 组件重构 UI。修复了由于 permission-api.service.ts 数据解包不兼容导致的数据获取 Bug。重构了 PermissionTabComponent，使用原生 clr-datagrid 组件取代了自定义角色列表，并使用了 Clarity 官方支持的 ClrSelectedState 对权限树状选择器进行统一。修复了所有设置模块下，标题和标签页栏在内容滚动时被一同滚动的设计问题。补充修复：1. 修正了 PermissionTreeComponent 中 clrRecursiveFor 缺失 getChildren 属性导致子权限节点无法渲染的问题。2. 将权限页面中的所有状态徽标替换为了 Clarity 官方的 clr-alert 提示框与 label 标签，全面去除了自绘样式。3. 将权限管理标签页重构为更符合 Clarity 规范的 Master-Detail 布局 (采用 clr-row, clr-col, card，并恢复了类似原 React 的列表导航体验)。4. 抽离并在全局复用 row-action-overlay 样式，且权限页左侧列表内部改为复用标准的 RowActionsComponent 与 RowActionButtonComponent，使其无论在 DOM 结构还是在呈现效果上均与数据网格完全一致，并且通过使用 [shape] 属性传递修复了禁用/启用图标加载失败的问题。
 5. 权限管理标签页布局采用纯原生的 Clarity Datagrid Master-Detail (<clr-dg-detail>) 方案重构。去除了原有的网格硬拼拼接，当用户点击表格行时，右侧会原生平滑地滑出对应的权限配置详情面板，这提供了一流的企业级、优雅交互体验。
@@ -343,6 +347,6 @@
   2. 修复了由�?`base-list-page` �?`.modal-body` 缺少 flex 属性且带有 padding 时，子组件直接使�?`height: 100%` 导致的总高度超出并被底部按钮遮挡的问题。通过补齐 `.detail-modal-body` �?flex 链，并使�?`flex: 1; min-height: 0` 替代强硬�?`height: 100%`，实现了完美地限制在剩余空间内进行内部滚动。同时排查并使用 `!important` 修复了由�?Clarity UI 的全局高优先级样式覆盖（`list-style-position: inside` 和段落默认的 24px 上边距）导致的列表折行、行高异常以及上下间距过大等样式冲突问题�?
 
 - [2026-09-23 17:15] 优化: 权限配置面板完全应用 Clarity 官方原生的 Tree View Checkbox Tree 结构，移除了自定义分组容器。
-- [2026-09-23 17:19] 优化: 权限管理标签页移除了数据网格第一列的原生操作栏，改用悬浮在行右侧的 Hover Overlay 按钮交互方案。-   [ 2 0 2 6 - 0 9 - 2 3   1 7 : 3 1 ]   �OY:   CgP��{tu�b��OY�N��`U\ _�[�L�ؚ�SS�v��\�`nm܃US�~�g>eeQUSCQ<h��m�R҉r�	c���y��S
-N҉�v^�OY�NCgP�  C h e c k b o x   T r e e   �V:N�~�[�e_N�[�[��e�l���v�0 
+- [2026-09-23 17:19] 优化: 权限管理标签页移除了数据网格第一列的原生操作栏，改用悬浮在行右侧的 Hover Overlay 按钮交互方案。-   [ 2 0 2 6 - 0 9 - 2 3   1 7 : 3 1 ]   �OY:   CgP��{tu�b��OY�N��`U\ _�[�L�ؚ�SS�v��\�`nm܃US�~�g>eeQUSCQ<h��m�R҉r�	c���y��S
+N҉�v^�OY�NCgP�  C h e c k b o x   T r e e   �V:N�~�[�e_N�[�[��e�l���v�0 
  
