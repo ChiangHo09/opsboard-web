@@ -119,14 +119,14 @@ export interface DiskPartition {
       }
       .partition-mount {
         font-weight: var(--cds-alias-typography-font-weight-medium);
-        color: var(--cds-global-color-gray-800, #1a1a1a);
+        color: var(--clr-forms-text-disabled-color, #6a7a81);
       }
       .partition-fs {
-        color: var(--cds-global-color-gray-500, #666666);
+        color: var(--clr-forms-text-disabled-color, #6a7a81);
       }
       .partition-usage {
         margin-left: auto;
-        color: var(--cds-global-color-gray-700, #313131);
+        color: var(--clr-forms-text-disabled-color, #6a7a81);
       }
       .partition-bar {
         height: 6px;

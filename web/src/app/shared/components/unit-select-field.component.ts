@@ -81,7 +81,7 @@ export type StorageUnit = 'GB' | 'TB';
       }
       .readonly-value {
         font-size: var(--app-p2-font-size);
-        color: var(--cds-global-color-gray-800, #1a1a1a);
+        color: var(--clr-forms-text-disabled-color, #6a7a81);
       }
     `,
   ],

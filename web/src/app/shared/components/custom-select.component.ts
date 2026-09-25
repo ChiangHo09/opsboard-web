@@ -47,10 +47,6 @@ import { ClrIconModule } from '@clr/angular';
       background-image: none !important;
     }
     .clr-select-wrapper select:disabled {
-      opacity: 1 !important;
-      color: var(--clr-forms-text-disabled-color) !important;
-      -webkit-text-fill-color: var(--clr-forms-text-disabled-color) !important;
-      border-bottom-color: var(--clr-forms-text-disabled-color) !important;
       cursor: not-allowed !important;
     }
     .clr-select-wrapper.disabled {

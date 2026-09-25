@@ -151,6 +151,11 @@ body {
   --app-form-section-gap: var(--app-spacing-4, 1rem);
   --app-form-control-margin-top: 0px;
 
+  /* 表单只读态/编辑态颜色约束（统一 disabled 与 editing 的视觉层级） */
+  --app-forms-readonly-color: var(--clr-forms-text-disabled-color, #6a7a81);
+  --app-forms-editing-color: var(--cds-global-color-gray-700, #313131);
+  --app-forms-editing-border-color: var(--cds-global-color-gray-700, #313131);
+
   /* ─── 3.9 数据网格 ─── */
   --app-datagrid-row-height: 2.5rem;
 

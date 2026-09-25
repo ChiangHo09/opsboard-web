@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { CustomSelectComponent } from '../../../shared/components/custom-select.component';
+import { DetailInputComponent } from '../../../shared/components/detail-input.component';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { UnsavedChangesModalComponent } from '../../../shared/components/unsaved-changes-modal.component';
@@ -43,6 +44,7 @@ function normalizeRoleCode(code: string): string {
     ClrInputModule,
     ClrFormsModule,
     CustomSelectComponent,
+    DetailInputComponent,
     UnsavedChangesModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,27 +52,29 @@ function normalizeRoleCode(code: string): string {
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
-        <clr-input-container>
-          <label>UUID</label>
-          <input clrInput type="text" [value]="item()?.userId || '-'" disabled />
-        </clr-input-container>
+        <app-detail-input
+          label="UUID"
+          [value]="item()?.userId || '-'"
+          [disabled]="true"
+        />
 
-        <clr-input-container>
-          <label>登录账号 <span class="required">*</span></label>
-          <input clrInput type="text" [disabled]="!isEditing()" [value]="username()" (input)="onUsernameInput($event)" placeholder="请输入登录账号" />
-        </clr-input-container>
+        <app-detail-input
+          label="登录账号"
+          [required]="true"
+          placeholder="请输入登录账号"
+          [isEditing]="isEditing()"
+          [value]="username()"
+          (valueChange)="username.set($event)"
+        />
 
-        <clr-input-container>
-          <label>显示名称 <span class="required">*</span></label>
-          <input
-            clrInput
-            type="text"
-            [disabled]="!isEditing()"
-            [value]="nickname()"
-            (input)="onNicknameInput($event)"
-            placeholder="请输入显示名称"
-          />
-        </clr-input-container>
+        <app-detail-input
+          label="显示名称"
+          [required]="true"
+          placeholder="请输入显示名称"
+          [isEditing]="isEditing()"
+          [value]="nickname()"
+          (valueChange)="nickname.set($event)"
+        />
 
         <div class="clr-form-control custom-field">
           <label class="clr-control-label">角色权限 <span class="required">*</span></label>
@@ -88,67 +92,52 @@ function normalizeRoleCode(code: string): string {
         </div>
 
         @if (isNew()) {
-          <clr-input-container>
-            <label>密码</label>
-            <input
-              clrInput
-              type="password"
-              [disabled]="!isEditing()"
-              [value]="password()"
-              (input)="onPasswordInput($event)"
-              placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
-            />
-          </clr-input-container>
+          <app-detail-input
+            label="密码"
+            type="password"
+            placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
+            [isEditing]="isEditing()"
+            [value]="password()"
+            (valueChange)="password.set($event)"
+          />
 
-          <clr-input-container>
-            <label>确认密码</label>
-            <input
-              clrInput
-              type="password"
-              [disabled]="!isEditing()"
-              [value]="confirmPassword()"
-              (input)="onConfirmPasswordInput($event)"
-              placeholder="请再次输入密码"
-            />
-          </clr-input-container>
+          <app-detail-input
+            label="确认密码"
+            type="password"
+            placeholder="请再次输入密码"
+            [isEditing]="isEditing()"
+            [value]="confirmPassword()"
+            (valueChange)="confirmPassword.set($event)"
+          />
         }
 
         @if (isMe()) {
-          <clr-input-container>
-            <label>原密码</label>
-            <input
-              clrInput
-              type="password"
-              [disabled]="!isEditing()"
-              [value]="oldPassword()"
-              (input)="onOldPasswordInput($event)"
-              placeholder="修改密码时需输入原密码"
-            />
-          </clr-input-container>
+          <app-detail-input
+            label="原密码"
+            type="password"
+            placeholder="修改密码时需输入原密码"
+            [isEditing]="isEditing()"
+            [value]="oldPassword()"
+            (valueChange)="oldPassword.set($event)"
+          />
 
-          <clr-input-container>
-            <label>新密码</label>
-            <input
-              clrInput
-              type="password"
-              [disabled]="!isEditing()"
-              [value]="password()"
-              (input)="onPasswordInput($event)"
-              placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
-            />
-          </clr-input-container>
+          <app-detail-input
+            label="新密码"
+            type="password"
+            placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
+            [isEditing]="isEditing()"
+            [value]="password()"
+            (valueChange)="password.set($event)"
+          />
 
-          <clr-input-container>
-            <label>确认新密码</label>
-            <input
-              clrInput
-              type="password"
-              [disabled]="!isEditing()"
-              [value]="confirmPassword()"
-              (input)="onConfirmPasswordInput($event)"
-              placeholder="请再次输入新密码"
-            />
-          </clr-input-container>
+          <app-detail-input
+            label="确认新密码"
+            type="password"
+            placeholder="请再次输入新密码"
+            [isEditing]="isEditing()"
+            [value]="confirmPassword()"
+            (valueChange)="confirmPassword.set($event)"
+          />
         }
       </div>
 
