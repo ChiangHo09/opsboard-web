@@ -119,6 +119,9 @@ export type SelectionType = 'single' | 'multi' | 'none';
                 <span class="clr-sr-only">{{ commonStrings.keys.previousPage }}</span>
                 <cds-icon shape="angle" direction="left"></cds-icon>
               </button>
+              <div class="pagination-current-page">
+                <span>{{ page() }}</span> / <span>{{ lastPage() }}</span>
+              </div>
               <button
                 type="button"
                 class="pagination-next"
@@ -270,8 +273,17 @@ export type SelectionType = 'single' | 'multi' | 'none';
       }
       .pagination-list-persistent {
         display: inline-flex;
+        align-items: center;
         vertical-align: middle;
         margin-left: var(--clr-base-gap-s);
+      }
+      .pagination-current-page {
+        margin: 0 var(--clr-base-gap-xs, 0.25rem);
+        font-size: var(--clr-base-typography-font-size-default, 0.65rem);
+        color: var(--cds-global-color-gray-700, #555555);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.15rem;
       }
     `
   ]
@@ -351,9 +363,6 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   }
 
   onRefresh(event: { page?: { current?: number; size?: number } }): void {
-    if (event.page?.current && event.page.current !== this.page()) {
-      this.pageChange.emit(event.page.current);
-    }
     const size = event.page?.size;
     if (size && size !== this.rowsPerPage()) {
       this.rowsPerPageChange.emit(size);
@@ -362,6 +371,10 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
 
   goToPage(target: number): void {
     const clamped = Math.min(Math.max(target, 1), this.lastPage());
+    const pg = this.pagination();
+    if (pg && pg.page) {
+      pg.page.current = clamped;
+    }
     if (clamped !== this.page()) {
       this.onPageChange(clamped);
     }
