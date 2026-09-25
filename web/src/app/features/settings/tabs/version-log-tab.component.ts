@@ -59,6 +59,7 @@ interface DetailInstanceShape {
     SearchFilterBarComponent,
     TooltipCellComponent,
     TabActionsDirective,
+    VersionLogSearchFormComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'app-tab-content-wrapper' },
@@ -225,7 +226,10 @@ interface DetailInstanceShape {
             </button>
           </div>
           <div class="search-panel-content">
-            <div #searchFormContainer></div>
+            <app-version-log-search-form
+              [values]="searchParams()"
+              [onChange]="onSearchParamChange"
+            />
           </div>
           <div class="search-panel-footer">
             <app-search-panel-actions>
@@ -338,7 +342,6 @@ export class VersionLogTabComponent implements AfterViewInit {
   private readonly api = inject(VersionLogApiService);
   private readonly notification = inject(NotificationService);
 
-  readonly searchFormContainer = viewChild('searchFormContainer', { read: ViewContainerRef });
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
   @ViewChild('logContentTpl', { static: true }) logContentTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
   @ViewChild('buildDateTpl', { static: true }) buildDateTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
@@ -350,6 +353,9 @@ export class VersionLogTabComponent implements AfterViewInit {
   readonly page = signal(1);
   readonly rowsPerPage = signal(15);
   readonly searchParams = signal<VersionLogSearchParams>({ version: '', startTime: '', endTime: '', logContent: '' });
+  readonly onSearchParamChange = (v: VersionLogSearchParams): void => {
+    this.searchParams.set(v);
+  };
   readonly activeSearchFilterCount = computed(() =>
     Object.values(this.searchParams()).filter((v) => v !== '' && v != null).length
   );
@@ -364,7 +370,6 @@ export class VersionLogTabComponent implements AfterViewInit {
   readonly showDetailPanel = signal(false);
   readonly detailInstance = signal<DetailInstanceShape | null>(null);
 
-  private searchFormRef?: ComponentRef<VersionLogSearchFormComponent>;
   private detailRef?: ComponentRef<VersionLogDetailContentComponent>;
   private detailSub: Subscription | null = null;
 
@@ -372,18 +377,6 @@ export class VersionLogTabComponent implements AfterViewInit {
 
   constructor() {
     this.loadData();
-
-    effect(() => {
-      const container = this.searchFormContainer();
-      if (container) {
-        this.searchFormRef?.destroy();
-        this.searchFormRef = container.createComponent(VersionLogSearchFormComponent);
-        this.searchFormRef.setInput('values', this.searchParams());
-        this.searchFormRef.setInput('onChange', (v: VersionLogSearchParams) => {
-          this.searchParams.set(v);
-        });
-      }
-    });
 
     effect(() => {
       const row = this.selectedRow();

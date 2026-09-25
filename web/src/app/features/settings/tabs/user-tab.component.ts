@@ -54,7 +54,16 @@ function normalizeRoleCode(code: string): string {
 @Component({
   selector: 'app-user-tab',
   standalone: true,
-  imports: [ClrIcon, ClrSpinnerModule, DataTableComponent, ClrModalModule, SearchPanelActionsComponent, SearchFilterBarComponent, TabActionsDirective],
+  imports: [
+    ClrIcon,
+    ClrSpinnerModule,
+    DataTableComponent,
+    ClrModalModule,
+    SearchPanelActionsComponent,
+    SearchFilterBarComponent,
+    TabActionsDirective,
+    UserSearchFormComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'app-tab-content-wrapper' },
   styles: [
@@ -191,7 +200,10 @@ function normalizeRoleCode(code: string): string {
             </button>
           </div>
           <div class="search-panel-content">
-            <div #searchFormContainer></div>
+            <app-user-search-form
+              [values]="searchParams()"
+              [onChange]="onSearchParamChange"
+            />
           </div>
           <div class="search-panel-footer">
             <app-search-panel-actions>
@@ -293,7 +305,6 @@ export class UserTabComponent {
   private readonly permApi = inject(PermissionApiService);
   private readonly notification = inject(NotificationService);
 
-  readonly searchFormContainer = viewChild('searchFormContainer', { read: ViewContainerRef });
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
 
   readonly rows = signal<UserRowWithId[]>([]);
@@ -302,6 +313,9 @@ export class UserTabComponent {
   readonly page = signal(1);
   readonly rowsPerPage = signal(15);
   readonly searchParams = signal<UserSearchParams>({ uuid: '', username: '', nickname: '' });
+  readonly onSearchParamChange = (v: UserSearchParams): void => {
+    this.searchParams.set(v);
+  };
   readonly activeSearchFilterCount = computed(() =>
     Object.values(this.searchParams()).filter((v) => v !== '' && v != null).length
   );
@@ -313,7 +327,6 @@ export class UserTabComponent {
   readonly detailInstance = signal<DetailInstanceShape | null>(null);
 
   private roleNameMap = new Map<string, string>();
-  private searchFormRef?: ComponentRef<UserSearchFormComponent>;
   private detailRef?: ComponentRef<UserDetailContentComponent>;
   private detailSub: Subscription | null = null;
 
@@ -334,18 +347,6 @@ export class UserTabComponent {
       }
       this.roleNameMap = map;
       this.loadData();
-    });
-
-    effect(() => {
-      const container = this.searchFormContainer();
-      if (container) {
-        this.searchFormRef?.destroy();
-        this.searchFormRef = container.createComponent(UserSearchFormComponent);
-        this.searchFormRef.setInput('values', this.searchParams());
-        this.searchFormRef.setInput('onChange', (v: UserSearchParams) => {
-          this.searchParams.set(v);
-        });
-      }
     });
 
     effect(() => {
