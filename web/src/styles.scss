@@ -199,11 +199,11 @@ $sidebar-transition-easing: ease-in-out;
 
 /* 详情页 Modal 固定高度与内部活动组件（文本框）限制 */
 
-/* 详情页 Modal 固定高度，不允许 modal 内部出现滚动 */
+/* 详情页 Modal 高度自适应内容，有上限防止超出视口；内容区内部滚动 */
 .detail-modal-body {
-  height: 65vh;
+  height: auto;
   max-height: 65vh;
-  overflow: hidden !important; 
+  overflow: hidden !important;
   display: flex;
   flex-direction: column;
 }

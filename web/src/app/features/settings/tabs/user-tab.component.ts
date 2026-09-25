@@ -256,7 +256,7 @@ function normalizeRoleCode(code: string): string {
       @if (showDetailPanel()) {
         <clr-modal
           [clrModalOpen]="showDetailPanel()"
-          [clrModalSize]="'lg'"
+          [clrModalSize]="'md'"
           [clrModalClosable]="true"
           [clrModalPreventClose]="true"
           (clrModalAlternateClose)="onModalClose()"

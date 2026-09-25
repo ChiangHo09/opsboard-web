@@ -16,12 +16,12 @@ import { ClrIconModule } from '@clr/angular';
 
     @if (isOpen() && !disabled()) {
       <div class="app-dropdown-menu"
-        style="position: fixed; margin-top: 0;"
+        style="position: fixed; margin-top: 0; z-index: 1100;"
         [style.top.px]="dropdownTop()"
         [style.left.px]="dropdownLeft()"
         [style.width.px]="dropdownWidth()">
         @for (opt of options(); track $index) {
-          <div class="app-dropdown-item" [class.selected]="$any(opt)[valueKey()] === value()" (mousedown)="selectOption(opt, $event)">
+          <div class="app-dropdown-item" [class.selected]="$any(opt)[valueKey()] === value()" [class.disabled]="$any(opt).disabled" (mousedown)="selectOption(opt, $event)">
             {{ $any(opt)[labelKey()] }}
           </div>
         }
@@ -105,6 +105,7 @@ export class CustomSelectComponent<T> {
   selectOption(opt: any, event: MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
+    if (opt.disabled) return;
     this.valueChange.emit(opt[this.valueKey()]);
     this.isOpen.set(false);
   }

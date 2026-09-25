@@ -200,6 +200,7 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 		roleId = resolvedRoleId
 	}
 
+	var usernameChanged bool
 	if req.Username != "" && req.Username != user.Username {
 		// 校验账号唯一性
 		count, err := dao.Users.Ctx(ctx).Where(dao.Users.Columns().Username, req.Username).Count()
@@ -210,6 +211,7 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 			return nil, codes.WithDetail(codes.InvalidParams, "账号已存在")
 		}
 		updateData.Username = req.Username
+		usernameChanged = true
 	}
 
 	// [Security]: 校验新密码复杂度，在写库之前完成，确保密码字段被正确写入
@@ -259,8 +261,18 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 		updatedUser, err = s.GetUserByID(ctx, req.Id)
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return updatedUser, err
+	// [Security] 登录账号变更后递增会话版本号，吊销旧 refresh token 强制重新登录
+	if usernameChanged {
+		if _, verr := s.IncrementSessionVersion(ctx, req.Id); verr != nil {
+			g.Log().Warningf(ctx, "[UpdateUser] IncrementSessionVersion failed for user %s: %v", req.Id, verr)
+		}
+	}
+
+	return updatedUser, nil
 }
 
 // UpdateMe 更新个人信息
@@ -272,6 +284,7 @@ func (s *sUser) UpdateMe(ctx context.Context, req *v1.UpdateMeReq, userID string
 		updateData.Nickname = utility.StripHTML(req.Nickname)
 	}
 
+	var usernameChanged bool
 	if req.Username != "" {
 		user, err := s.GetUserByID(ctx, userID)
 		if err != nil {
@@ -291,6 +304,7 @@ func (s *sUser) UpdateMe(ctx context.Context, req *v1.UpdateMeReq, userID string
 				return nil, codes.WithDetail(codes.InvalidParams, "账号已存在")
 			}
 			updateData.Username = req.Username
+			usernameChanged = true
 		}
 	}
 
@@ -338,8 +352,18 @@ func (s *sUser) UpdateMe(ctx context.Context, req *v1.UpdateMeReq, userID string
 		updatedUser, err = s.GetUserByID(ctx, userID)
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return updatedUser, err
+	// [Security] 登录账号变更后递增会话版本号，吊销旧 refresh token 强制重新登录
+	if usernameChanged {
+		if _, verr := s.IncrementSessionVersion(ctx, userID); verr != nil {
+			g.Log().Warningf(ctx, "[UpdateMe] IncrementSessionVersion failed for user %s: %v", userID, verr)
+		}
+	}
+
+	return updatedUser, nil
 }
 
 // DeleteUserByID 删除用户

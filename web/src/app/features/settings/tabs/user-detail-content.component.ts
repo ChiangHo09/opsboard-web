@@ -10,8 +10,8 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClrInputModule } from '@clr/angular/forms/input';
-import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrFormsModule } from '@clr/angular/forms';
+import { CustomSelectComponent } from '../../../shared/components/custom-select.component';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { UnsavedChangesModalComponent } from '../../../shared/components/unsaved-changes-modal.component';
@@ -29,7 +29,10 @@ const LEGACY_ROLE_MAP: Record<string, string> = {
 const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,30}$/;
 
 function normalizeRoleCode(code: string): string {
-  return LEGACY_ROLE_MAP[code] ?? code;
+  if (!code) return '';
+  const match = code.match(/（([^）]+)）/);
+  const cleanCode = match ? match[1] : code;
+  return LEGACY_ROLE_MAP[cleanCode] ?? cleanCode;
 }
 
 @Component({
@@ -38,40 +41,24 @@ function normalizeRoleCode(code: string): string {
   imports: [
     FormsModule,
     ClrInputModule,
-    ClrSelectModule,
     ClrFormsModule,
+    CustomSelectComponent,
     UnsavedChangesModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [
-    DETAIL_FORM_STYLES,
-    `
-      .readonly-value {
-        min-height: 2.25rem;
-        padding: 0.5rem 0.75rem;
-        border: 1px solid var(--cds-global-color-gray-300, #cccccc);
-        border-radius: 4px;
-        background: var(--cds-global-color-gray-50, #f9f9f9);
-        font-size: var(--app-p0-font-size);
-      }
-    `,
-  ],
+  styles: [DETAIL_FORM_STYLES],
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
-        <div>
-          <label class="clr-control-label">UUID</label>
-          <input class="readonly-value" type="text" [value]="item()?.userId || '-'" disabled />
-        </div>
+        <clr-input-container>
+          <label>UUID</label>
+          <input clrInput type="text" [value]="item()?.userId || '-'" disabled />
+        </clr-input-container>
 
-        <div>
-          <label class="clr-control-label">登录账号{{ (!isMe() && isNew()) ? ' *' : '' }}</label>
-          @if (isMe()) {
-            <input class="readonly-value" type="text" [value]="item()?.username || '-'" disabled />
-          } @else {
-            <input clrInput type="text" [disabled]="!isEditing()" [readonly]="!isNew()" [value]="username()" (input)="onUsernameInput($event)" placeholder="请输入登录账号" />
-          }
-        </div>
+        <clr-input-container>
+          <label>登录账号 <span class="required">*</span></label>
+          <input clrInput type="text" [disabled]="!isEditing()" [value]="username()" (input)="onUsernameInput($event)" placeholder="请输入登录账号" />
+        </clr-input-container>
 
         <clr-input-container>
           <label>显示名称 <span class="required">*</span></label>
@@ -85,22 +72,20 @@ function normalizeRoleCode(code: string): string {
           />
         </clr-input-container>
 
-        <clr-select-container>
-          <label>角色权限 <span class="required">*</span></label>
-          <select
-            clrSelect
-            [value]="role()"
-            (change)="onRoleChange($event)"
-            [disabled]="isMe() || !isEditing()"
-          >
-            <option value="">请选择角色</option>
-            @for (role of roles(); track role.roleId) {
-              <option [value]="role.code" [disabled]="isRoleDisabled(role)">
-                {{ role.name }}{{ isRoleDisabled(role) ? '（已停用）' : '' }}
-              </option>
-            }
-          </select>
-        </clr-select-container>
+        <div class="clr-form-control custom-field">
+          <label class="clr-control-label">角色权限 <span class="required">*</span></label>
+          <div class="clr-control-container">
+            <app-custom-select
+              [options]="roleOptions()"
+              valueKey="value"
+              labelKey="label"
+              [value]="role()"
+              (valueChange)="onRoleChange($event)"
+              [disabled]="isMe() || !isEditing()"
+              placeholder="请选择角色"
+            ></app-custom-select>
+          </div>
+        </div>
 
         @if (isNew()) {
           <clr-input-container>
@@ -188,6 +173,13 @@ export class UserDetailContentComponent {
   private readonly auth = inject(AuthService);
 
   readonly roles = signal<RoleRow[]>([]);
+  readonly roleOptions = computed(() => {
+    return this.roles().map((role) => ({
+      value: role.code,
+      label: role.name + (this.isRoleDisabled(role) ? '（已停用）' : ''),
+      disabled: this.isRoleDisabled(role),
+    }));
+  });
   readonly saving = signal(false);
   readonly showUnsavedConfirm = signal(false);
   private readonly pendingClose = signal(false);
@@ -278,8 +270,8 @@ export class UserDetailContentComponent {
     this.nickname.set((event.target as HTMLInputElement).value);
   }
 
-  onRoleChange(event: Event): void {
-    this.role.set((event.target as HTMLSelectElement).value);
+  onRoleChange(value: string): void {
+    this.role.set(value);
   }
 
   onPasswordInput(event: Event): void {
@@ -348,8 +340,12 @@ export class UserDetailContentComponent {
 
   onSave(): void {
 
-    if (!this.isMe() && this.isNew() && !this.username().trim()) {
+    if (!this.username().trim()) {
       this.notification.warning('登录账号不能为空');
+      return;
+    }
+    if (this.username().trim().length < 4 || this.username().trim().length > 30) {
+      this.notification.warning('登录账号长度需为4-30位');
       return;
     }
     if (!this.nickname().trim()) {
