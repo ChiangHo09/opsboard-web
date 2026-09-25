@@ -394,7 +394,6 @@ export class VersionLogTabComponent implements AfterViewInit {
           this.detailRef = undefined;
         });
         this.detailRef.instance.saved.subscribe(() => {
-          this.closeDetail();
           this.loadData();
         });
         this.detailRef.instance.closed.subscribe(() => this.closeDetail());
