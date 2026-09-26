@@ -54,9 +54,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
         (clrDgRefresh)="onRefresh($event)"
       >
         @for (col of columns(); track col.id) {
-          <clr-dg-column
-            [style.width]="col.width ?? 'auto'"
-            [style.flex]="col.width ? '0 0 ' + col.width : '1 1 0'">
+          <clr-dg-column [style.width]="col.width ?? 'auto'" [style.flex]="colFlex(col)">
             <app-tooltip-cell>{{ col.label }}</app-tooltip-cell>
           </clr-dg-column>
         }
@@ -70,9 +68,7 @@ export type SelectionType = 'single' | 'multi' | 'none';
           class="clickable-row"
         >
           @for (col of columns(); track col.id) {
-            <clr-dg-cell
-              [style.width]="col.width ?? 'auto'"
-              [style.flex]="col.width ? '0 0 ' + col.width : '1 1 0'">
+            <clr-dg-cell [style.width]="col.width ?? 'auto'" [style.flex]="colFlex(col)">
               <app-tooltip-cell>
                 @if (col.template) {
                   <ng-container
@@ -191,6 +187,23 @@ export type SelectionType = 'single' | 'multi' | 'none';
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
+      }
+      /* Clarity 内部行/表头容器的宽度必须由外层约束决定：否则列的百分比 flex-basis 会与内容宽度互相撑开，导致列宽超出容器、末列溢出 */
+      :host ::ng-deep .datagrid-table,
+      :host ::ng-deep .datagrid-header,
+      :host ::ng-deep .datagrid-rows,
+      :host ::ng-deep .datagrid-row-master,
+      :host ::ng-deep .datagrid-row-scrollable {
+        min-width: 0 !important;
+      }
+      :host ::ng-deep .datagrid-table,
+      :host ::ng-deep .datagrid-header,
+      :host ::ng-deep .datagrid-rows {
+        width: 100% !important;
+      }
+      :host ::ng-deep .datagrid-row-master,
+      :host ::ng-deep .datagrid-row-scrollable {
+        flex: 1 1 0 !important;
       }
       .loading-overlay {
         position: absolute;
@@ -315,6 +328,22 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   readonly multiSelected = input<T[]>([]);
 
   readonly lastPage = computed(() => Math.max(1, Math.ceil(this.totalItems() / this.rowsPerPage())));
+
+  /**
+   * 百分比列宽以 flex-basis 百分比占位并允许收缩（flex-shrink: 1），避免内边距叠加后总宽超出容器导致末列溢出；
+   * 非百分比宽度（如 px）保持固定 basis 不可伸缩。
+   */
+  colFlex(col: DataGridColumn<T>): string {
+    if (!col.width) {
+      return '1 1 0';
+    }
+    const w = col.width.trim();
+    if (w.endsWith('%')) {
+      const pct = parseFloat(w);
+      return Number.isFinite(pct) && pct > 0 ? `0 1 ${w}` : '1 1 0';
+    }
+    return `0 0 ${w}`;
+  }
 
   readonly pageChange = output<number>();
   readonly rowsPerPageChange = output<number>();

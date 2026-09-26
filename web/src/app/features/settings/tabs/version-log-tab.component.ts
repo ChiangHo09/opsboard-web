@@ -330,10 +330,6 @@ interface DetailInstanceShape {
     <ng-template #buildDateTpl let-row>
       <span>{{ row.buildDate | goNullTime }}</span>
     </ng-template>
-
-    <ng-template #createdAtTpl let-row>
-      <span>{{ row.createdAt | goNullTime }}</span>
-    </ng-template>
   `,
 })
 export class VersionLogTabComponent implements AfterViewInit {
@@ -345,7 +341,6 @@ export class VersionLogTabComponent implements AfterViewInit {
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
   @ViewChild('logContentTpl', { static: true }) logContentTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
   @ViewChild('buildDateTpl', { static: true }) buildDateTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
-  @ViewChild('createdAtTpl', { static: true }) createdAtTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
 
   readonly rows = signal<VersionLogRowWithId[]>([]);
   readonly totalItems = signal(0);
@@ -520,8 +515,7 @@ export class VersionLogTabComponent implements AfterViewInit {
     this.columns = [
       { id: 'version', label: '版本号', field: 'version', width: '20%' },
       { id: 'buildDate', label: '构建日期', template: this.buildDateTpl, width: '20%' },
-      { id: 'logContent', label: '日志', template: this.logContentTpl, width: '30%' },
-      { id: 'createdAt', label: '记录时间', template: this.createdAtTpl, width: '30%' },
+      { id: 'logContent', label: '日志', template: this.logContentTpl, width: '60%' },
     ];
   }
 }
