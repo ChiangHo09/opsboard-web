@@ -42,6 +42,7 @@ type SysCodeRowView = Omit<SysCodeRow, 'id'> & { id: string };
       [DetailContentComponent]="DetailContentType"
       [initialSearchParams]="initialParams"
       [canAdd]="hasPermission(PERMISSIONS.SETTINGS_SYSCODE)"
+      [detailForNew]="true"
       [canDelete]="hasPermission(PERMISSIONS.SETTINGS_SYSCODE)"
       [canViewDetail]="hasPermission(PERMISSIONS.SETTINGS_SYSCODE)"
       [canExport]="false"

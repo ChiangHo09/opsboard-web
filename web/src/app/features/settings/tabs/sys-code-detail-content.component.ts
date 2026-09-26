@@ -8,11 +8,10 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ClrInputModule } from '@clr/angular/forms/input';
-import { ClrSelectModule } from '@clr/angular/forms/select';
-import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrFormsModule } from '@clr/angular/forms';
+import { ClrTextareaModule } from '@clr/angular/forms/textarea';
+import { CustomSelectComponent } from '../../../shared/components/custom-select.component';
+import { DetailInputComponent } from '../../../shared/components/detail-input.component';
 import { SysCodeApiService, SysCodeRow } from '../sys-code-api.service';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { UnsavedChangesModalComponent } from '../../../shared/components/unsaved-changes-modal.component';
@@ -21,25 +20,72 @@ import { DETAIL_FORM_STYLES } from '../../../shared/styles/detail-form-styles';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PERMISSIONS } from '../../../core/auth/permissions';
 
+interface SysCodeFormSnapshot {
+  codeType: string;
+  codeTypeName: string;
+  codeLabel: string;
+  codeValue: string;
+  sort: number;
+  status: string;
+  remark: string;
+}
+
 @Component({
   selector: 'app-sys-code-detail-content',
   standalone: true,
-  imports: [FormsModule, ClrInputModule, ClrSelectModule, ClrTextareaModule, ClrFormsModule, UnsavedChangesModalComponent],
+  imports: [ClrFormsModule, ClrTextareaModule, CustomSelectComponent, DetailInputComponent, UnsavedChangesModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     DETAIL_FORM_STYLES,
     `
       .type-suggestions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+      .form-grid {
+        grid-template-rows: auto auto auto minmax(0, 1fr);
+        flex: 1;
+        min-height: 0;
+      }
+      .remark-row {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      ::ng-deep .remark-row clr-textarea-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      ::ng-deep .remark-row .clr-control-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      ::ng-deep .remark-row .clr-textarea-wrapper {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+      ::ng-deep .remark-row textarea {
+        flex: 1;
+        width: 100%;
+        min-height: 6rem;
+        resize: none;
+      }
     `
   ],
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
       <div class="form-grid">
         <div class="full-width">
-          <clr-input-container>
-            <label>代码类别 <span class="required">*</span></label>
-            <input clrInput [(ngModel)]="formData.codeType" [disabled]="!isEditing()" (ngModelChange)="onCodeTypeChange()" placeholder="输入或选择类别" />
-          </clr-input-container>
+          <app-detail-input
+            label="代码类别"
+            [required]="true"
+            placeholder="输入或选择类别"
+            [isEditing]="isEditing()"
+            [value]="codeType()"
+            (valueChange)="onCodeTypeInput($event)"
+          />
           @if (distinctTypes().length > 0) {
             <div class="type-suggestions">
               @for (t of filteredTypes(); track t) {
@@ -49,48 +95,58 @@ import { PERMISSIONS } from '../../../core/auth/permissions';
           }
         </div>
 
-        <div>
-          <clr-input-container>
-            <label>模块类别名称</label>
-            <input clrInput [(ngModel)]="formData.codeTypeName" [disabled]="!isEditing()" />
-          </clr-input-container>
+        <app-detail-input
+          label="模块类别名称"
+          [isEditing]="isEditing()"
+          [value]="codeTypeName()"
+          (valueChange)="codeTypeName.set($event)"
+        />
+
+        <app-detail-input
+          label="显示标签"
+          [required]="true"
+          [isEditing]="isEditing()"
+          [value]="codeLabel()"
+          (valueChange)="codeLabel.set($event)"
+        />
+
+        <div class="three-col-row">
+          <app-detail-input
+            label="存储键值"
+            [required]="true"
+            [isEditing]="isEditing()"
+            [value]="codeValue()"
+            (valueChange)="codeValue.set($event)"
+          />
+
+          <app-detail-input
+            label="层级排序"
+            type="number"
+            [isEditing]="isEditing()"
+            [value]="sort()"
+            (valueChange)="onSortInput($event)"
+          />
+
+          <div class="clr-form-control custom-field">
+            <label class="clr-control-label">状态</label>
+            <div class="clr-control-container">
+              <app-custom-select
+                [options]="statusOptions"
+                valueKey="value"
+                labelKey="label"
+                [value]="status()"
+                (valueChange)="status.set($event)"
+                [disabled]="!isEditing()"
+                placeholder="请选择状态"
+              ></app-custom-select>
+            </div>
+          </div>
         </div>
 
-        <div>
-          <clr-input-container>
-            <label>显示标签 <span class="required">*</span></label>
-            <input clrInput [(ngModel)]="formData.codeLabel" [disabled]="!isEditing()" required />
-          </clr-input-container>
-        </div>
-
-        <div>
-          <clr-input-container>
-            <label>存储键值 <span class="required">*</span></label>
-            <input clrInput [(ngModel)]="formData.codeValue" [disabled]="!isEditing()" required />
-          </clr-input-container>
-        </div>
-
-        <div>
-          <clr-input-container>
-            <label>层级排序</label>
-            <input clrInput type="number" [(ngModel)]="formData.sort" [disabled]="!isEditing()" />
-          </clr-input-container>
-        </div>
-
-        <div>
-          <clr-select-container>
-            <label>状态</label>
-            <select clrSelect [(ngModel)]="formData.status" [disabled]="!isEditing()">
-              <option [ngValue]="'1'">启用</option>
-              <option [ngValue]="'0'">停用</option>
-            </select>
-          </clr-select-container>
-        </div>
-
-        <div class="full-width">
+        <div class="full-width remark-row">
           <clr-textarea-container>
             <label>备注说明</label>
-            <textarea clrTextarea [(ngModel)]="formData.remark" [disabled]="!isEditing()"></textarea>
+            <textarea clrTextarea [value]="remark()" [disabled]="!isEditing()" (input)="onRemarkInput($event)"></textarea>
           </clr-textarea-container>
         </div>
       </div>
@@ -121,21 +177,24 @@ export class SysCodeDetailContentComponent {
   readonly showUnsavedConfirm = signal(false);
   private readonly pendingClose = signal(false);
 
-  readonly formData = {
-    codeType: '',
-    codeTypeName: '',
-    codeLabel: '',
-    codeValue: '',
-    sort: 0,
-    status: '1',
-    remark: '',
-    version: undefined as number | undefined,
-  };
+  readonly codeType = signal('');
+  readonly codeTypeName = signal('');
+  readonly codeLabel = signal('');
+  readonly codeValue = signal('');
+  readonly sort = signal(0);
+  readonly status = signal('1');
+  readonly remark = signal('');
+  readonly version = signal<number | undefined>(undefined);
 
-  private originalData = { ...this.formData };
+  readonly statusOptions = [
+    { value: '1', label: '启用' },
+    { value: '0', label: '停用' },
+  ];
+
+  private readonly original = signal<SysCodeFormSnapshot | null>(null);
 
   readonly filteredTypes = computed(() => {
-    const typed = this.formData.codeType.toLowerCase();
+    const typed = this.codeType().toLowerCase();
     if (!typed) return this.distinctTypes();
     return this.distinctTypes().filter((t) => t.toLowerCase().includes(typed));
   });
@@ -145,35 +204,50 @@ export class SysCodeDetailContentComponent {
   readonly isNew = computed(() => !this.source());
   readonly canEdit = computed(() => this.isNew() || this.auth.hasPermission(PERMISSIONS.SETTINGS_SYSCODE));
 
-  private loaded = false;
+  private readonly hasChanges = computed(() => {
+    const orig = this.original();
+    return (
+      this.codeType() !== (orig?.codeType ?? '') ||
+      this.codeTypeName() !== (orig?.codeTypeName ?? '') ||
+      this.codeLabel() !== (orig?.codeLabel ?? '') ||
+      this.codeValue() !== (orig?.codeValue ?? '') ||
+      this.sort() !== (orig?.sort ?? 0) ||
+      this.status() !== (orig?.status ?? '1') ||
+      this.remark() !== (orig?.remark ?? '')
+    );
+  });
 
   constructor() {
     effect(() => {
-      const row = this.source();
-      if (row && !this.loaded) {
-        this.loaded = true;
-        this.initFormData(row);
-        this.isEditing.set(false);
-      } else if (!row && !this.loaded) {
-        // 新建模式：空表单直接进入编辑态
-        this.loaded = true;
-        this.isEditing.set(true);
-      }
+      this.syncFrom(this.source());
     });
 
     this.loadDistinctTypes();
   }
 
-  private initFormData(row: SysCodeRow) {
-    this.formData.codeType = row.codeType;
-    this.formData.codeTypeName = row.codeTypeName;
-    this.formData.codeLabel = row.codeLabel;
-    this.formData.codeValue = row.codeValue;
-    this.formData.sort = row.sort;
-    this.formData.status = row.status;
-    this.formData.remark = row.remark;
-    this.formData.version = row.version;
-    this.originalData = { ...this.formData };
+  private syncFrom(row: SysCodeRow | null): void {
+    this.isEditing.set(!row);
+    this.codeType.set(row?.codeType ?? '');
+    this.codeTypeName.set(row?.codeTypeName ?? '');
+    this.codeLabel.set(row?.codeLabel ?? '');
+    this.codeValue.set(row?.codeValue ?? '');
+    this.sort.set(row?.sort ?? 0);
+    this.status.set(row?.status ?? '1');
+    this.remark.set(row?.remark ?? '');
+    this.version.set(row?.version);
+    this.original.set(
+      row
+        ? {
+            codeType: row.codeType,
+            codeTypeName: row.codeTypeName,
+            codeLabel: row.codeLabel,
+            codeValue: row.codeValue,
+            sort: row.sort,
+            status: row.status,
+            remark: row.remark,
+          }
+        : null
+    );
   }
 
   private loadDistinctTypes(): void {
@@ -182,31 +256,34 @@ export class SysCodeDetailContentComponent {
     }).catch(() => {});
   }
 
+  onCodeTypeInput(value: string): void {
+    this.codeType.set(value);
+    this.onCodeTypeChange();
+  }
+
   onCodeTypeChange(): void {
-    const codeType = this.formData.codeType;
+    const codeType = this.codeType();
     if (!codeType || !this.isEditing()) return;
     this.sysCodeApi.getMaxSort(codeType).then((maxSort) => {
-      this.formData.sort = maxSort + 1;
+      this.sort.set(maxSort + 1);
     }).catch(() => {});
   }
 
   selectType(type: string): void {
-    this.formData.codeType = type;
+    this.codeType.set(type);
     this.onCodeTypeChange();
+  }
+
+  onSortInput(value: string): void {
+    this.sort.set(Number(value) || 0);
+  }
+
+  onRemarkInput(event: Event): void {
+    this.remark.set((event.target as HTMLTextAreaElement).value);
   }
 
   onEdit(): void {
     if (this.canEdit()) this.isEditing.set(true);
-  }
-
-  private hasChanges(): boolean {
-    return this.formData.codeType !== this.originalData.codeType ||
-      this.formData.codeTypeName !== this.originalData.codeTypeName ||
-      this.formData.codeLabel !== this.originalData.codeLabel ||
-      this.formData.codeValue !== this.originalData.codeValue ||
-      this.formData.sort !== this.originalData.sort ||
-      this.formData.status !== this.originalData.status ||
-      this.formData.remark !== this.originalData.remark;
   }
 
   onCancel(): void {
@@ -240,21 +317,29 @@ export class SysCodeDetailContentComponent {
     }
     const row = this.source();
     if (row) {
-      this.initFormData(row);
-      this.isEditing.set(false);
+      this.syncFrom(row);
     } else {
       this.closed.emit();
     }
   }
 
   onSave(): void {
-    if (!this.formData.codeType || !this.formData.codeLabel || !this.formData.codeValue) {
+    if (!this.codeType() || !this.codeLabel() || !this.codeValue()) {
       this.notification.warning('请填写完整：代码类别、显示标签、存储键值');
       return;
     }
 
     const row = this.source();
-    const payload = { ...this.formData };
+    const payload: Partial<SysCodeRow> = {
+      codeType: this.codeType(),
+      codeTypeName: this.codeTypeName(),
+      codeLabel: this.codeLabel(),
+      codeValue: this.codeValue(),
+      sort: this.sort(),
+      status: this.status(),
+      remark: this.remark(),
+      version: this.version(),
+    };
     this.isSaving.set(true);
 
     const req = row?.id
@@ -262,17 +347,26 @@ export class SysCodeDetailContentComponent {
       : this.sysCodeApi.create(payload);
 
     req
-      .then((result) => {
+      .then((result: SysCodeRow) => {
         this.notification.success(row?.id ? '更新成功' : '创建成功');
-        if (this.isNew() && result) {
-          this.savedItem.set(result as SysCodeRow);
-        } else if (row) {
-          this.savedItem.set({
-            ...row,
-            ...this.formData,
-          });
-        }
-        this.originalData = { ...this.formData };
+        const version = result?.version ?? this.version();
+        const savedRow: SysCodeRow = {
+          id: row?.id ? row.id : result?.id ?? 0,
+          codeType: this.codeType(),
+          codeTypeName: this.codeTypeName(),
+          codeLabel: this.codeLabel(),
+          codeValue: this.codeValue(),
+          sort: this.sort(),
+          cssClass: result?.cssClass || row?.cssClass || '',
+          listClass: result?.listClass || row?.listClass || '',
+          status: this.status(),
+          remark: this.remark(),
+          createdAt: result?.createdAt || row?.createdAt || '',
+          updatedAt: result?.updatedAt || row?.updatedAt || '',
+          version,
+        };
+        this.savedItem.set(savedRow);
+        this.version.set(version);
         this.isEditing.set(false);
         this.saved.emit();
       })
