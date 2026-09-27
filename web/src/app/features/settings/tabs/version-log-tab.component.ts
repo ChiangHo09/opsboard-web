@@ -93,12 +93,17 @@ interface DetailInstanceShape {
         font-size: 0.75rem;
         font-weight: 500;
         text-transform: uppercase;
+        line-height: 1.667;
       }
       .stat-value {
         font-family: var(--app-font-mono);
-        font-size: 1.5rem;
+        font-size: var(--app-h3-font-size, 1.25rem);
         font-weight: 600;
         color: var(--cds-global-color-gray-900, #000000);
+        line-height: 1.4;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .search-panel-overlay {
         position: fixed;

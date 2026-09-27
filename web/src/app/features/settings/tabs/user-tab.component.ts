@@ -339,8 +339,8 @@ export class UserTabComponent {
     { id: 'userId', label: 'UUID', field: 'userId', width: '28%' },
     { id: 'username', label: '登录账号', field: 'username', width: '14%' },
     { id: 'nickname', label: '显示名称', field: 'nickname', width: '14%' },
-    { id: 'role', label: '角色权限', field: 'role', width: '12%' },
-    { id: 'createdAt', label: '创建时间', field: 'createdAt', width: '14%' },
+    { id: 'role', label: '角色权限', field: 'role', width: '24%' },
+    { id: 'createdAt', label: '创建时间', field: 'createdAt', width: '20%' },
   ];
 
   constructor() {

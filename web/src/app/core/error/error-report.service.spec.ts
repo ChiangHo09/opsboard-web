@@ -28,11 +28,47 @@ describe('ErrorReportService', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('fetch 失败时静默处理，不抛出也不提示', async () => {
-    fetchMock.mockImplementation(() => Promise.reject(new Error('network down')));
-    expect(() => service.report({ level: 'error', message: 'silent-failure-case' })).not.toThrow();
+  it('fetch 失败时不抛出、入待重发队列并 warn 提示，成功后冲刷补发', async () => {
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error('network down')));
+    service.report({ level: 'error', message: 'queued-case' });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const stored = sessionStorage.getItem('error-report-queue');
+    expect(stored).not.toBeNull();
+    const queue = JSON.parse(stored!) as Array<{ message: string }>;
+    expect(queue.some((item) => item.message === 'queued-case')).toBe(true);
+
+    fetchMock.mockImplementation(() => Promise.resolve(new Response('{}')));
+    service.report({ level: 'error', message: 'trigger-flush' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const bodies = fetchMock.mock.calls.map((call) => JSON.parse(String((call[1] as RequestInit).body)) as Record<string, unknown>);
+    expect(bodies.some((b) => b['message'] === 'queued-case')).toBe(true);
+    expect(bodies.some((b) => b['message'] === 'trigger-flush')).toBe(true);
+    expect(sessionStorage.getItem('error-report-queue')).toBeNull();
+  });
+
+  it('队列上限 20 条时丢弃最旧，补发失败不二次入队', async () => {
+    for (let i = 0; i < 21; i++) {
+      fetchMock.mockImplementationOnce(() => Promise.reject(new Error('down')));
+      service.report({ level: 'error', message: `overflow-q-${i}` });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    const stored = JSON.parse(sessionStorage.getItem('error-report-queue')!) as Array<{ message: string }>;
+    expect(stored.length).toBe(20);
+    expect(stored.some((item) => item.message === 'overflow-q-0')).toBe(false);
+    expect(stored.some((item) => item.message === 'overflow-q-20')).toBe(true);
+
+    fetchMock.mockReset();
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response('{}')));
+    fetchMock.mockImplementation(() => Promise.reject(new Error('still down')));
+    service.report({ level: 'error', message: 'flush-fail' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1 + 20);
+    expect(sessionStorage.getItem('error-report-queue')).toBeNull();
   });
 
   it('存在 token 时携带 Authorization 头并按契约组装请求体', () => {

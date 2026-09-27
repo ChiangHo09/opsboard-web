@@ -32,6 +32,7 @@ import { AuthService } from './core/auth/auth.service';
 import { GlobalErrorHandler } from './core/error/global-error.handler';
 import { NavigationErrorService } from './core/error/navigation-error.service';
 import { installResourceErrorListener } from './core/error/resource-error.listener';
+import { LoggerService } from './core/logging/logger.service';
 import { authInterceptor } from './core/http/auth.interceptor';
 import { errorInterceptor } from './core/http/error.interceptor';
 import { firstValueFrom } from 'rxjs';
@@ -41,7 +42,6 @@ loadEssentialIconSet();
 loadTechnologyIconSet();
 loadSocialIconSet();
 loadChartIconSet();
-installResourceErrorListener();
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -85,6 +85,8 @@ export const appConfig: ApplicationConfig = {
         currentPage: '当前页',
         totalPages: '总页数',
       });
+      const logger = inject(LoggerService);
+      installResourceErrorListener((msg) => logger.warn(msg));
       const initializer$ = inject(AuthService).initialize();
       return firstValueFrom(initializer$).then(() => void 0);
     })
