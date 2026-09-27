@@ -29,6 +29,7 @@ func GetCustomerList(r *ghttp.Request) {
 		CustomerName:  req.CustomerName,
 		RegionName:    req.RegionName,
 		ContactPerson: req.ContactPerson,
+		Keyword:       req.Keyword,
 	}
 
 	result, err := service.Customer().GetPaginatedCustomers(r.Context(), req.Page, req.PageSize, params)

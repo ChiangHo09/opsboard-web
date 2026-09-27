@@ -63,7 +63,8 @@ export class CustomersPageComponent implements AfterViewInit {
   readonly initialParams: CustomerSearchParams = {
     regionName: '',
     customerName: '',
-    contactPerson: ''
+    contactPerson: '',
+    keyword: ''
   };
 
   columns: DataGridColumn<CustomerRow>[] = [];

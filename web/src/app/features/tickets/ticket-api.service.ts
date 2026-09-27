@@ -67,6 +67,7 @@ export interface TicketSearchParams {
   status: string;
   startTime: string;
   endTime: string;
+  keyword?: string;
 }
 
 function normalizeTarget(raw: BackendTicketTarget): TicketTarget {
@@ -109,6 +110,7 @@ export class TicketApiService {
     if (params.status) query['status'] = params.status;
     if (params.startTime) query['startTime'] = params.startTime;
     if (params.endTime) query['endTime'] = params.endTime;
+    if (params.keyword) query['keyword'] = params.keyword;
 
     return new Promise((resolve, reject) => {
       this.api

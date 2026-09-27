@@ -23,6 +23,7 @@ type GetChangelogListReq struct {
 	StartTime     string `json:"startTime"`
 	EndTime       string `json:"endTime"`
 	UpdateContent string `json:"updateContent"`
+	Keyword       string `json:"keyword"`
 }
 
 type GetChangelogListRes struct {

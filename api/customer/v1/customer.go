@@ -18,6 +18,7 @@ type GetCustomerListReq struct {
 	CustomerName  string `json:"customerName"`
 	RegionName    string `json:"regionName"`
 	ContactPerson string `json:"contactPerson"`
+	Keyword       string `json:"keyword"`
 }
 
 type GetCustomerListRes struct {

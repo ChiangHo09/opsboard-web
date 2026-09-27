@@ -23,6 +23,7 @@ type GetMaintenanceTaskListReq struct {
 	Status    string `json:"status"`
 	StartTime string `json:"startTime"`
 	EndTime   string `json:"endTime"`
+	Keyword   string `json:"keyword"`
 }
 
 // MaintenanceTargetInput 定义创建或更新时的维护目标结构

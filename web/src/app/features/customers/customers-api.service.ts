@@ -64,6 +64,7 @@ export interface CustomerSearchParams {
   regionName: string;
   customerName: string;
   contactPerson: string;
+  keyword?: string;
 }
 
 const adaptCustomer = (r: BackendCustomerRow): CustomerRow => ({
@@ -87,6 +88,7 @@ export class CustomersApiService {
     if (params.regionName) queryParams['regionName'] = params.regionName;
     if (params.customerName) queryParams['customerName'] = params.customerName;
     if (params.contactPerson) queryParams['contactPerson'] = params.contactPerson;
+    if (params.keyword) queryParams['keyword'] = params.keyword;
 
     return new Promise((resolve, reject) => {
       this.api.get<PaginatedResponse<BackendCustomerRow>>('/customers/list', queryParams).pipe(

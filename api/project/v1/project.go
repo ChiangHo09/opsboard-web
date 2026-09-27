@@ -19,6 +19,7 @@ type GetProjectListReq struct {
 	CustomerName   string `json:"customerName"`
 	ProjectName    string `json:"projectName"`
 	DeploymentType string `json:"deploymentType"`
+	Keyword        string `json:"keyword"`
 }
 
 type GetProjectListRes struct {

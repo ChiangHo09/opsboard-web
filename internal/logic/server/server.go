@@ -77,6 +77,11 @@ func (s *sServer) GetPaginatedServers(ctx context.Context, page, pageSize int, p
 		)
 	}
 
+	if params.Keyword != "" {
+		m = m.Where("("+dao.Servers.Columns().ServerName+" LIKE ? OR "+dao.Servers.Columns().Role+" LIKE ? OR "+dao.Servers.Columns().ServerId+" IN (SELECT su."+dao.ServerUsers.Columns().ServerId+" FROM "+dao.ServerUsers.Table()+" su JOIN "+dao.Customers.Table()+" c ON su."+dao.ServerUsers.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId+" WHERE c."+dao.Customers.Columns().CustomerName+" LIKE ?))",
+			"%"+params.Keyword+"%", "%"+params.Keyword+"%", "%"+params.Keyword+"%")
+	}
+
 	count, err := m.Count()
 	if err != nil {
 		return nil, err

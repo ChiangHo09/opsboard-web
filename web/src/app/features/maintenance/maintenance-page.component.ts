@@ -124,7 +124,8 @@ export class MaintenancePageComponent implements AfterViewInit {
     type: '',
     status: '',
     startTime: '',
-    endTime: ''
+    endTime: '',
+    keyword: ''
   };
 
   columns: DataGridColumn<MaintenanceRow>[] = [];

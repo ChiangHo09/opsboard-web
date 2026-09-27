@@ -20,6 +20,7 @@ type GetServerListReq struct {
 	IP           string `json:"ip"`
 	Role         string `json:"role"`
 	Status       string `json:"status"`
+	Keyword      string `json:"keyword"`
 }
 
 type GetServerListRes struct {

@@ -30,6 +30,7 @@ func GetProjectList(r *ghttp.Request) {
 		CustomerName:   req.CustomerName,
 		ProjectName:    req.ProjectName,
 		DeploymentType: req.DeploymentType,
+		Keyword:        req.Keyword,
 	}
 
 	result, err := service.Project().GetPaginatedProjects(r.Context(), req.Page, req.PageSize, params)

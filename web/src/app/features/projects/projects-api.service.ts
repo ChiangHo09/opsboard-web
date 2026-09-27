@@ -61,6 +61,7 @@ export interface ProjectSearchParams {
   customerName: string;
   projectName: string;
   deploymentType: string;
+  keyword?: string;
 }
 
 const adaptProject = (r: BackendProjectRow): ProjectRow => ({
@@ -85,6 +86,7 @@ export class ProjectsApiService {
     if (params.customerName) queryParams['customerName'] = params.customerName;
     if (params.projectName) queryParams['projectName'] = params.projectName;
     if (params.deploymentType) queryParams['deploymentType'] = params.deploymentType;
+    if (params.keyword) queryParams['keyword'] = params.keyword;
 
     return new Promise((resolve, reject) => {
       this.api.get<PaginatedResponse<BackendProjectRow>>('/projects/list', queryParams).pipe(

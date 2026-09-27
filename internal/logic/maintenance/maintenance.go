@@ -56,6 +56,9 @@ func (s *sMaintenance) GetPaginatedMaintenanceTasks(ctx context.Context, page, p
 	if params.Target != "" {
 		m = m.Where(dao.Maintenance.Columns().TaskId+" IN (SELECT "+dao.MaintenanceTargets.Columns().TaskId+" FROM "+dao.MaintenanceTargets.Table()+" mt WHERE mt."+dao.MaintenanceTargets.Columns().TargetName+" LIKE ?)", "%"+params.Target+"%")
 	}
+	if params.Keyword != "" {
+		m = m.Where(dao.Maintenance.Columns().TaskId+" IN (SELECT "+dao.MaintenanceTargets.Columns().TaskId+" FROM "+dao.MaintenanceTargets.Table()+" mt WHERE mt."+dao.MaintenanceTargets.Columns().TargetName+" LIKE ?)", "%"+params.Keyword+"%")
+	}
 
 	count, err := m.Count()
 	if err != nil {

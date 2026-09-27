@@ -18,6 +18,7 @@ type GetTodoListReq struct {
 	CustomerId   uint   `json:"customerId"`
 	CustomerName string `json:"customerName"`
 	Status       string `json:"status"`
+	Keyword      string `json:"keyword"`
 }
 
 type GetTodoListRes struct {

@@ -64,6 +64,7 @@ interface PaginatedResponse<T> {
 export interface TodoSearchParams {
   customerName: string;
   status: string;
+  keyword?: string;
 }
 
 const adaptTodo = (r: BackendTodoRow): TodoRow => ({
@@ -88,6 +89,7 @@ export class TodosApiService {
     const queryParams: Record<string, string> = { page: String(page), pageSize: String(pageSize) };
     if (params.customerName) queryParams['customerName'] = params.customerName;
     if (params.status) queryParams['status'] = params.status;
+    if (params.keyword) queryParams['keyword'] = params.keyword;
 
     return new Promise((resolve, reject) => {
       this.api.get<PaginatedResponse<BackendTodoRow>>('/todos/list', queryParams).pipe(

@@ -34,6 +34,7 @@ func GetChangelogList(r *ghttp.Request) {
 		StartTime:     req.StartTime,
 		EndTime:       req.EndTime,
 		UpdateContent: req.UpdateContent,
+		Keyword:       req.Keyword,
 	}
 
 	result, err := service.Changelog().GetPaginatedChangelogs(r.Context(), req.Page, req.PageSize, searchParams)
@@ -192,6 +193,7 @@ func ExportChangelogs(r *ghttp.Request) {
 		StartTime:     req.StartTime,
 		EndTime:       req.EndTime,
 		UpdateContent: req.UpdateContent,
+		Keyword:       req.Keyword,
 	}
 
 	data, err := service.Excel().ExportChangelogs(r.Context(), searchParams)

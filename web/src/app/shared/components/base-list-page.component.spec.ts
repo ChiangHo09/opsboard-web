@@ -2,6 +2,8 @@ import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { BaseListPageComponent, DataGridColumn } from './base-list-page.component';
 import { ErrorReportService } from '../../core/error/error-report.service';
 import { NotificationService } from '../../core/notify/notification.service';
@@ -35,7 +37,7 @@ class FakeDetailComponent {
 })
 class TestHostComponent {
   readonly columns: DataGridColumn<TestRow>[] = [{ id: 'name', label: '名称', field: 'name' }];
-  readonly initialSearchParams: Record<string, unknown> = {};
+  initialSearchParams: Record<string, unknown> = {};
   readonly DetailContentComponent = FakeDetailComponent;
   fetchPage: (
     page: number,
@@ -99,17 +101,35 @@ describe('BaseListPageComponent 错误兜底与重试', () => {
   interface HostSetup {
     fetchPage?: TestHostComponent['fetchPage'];
     fetchDetail?: (id: string) => Promise<TestRow>;
+    initialSearchParams?: Record<string, unknown>;
+    queryParams?: Record<string, string>;
+  }
+
+  function fakeActivatedRoute(queryParams: Record<string, string>) {
+    const paramMap$ = new BehaviorSubject<ParamMap>(convertToParamMap(queryParams));
+    return {
+      snapshot: { queryParamMap: convertToParamMap(queryParams) },
+      queryParamMap: paramMap$.asObservable(),
+      _paramMap$: paramMap$,
+    };
   }
 
   async function createHost(setup: HostSetup = {}) {
+    const route = fakeActivatedRoute(setup.queryParams ?? {});
+    TestBed.configureTestingModule({
+      providers: [{ provide: ActivatedRoute, useValue: route }],
+    });
     const fixture = TestBed.createComponent(TestHostComponent);
     if (setup.fetchPage) fixture.componentInstance.fetchPage = setup.fetchPage;
     if (setup.fetchDetail) fixture.componentInstance.fetchDetail = setup.fetchDetail;
+    if (setup.initialSearchParams) {
+      fixture.componentInstance.initialSearchParams = setup.initialSearchParams;
+    }
     fixture.detectChanges();
     await fixture.whenStable();
     await flushMicrotasks();
     fixture.detectChanges();
-    return fixture;
+    return { fixture, route };
   }
 
   function listPageOf(fixture: ComponentFixture<TestHostComponent>) {
@@ -136,7 +156,7 @@ describe('BaseListPageComponent 错误兜底与重试', () => {
       { id: '2', name: '测试行B' },
     ];
     const fetchPage = vi.fn(() => Promise.resolve({ data: rows, total: 2 }));
-    const fixture = await createHost({ fetchPage });
+    const { fixture } = await createHost({ fetchPage });
 
     expect(fetchPage).toHaveBeenCalledWith(1, 15, {});
     const listPage = listPageOf(fixture);
@@ -154,7 +174,7 @@ describe('BaseListPageComponent 错误兜底与重试', () => {
       .mockImplementationOnce(() =>
         Promise.resolve({ data: [{ id: '1', name: '恢复行' }], total: 1 })
       );
-    const fixture = await createHost({ fetchPage });
+    const { fixture } = await createHost({ fetchPage });
 
     const fallback = fallbackOf(fixture);
     expect(fallback).not.toBeNull();
@@ -179,7 +199,7 @@ describe('BaseListPageComponent 错误兜底与重试', () => {
       .fn()
       .mockImplementationOnce(() => Promise.reject(new Error('detail-boom')))
       .mockImplementationOnce(() => Promise.resolve({ id: '1', name: '详情行' }));
-    const fixture = await createHost({
+    const { fixture } = await createHost({
       fetchPage: () => Promise.resolve({ data: [{ id: '1', name: '列表行' }], total: 1 }),
       fetchDetail,
     });
@@ -207,5 +227,145 @@ describe('BaseListPageComponent 错误兜底与重试', () => {
     expect(fallbackOf(fixture)).toBeNull();
     expect(fixture.nativeElement.querySelector('.fake-detail')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('详情: 详情行');
+  });
+});
+
+describe('BaseListPageComponent URL q 参数预置搜索', () => {
+  let reportMock: ReturnType<typeof vi.fn>;
+  let errorToastMock: ReturnType<typeof vi.fn>;
+
+  beforeAll(() => {
+    if (typeof globalThis.ResizeObserver === 'undefined') {
+      globalThis.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as unknown as typeof ResizeObserver;
+    }
+    if (typeof globalThis.IntersectionObserver === 'undefined') {
+      globalThis.IntersectionObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+        root = null;
+        rootMargin = '';
+        thresholds = [];
+      } as unknown as typeof IntersectionObserver;
+    }
+  });
+
+  beforeEach(() => {
+    reportMock = vi.fn();
+    errorToastMock = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideNoopAnimations(),
+        { provide: ErrorReportService, useValue: { report: reportMock } },
+        {
+          provide: NotificationService,
+          useValue: {
+            info: vi.fn(),
+            success: vi.fn(),
+            warning: vi.fn(),
+            error: errorToastMock,
+          },
+        },
+      ],
+    });
+  });
+
+  interface HostSetup {
+    fetchPage?: TestHostComponent['fetchPage'];
+    fetchDetail?: (id: string) => Promise<TestRow>;
+    initialSearchParams?: Record<string, unknown>;
+    queryParams?: Record<string, string>;
+  }
+
+  function fakeActivatedRoute(queryParams: Record<string, string>) {
+    const paramMap$ = new BehaviorSubject<ParamMap>(convertToParamMap(queryParams));
+    return {
+      snapshot: { queryParamMap: convertToParamMap(queryParams) },
+      queryParamMap: paramMap$.asObservable(),
+      _paramMap$: paramMap$,
+    };
+  }
+
+  async function createHost(setup: HostSetup = {}) {
+    const route = fakeActivatedRoute(setup.queryParams ?? {});
+    TestBed.configureTestingModule({
+      providers: [{ provide: ActivatedRoute, useValue: route }],
+    });
+    const fixture = TestBed.createComponent(TestHostComponent);
+    if (setup.fetchPage) fixture.componentInstance.fetchPage = setup.fetchPage;
+    if (setup.fetchDetail) fixture.componentInstance.fetchDetail = setup.fetchDetail;
+    if (setup.initialSearchParams) {
+      fixture.componentInstance.initialSearchParams = setup.initialSearchParams;
+    }
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await flushMicrotasks();
+    fixture.detectChanges();
+    return { fixture, route };
+  }
+
+  function listPageOf(fixture: ComponentFixture<TestHostComponent>) {
+    return fixture.debugElement.query(By.directive(BaseListPageComponent))
+      .componentInstance as BaseListPageComponent<TestRow, Record<string, unknown>>;
+  }
+
+  it('带 q 参数且 initialSearchParams 含 keyword 时，首次请求即携带 keyword', async () => {
+    const fetchPage = vi.fn(() => Promise.resolve({ data: [], total: 0 }));
+    await createHost({
+      fetchPage,
+      initialSearchParams: { keyword: '', status: '' },
+      queryParams: { q: '张三' },
+    });
+
+    expect(fetchPage).toHaveBeenCalledWith(1, 15, { keyword: '张三', status: '' });
+  });
+
+  it('带 q 参数但 initialSearchParams 不含 keyword 时，不注入 keyword', async () => {
+    const fetchPage = vi.fn(() => Promise.resolve({ data: [], total: 0 }));
+    await createHost({
+      fetchPage,
+      initialSearchParams: { status: '' },
+      queryParams: { q: '张三' },
+    });
+
+    expect(fetchPage).toHaveBeenCalledWith(1, 15, { status: '' });
+  });
+
+  it('无 q 参数时行为与之前一致，不注入 keyword', async () => {
+    const fetchPage = vi.fn(() => Promise.resolve({ data: [], total: 0 }));
+    await createHost({
+      fetchPage,
+      initialSearchParams: { keyword: '', status: '' },
+    });
+
+    expect(fetchPage).toHaveBeenCalledWith(1, 15, { keyword: '', status: '' });
+  });
+
+  it('resetSearch 清除 q 参数并恢复初始搜索参数', async () => {
+    const replaceStateSpy = vi.spyOn(window.history, 'replaceState');
+    const fetchPage = vi.fn(() => Promise.resolve({ data: [], total: 0 }));
+    const { fixture } = await createHost({
+      fetchPage,
+      initialSearchParams: { keyword: '', status: '' },
+      queryParams: { q: '张三' },
+    });
+
+    expect(fetchPage).toHaveBeenCalledWith(1, 15, { keyword: '张三', status: '' });
+
+    const listPage = listPageOf(fixture);
+    listPage.resetSearch();
+    await flushMicrotasks();
+
+    expect(replaceStateSpy).toHaveBeenCalledWith(null, '', window.location.pathname);
+    expect(fetchPage).toHaveBeenCalledWith(1, 15, { keyword: '', status: '' });
+
+    replaceStateSpy.mockRestore();
   });
 });

@@ -49,6 +49,10 @@ func (s *sProject) GetPaginatedProjects(ctx context.Context, page, pageSize int,
 	if params.DeploymentType != "" {
 		m = m.Where("p."+dao.Projects.Columns().DeploymentType, params.DeploymentType)
 	}
+	if params.Keyword != "" {
+		m = m.Where("(p."+dao.Projects.Columns().ProjectName+" LIKE ? OR c."+dao.Customers.Columns().CustomerName+" LIKE ?)",
+			"%"+params.Keyword+"%", "%"+params.Keyword+"%")
+	}
 
 	count, err := m.Count()
 	if err != nil {

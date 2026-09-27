@@ -71,7 +71,7 @@ export class ServersPageComponent implements AfterViewInit {
 
   readonly SearchFormType = ServersSearchFormComponent;
   readonly DetailType = ServerDetailContentComponent;
-  readonly initialParams: ServerSearchParams = { customerName: '', serverName: '', ip: '', role: '', status: '' };
+  readonly initialParams: ServerSearchParams = { customerName: '', serverName: '', ip: '', role: '', status: '', keyword: '' };
   private statusMap = new Map<string, SysCodeRow>();
   private roleMap = new Map<string, SysCodeRow>();
 

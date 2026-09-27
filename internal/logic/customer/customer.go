@@ -59,6 +59,10 @@ func (s *sCustomer) GetPaginatedCustomers(ctx context.Context, page, pageSize in
 	if params.ContactPerson != "" {
 		m = m.WhereLike("c."+dao.Customers.Columns().ContactPerson, "%"+params.ContactPerson+"%")
 	}
+	if params.Keyword != "" {
+		m = m.Where("(c."+dao.Customers.Columns().CustomerName+" LIKE ? OR r."+dao.Regions.Columns().RegionName+" LIKE ? OR c."+dao.Customers.Columns().ContactPerson+" LIKE ?)",
+			"%"+params.Keyword+"%", "%"+params.Keyword+"%", "%"+params.Keyword+"%")
+	}
 
 	count, err := m.Count()
 	if err != nil {

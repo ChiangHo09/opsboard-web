@@ -109,7 +109,8 @@ export class TodosPageComponent implements AfterViewInit {
 
   readonly initialParams: TodoSearchParams = {
     customerName: '',
-    status: ''
+    status: '',
+    keyword: ''
   };
 
   columns: DataGridColumn<TodoRow>[] = [];

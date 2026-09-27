@@ -151,6 +151,7 @@ export interface ServerSearchParams {
   ip: string;
   role: string;
   status: string;
+  keyword?: string;
 }
 
 const adaptUnitValue = (value?: BackendUnitValue, fallbackValue: number | string = '', fallbackUnit: 'GB' | 'TB' = 'GB'): UnitValue => ({
@@ -219,6 +220,7 @@ export class ServersApiService {
     if (params.ip) queryParams['ip'] = params.ip;
     if (params.role) queryParams['role'] = params.role;
     if (params.status) queryParams['status'] = params.status;
+    if (params.keyword) queryParams['keyword'] = params.keyword;
 
     return new Promise((resolve, reject) => {
       this.api.get<PaginatedResponse<BackendServerRow>>('/servers/list', queryParams).pipe(

@@ -31,6 +31,7 @@ func GetMaintenanceTaskList(r *ghttp.Request) {
 		Status:    req.Status,
 		StartTime: req.StartTime,
 		EndTime:   req.EndTime,
+		Keyword:   req.Keyword,
 	}
 
 	result, err := service.Maintenance().GetPaginatedMaintenanceTasks(r.Context(), req.Page, req.PageSize, params)
@@ -156,6 +157,7 @@ func ExportMaintenanceTasks(r *ghttp.Request) {
 		Status:    req.Status,
 		StartTime: req.StartTime,
 		EndTime:   req.EndTime,
+		Keyword:   req.Keyword,
 	}
 
 	data, err := service.Excel().ExportMaintenanceTasks(r.Context(), params)

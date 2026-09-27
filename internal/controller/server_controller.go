@@ -32,6 +32,7 @@ func GetServerList(r *ghttp.Request) {
 		IP:           req.IP,
 		Role:         req.Role,
 		Status:       req.Status,
+		Keyword:      req.Keyword,
 	}
 
 	result, err := service.Server().GetPaginatedServers(r.Context(), req.Page, req.PageSize, params)
@@ -238,6 +239,7 @@ func ExportServers(r *ghttp.Request) {
 		IP:           req.IP,
 		Role:         req.Role,
 		Status:       req.Status,
+		Keyword:      req.Keyword,
 	}
 
 	data, err := service.Excel().ExportServers(r.Context(), params)

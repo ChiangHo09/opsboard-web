@@ -75,7 +75,7 @@ export class ProjectsPageComponent implements AfterViewInit {
   readonly rowActionsTpl = viewChild<TemplateRef<{ $implicit: ProjectRow }>>('actionsTpl');
   @ViewChild('deploymentTypeTpl', { static: true }) deploymentTypeTpl!: TemplateRef<{ $implicit: ProjectRow }>;
 
-  readonly initialParams: ProjectSearchParams = { customerName: '', projectName: '', deploymentType: '' };
+  readonly initialParams: ProjectSearchParams = { customerName: '', projectName: '', deploymentType: '', keyword: '' };
 
   columns: DataGridColumn<ProjectRow>[] = [];
 

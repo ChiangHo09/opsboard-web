@@ -62,6 +62,7 @@ type ProjectSearchParams struct {
 	ProjectName    string `json:"projectName"`
 	CustomerName   string `json:"customerName"`
 	DeploymentType string `json:"deploymentType"`
+	Keyword        string `json:"keyword"`
 }
 
 // PaginatedProjectsResult 封装分页返回的项目列表结果集
@@ -77,6 +78,7 @@ type CustomerSearchParams struct {
 	CustomerName  string `json:"customerName"`
 	RegionName    string `json:"regionName"`
 	ContactPerson string `json:"contactPerson"`
+	Keyword       string `json:"keyword"`
 }
 
 // PaginatedCustomersResult 封装分页返回的客户列表结果集
@@ -92,6 +94,7 @@ type TodoSearchParams struct {
 	CustomerId   uint   `json:"customerId"`
 	CustomerName string `json:"customerName"`
 	Status       string `json:"status"`
+	Keyword      string `json:"keyword"`
 }
 
 // PaginatedTodosResult 封装分页返回的待办事项列表结果集
@@ -109,6 +112,7 @@ type ServerSearchParams struct {
 	Role         string `json:"role"`
 	CustomerName string `json:"customerName"`
 	Status       string `json:"status"`
+	Keyword      string `json:"keyword"`
 }
 
 // PaginatedServersResult 封装服务器分页查询的返回值结构
@@ -128,6 +132,7 @@ type ChangelogSearchParams struct {
 	StartTime     string `json:"startTime"`
 	EndTime       string `json:"endTime"`
 	UpdateContent string `json:"updateContent"`
+	Keyword       string `json:"keyword"`
 }
 
 // ChangelogWithCustomer 封装了包含客户关联信息的变更日志结果对象
@@ -167,6 +172,7 @@ type MaintenanceSearchParams struct {
 	StartTime string `json:"startTime"`
 	EndTime   string `json:"endTime"`
 	Target    string `json:"target"`
+	Keyword   string `json:"keyword"`
 }
 
 // PaginatedMaintenanceTasksResult 封装维护工单的分页返回值
@@ -184,6 +190,7 @@ type TicketSearchParams struct {
 	Status       string `json:"status"`
 	StartTime    string `json:"startTime"`
 	EndTime      string `json:"endTime"`
+	Keyword      string `json:"keyword"`
 }
 
 // PaginatedTicketsResult 封装支持工单分页结果模型

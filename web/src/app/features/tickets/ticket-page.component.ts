@@ -129,7 +129,8 @@ export class TicketPageComponent implements AfterViewInit {
     ticketType: '',
     status: '',
     startTime: '',
-    endTime: ''
+    endTime: '',
+    keyword: ''
   };
 
   columns: DataGridColumn<TicketRow>[] = [];

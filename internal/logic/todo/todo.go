@@ -43,6 +43,9 @@ func (s *sTodo) GetPaginatedTodos(ctx context.Context, page, pageSize int, param
 	if params.CustomerName != "" {
 		m = m.WhereLike("c."+dao.Customers.Columns().CustomerName, "%"+params.CustomerName+"%")
 	}
+	if params.Keyword != "" {
+		m = m.WhereLike("c."+dao.Customers.Columns().CustomerName, "%"+params.Keyword+"%")
+	}
 	if params.Status != "" {
 		m = m.Where("t."+dao.Todos.Columns().Status, params.Status)
 	}

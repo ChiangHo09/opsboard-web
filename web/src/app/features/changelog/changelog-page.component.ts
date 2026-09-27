@@ -154,7 +154,8 @@ export class ChangelogPageComponent implements AfterViewInit {
     status: '',
     startTime: '',
     endTime: '',
-    updateContent: ''
+    updateContent: '',
+    keyword: ''
   };
 
   columns: DataGridColumn<ChangelogRow>[] = [];

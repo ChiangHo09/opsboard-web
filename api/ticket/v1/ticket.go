@@ -20,6 +20,7 @@ type GetTicketListReq struct {
 	Status       string `json:"status"`
 	StartTime    string `json:"startTime"`
 	EndTime      string `json:"endTime"`
+	Keyword      string `json:"keyword"`
 }
 
 type GetTicketListRes struct {

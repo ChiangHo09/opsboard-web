@@ -32,6 +32,16 @@ describe('AppShellComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('router-outlet')).not.toBeNull();
   });
 
+  it('搜索入口以 kbd 渲染平台对应的快捷键提示', async () => {
+    const fixture = TestBed.createComponent(AppShellComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const hint = (fixture.nativeElement as HTMLElement).querySelector('kbd.search-trigger-hint');
+    expect(hint).not.toBeNull();
+    expect(hint!.textContent?.trim()).toMatch(/^(Command|Ctrl)\s{2}K$/);
+  });
+
   it('导航失败时内容区渲染区域兜底，点击「重试」清空错误态并重新导航', async () => {
     vi.spyOn(TestBed.inject(ErrorReportService), 'report').mockImplementation(() => {});
     const navError = TestBed.inject(NavigationErrorService);

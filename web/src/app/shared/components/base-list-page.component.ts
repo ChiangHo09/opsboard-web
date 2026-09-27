@@ -16,6 +16,7 @@ import {
   viewChild,
   ViewContainerRef
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 import { ClrModalModule } from '@clr/angular/modal';
@@ -459,6 +460,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   private readonly notification = inject(NotificationService);
   private readonly appRef = inject(ApplicationRef);
   private readonly injector = inject(Injector);
+  private readonly route = inject(ActivatedRoute);
+  private queryKeyword: string | null = this.route.snapshot.queryParamMap.get('q');
   private searchFormRef?: ComponentRef<unknown>;
   private detailRef?: ComponentRef<unknown>;
   detailVersion = 0;
@@ -474,7 +477,28 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   constructor() {
     effect(() => {
       const params = this.initialSearchParams();
-      this.searchParams.set(params);
+      if (this.queryKeyword && Object.prototype.hasOwnProperty.call(params, 'keyword')) {
+        this.searchParams.set({ ...params, keyword: this.queryKeyword });
+      } else {
+        this.searchParams.set(params);
+      }
+    });
+
+    let initialQueryEmission = true;
+    this.route.queryParamMap.subscribe((map) => {
+      if (initialQueryEmission) {
+        initialQueryEmission = false;
+        return;
+      }
+      const q = map.get('q');
+      if (!q || q === this.queryKeyword) return;
+      this.queryKeyword = q;
+      const params = this.initialSearchParams();
+      if (Object.prototype.hasOwnProperty.call(params, 'keyword')) {
+        this.searchParams.set({ ...params, keyword: q });
+        this.page.set(1);
+        this.loadData();
+      }
     });
 
     let detailSub: Subscription | null = null;
@@ -672,6 +696,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   }
 
   resetSearch(): void {
+    this.queryKeyword = null;
+    window.history.replaceState(null, '', window.location.pathname);
     this.searchParams.set(this.initialSearchParams());
     this.page.set(1);
     this.loadData();

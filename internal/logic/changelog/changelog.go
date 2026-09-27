@@ -38,9 +38,11 @@ func (s *sChangelog) GetPaginatedChangelogs(ctx context.Context, page, pageSize 
 		if searchParams.ID != "" {
 			modelDao = modelDao.Where(dao.Changelogs.Table()+"."+dao.Changelogs.Columns().LogId, searchParams.ID)
 		}
+		if searchParams.CustomerName != "" || searchParams.Keyword != "" {
+			modelDao = modelDao.LeftJoin(dao.Customers.Table()+" c", dao.Changelogs.Table()+"."+dao.Changelogs.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId)
+		}
 		if searchParams.CustomerName != "" {
-			modelDao = modelDao.LeftJoin(dao.Customers.Table()+" c", dao.Changelogs.Table()+"."+dao.Changelogs.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId).
-				WhereLike("c."+dao.Customers.Columns().CustomerName, "%"+searchParams.CustomerName+"%")
+			modelDao = modelDao.WhereLike("c."+dao.Customers.Columns().CustomerName, "%"+searchParams.CustomerName+"%")
 		}
 		if searchParams.UpdateType != "" {
 			modelDao = modelDao.WhereLike(dao.Changelogs.Table()+"."+dao.Changelogs.Columns().UpdateType, "%"+searchParams.UpdateType+"%")
@@ -57,6 +59,10 @@ func (s *sChangelog) GetPaginatedChangelogs(ctx context.Context, page, pageSize 
 		if searchParams.UpdateContent != "" {
 			modelDao = modelDao.WhereLike(dao.Changelogs.Table()+"."+dao.Changelogs.Columns().UpdateContent, "%"+searchParams.UpdateContent+"%")
 		}
+		if searchParams.Keyword != "" {
+			modelDao = modelDao.Where("(c."+dao.Customers.Columns().CustomerName+" LIKE ? OR "+dao.Changelogs.Table()+"."+dao.Changelogs.Columns().UpdateType+" LIKE ? OR "+dao.Changelogs.Table()+"."+dao.Changelogs.Columns().UpdateContent+" LIKE ?)",
+				"%"+searchParams.Keyword+"%", "%"+searchParams.Keyword+"%", "%"+searchParams.Keyword+"%")
+		}
 	}
 
 	count, err := modelDao.Count()
@@ -66,7 +72,7 @@ func (s *sChangelog) GetPaginatedChangelogs(ctx context.Context, page, pageSize 
 	total = count
 
 	// Ensure customer join is present if not already added by searchParams
-	if searchParams == nil || searchParams.CustomerName == "" {
+	if searchParams == nil || (searchParams.CustomerName == "" && searchParams.Keyword == "") {
 		modelDao = modelDao.LeftJoin(dao.Customers.Table()+" c", dao.Changelogs.Table()+"."+dao.Changelogs.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId)
 	}
 	// Always join projects table to get project name

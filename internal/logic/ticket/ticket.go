@@ -41,6 +41,9 @@ func (s *sTicket) GetPaginatedTickets(ctx context.Context, page, pageSize int, p
 	if params.CustomerName != "" {
 		modelDao = modelDao.WhereLike(dao.VTickets.Columns().CustomerName, "%"+params.CustomerName+"%")
 	}
+	if params.Keyword != "" {
+		modelDao = modelDao.WhereLike(dao.VTickets.Columns().CustomerName, "%"+params.Keyword+"%")
+	}
 	if params.TicketType != "" {
 		modelDao = modelDao.Where(dao.VTickets.Columns().TicketType, params.TicketType)
 	}

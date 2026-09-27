@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ClrMainContainerModule } from '@clr/angular/layout/main-container';
 import { ClrNavigationModule } from '@clr/angular/layout/nav';
@@ -11,6 +10,8 @@ import { AuthService } from '../auth/auth.service';
 import { PERMISSIONS, SETTINGS_RELATED_PERMISSIONS } from '../auth/permissions';
 import { NavigationErrorService } from '../error/navigation-error.service';
 import { ErrorFallbackComponent } from '../../shared/components/error-fallback.component';
+import { primaryModifierLabel } from '../../shared/utils/platform';
+import { GlobalSearchPanelComponent } from '../search/global-search-panel.component';
 
 export interface NavItem {
   label: string;
@@ -41,7 +42,6 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
 @Component({
   selector: 'app-shell',
   imports: [
-    FormsModule,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -51,6 +51,7 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
     ClrIcon,
     ClrDropdownModule,
     ErrorFallbackComponent,
+    GlobalSearchPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -62,16 +63,13 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
             <span class="title">运维信息表</span>
           </a>
         </div>
-        <form class="search" (submit)="$event.preventDefault()">
-          <label>
-            <input
-              type="text"
-              placeholder="在此处搜索..."
-              [(ngModel)]="searchQuery"
-              [ngModelOptions]="{ standalone: true }"
-            />
-          </label>
-        </form>
+        <div class="search">
+          <button type="button" class="search-trigger" (click)="openGlobalSearch()">
+            <cds-icon shape="search" size="16"></cds-icon>
+            <span class="search-trigger-text">搜索</span>
+            <kbd class="search-trigger-hint">{{ primaryModifier }}&nbsp;&nbsp;K</kbd>
+          </button>
+        </div>
         <div class="header-actions">
           <clr-dropdown class="dropdown">
             <button type="button" class="dropdown-toggle" clrDropdownTrigger>
@@ -142,6 +140,12 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
         </div>
       </div>
     </clr-main-container>
+
+    <app-global-search-panel
+      [open]="globalSearchOpen()"
+      (closed)="globalSearchOpen.set(false)"
+      (navigate)="onGlobalSearchNavigate($event)"
+    />
   `,
   styles: [
     `
@@ -156,13 +160,40 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
         flex: 1;
         max-width: 400px;
       }
-      .search label {
-        margin-bottom: 0;
+      .search-trigger {
+        display: flex;
+        align-items: center;
+        gap: var(--app-spacing-2, 0.5rem);
         width: 100%;
-      }
-      .search input {
         height: var(--cds-global-space-11);
-        width: 100%;
+        padding: 0 var(--app-spacing-3, 0.75rem);
+        border: none;
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+        background: rgba(255, 255, 255, 0.15);
+        color: var(--clr-header-font-color);
+        cursor: pointer;
+        font-size: var(--app-p1-font-size, 0.8125rem);
+        text-align: left;
+      }
+      .search-trigger:hover {
+        background: rgba(255, 255, 255, 0.25);
+      }
+      .search-trigger-text {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .search-trigger-hint {
+        flex-shrink: 0;
+        padding: 1px var(--app-spacing-1, 0.25rem);
+        border: 1px solid currentColor;
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+        font-family: inherit;
+        font-size: var(--app-p3-font-size, 0.6875rem);
+        line-height: 1.4;
+        opacity: 0.7;
       }
       .header-logo {
         width: 28px;
@@ -230,7 +261,17 @@ export class AppShellComponent {
 
   protected readonly navError = inject(NavigationErrorService);
   protected readonly navCollapsed = signal(true);
-  protected readonly searchQuery = signal('');
+  protected readonly globalSearchOpen = signal(false);
+  protected readonly primaryModifier = primaryModifierLabel();
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly onGlobalKeydown = (event: KeyboardEvent): void => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.globalSearchOpen.set(true);
+    }
+  };
 
   protected readonly userNickname = computed(
     () => this.auth.user()?.nickname || '未知用户'
@@ -252,6 +293,20 @@ export class AppShellComponent {
 
   constructor() {
     this.idleTimeout.start();
+    document.addEventListener('keydown', this.onGlobalKeydown);
+    this.destroyRef.onDestroy(() =>
+      document.removeEventListener('keydown', this.onGlobalKeydown)
+    );
+  }
+
+  protected openGlobalSearch(): void {
+    this.globalSearchOpen.set(true);
+  }
+
+  protected onGlobalSearchNavigate(target: { route: string; keyword: string }): void {
+    void this.router.navigate([target.route], {
+      queryParams: { q: target.keyword }
+    });
   }
 
   protected logout(): void {

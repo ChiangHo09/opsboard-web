@@ -48,6 +48,7 @@ export interface ChangelogSearchParams {
   startTime: string;
   endTime: string;
   updateContent: string;
+  keyword?: string;
   /** 用于「跳转到源」场景按记录 ID 精确过滤 */
   id?: string;
 }
@@ -67,6 +68,7 @@ export class ChangelogApiService {
     if (params.startTime) queryParams['startTime'] = params.startTime;
     if (params.endTime) queryParams['endTime'] = params.endTime;
     if (params.updateContent) queryParams['updateContent'] = params.updateContent;
+    if (params.keyword) queryParams['keyword'] = params.keyword;
     if (params.id) queryParams['id'] = params.id;
 
     return new Promise((resolve, reject) => {

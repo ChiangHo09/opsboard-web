@@ -29,6 +29,7 @@ func GetTodoList(r *ghttp.Request) {
 		CustomerId:   req.CustomerId,
 		CustomerName: req.CustomerName,
 		Status:       req.Status,
+		Keyword:      req.Keyword,
 	}
 
 	result, err := service.Todo().GetPaginatedTodos(r.Context(), req.Page, req.PageSize, params)

@@ -41,6 +41,13 @@ export const PERMISSIONS = {
   ROLE_ENABLED: 'role:enabled',
   ROLE_DELETE: 'role:delete',
 
+  CHANGELOG_VIEW: 'changelog:view',
+  MAINTENANCE_VIEW: 'maintenance:view',
+  TICKET_VIEW: 'ticket:view',
+  CUSTOMER_VIEW: 'customer:view',
+  PROJECT_VIEW: 'project:view',
+  SERVER_VIEW: 'server:view',
+
   TICKET_VIEW_DETAIL: 'ticket:view_detail',
 
   TODO_VIEW: 'todo:view',

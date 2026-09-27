@@ -29,6 +29,7 @@ func GetTicketList(r *ghttp.Request) {
 		Status:       req.Status,
 		StartTime:    req.StartTime,
 		EndTime:      req.EndTime,
+		Keyword:      req.Keyword,
 	}
 
 	result, err := service.Ticket().GetPaginatedTickets(r.Context(), req.Page, req.PageSize, params)
