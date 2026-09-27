@@ -16,6 +16,8 @@ import { PERMISSIONS } from '../../../core/auth/permissions';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
+import { RowActionsComponent } from '../../../shared/components/row-actions.component';
+import { RowActionButtonComponent } from '../../../shared/components/row-action-button.component';
 import { DetailFooterButton } from '../../../shared/components/base-list-page.component';
 import { UserApiService, UserRow } from '../user-api.service';
 import { PermissionApiService } from '../permission-api.service';
@@ -63,6 +65,8 @@ function normalizeRoleCode(code: string): string {
     SearchFilterBarComponent,
     TabActionsDirective,
     UserSearchFormComponent,
+    RowActionsComponent,
+    RowActionButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'app-tab-content-wrapper' },
@@ -182,16 +186,24 @@ function normalizeRoleCode(code: string): string {
           新建用户
         </button>
       }
-      @if (auth.hasPermission(PERMISSIONS.USER_DELETE) && itemToDelete()) {
-        <button type="button" class="btn btn-danger" (click)="showDeleteConfirm.set(true)">
-          <cds-icon shape="trash" size="16"></cds-icon>
-          删除用户
-        </button>
-      }
       <button type="button" class="btn btn-outline" (click)="toggleSearchPanel()">
         <cds-icon shape="search" size="16"></cds-icon>
         搜索
       </button>
+    </ng-template>
+
+    <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
+      <app-row-actions>
+        @if (canDeleteRow(row)) {
+          <app-row-action-btn
+            icon="trash"
+            title="删除"
+            ariaLabel="删除用户"
+            colorClass="row-action-btn--danger"
+            (btnClick)="requestDelete?.(row)"
+          ></app-row-action-btn>
+        }
+      </app-row-actions>
     </ng-template>
 
     <div class="user-tab">
@@ -240,6 +252,9 @@ function normalizeRoleCode(code: string): string {
             [rowsPerPage]="rowsPerPage()"
             [loading]="loading()"
             [selectionType]="'none'"
+            [actionColumnTemplate]="actionsTpl"
+            [requestDelete]="onRequestDelete"
+            [reloadDataFn]="loadData"
             (pageChange)="onPageChange($event)"
             (rowsPerPageChange)="onRowsPerPageChange($event)"
             (rowClick)="onRowClick($event)"
@@ -378,7 +393,7 @@ export class UserTabComponent {
     });
   }
 
-  loadData(): void {
+  readonly loadData = (): void => {
     this.loading.set(true);
     const params = this.searchParams();
     const currentPage = this.page();
@@ -401,7 +416,7 @@ export class UserTabComponent {
         handleAsyncError(error, this.notification);
         this.loading.set(false);
       });
-  }
+  };
 
   private formatRoleName(code: string): string {
     const name = this.roleNameMap.get(code);
@@ -466,6 +481,22 @@ export class UserTabComponent {
     this.showSearchPanel.set(false);
     this.page.set(1);
     this.loadData();
+  }
+
+  readonly onRequestDelete = (row: UserRowWithId): void => {
+    this.itemToDelete.set(row);
+    this.showDeleteConfirm.set(true);
+  };
+
+  canDeleteRow(row: UserRowWithId): boolean {
+    return this.auth.hasPermission(PERMISSIONS.USER_DELETE)
+      && row.userId !== (this.auth.user()?.userId ?? '')
+      && !this.isSuperAdminRow(row);
+  }
+
+  private isSuperAdminRow(row: UserRowWithId): boolean {
+    const m = row.role.match(/（([^（）]+)）$/);
+    return normalizeRoleCode(m ? m[1] : row.role) === 'ROLE_ADMIN';
   }
 
   confirmDelete(): void {

@@ -49,6 +49,7 @@ type UpdateUserReq struct {
 	Role            string `json:"role" v:"required#角色不能为空"`
 	Password        string `json:"password" v:"length:8,30#密码长度为8-30位"`
 	ConfirmPassword string `json:"confirmPassword" v:"same:Password#两次输入的密码不一致"`
+	OldPassword     string `json:"oldPassword"`
 	Version         *int   `json:"version"`
 }
 

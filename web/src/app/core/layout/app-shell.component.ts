@@ -10,6 +10,7 @@ import { AuthService } from '../auth/auth.service';
 import { PERMISSIONS, SETTINGS_RELATED_PERMISSIONS } from '../auth/permissions';
 import { NavigationErrorService } from '../error/navigation-error.service';
 import { ErrorFallbackComponent } from '../../shared/components/error-fallback.component';
+import { SelfPasswordDialogComponent } from '../../shared/components/self-password-dialog.component';
 import { primaryModifierLabel } from '../../shared/utils/platform';
 import { GlobalSearchPanelComponent } from '../search/global-search-panel.component';
 
@@ -51,6 +52,7 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
     ClrIcon,
     ClrDropdownModule,
     ErrorFallbackComponent,
+    SelfPasswordDialogComponent,
     GlobalSearchPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,6 +84,10 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
                 <div class="user-username">{{ userName() }}</div>
               </div>
               <div class="dropdown-divider"></div>
+              <button type="button" clrDropdownItem (click)="openSelfPasswordDialog()">
+                <cds-icon shape="key"></cds-icon>
+                修改密码
+              </button>
               <button type="button" clrDropdownItem (click)="logout()">
                 <cds-icon shape="logout"></cds-icon>
                 退出登录
@@ -145,6 +151,11 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
       [open]="globalSearchOpen()"
       (closed)="globalSearchOpen.set(false)"
       (navigate)="onGlobalSearchNavigate($event)"
+    />
+
+    <app-self-password-dialog
+      [open]="selfPasswordDialogOpen()"
+      (closed)="selfPasswordDialogOpen.set(false)"
     />
   `,
   styles: [
@@ -265,6 +276,7 @@ export class AppShellComponent {
   protected readonly navError = inject(NavigationErrorService);
   protected readonly navCollapsed = signal(true);
   protected readonly globalSearchOpen = signal(false);
+  protected readonly selfPasswordDialogOpen = signal(false);
   protected readonly primaryModifier = primaryModifierLabel();
 
   private readonly destroyRef = inject(DestroyRef);
@@ -304,6 +316,10 @@ export class AppShellComponent {
 
   protected openGlobalSearch(): void {
     this.globalSearchOpen.set(true);
+  }
+
+  protected openSelfPasswordDialog(): void {
+    this.selfPasswordDialogOpen.set(true);
   }
 
   protected onGlobalSearchNavigate(target: { route: string; keyword: string }): void {

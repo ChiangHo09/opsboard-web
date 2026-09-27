@@ -216,6 +216,18 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 
 	// [Security]: 校验新密码复杂度，在写库之前完成，确保密码字段被正确写入
 	if req.Password != "" {
+		if !isSuperAdmin {
+			if req.OldPassword == "" {
+				return nil, codes.WithDetail(codes.InvalidParams, "修改密码时必须提供原密码")
+			}
+			oldPwdMatches, err := utility.VerifyPassword(req.OldPassword, user.Password)
+			if err != nil {
+				return nil, codes.WithDetail(codes.InvalidParams, "原密码不正确")
+			}
+			if !oldPwdMatches {
+				return nil, codes.WithDetail(codes.InvalidParams, "原密码不正确")
+			}
+		}
 		if err := utility.ValidatePasswordComplexity(req.Password); err != nil {
 			return nil, err
 		}
@@ -284,14 +296,20 @@ func (s *sUser) UpdateMe(ctx context.Context, req *v1.UpdateMeReq, userID string
 		updateData.Nickname = utility.StripHTML(req.Nickname)
 	}
 
+	var user *entity.Users
+	oldPwdVerified := false
+
 	var usernameChanged bool
 	if req.Username != "" {
-		user, err := s.GetUserByID(ctx, userID)
-		if err != nil {
-			return nil, err
-		}
+		var err error
 		if user == nil {
-			return nil, codes.UserNotFound
+			user, err = s.GetUserByID(ctx, userID)
+			if err != nil {
+				return nil, err
+			}
+			if user == nil {
+				return nil, codes.UserNotFound
+			}
 		}
 
 		if req.Username != user.Username {
@@ -308,26 +326,45 @@ func (s *sUser) UpdateMe(ctx context.Context, req *v1.UpdateMeReq, userID string
 		}
 	}
 
+	if usernameChanged && req.Password == "" {
+		if req.OldPassword == "" {
+			return nil, codes.WithDetail(codes.InvalidParams, "修改登录账号时必须提供当前密码")
+		}
+		oldPwdMatches, err := utility.VerifyPassword(req.OldPassword, user.Password)
+		if err != nil {
+			return nil, codes.WithDetail(codes.InvalidParams, "当前密码不正确")
+		}
+		if !oldPwdMatches {
+			return nil, codes.WithDetail(codes.InvalidParams, "当前密码不正确")
+		}
+		oldPwdVerified = true
+	}
+
 	if req.Password != "" {
 		if req.OldPassword == "" {
 			return nil, codes.WithDetail(codes.InvalidParams, "修改密码时必须提供旧密码")
 		}
 
-		user, err := s.GetUserByID(ctx, userID)
-		if err != nil {
-			return nil, err
-		}
 		if user == nil {
-			return nil, codes.UserNotFound
+			var err error
+			user, err = s.GetUserByID(ctx, userID)
+			if err != nil {
+				return nil, err
+			}
+			if user == nil {
+				return nil, codes.UserNotFound
+			}
 		}
 
-		// 校验旧密码（Argon2id 哈希比对）
-		oldPwdMatches, err := utility.VerifyPassword(req.OldPassword, user.Password)
-		if err != nil {
-			return nil, codes.WithDetail(codes.InvalidParams, "旧密码不正确")
-		}
-		if !oldPwdMatches {
-			return nil, codes.WithDetail(codes.InvalidParams, "旧密码不正确")
+		if !oldPwdVerified {
+			// 校验旧密码（Argon2id 哈希比对）
+			oldPwdMatches, err := utility.VerifyPassword(req.OldPassword, user.Password)
+			if err != nil {
+				return nil, codes.WithDetail(codes.InvalidParams, "旧密码不正确")
+			}
+			if !oldPwdMatches {
+				return nil, codes.WithDetail(codes.InvalidParams, "旧密码不正确")
+			}
 		}
 
 		// [Security]: 校验新密码复杂度

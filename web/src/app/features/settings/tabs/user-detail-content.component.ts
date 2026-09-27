@@ -27,7 +27,11 @@ const LEGACY_ROLE_MAP: Record<string, string> = {
   USER: 'ROLE_USER',
 };
 
-const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,30}$/;
+function isPasswordValid(password: string): boolean {
+  if (password.length < 8 || password.length > 30) return false;
+  const kinds = [/[A-Z]/, /[a-z]/, /\d/, /[^A-Za-z0-9]/].filter((re) => re.test(password)).length;
+  return kinds >= 3;
+}
 
 function normalizeRoleCode(code: string): string {
   if (!code) return '';
@@ -115,7 +119,7 @@ function normalizeRoleCode(code: string): string {
           <app-detail-input
             label="原密码"
             type="password"
-            placeholder="修改密码时需输入原密码"
+            placeholder="修改密码或登录账号时需输入当前密码"
             [isEditing]="isEditing()"
             [value]="oldPassword()"
             (valueChange)="oldPassword.set($event)"
@@ -138,6 +142,38 @@ function normalizeRoleCode(code: string): string {
             [value]="confirmPassword()"
             (valueChange)="confirmPassword.set($event)"
           />
+        }
+
+        @if (!isNew() && !isMe()) {
+          <app-detail-input
+            label="新密码"
+            type="password"
+            placeholder="留空则不修改密码；8-30位，至少含大小写字母、数字、特殊字符中的三种"
+            [isEditing]="isEditing()"
+            [value]="password()"
+            (valueChange)="password.set($event)"
+          />
+
+          <app-detail-input
+            label="确认新密码"
+            type="password"
+            placeholder="留空则不修改密码"
+            [isEditing]="isEditing()"
+            [value]="confirmPassword()"
+            (valueChange)="confirmPassword.set($event)"
+          />
+
+          @if (!isSuperAdmin() && password()) {
+            <app-detail-input
+              label="原密码"
+              type="password"
+              [required]="true"
+              placeholder="请输入被修改用户的当前密码"
+              [isEditing]="isEditing()"
+              [value]="oldPassword()"
+              (valueChange)="oldPassword.set($event)"
+            />
+          }
         }
       </div>
 
@@ -189,13 +225,16 @@ export class UserDetailContentComponent {
 
   readonly isMe = computed(() => {
     const row = this.source();
-    return !!row && !row.userId;
+    if (!row) return false;
+    return !row.userId || row.userId === this.auth.user()?.userId;
   });
 
   readonly isNew = computed(() => {
     const row = this.source();
     return !row;
   });
+
+  readonly isSuperAdmin = computed(() => this.auth.hasPermission('*:*'));
 
   readonly canEdit = computed(() => {
     return this.isNew() || this.isMe() || this.auth.hasPermission(PERMISSIONS.USER_UPDATE);
@@ -225,7 +264,7 @@ export class UserDetailContentComponent {
 
     effect(() => {
       const row = this.source();
-      this.isEditing.set(!row); // Personal settings open directly in edit mode, new opens in edit mode
+      this.isEditing.set((!row || this.isMe()) && !this.savedItem()); // Personal settings open directly in edit mode, new opens in edit mode
       if (row) {
         const rc = normalizeRoleCode(row.role);
         this.username.set(row.username);
@@ -347,7 +386,7 @@ export class UserDetailContentComponent {
     }
 
     if (this.isNew() || this.password()) {
-      if (!PASSWORD_PATTERN.test(this.password())) {
+      if (!isPasswordValid(this.password())) {
         this.notification.warning('密码需 8-30 位，且至少包含大写字母、小写字母、数字、特殊字符中的三种');
         return;
       }
@@ -357,8 +396,18 @@ export class UserDetailContentComponent {
       }
     }
 
+    if (!this.isNew() && !this.isMe() && !this.isSuperAdmin() && this.password() && !this.oldPassword()) {
+      this.notification.warning('修改密码时需输入被修改用户的原密码');
+      return;
+    }
+
     if (this.isMe() && this.password() && !this.oldPassword()) {
       this.notification.warning('修改密码时需输入原密码');
+      return;
+    }
+
+    if (this.isMe() && this.username().trim() !== (this.original()['username'] ?? '') && !this.oldPassword()) {
+      this.notification.warning('修改登录账号需输入当前密码');
       return;
     }
 
@@ -381,8 +430,11 @@ export class UserDetailContentComponent {
     if (uname) {
       data['username'] = uname;
     }
+    const usernameChanged = uname !== (this.original()['username'] ?? '');
     if (this.password()) {
       data['password'] = this.password();
+    }
+    if (this.password() || usernameChanged) {
       data['oldPassword'] = this.oldPassword();
     }
 
@@ -454,6 +506,9 @@ export class UserDetailContentComponent {
     if (this.password()) {
       data['password'] = this.password();
       data['confirmPassword'] = this.confirmPassword();
+      if (!this.isSuperAdmin() && this.oldPassword()) {
+        data['oldPassword'] = this.oldPassword();
+      }
     }
 
     this.userApi

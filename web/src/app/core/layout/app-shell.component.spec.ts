@@ -42,6 +42,55 @@ describe('AppShellComponent', () => {
     expect(hint!.textContent?.trim()).toMatch(/^(Command|Ctrl)\s{2}K$/);
   });
 
+  it('用户名下拉含「修改密码」入口且位于「退出登录」之前', async () => {
+    if (typeof Element.prototype.scrollIntoView !== 'function') {
+      Element.prototype.scrollIntoView = () => {};
+    }
+    if (typeof globalThis.IntersectionObserver === 'undefined') {
+      globalThis.IntersectionObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+        root = null;
+        rootMargin = '';
+        thresholds = [];
+      } as unknown as typeof IntersectionObserver;
+    }
+    if (typeof globalThis.ResizeObserver === 'undefined') {
+      globalThis.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as unknown as typeof ResizeObserver;
+    }
+    const fixture = TestBed.createComponent(AppShellComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const toggle = (fixture.nativeElement as HTMLElement).querySelector(
+      'button.dropdown-toggle'
+    ) as HTMLButtonElement;
+    expect(toggle).not.toBeNull();
+    toggle.click();
+    fixture.detectChanges();
+
+    const menu = Array.from(
+      document.body.querySelectorAll('clr-dropdown-menu') as NodeListOf<HTMLElement>
+    ).find((el) => (el.textContent ?? '').includes('修改密码'));
+    expect(menu).toBeDefined();
+    const itemTexts = Array.from(menu!.querySelectorAll('button')).map((button) =>
+      (button.textContent ?? '').trim()
+    );
+    const passwordIndex = itemTexts.findIndex((text) => text.includes('修改密码'));
+    const logoutIndex = itemTexts.findIndex((text) => text.includes('退出登录'));
+    expect(passwordIndex).toBeGreaterThanOrEqual(0);
+    expect(logoutIndex).toBeGreaterThanOrEqual(0);
+    expect(passwordIndex).toBeLessThan(logoutIndex);
+  });
+
   it('导航失败时内容区渲染区域兜底，点击「重试」清空错误态并重新导航', async () => {
     vi.spyOn(TestBed.inject(ErrorReportService), 'report').mockImplementation(() => {});
     const navError = TestBed.inject(NavigationErrorService);
