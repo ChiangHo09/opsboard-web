@@ -11,6 +11,7 @@ import { ClrModalModule } from '@clr/angular/modal';
 import { ENVIRONMENT } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/notify/notification.service';
+import { ErrorFallbackComponent } from '../../../shared/components/error-fallback.component';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { SecurityApiService } from '../security-api.service';
 
@@ -32,10 +33,13 @@ interface ErrorOption {
 @Component({
   selector: 'app-developer-options-tab',
   standalone: true,
-  imports: [ClrIcon, ClrButtonModule, ClrModalModule],
+  imports: [ClrIcon, ClrButtonModule, ClrModalModule, ErrorFallbackComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'app-tab-content-wrapper' },
   template: `
+    @if (moduleError()) {
+      <app-error-fallback variant="local" [hasRetry]="true" (retry)="moduleError.set(false)" />
+    } @else {
     <div class="dev-options-tab">
       <div class="alert alert-warning" role="alert">
         <cds-icon shape="warning" size="16"></cds-icon>
@@ -149,6 +153,7 @@ interface ErrorOption {
           <p class="egg-hint">点击任意处关闭</p>
         </div>
       </div>
+    }
     }
   `,
   styles: [
@@ -295,6 +300,7 @@ export class DeveloperOptionsTabComponent {
   readonly rotating = signal(false);
   readonly rotateResult = signal<RotateResult | null>(null);
   readonly showEgg = signal(false);
+  readonly moduleError = signal(false);
   readonly clientTime = signal(new Date().toLocaleString('zh-CN'));
 
   readonly errorOptions: ErrorOption[] = [
@@ -302,6 +308,12 @@ export class DeveloperOptionsTabComponent {
       title: '渲染错误 (Render Error)',
       description: '在组件渲染过程中抛出错误，验证全局错误处理器兜底。',
       action: () => this.triggerRenderError(),
+      btnClass: 'btn-danger',
+    },
+    {
+      title: '模块错误 (Module Error)',
+      description: '在组件渲染过程中抛出错误，触发局部的错误边界。',
+      action: () => this.triggerModuleError(),
       btnClass: 'btn-danger',
     },
     {
@@ -337,6 +349,10 @@ export class DeveloperOptionsTabComponent {
 
   triggerRenderError(): void {
     throw new Error('这是一个测试用的渲染错误！');
+  }
+
+  triggerModuleError(): void {
+    this.moduleError.set(true);
   }
 
   triggerEventError(): void {

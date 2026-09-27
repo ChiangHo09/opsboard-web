@@ -28,17 +28,15 @@ describe('ErrorFallbackComponent', () => {
     return fixture;
   }
 
-  it('默认 local 变体：渲染区域兜底文案，无重试时主按钮为「刷新页面」并触发 reload', () => {
+  it('默认 local 变体：渲染区域兜底文案，无按钮容器及按钮', () => {
     const fixture = create();
     const text = fixture.nativeElement.textContent as string;
 
     expect(text).toContain('此模块加载失败');
-    expect(text).toContain('请尝试重试或刷新页面');
+    expect(text).toContain('请尝试刷新或导航至其他页面。');
     expect(text).not.toContain('应用出错了');
-    expect(buttonLabels(fixture)).toEqual(['刷新页面']);
-
-    fixture.nativeElement.querySelector('button')!.click();
-    expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(buttonLabels(fixture)).toEqual([]);
+    expect(fixture.nativeElement.querySelector('.fallback-actions')).toBeNull();
   });
 
   it('global 变体：渲染全屏兜底文案，主按钮为「刷新页面」并触发 reload', () => {
@@ -53,18 +51,17 @@ describe('ErrorFallbackComponent', () => {
     expect(reloadMock).toHaveBeenCalledTimes(1);
   });
 
-  it('local 变体 hasRetry 时主按钮切换为「重试」，点击触发 retry 输出且不 reload', () => {
+  it('local 变体 hasRetry 时仅渲染「重试」按钮，点击触发 retry 输出且不 reload', () => {
     const fixture = create('local', true);
     const emitted: number[] = [];
     fixture.componentInstance.retry.subscribe(() => emitted.push(1));
 
-    expect(buttonLabels(fixture)).toEqual(['重试', '刷新页面']);
+    expect(buttonLabels(fixture)).toEqual(['重试']);
 
     const buttons = fixture.nativeElement.querySelectorAll('button');
     buttons[0].click();
-    buttons[1].click();
     expect(emitted.length).toBe(1);
-    expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(reloadMock).not.toHaveBeenCalled();
   });
 
   it('global 变体 hasRetry 时主按钮保持「刷新页面」，并列「重试」触发 retry 输出', () => {

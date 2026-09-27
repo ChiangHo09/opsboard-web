@@ -28,15 +28,12 @@ import { ClrIcon } from '@clr/angular';
         </div>
       } @else {
         <h2 class="fallback-title">此模块加载失败</h2>
-        <p class="fallback-description">请尝试重试或刷新页面</p>
-        <div class="fallback-actions">
-          @if (hasRetry()) {
+        <p class="fallback-description">请尝试刷新或导航至其他页面。</p>
+        @if (hasRetry()) {
+          <div class="fallback-actions">
             <button type="button" class="btn btn-primary" (click)="retry.emit()">重试</button>
-            <button type="button" class="btn btn-outline" (click)="reloadPage()">刷新页面</button>
-          } @else {
-            <button type="button" class="btn btn-primary" (click)="reloadPage()">刷新页面</button>
-          }
-        </div>
+          </div>
+        }
       }
     </div>
   `,
