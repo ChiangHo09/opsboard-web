@@ -28,6 +28,7 @@ import { PageHeaderActionsComponent } from './page-header-actions.component';
 import { SearchPanelActionsComponent } from './search-panel-actions.component';
 import { DetailLoadingComponent } from './detail-loading.component';
 import { SearchFilterBarComponent } from './search-filter-bar.component';
+import { ErrorBoundaryComponent } from './error-boundary.component';
 import { TabActionsDirective, TAB_ACTIONS_CONTEXT } from './tab-actions.directive';
 
 export interface SearchFormContext<T> {
@@ -55,6 +56,7 @@ export interface DetailFooterButton {
     SearchPanelActionsComponent,
     DetailLoadingComponent,
     SearchFilterBarComponent,
+    ErrorBoundaryComponent,
     NgComponentOutlet,
     NgTemplateOutlet,
     TabActionsDirective,
@@ -148,33 +150,35 @@ export interface DetailFooterButton {
         </div>
       }
 
-      <div class="table-container">
-        @if (filterBar()) {
-          <ng-container *ngTemplateOutlet="filterBar()!"></ng-container>
-        }
-        <app-search-filter-bar
-          [activeCount]="activeSearchFilterCount()"
-          (clearAll)="resetSearch()"
-        />
-        <app-data-table
-          [columns]="columns()"
-          [data]="rows()"
-          [requestDelete]="requestDelete"
-          [openDetailRow]="onRowClick.bind(this)"
-          [reloadDataFn]="loadData.bind(this)"
-          [totalItems]="totalItems()"
-          [page]="page()"
-          [rowsPerPage]="rowsPerPage()"
-          [loading]="loading()"
-          [selectionType]="selectionType()"
-          [singleSelected]="selectedRow()"
-          [multiSelected]="selectedRows()"
-          [actionColumnTemplate]="actionColumnTemplate()"
-          (pageChange)="onPageChange($event)"
-          (rowsPerPageChange)="onRowsPerPageChange($event)"
-          (rowClick)="onRowClick($event)"
-        ></app-data-table>
-      </div>
+      <app-error-boundary #listBoundary (retry)="loadData()">
+        <div class="table-container">
+          @if (filterBar()) {
+            <ng-container *ngTemplateOutlet="filterBar()!"></ng-container>
+          }
+          <app-search-filter-bar
+            [activeCount]="activeSearchFilterCount()"
+            (clearAll)="resetSearch()"
+          />
+          <app-data-table
+            [columns]="columns()"
+            [data]="rows()"
+            [requestDelete]="requestDelete"
+            [openDetailRow]="onRowClick.bind(this)"
+            [reloadDataFn]="loadData.bind(this)"
+            [totalItems]="totalItems()"
+            [page]="page()"
+            [rowsPerPage]="rowsPerPage()"
+            [loading]="loading()"
+            [selectionType]="selectionType()"
+            [singleSelected]="selectedRow()"
+            [multiSelected]="selectedRows()"
+            [actionColumnTemplate]="actionColumnTemplate()"
+            (pageChange)="onPageChange($event)"
+            (rowsPerPageChange)="onRowsPerPageChange($event)"
+            (rowClick)="onRowClick($event)"
+          ></app-data-table>
+        </div>
+      </app-error-boundary>
 
       @if (showDeleteConfirm()) {
         <clr-modal [clrModalOpen]="showDeleteConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="cancelDelete()">
@@ -208,10 +212,10 @@ export interface DetailFooterButton {
           <div class="modal-body detail-modal-body">
             @if (detailLoading()) {
               <app-detail-loading></app-detail-loading>
-            } @else if (detailError()) {
-              <div class="detail-error">{{ detailError() }}</div>
             }
-            <ng-container #detailContainer></ng-container>
+            <app-error-boundary #detailBoundary (retry)="retryDetail()">
+              <ng-container #detailContainer></ng-container>
+            </app-error-boundary>
           </div>
           <div class="modal-footer">
             @if (detailInstance()?.footerTemplate?.()) {
@@ -336,11 +340,6 @@ export interface DetailFooterButton {
         display: flex;
         flex-direction: column;
       }
-      .detail-error {
-        padding: var(--app-spacing-8, 3rem);
-        color: var(--cds-alias-status-danger-shade, #c21d00);
-        text-align: center;
-      }
       .edit-tag {
         margin-left: 8px;
         font-size: 12px;
@@ -405,6 +404,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   readonly detailOpened = output<string>();
 
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
+  readonly listBoundary = viewChild('listBoundary', { read: ErrorBoundaryComponent });
+  readonly detailBoundary = viewChild('detailBoundary', { read: ErrorBoundaryComponent });
 
   private readonly tabActionsContext = inject(TAB_ACTIONS_CONTEXT, { optional: true });
 
@@ -439,7 +440,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   readonly selectedRows = signal<TRow[]>([]);
   readonly showDetailPanel = signal(false);
   readonly detailLoading = signal(false);
-  readonly detailError = signal('');
+  private readonly detailReloadToken = signal(0);
   readonly detailInstance = signal<{
     headerTitle?: () => string;
     titleTemplate?: () => TemplateRef<unknown> | undefined;
@@ -478,6 +479,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
 
     let detailSub: Subscription | null = null;
     effect(() => {
+      this.detailReloadToken();
       const Component = this.DetailContentComponent();
       const row = this.selectedRow();
       const panelOpen = this.showDetailPanel();
@@ -487,6 +489,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
       detailSub = null;
       this.detailRef?.destroy();
       this.detailRef = undefined;
+      this.detailBoundary()?.reset();
       this.detailLoading.set(Boolean(Component && row && fetcher && panelOpen && !this.isMobile()));
 
       if (!Component || !panelOpen || !this.detailContainer() || this.isMobile()) return;
@@ -543,15 +546,18 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
       };
 
       if (row && fetcher) {
-        fetcher(row.id)
-          .then((detail) => createDetail(detail))
-          .catch((error) => {
+        this.runBoundarySafe(this.detailBoundary(), async () => {
+          try {
+            const detail = await fetcher(row.id);
+            createDetail(detail);
+          } catch (error) {
             if (v !== this.detailVersion || !this.showDetailPanel()) return;
             this.detailLoading.set(false);
-            this.detailError.set('详情加载失败，请重试');
             handleAsyncError(error, this.notification, '详情加载失败');
             this.appRef.tick();
-          });
+            throw error;
+          }
+        });
       } else {
         // 无 fetchDetail 时把当前行数据作为 item 传入（新建场景 selectedRow 为 null，仍传 null）
         Promise.resolve(row ?? null).then((detail) => createDetail(detail));
@@ -571,6 +577,17 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
 
   private isLoadingData = false;
 
+  private runBoundarySafe(
+    boundary: ErrorBoundaryComponent | undefined,
+    fn: () => Promise<unknown>
+  ): void {
+    if (boundary) {
+      boundary.runSafe(fn);
+    } else {
+      fn().catch(() => {});
+    }
+  }
+
   loadData(): void {
     if (this.isLoadingData) return;
     this.isLoadingData = true;
@@ -578,30 +595,26 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
     const params = this.searchParams();
     const currentPage = this.page();
     const size = this.rowsPerPage();
-
-    try {
-      this.fetchPage()(currentPage, size, params)
-        .then((result) => {
-          this.rows.set(result.data);
-          this.totalItems.set(result.total);
-          this.loading.set(false);
-          this.initialLoading.set(false);
-          this.isLoadingData = false;
-          this.appRef.tick();
-        })
-        .catch((error) => {
-          handleAsyncError(error, this.notification);
-          this.loading.set(false);
-          this.initialLoading.set(false);
-          this.isLoadingData = false;
-          this.appRef.tick();
-        });
-    } catch (error) {
-      handleAsyncError(error, this.notification);
+    const finish = () => {
       this.loading.set(false);
       this.initialLoading.set(false);
       this.isLoadingData = false;
-    }
+      this.appRef.tick();
+    };
+
+    this.listBoundary()?.reset();
+    this.runBoundarySafe(this.listBoundary(), async () => {
+      try {
+        const result = await this.fetchPage()(currentPage, size, params);
+        this.rows.set(result.data);
+        this.totalItems.set(result.total);
+      } catch (error) {
+        handleAsyncError(error, this.notification);
+        throw error;
+      } finally {
+        finish();
+      }
+    });
   }
 
   onPageChange(newPage: number): void {
@@ -681,10 +694,13 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
     }
   }
 
+  retryDetail(): void {
+    this.detailReloadToken.update((v) => v + 1);
+  }
+
   closeDetail(): void {
     this.detailVersion++;
     this.detailLoading.set(false);
-    this.detailError.set('');
     this.detailInstance.set(null);
     this.showDetailPanel.set(false);
     this.selectedRow.set(null);

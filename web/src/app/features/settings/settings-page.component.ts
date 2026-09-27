@@ -24,6 +24,7 @@ import { UserTabComponent } from './tabs/user-tab.component';
 import { PermissionTabComponent } from './tabs/permission-tab.component';
 import { SysCodeTabComponent } from './tabs/sys-code-tab.component';
 import { AuditLogTabComponent } from './tabs/audit-log-tab.component';
+import { ErrorLogTabComponent } from './tabs/error-log-tab.component';
 import { VersionLogTabComponent } from './tabs/version-log-tab.component';
 import { AboutTabComponent } from './tabs/about-tab.component';
 import { DeveloperOptionsTabComponent } from './tabs/developer-options-tab.component';
@@ -45,6 +46,7 @@ interface TabDef {
     PermissionTabComponent,
     SysCodeTabComponent,
     AuditLogTabComponent,
+    ErrorLogTabComponent,
     VersionLogTabComponent,
     AboutTabComponent,
     DeveloperOptionsTabComponent,
@@ -75,6 +77,7 @@ interface TabDef {
                     @case ('rbac') { <app-permission-tab /> }
                     @case ('syscode') { <app-sys-code-tab /> }
                     @case ('logs') { <app-audit-log-tab /> }
+                    @case ('errors') { <app-error-log-tab /> }
                     @case ('dev') { <app-developer-options-tab /> }
                     @case ('version') { <app-version-log-tab /> }
                     @case ('about') {
@@ -140,7 +143,8 @@ export class SettingsPageComponent implements TabActionsContext {
     { key: 'users', label: '用户管理', permission: PERMISSIONS.SETTINGS_USER },
     { key: 'rbac', label: '权限管理', permission: PERMISSIONS.SETTINGS_RBAC },
     { key: 'syscode', label: '代码表维护', permission: PERMISSIONS.SETTINGS_SYSCODE },
-    { key: 'logs', label: '日志', permission: PERMISSIONS.SETTINGS_LOGS },
+    { key: 'logs', label: '系统日志', permission: PERMISSIONS.SETTINGS_LOGS },
+    { key: 'errors', label: '错误日志', permission: PERMISSIONS.SETTINGS_ERRORS },
     { key: 'dev', label: '开发人员选项', permission: PERMISSIONS.SETTINGS_DEV },
     { key: 'version', label: '版本变更', permission: PERMISSIONS.SETTINGS_VERSION },
     { key: 'about', label: '关于', permission: PERMISSIONS.SETTINGS_ABOUT },

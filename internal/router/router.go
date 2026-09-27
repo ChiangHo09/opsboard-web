@@ -18,6 +18,7 @@ const (
 	GlobalAPIRateLimit   = 100 // 全局 API 基础防 CC 限流
 	AuthLoginRateLimit   = 20  // 登录接口限流
 	AuthRefreshRateLimit = 60  // 令牌刷新接口限流
+	ErrorReportRateLimit = 30  // 错误上报接口限流
 )
 
 // RegisterRoutes 注册所有 API 路由
@@ -411,6 +412,24 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresPermission("settings:logs"))
 				g.GET("/list", controller.GetAuditLogList)
 				g.GET("/:id", controller.GetAuditLog)
+			})
+		}
+
+		// 错误日志
+		errorLogs := api.Group("/error-logs")
+		{
+			// Report: 免登录（登录前的错误也要能收集），独立限流
+			errorLogs.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RateLimit(ErrorReportRateLimit, time.Minute))
+				g.POST("/report", controller.ReportError)
+			})
+			// Read
+			errorLogs.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(serviceMiddleware.AuthMiddleware)
+				g.Middleware(middleware.OperationLog)
+				g.Middleware(middleware.RequiresPermission("settings:errors"))
+				g.GET("/list", controller.GetErrorLogs)
+				g.GET("/detail", controller.GetErrorLogDetail)
 			})
 		}
 

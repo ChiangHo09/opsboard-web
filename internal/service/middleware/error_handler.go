@@ -6,9 +6,13 @@
 package middleware
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"opsboard-backend/internal/codes"
+	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/response"
+	"opsboard-backend/internal/service"
 	"runtime/debug"
 	"strings"
 
@@ -24,7 +28,9 @@ func ErrorHandler(r *ghttp.Request) {
 	// 导致前端 JSON.parse 失败并报 "响应格式错误"。
 	defer func() {
 		if rec := recover(); rec != nil {
-			g.Log().Errorf(r.Context(), "[Panic Recovered]: %+v\n%s", rec, string(debug.Stack()))
+			stack := string(debug.Stack())
+			g.Log().Errorf(r.Context(), "[Panic Recovered]: %+v\n%s", rec, stack)
+			recordBackendError(r, fmt.Sprintf("%v", rec), stack)
 			writeErrorResponse(r, codes.ServerInternal.Code(), "服务内部异常", nil, http.StatusInternalServerError)
 		}
 	}()
@@ -69,9 +75,34 @@ func ErrorHandler(r *ghttp.Request) {
 	} else {
 		// 系统未知错误
 		g.Log().Errorf(r.Context(), "System Error: %+v", err)
+		// [Fix]: 记录当前调用栈而非错误文本，便于定位系统错误的触发链路
+		recordBackendError(r, err.Error(), string(debug.Stack()))
 	}
 
 	writeErrorResponse(r, code, message, detail, status)
+}
+
+// recordBackendError 异步写入后端错误日志，写入失败不影响错误响应返回
+func recordBackendError(r *ghttp.Request, message, stack string) {
+	entry := &entity.ErrorLogs{
+		Source:    "backend",
+		Level:     "error",
+		Message:   message,
+		Stack:     stack,
+		ApiPath:   r.URL.Path,
+		UserId:    r.GetCtxVar("user_id").String(),
+		UserAgent: r.UserAgent(),
+		IpAddress: r.GetClientIp(),
+	}
+
+	go func() {
+		defer func() {
+			if rec := recover(); rec != nil {
+				g.Log().Errorf(context.Background(), "后端错误日志写入 panic: %v", rec)
+			}
+		}()
+		service.ErrorLog().RecordBackendError(context.Background(), entry)
+	}()
 }
 
 // writeErrorResponse 统一清空错误并写回 JSON 错误响应，

@@ -171,20 +171,20 @@ func (s *sServer) GetServerByID(ctx context.Context, id string) (*entity.ServerW
 	}
 
 	eg, egCtx := errgroup.WithContext(ctx)
-	eg.Go(func() error {
+	eg.Go(utility.SafeErrFunc(func() error {
 		var hardware entity.ServerHardware
 		if err := dao.ServerHardware.Ctx(egCtx).Where(dao.ServerHardware.Columns().ServerId, id).Scan(&hardware); err == nil && hardware.ServerId != 0 {
 			server.Hardware = &hardware
 		}
 		return nil
-	})
-	eg.Go(func() error {
+	}))
+	eg.Go(utility.SafeErrFunc(func() error {
 		var disks []entity.ServerDisks
 		if err := dao.ServerDisks.Ctx(egCtx).Where(dao.ServerDisks.Columns().ServerId, id).Scan(&disks); err == nil {
 			server.Disks = disks
 		}
 		return nil
-	})
+	}))
 	if err := eg.Wait(); err != nil {
 		return nil, err
 	}

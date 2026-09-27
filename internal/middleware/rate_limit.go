@@ -9,6 +9,7 @@ package middleware
 
 import (
 	"opsboard-backend/internal/codes"
+	"opsboard-backend/utility"
 	"sync"
 	"time"
 
@@ -115,17 +116,28 @@ func (l *rateLimiter) cleanup(idle time.Duration) {
 // limiter 全局唯一限流器实例。
 var limiter = newRateLimiter()
 
-func init() {
-	// 后台清理：把长时间未访问的 key 从内存移除，配合上限保护避免无界增长。
-	go func() {
-		defer func() {
-			_ = recover()
-		}()
-		for {
-			time.Sleep(time.Minute)
-			limiter.cleanup(10 * time.Minute)
+// runCleanupLoop 执行限流器后台清理循环，正常情况下不返回。
+// panic 时经 utility.ReportPanic 落库并记录日志后返回，由调用方重启循环，保证清理不停摆。
+func runCleanupLoop() {
+	defer func() {
+		if rec := recover(); rec != nil {
+			utility.ReportPanic(rec)
 		}
 	}()
+	for {
+		time.Sleep(time.Minute)
+		limiter.cleanup(10 * time.Minute)
+	}
+}
+
+func init() {
+	// 后台清理：把长时间未访问的 key 从内存移除，配合上限保护避免无界增长。
+	// [Fix]: 原 defer recover 静默吞掉 panic 且循环死亡，改为 panic 落库后重启循环。
+	utility.GoSafe(func() {
+		for {
+			runCleanupLoop()
+		}
+	})
 }
 
 // RateLimit 创建一个基于 IP 和路径组合键的真滑动窗口限流中间件。

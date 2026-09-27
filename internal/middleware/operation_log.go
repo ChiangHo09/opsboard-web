@@ -102,6 +102,9 @@ var (
 		{"GET", regexp.MustCompile(`^/api/version-logs/list$`), "查看版本日志"},
 		{"GET", regexp.MustCompile(`^/api/audit-logs/list$`), "查看审计日志列表"},
 		{"GET", regexp.MustCompile(`^/api/audit-logs/[^/]+$`), "查看审计日志详情"},
+		{"POST", regexp.MustCompile(`^/api/error-logs/report$`), "上报前端错误"},
+		{"GET", regexp.MustCompile(`^/api/error-logs/list$`), "查看错误日志列表"},
+		{"GET", regexp.MustCompile(`^/api/error-logs/detail$`), "查看错误日志详情"},
 	}
 )
 

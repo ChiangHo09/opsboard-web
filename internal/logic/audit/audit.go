@@ -13,6 +13,7 @@ import (
 	"opsboard-backend/internal/model/do"
 	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/service"
+	"opsboard-backend/utility"
 
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
@@ -33,13 +34,8 @@ func New() service.IAudit {
 // 它在一个新的 goroutine 中运行，以避免阻塞调用者。
 // ctx 用于链路追踪，但内部使用独立 context 避免请求 ctx 取消后写入失败。
 func (s *sAudit) CreateLog(ctx context.Context, userID, action string, details model.LogDetails) {
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				g.Log().Errorf(context.Background(), "审计日志写入 panic: %v", r)
-			}
-		}()
-
+	// [Fix]: 经 utility.GoSafe 防护，panic 时落库记录并保持进程稳定
+	utility.GoSafe(func() {
 		detailsJSON, err := json.Marshal(details)
 		if err != nil {
 			g.Log().Errorf(context.Background(), "错误: 无法将日志详情序列化为 JSON: %v", err)
@@ -58,7 +54,7 @@ func (s *sAudit) CreateLog(ctx context.Context, userID, action string, details m
 		if err != nil {
 			g.Log().Errorf(context.Background(), "错误: 无法插入审计日志: %v", err)
 		}
-	}()
+	})
 }
 
 // GetPaginatedAuditLogs 分页获取操作日志，包含用户信息

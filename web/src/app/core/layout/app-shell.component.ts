@@ -9,6 +9,8 @@ import { ClrDropdownModule } from '@clr/angular/popover/dropdown';
 import { IdleTimeoutService } from '../auth/idle-timeout.service';
 import { AuthService } from '../auth/auth.service';
 import { PERMISSIONS, SETTINGS_RELATED_PERMISSIONS } from '../auth/permissions';
+import { NavigationErrorService } from '../error/navigation-error.service';
+import { ErrorFallbackComponent } from '../../shared/components/error-fallback.component';
 
 export interface NavItem {
   label: string;
@@ -48,6 +50,7 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
     ClrVerticalNavModule,
     ClrIcon,
     ClrDropdownModule,
+    ErrorFallbackComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -130,7 +133,10 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
         </clr-vertical-nav>
 
         <div class="content-area">
-          <div class="content-body">
+          <div class="content-body" [class.has-nav-error]="navError.navigationError()">
+            @if (navError.navigationError()) {
+              <app-error-fallback variant="local" [hasRetry]="true" (retry)="onNavRetry()" />
+            }
             <router-outlet />
           </div>
         </div>
@@ -211,6 +217,9 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
         flex: 1;
         min-height: 0;
       }
+      ::ng-deep .content-body.has-nav-error > *:not(router-outlet):not(app-error-fallback) {
+        display: none !important;
+      }
     `,
   ],
 })
@@ -219,6 +228,7 @@ export class AppShellComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  protected readonly navError = inject(NavigationErrorService);
   protected readonly navCollapsed = signal(true);
   protected readonly searchQuery = signal('');
 
@@ -246,6 +256,10 @@ export class AppShellComponent {
 
   protected logout(): void {
     this.auth.logout();
+  }
+
+  protected onNavRetry(): void {
+    this.navError.retry();
   }
 
   protected onNavClick(event: MouseEvent): void {

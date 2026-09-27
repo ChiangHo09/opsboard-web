@@ -11,7 +11,8 @@ import (
 	_ "opsboard-backend/internal/logic/changelog"
 	_ "opsboard-backend/internal/logic/customer"
 	_ "opsboard-backend/internal/logic/dashboard"
-	_ "opsboard-backend/internal/logic/excel" // [Fix] 注册 excel 逻辑
+	_ "opsboard-backend/internal/logic/error_log" // [New] 注册错误日志逻辑
+	_ "opsboard-backend/internal/logic/excel"     // [Fix] 注册 excel 逻辑
 	_ "opsboard-backend/internal/logic/maintenance"
 	_ "opsboard-backend/internal/logic/permission" // [New] 注册权限逻辑
 	_ "opsboard-backend/internal/logic/project"

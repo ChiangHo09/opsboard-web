@@ -1,14 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, permissionGuard } from './core/auth/auth.guard';
 
-const placeholder = () =>
-  import('./shared/components/placeholder-page.component').then((m) => m.PlaceholderPageComponent);
-
-const placeholderRoute = (title: string) => ({
-  loadComponent: placeholder,
-  data: { title }
-});
-
 export const routes: Routes = [
   {
     path: 'login',
@@ -105,5 +97,9 @@ export const routes: Routes = [
     ]
   },
   { path: '', redirectTo: 'app/dashboard', pathMatch: 'full' },
-  { path: '**', ...placeholderRoute('页面不存在') }
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./shared/components/not-found.component').then((m) => m.NotFoundComponent)
+  }
 ];

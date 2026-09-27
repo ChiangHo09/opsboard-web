@@ -8,6 +8,7 @@ import { ApiResponse } from '../../shared/models/api';
 import { STORAGE_KEYS } from '../../shared/constants/storage-keys';
 import { Credentials, LoginResponse, User } from '../../shared/models/user';
 import { LoggerService } from '../logging/logger.service';
+import { ErrorReportService } from '../error/error-report.service';
 import { ApiError, isUnauthorizedError, SKIP_ERROR_HANDLING, SKIP_TOKEN_REFRESH } from '../http/api-error';
 
 /** 会话不活动超时（毫秒）：60 分钟 */
@@ -22,6 +23,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly logger = inject(LoggerService);
+  private readonly errorReport = inject(ErrorReportService);
   private readonly baseUrl = inject(ENVIRONMENT).apiUrl.replace(/\/+$/, '');
 
   private readonly _user = signal<User | null>(null);
@@ -283,6 +285,7 @@ export class AuthService {
           return newAccessToken;
         }),
         catchError((error: unknown) => {
+          this.reportRefreshFailure(error);
           if (isUnauthorizedError(error)) {
             setTimeout(() => {
               this.clearSession();
@@ -292,6 +295,16 @@ export class AuthService {
           return throwError(() => error);
         })
       );
+  }
+
+  /** 刷新请求失败留证（warning 上报，登出/锁定行为不变）；无 refreshToken 的守卫分支未发起刷新，不上报 */
+  private reportRefreshFailure(error: unknown): void {
+    const reason = error instanceof Error ? error.message : String(error);
+    this.errorReport.report({
+      level: 'warning',
+      message: 'token 刷新失败: ' + reason,
+      context: JSON.stringify({ reason }),
+    });
   }
 
   /** 刷新失败后的硬跳转（保持 client.ts 的 location.assign 语义，彻底重置应用状态） */

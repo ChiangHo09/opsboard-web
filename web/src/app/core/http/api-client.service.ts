@@ -4,6 +4,7 @@ import { catchError, map, Observable, throwError } from 'rxjs';
 import { ENVIRONMENT } from '../../../environments/environment';
 import { ApiResponse, ErrorCode } from '../../shared/models/api';
 import { ApiError, isUnauthorizedError, notifyApiError, SKIP_ERROR_HANDLING } from './api-error';
+import { ErrorReportService } from '../error/error-report.service';
 import { LoggerService } from '../logging/logger.service';
 import { NotificationService } from '../notify/notification.service';
 
@@ -27,6 +28,7 @@ export class ApiClient {
   private readonly http = inject(HttpClient);
   private readonly logger = inject(LoggerService);
   private readonly notification = inject(NotificationService);
+  private readonly errorReport = inject(ErrorReportService);
   private readonly baseUrl = inject(ENVIRONMENT).apiUrl.replace(/\/+$/, '');
 
   request<T>(method: string, endpoint: string, options: ApiRequestOptions = {}): Observable<T> {
@@ -50,7 +52,7 @@ export class ApiClient {
         .pipe(
           map((res) => res as T),
           catchError((error: unknown) =>
-            throwError(() => this.handle(error, options.skipErrorHandling ?? false))
+            throwError(() => this.handle(error, options.skipErrorHandling ?? false, path))
           )
         );
     }
@@ -67,7 +69,7 @@ export class ApiClient {
         .pipe(
           map((res) => res as T),
           catchError((error: unknown) =>
-            throwError(() => this.handle(error, options.skipErrorHandling ?? false))
+            throwError(() => this.handle(error, options.skipErrorHandling ?? false, path))
           )
         );
     }
@@ -83,7 +85,7 @@ export class ApiClient {
       .pipe(
         map((res) => this.unwrap<T>(res)),
         catchError((error: unknown) =>
-          throwError(() => this.handle(error, options.skipErrorHandling ?? false))
+          throwError(() => this.handle(error, options.skipErrorHandling ?? false, path))
         )
       );
   }
@@ -118,8 +120,21 @@ export class ApiClient {
     return res as T;
   }
 
-  private handle(error: unknown, skipErrorHandling: boolean): ApiError {
+  private handle(error: unknown, skipErrorHandling: boolean, apiPath?: string): ApiError {
     const apiError = this.toApiError(error);
+    const isBusinessError = apiError.status === 200 && apiError.code !== ErrorCode.Success;
+    if (isBusinessError && !apiPath?.includes('/error-logs/report')) {
+      const level =
+        apiError.code === 409000 || (apiError.code >= 20000 && apiError.code < 100000)
+          ? 'warning'
+          : 'error';
+      this.errorReport.report({
+        level,
+        message: apiError.message,
+        apiPath,
+        context: JSON.stringify({ code: apiError.code, message: apiError.message }),
+      });
+    }
     if (!apiError.handled && !skipErrorHandling && !isUnauthorizedError(apiError)) {
       notifyApiError(apiError, this.notification, this.logger);
       apiError.handled = true;

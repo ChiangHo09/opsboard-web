@@ -6,9 +6,13 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { AuditLogRow } from '../audit-log-api.service';
-import { getFieldLabel, formatValue } from '../../../shared/utils/audit-log-mapper';
+import { ClrAccordionModule } from '@clr/angular/accordion';
+import { DetailInputComponent } from '../../../shared/components/detail-input.component';
+import { DetailFooterButton } from '../../../shared/components/base-list-page.component';
+import { DETAIL_FORM_STYLES } from '../../../shared/styles/detail-form-styles';
 import { GoNullTimePipe } from '../../../shared/pipes/go-null-time.pipe';
+import { getFieldLabel, formatValue } from '../../../shared/utils/audit-log-mapper';
+import { AuditLogRow } from '../audit-log-api.service';
 
 interface ParsedDetails {
   body: Record<string, unknown>;
@@ -18,75 +22,92 @@ interface ParsedDetails {
 @Component({
   selector: 'app-audit-log-detail-content',
   standalone: true,
-  imports: [GoNullTimePipe],
+  imports: [ClrAccordionModule, DetailInputComponent, GoNullTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
+    DETAIL_FORM_STYLES,
     `
-      .detail-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem 0; }
-      .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
-      .field-readonly { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0; }
-      .field-label { font-size: var(--app-p2-font-size); font-weight: var(--cds-alias-typography-font-weight-semibold); color: var(--cds-global-color-gray-600, #565656); }
-      .field-value { font-size: var(--app-p0-font-size); word-break: break-all; }
-      .section-title { font-size: var(--app-p0-font-size); font-weight: var(--cds-alias-typography-font-weight-semibold); margin: 0.5rem 0 0.25rem; }
-      .details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.5rem; }
-      .detail-item { display: flex; flex-direction: column; gap: 0.125rem; }
-      .detail-key { font-size: var(--app-p2-font-size); color: var(--cds-global-color-gray-600, #565656); font-weight: var(--cds-alias-typography-font-weight-semibold); }
-      .detail-val { font-size: var(--app-p1-font-size); word-break: break-all; white-space: pre-wrap; }
-      .raw-toggle { cursor: pointer; color: var(--app-color-action-600, #0072a3); font-size: var(--app-p1-font-size); background: none; border: none; padding: 0; text-decoration: underline; }
-      .raw-json { background: var(--cds-global-color-gray-50, #fafafa); border: 1px solid var(--cds-global-color-gray-200, #cccccc); border-radius: 4px; padding: 0.75rem; font-family: var(--app-font-mono); font-size: var(--app-p2-font-size); white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow-y: auto; }
-    `
+      .raw-json {
+        background: var(--cds-global-color-gray-50, #fafafa);
+        border: 1px solid var(--cds-global-color-gray-200, #cccccc);
+        border-radius: 4px;
+        padding: 0.75rem;
+        font-family: var(--app-font-mono);
+        font-size: var(--app-p2-font-size);
+        white-space: pre-wrap;
+        word-break: break-all;
+        max-height: 400px;
+        overflow-y: auto;
+      }
+
+      .form-grid {
+        flex: 0 0 auto;
+      }
+
+      clr-accordion {
+        flex: 0 0 auto;
+      }
+    `,
   ],
   template: `
     <form clrForm clrLayout="vertical" class="detail-content" (ngSubmit)="$event.preventDefault()">
-      <div class="field-grid">
-        <div class="field-readonly">
-          <span class="field-label">操作用户</span>
-          <span class="field-value">{{ item().userName || item().userId || '-' }}</span>
-        </div>
-        <div class="field-readonly">
-          <span class="field-label">行为类别</span>
-          <span class="field-value">{{ item().action || '-' }}</span>
-        </div>
-        <div class="field-readonly">
-          <span class="field-label">操作时间</span>
-          <span class="field-value">{{ item().createdAt | goNullTime }}</span>
-        </div>
+      <div class="form-grid">
+        <app-detail-input
+          label="操作用户"
+          [value]="item().userName || item().userId || '-'"
+          [disabled]="true"
+        />
+
+        <app-detail-input
+          label="行为类别"
+          [value]="item().action || '-'"
+          [disabled]="true"
+        />
+
+        <app-detail-input
+          label="操作时间"
+          [value]="item().createdAt | goNullTime : '-' : true"
+          [disabled]="true"
+        />
+
+        @if (parsedBodyKeys().length > 0) {
+          <div class="section-title full-width">业务参数 (Body)</div>
+          @for (key of parsedBodyKeys(); track key) {
+            <app-detail-input
+              [label]="getFieldLabel(key)"
+              [value]="formatValue(parsedBody()[key])"
+              [disabled]="true"
+            />
+          }
+        }
+
+        @if (parsedMetadataKeys().length > 0) {
+          <div class="section-title full-width">元数据</div>
+          @for (key of parsedMetadataKeys(); track key) {
+            <app-detail-input
+              [label]="getFieldLabel(key)"
+              [value]="formatValue(parsedMetadata()[key])"
+              [disabled]="true"
+            />
+          }
+        }
       </div>
 
-      @if (parsedBodyKeys().length > 0) {
-        <div class="section-title">业务参数 (Body)</div>
-        <div class="details-grid">
-          @for (key of parsedBodyKeys(); track key) {
-            <div class="detail-item">
-              <span class="detail-key">{{ getFieldLabel(key) }}</span>
-              <span class="detail-val">{{ formatValue(parsedBody()[key]) }}</span>
-            </div>
-          }
-        </div>
-      }
-
-      @if (parsedMetadataKeys().length > 0) {
-        <div class="section-title">元数据</div>
-        <div class="details-grid">
-          @for (key of parsedMetadataKeys(); track key) {
-            <div class="detail-item">
-              <span class="detail-key">{{ getFieldLabel(key) }}</span>
-              <span class="detail-val">{{ formatValue(parsedMetadata()[key]) }}</span>
-            </div>
-          }
-        </div>
-      }
-
       @if (item().details) {
-        <button type="button" class="raw-toggle" (click)="showRaw.set(!showRaw())">
-          {{ showRaw() ? '收起原始报文' : '查看原始报文' }}
-        </button>
-        @if (showRaw()) {
-          <pre class="raw-json">{{ rawJson() }}</pre>
-        }
+        <clr-accordion>
+          <clr-accordion-panel
+            [clrAccordionPanelOpen]="showRaw()"
+            (clrAccordionPanelOpenChange)="showRaw.set($event)"
+          >
+            <clr-accordion-title>原始报文</clr-accordion-title>
+            <clr-accordion-content>
+              <pre class="raw-json">{{ rawJson() }}</pre>
+            </clr-accordion-content>
+          </clr-accordion-panel>
+        </clr-accordion>
       }
     </form>
-  `
+  `,
 })
 export class AuditLogDetailContentComponent {
   readonly item = input.required<AuditLogRow>();
@@ -123,6 +144,15 @@ export class AuditLogDetailContentComponent {
       return this.item().details || '';
     }
   });
+
+  readonly secondaryButtons = computed<DetailFooterButton[]>(() => [
+    {
+      label: this.showRaw() ? '收起原始报文' : '查看原始报文',
+      style: 'outline',
+      visible: () => !!this.item().details,
+      onClick: () => this.showRaw.update((open) => !open),
+    },
+  ]);
 
   constructor() {
     effect(() => {

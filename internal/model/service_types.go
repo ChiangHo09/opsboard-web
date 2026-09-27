@@ -23,6 +23,29 @@ type PaginatedAuditLogsResult struct {
 	Data  []AuditLogWithUser `json:"data"`
 }
 
+// --- ErrorLog ---
+
+// ErrorLogSearchParams 用于错误日志列表接口的复合查询条件
+type ErrorLogSearchParams struct {
+	Source    string `json:"source"`
+	Level     string `json:"level"`
+	Keyword   string `json:"keyword"`
+	StartTime string `json:"startTime"`
+	EndTime   string `json:"endTime"`
+}
+
+// ErrorLogWithUser 在错误日志实体基础上，附加关联用户的显示名
+type ErrorLogWithUser struct {
+	entity.ErrorLogs
+	UserName string `json:"userName"`
+}
+
+// PaginatedErrorLogsResult 封装分页返回的错误日志结果集
+type PaginatedErrorLogsResult struct {
+	Total int                `json:"total"`
+	Data  []ErrorLogWithUser `json:"data"`
+}
+
 // --- User ---
 
 // PaginatedUsersResult 封装分页返回的用户列表结果集

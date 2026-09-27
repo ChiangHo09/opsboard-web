@@ -44,17 +44,17 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 		eg, egCtx := errgroup.WithContext(ctx)
 
 		// 1. 获取服务器总数
-		eg.Go(func() error {
+		eg.Go(utility.SafeErrFunc(func() error {
 			count, err := dao.Servers.Ctx(egCtx).Count()
 			if err != nil {
 				return err
 			}
 			stats.ServerCount = count
 			return nil
-		})
+		}))
 
 		// 2. 获取本周更新次数
-		eg.Go(func() error {
+		eg.Go(utility.SafeErrFunc(func() error {
 			now := time.Now()
 			// 获取本周一的日期
 			offset := int(time.Monday - now.Weekday())
@@ -69,20 +69,20 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 			}
 			stats.WeeklyUpdates = count
 			return nil
-		})
+		}))
 
 		// 3. 获取待处理工单数
-		eg.Go(func() error {
+		eg.Go(utility.SafeErrFunc(func() error {
 			count, err := dao.VTickets.Ctx(egCtx).WhereNot(dao.VTickets.Columns().Status, "完成").Count()
 			if err != nil {
 				return err
 			}
 			stats.PendingTickets = count
 			return nil
-		})
+		}))
 
 		// 4. 获取全部的操作记录 (更新 + 维护任务)
-		eg.Go(func() error {
+		eg.Go(utility.SafeErrFunc(func() error {
 			type activityItem struct {
 				LogId           string      `orm:"log_id"`
 				CustomerName    string      `orm:"customer_name"`
@@ -138,7 +138,7 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 
 			stats.RecentActivities = recentActivities
 			return nil
-		})
+		}))
 
 		if err := eg.Wait(); err != nil {
 			return nil, err

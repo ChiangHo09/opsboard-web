@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS tickets; -- 确认删除
 DROP TABLE IF EXISTS todos;
 DROP TABLE IF EXISTS changelogs;
 DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS error_logs;
 DROP TABLE IF EXISTS user_roles; -- [New]
 DROP TABLE IF EXISTS role_permissions; -- [New]
 DROP TABLE IF EXISTS permissions; -- [New]
@@ -263,6 +264,26 @@ CREATE TABLE audit_logs
 ) engine = InnoDB
   default charset = utf8mb4 comment = '系统操作日志表';
 
+-- 错误日志表
+CREATE TABLE error_logs
+(
+    id         bigint unsigned auto_increment primary key,
+    source     varchar(20)                        not null comment '错误来源 (frontend/backend)',
+    level      varchar(20) default 'error'        not null comment '错误级别 (error/warning)',
+    message    text                               not null comment '错误消息',
+    stack      longtext                           null comment '错误堆栈',
+    url        varchar(500)                       null comment '页面URL',
+    api_path   varchar(255)                       null comment '接口路径',
+    user_id    char(36)                           null comment '用户ID (匿名上报为空)',
+    user_agent varchar(255)                       null comment '客户端 User-Agent',
+    ip_address varchar(64)                        null comment '客户端IP',
+    context    longtext                           null comment '上下文JSON',
+    created_at datetime default current_timestamp not null comment '发生时间',
+    index idx_error_logs_created_at (created_at),
+    index idx_error_logs_source (source)
+) engine = InnoDB
+  default charset = utf8mb4 comment = '错误日志表';
+
 -- 待办事项表
 CREATE TABLE todos
 (
@@ -415,6 +436,7 @@ VALUES
 ('perm-s-004', 'settings:dev', '开发人员Tab', 'MENU', 'perm-m-004', 'settings_tabs', '设置中心 - 功能标签', null),
 ('perm-s-005', 'settings:version', '版本变更Tab', 'MENU', 'perm-m-004', 'settings_tabs', '设置中心 - 功能标签', null),
 ('perm-s-006', 'settings:about', '关于Tab', 'MENU', 'perm-m-004', 'settings_tabs', '设置中心 - 功能标签', null),
+('perm-s-007', 'settings:errors', '错误日志Tab', 'MENU', 'perm-m-004', 'settings_tabs', '设置中心 - 功能标签', null),
 ('perm-dev-001', 'settings:syscode', '数据字典Tab', 'BUTTON', 'perm-m-004', 'settings_actions', '系统设置 - 高级操作',
  null),
 

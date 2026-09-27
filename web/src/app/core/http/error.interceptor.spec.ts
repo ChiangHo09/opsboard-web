@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { ApiError } from './api-error';
 import { authInterceptor } from './auth.interceptor';
 import { errorInterceptor } from './error.interceptor';
+import { ErrorReportService } from '../error/error-report.service';
 import { NotificationService } from '../notify/notification.service';
 
 describe('errorInterceptor', () => {
@@ -82,5 +83,44 @@ describe('errorInterceptor', () => {
 
     expect(spy).not.toHaveBeenCalled();
     expect((errors[0] as ApiError).handled).toBe(false);
+  });
+
+  it('锁屏期 HTTP 错误照常上报，toast 保持静默', () => {
+    sessionStorage.setItem('sessionLocked', '1');
+    const reportSpy = vi
+      .spyOn(TestBed.inject(ErrorReportService), 'report')
+      .mockImplementation(() => {});
+    const notifySpy = vi.spyOn(notification, 'error');
+    http.get('/api/servers').subscribe({ error: () => {} });
+    controller
+      .expectOne('/api/servers')
+      .flush({ code: 10001, message: '后端故障' }, { status: 500, statusText: 'Server Error' });
+
+    expect(reportSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ level: 'error', message: '后端故障', apiPath: '/api/servers' })
+    );
+    expect(notifySpy).not.toHaveBeenCalled();
+  });
+
+  it('常规 401 不上报', () => {
+    const reportSpy = vi
+      .spyOn(TestBed.inject(ErrorReportService), 'report')
+      .mockImplementation(() => {});
+    http.get('/api/users/me').subscribe({ error: () => {} });
+    controller.expectOne('/api/users/me').flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(reportSpy).not.toHaveBeenCalled();
+  });
+
+  it('上报端点自身失败不上报（防递归）', () => {
+    const reportSpy = vi
+      .spyOn(TestBed.inject(ErrorReportService), 'report')
+      .mockImplementation(() => {});
+    http.post('/api/error-logs/report', {}).subscribe({ error: () => {} });
+    controller
+      .expectOne('/api/error-logs/report')
+      .flush({}, { status: 500, statusText: 'Server Error' });
+
+    expect(reportSpy).not.toHaveBeenCalled();
   });
 });

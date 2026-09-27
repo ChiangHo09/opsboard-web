@@ -11,7 +11,12 @@ import {
 } from '@angular/core';
 
 registerLocaleData(localeZh);
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import {
+  provideRouter,
+  withComponentInputBinding,
+  withInMemoryScrolling,
+  withNavigationErrorHandler
+} from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import {
   loadCoreIconSet,
@@ -25,6 +30,8 @@ import { ClrCommonStringsService } from '@clr/angular';
 import { routes } from './app.routes';
 import { AuthService } from './core/auth/auth.service';
 import { GlobalErrorHandler } from './core/error/global-error.handler';
+import { NavigationErrorService } from './core/error/navigation-error.service';
+import { installResourceErrorListener } from './core/error/resource-error.listener';
 import { authInterceptor } from './core/http/auth.interceptor';
 import { errorInterceptor } from './core/http/error.interceptor';
 import { firstValueFrom } from 'rxjs';
@@ -34,6 +41,7 @@ loadEssentialIconSet();
 loadTechnologyIconSet();
 loadSocialIconSet();
 loadChartIconSet();
+installResourceErrorListener();
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -42,7 +50,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
-      withInMemoryScrolling({ scrollPositionRestoration: 'top' })
+      withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
+      withNavigationErrorHandler((error) => inject(NavigationErrorService).handle(error))
     ),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     { provide: LOCALE_ID, useValue: 'zh-CN' },

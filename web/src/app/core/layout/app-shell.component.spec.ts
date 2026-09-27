@@ -1,9 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { NavigationError, provideRouter, Router } from '@angular/router';
 import { AppShellComponent } from './app-shell.component';
 import { IdleTimeoutService } from '../auth/idle-timeout.service';
+import { ErrorReportService } from '../error/error-report.service';
+import { NavigationErrorService } from '../error/navigation-error.service';
 
 describe('AppShellComponent', () => {
   beforeEach(async () => {
@@ -28,5 +30,31 @@ describe('AppShellComponent', () => {
 
     expect(startSpy).toHaveBeenCalled();
     expect((fixture.nativeElement as HTMLElement).querySelector('router-outlet')).not.toBeNull();
+  });
+
+  it('导航失败时内容区渲染区域兜底，点击「重试」清空错误态并重新导航', async () => {
+    vi.spyOn(TestBed.inject(ErrorReportService), 'report').mockImplementation(() => {});
+    const navError = TestBed.inject(NavigationErrorService);
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(AppShellComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    navError.handle(new NavigationError(1, '/app/tickets', new Error('chunk load failed')));
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('此模块加载失败');
+
+    const retryButton = Array.from(el.querySelectorAll('button')).find(
+      (button) => (button.textContent ?? '').trim() === '重试'
+    );
+    expect(retryButton).toBeDefined();
+    retryButton!.click();
+    fixture.detectChanges();
+
+    expect(navError.navigationError()).toBeNull();
+    expect(navigateSpy).toHaveBeenCalledWith('/app/tickets');
   });
 });

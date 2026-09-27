@@ -25,7 +25,7 @@ import { GoNullTimePipe } from '../../../shared/pipes/go-null-time.pipe';
     </ng-template>
 
     <ng-template #createdAtTpl let-row>
-      <span>{{ row.createdAt | goNullTime }}</span>
+      <span>{{ row.createdAt | goNullTime : '-' : true }}</span>
     </ng-template>
 
     <app-base-list-page

@@ -106,3 +106,9 @@ var (
 var (
 	ChangelogNotFound = New(70001, "变更日志不存在")
 )
+
+// ErrorReportInvalid 错误上报参数非法 (80000 - 89999: 错误日志模块)
+var (
+	ErrorReportInvalid = New(80001, "错误上报参数非法")
+	ErrorLogNotFound   = New(80002, "错误日志不存在")
+)
