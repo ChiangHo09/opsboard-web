@@ -97,6 +97,7 @@ function normalizeRoleCode(code: string): string {
 
         @if (isNew()) {
           <app-detail-input
+            class="full-width"
             label="密码"
             type="password"
             placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
@@ -106,6 +107,7 @@ function normalizeRoleCode(code: string): string {
           />
 
           <app-detail-input
+            class="full-width"
             label="确认密码"
             type="password"
             placeholder="请再次输入密码"
@@ -117,6 +119,7 @@ function normalizeRoleCode(code: string): string {
 
         @if (isMe()) {
           <app-detail-input
+            class="full-width"
             label="原密码"
             type="password"
             placeholder="修改密码或登录账号时需输入当前密码"
@@ -126,6 +129,7 @@ function normalizeRoleCode(code: string): string {
           />
 
           <app-detail-input
+            class="full-width"
             label="新密码"
             type="password"
             placeholder="8-30位，至少含大小写字母、数字、特殊字符中的三种"
@@ -135,6 +139,7 @@ function normalizeRoleCode(code: string): string {
           />
 
           <app-detail-input
+            class="full-width"
             label="确认新密码"
             type="password"
             placeholder="请再次输入新密码"
@@ -146,6 +151,7 @@ function normalizeRoleCode(code: string): string {
 
         @if (!isNew() && !isMe()) {
           <app-detail-input
+            class="full-width"
             label="新密码"
             type="password"
             placeholder="留空则不修改密码；8-30位，至少含大小写字母、数字、特殊字符中的三种"
@@ -155,6 +161,7 @@ function normalizeRoleCode(code: string): string {
           />
 
           <app-detail-input
+            class="full-width"
             label="确认新密码"
             type="password"
             placeholder="留空则不修改密码"
@@ -165,6 +172,7 @@ function normalizeRoleCode(code: string): string {
 
           @if (!isSuperAdmin() && password()) {
             <app-detail-input
+              class="full-width"
               label="原密码"
               type="password"
               [required]="true"

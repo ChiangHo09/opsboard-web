@@ -171,10 +171,16 @@ function normalizeRoleCode(code: string): string {
         border-radius: 4px;
         vertical-align: middle;
       }
-      /* 用户详情弹窗使用自适应高度（覆盖全局 .detail-modal-body 的固定 65vh） */
+      /* 用户详情弹窗：高度随内容自适应（覆盖全局 .detail-modal-body 的固定 65vh），内容不足时不出现内部滚动条 */
       :host ::ng-deep .detail-modal-body {
         height: auto;
-        max-height: 65vh;
+        max-height: 80vh;
+        overflow-y: auto !important;
+      }
+      :host ::ng-deep .detail-modal-body app-user-detail-content,
+      :host ::ng-deep .detail-modal-body .detail-content {
+        flex: 0 0 auto;
+        overflow-y: visible;
       }
     `,
   ],
