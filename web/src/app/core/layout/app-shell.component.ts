@@ -160,6 +160,9 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
         flex: 1;
         max-width: 400px;
       }
+      .search::before {
+        content: none;
+      }
       .search-trigger {
         display: flex;
         align-items: center;
