@@ -7,6 +7,16 @@ import { SecurityApiService } from '../security-api.service';
 import { DeveloperOptionsTabComponent } from './developer-options-tab.component';
 
 describe('DeveloperOptionsTabComponent', () => {
+  beforeAll(() => {
+    if (typeof globalThis.ResizeObserver === 'undefined') {
+      globalThis.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as unknown as typeof ResizeObserver;
+    }
+  });
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
@@ -71,12 +81,12 @@ describe('DeveloperOptionsTabComponent', () => {
     expect(fixture.nativeElement.querySelector('app-error-fallback')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('此模块加载失败');
     expect(fixture.nativeElement.textContent).toContain('请尝试刷新或导航至其他页面。');
-    expect(fixture.nativeElement.querySelector('.dev-options-tab')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.detail-content')).toBeNull();
 
     clickButtonByText(fixture, '重试');
 
     expect(fixture.nativeElement.querySelector('app-error-fallback')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.dev-options-tab')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.detail-content')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('异常与边界测试');
   });
 });
