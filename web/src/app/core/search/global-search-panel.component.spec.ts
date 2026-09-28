@@ -53,12 +53,14 @@ describe('GlobalSearchPanelComponent', () => {
     });
   });
 
-  it('关键词不足 2 字符时显示引导文案且不触发检索', () => {
+  it('关键词不足 2 字符时不显示引导文案且不触发检索', () => {
     create();
     setKeyword('a');
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('请输入至少 2 个字符开始搜索');
+    expect(text).not.toContain('请输入至少 2 个字符开始搜索');
+    expect(text).not.toContain('未找到相关结果');
+    expect(inputEl().placeholder).toBe('全局搜索（请输入至少 2 个字符）');
 
     pressKey(inputEl(), 'Enter');
     expect(searchService.search).not.toHaveBeenCalled();

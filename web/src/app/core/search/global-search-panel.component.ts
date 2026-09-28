@@ -39,7 +39,7 @@ interface FlatEntry {
               #searchInput
               type="text"
               class="search-input"
-              placeholder="全局搜索（回车检索）"
+              placeholder="全局搜索（请输入至少 2 个字符）"
               [value]="keyword()"
               (input)="onInput($event)"
               (keydown)="onInputKeydown($event)"
@@ -57,9 +57,7 @@ interface FlatEntry {
           </div>
 
           <div class="search-body">
-            @if (keywordTooShort()) {
-              <div class="state-hint">请输入至少 2 个字符开始搜索</div>
-            } @else if (searched() && groups().length === 0 && !loading()) {
+            @if (searched() && groups().length === 0 && !loading() && !keywordTooShort()) {
               <div class="state-hint">未找到相关结果</div>
             } @else if (groups().length > 0) {
               @for (group of groups(); track group.moduleId) {

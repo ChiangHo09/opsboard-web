@@ -380,8 +380,8 @@ export class UserDetailContentComponent {
       this.notification.warning('登录账号不能为空');
       return;
     }
-    if (this.username().trim().length < 4 || this.username().trim().length > 30) {
-      this.notification.warning('登录账号长度需为4-30位');
+    if (this.username().trim().length < 3 || this.username().trim().length > 20) {
+      this.notification.warning('登录账号长度需为3-20位');
       return;
     }
     if (!this.nickname().trim()) {

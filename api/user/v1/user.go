@@ -22,7 +22,7 @@ type GetMeRes struct {
 
 type UpdateMeReq struct {
 	g.Meta      `path:"/users/me" method:"put" tags:"User" summary:"更新当前用户信息"`
-	Username    string `json:"username" v:"length:4,30#登录账号长度为4-30位"`
+	Username    string `json:"username" v:"length:3,20#登录账号长度为3-20位"`
 	Nickname    string `json:"nickname" v:"length:2,30#昵称长度为2-30位"`
 	OldPassword string `json:"oldPassword" v:"length:8,30#旧密码长度为8-30位"`
 	Password    string `json:"password" v:"length:8,30#密码长度为8-30位"`
@@ -32,7 +32,7 @@ type UpdateMeRes struct{}
 
 type CreateUserReq struct {
 	g.Meta          `path:"/users" method:"post" tags:"User" summary:"创建用户"`
-	Username        string `json:"username" v:"required|length:4,30#用户名不能为空|用户名长度为4-30位"`
+	Username        string `json:"username" v:"required|length:3,20#用户名不能为空|用户名长度为3-20位"`
 	Password        string `json:"password" v:"required|length:8,30#密码不能为空|密码长度为8-30位"`
 	ConfirmPassword string `json:"confirmPassword" v:"required|same:Password#确认密码不能为空|两次输入的密码不一致"`
 	Nickname        string `json:"nickname" v:"required|length:2,30#昵称不能为空|昵称长度为2-30位"`
@@ -44,7 +44,7 @@ type CreateUserRes struct{}
 type UpdateUserReq struct {
 	g.Meta          `path:"/users/:id" method:"put" tags:"User" summary:"更新用户"`
 	Id              string `json:"id" v:"required#用户ID不能为空" in:"path"`
-	Username        string `json:"username" v:"required|length:4,30#用户名不能为空|用户名长度为4-30位"`
+	Username        string `json:"username" v:"required|length:3,20#用户名不能为空|用户名长度为3-20位"`
 	Nickname        string `json:"nickname" v:"required|length:2,30#昵称不能为空|昵称长度为2-30位"`
 	Role            string `json:"role" v:"required#角色不能为空"`
 	Password        string `json:"password" v:"length:8,30#密码长度为8-30位"`
