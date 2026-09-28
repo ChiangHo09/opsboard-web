@@ -258,7 +258,14 @@ export class GlobalSearchPanelComponent {
   }
 
   protected onInput(event: Event): void {
-    this.keyword.set((event.target as HTMLInputElement).value);
+    const next = (event.target as HTMLInputElement).value;
+    if (next === this.keyword()) {
+      return;
+    }
+    this.keyword.set(next);
+    this.activeIndex.set(-1);
+    this.searched.set(false);
+    this.globalSearch.reset();
   }
 
   protected onInputKeydown(event: KeyboardEvent): void {
@@ -267,7 +274,7 @@ export class GlobalSearchPanelComponent {
       this.moveActive(event.key === 'ArrowDown' ? 1 : -1);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      if (this.activeIndex() >= 0) {
+      if (this.searched() && this.activeIndex() >= 0) {
         this.emitNavigate(this.activeIndex());
       } else {
         this.submitSearch();

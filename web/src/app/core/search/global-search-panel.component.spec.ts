@@ -167,6 +167,7 @@ describe('GlobalSearchPanelComponent', () => {
     fixture.componentInstance.navigate.subscribe((e) => navigated.push(e));
 
     setKeyword('测试');
+    searchService.reset.mockClear();
     fixture.nativeElement.querySelector('.search-overlay').click();
 
     expect(closedCount).toBe(1);
@@ -196,5 +197,66 @@ describe('GlobalSearchPanelComponent', () => {
 
     fixture.nativeElement.querySelector('.view-all-item').click();
     expect(navigated).toEqual([{ route: '/app/customers', keyword: '北京' }]);
+  });
+
+  it('上次搜索后修改关键词按 Enter 触发新一轮 search 而非 navigate', async () => {
+    searchService.results.set([
+      {
+        moduleId: 'customers',
+        label: '客户',
+        route: '/app/customers',
+        total: 2,
+        items: makeItems('客户', 2)
+      }
+    ]);
+    create();
+    const navigated: Array<{ route: string; keyword: string }> = [];
+    fixture.componentInstance.navigate.subscribe((e) => navigated.push(e));
+
+    setKeyword('华东');
+    pressKey(inputEl(), 'Enter');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = inputEl();
+    pressKey(el, 'ArrowDown');
+    fixture.detectChanges();
+
+    searchService.search.mockClear();
+    searchService.reset.mockClear();
+    setKeyword('固件');
+    pressKey(el, 'Enter');
+
+    expect(searchService.search).toHaveBeenCalledWith('固件');
+    expect(navigated.length).toBe(0);
+  });
+
+  it('输入变化后清空旧结果，↓ 不再在旧结果上移动', async () => {
+    searchService.results.set([
+      {
+        moduleId: 'customers',
+        label: '客户',
+        route: '/app/customers',
+        total: 2,
+        items: makeItems('客户', 2)
+      }
+    ]);
+    create();
+
+    setKeyword('华东');
+    pressKey(inputEl(), 'Enter');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    searchService.reset.mockClear();
+    searchService.results.set([]);
+    setKeyword('固件');
+    expect(searchService.reset).toHaveBeenCalled();
+
+    pressKey(inputEl(), 'ArrowDown');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.result-item.active').length).toBe(0);
   });
 });
