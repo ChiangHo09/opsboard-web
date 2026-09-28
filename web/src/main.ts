@@ -8,6 +8,43 @@ bootstrapApplication(App, appConfig).catch((error: unknown) => {
   renderBootstrapFallback();
 });
 
+// 全局拦截输入法候选词界面的 ESC 按键，防止误触发上层弹窗或抽屉的快捷关闭（例如 clr-modal）
+// 由于 clr-modal 监听的是 keyup，且当输入法关闭候选词时，compositionend 通常先于 keyup 触发，
+// 导致 keyup 时的 isComposing 变为 false。我们需要记录 IME 的状态和时间戳。
+let isImeComposing = false;
+let lastImeEscTime = 0;
+
+window.addEventListener('compositionstart', () => { isImeComposing = true; }, true);
+window.addEventListener('compositionend', () => { 
+  isImeComposing = false; 
+  lastImeEscTime = Date.now(); 
+}, true);
+
+window.addEventListener(
+  'keydown',
+  (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && (event.isComposing || isImeComposing || event.keyCode === 229)) {
+      event.stopImmediatePropagation();
+      lastImeEscTime = Date.now();
+    }
+  },
+  true
+);
+
+window.addEventListener(
+  'keyup',
+  (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      const timeSinceIme = Date.now() - lastImeEscTime;
+      // 如果输入法仍在组合，或者是紧随输入法结束之后的 ESC（100ms以内），则阻断事件
+      if (event.isComposing || isImeComposing || event.keyCode === 229 || timeSinceIme < 100) {
+        event.stopImmediatePropagation();
+      }
+    }
+  },
+  true
+);
+
 /**
  * bootstrap 失败时 DI 尚不可用，直接以内联 fetch 上报错误日志（静默、keepalive）
  */
