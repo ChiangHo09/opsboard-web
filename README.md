@@ -8,9 +8,9 @@
 # 运维信息表 (OpsBoard)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Frontend-Next.js%2015-black?style=flat-square" alt="Next.js 15">
+  <img src="https://img.shields.io/badge/Frontend-Angular%2021-black?style=flat-square" alt="Angular 21">
   <img src="https://img.shields.io/badge/Language-TypeScript-blue?style=flat-square" alt="TypeScript">
-  <img src="https://img.shields.io/badge/UI-MUI%205.15-blue?style=flat-square" alt="MUI 5.15">
+  <img src="https://img.shields.io/badge/UI-Clarity%2018.3-blue?style=flat-square" alt="Clarity 18.3">
   <img src="https://img.shields.io/badge/Backend-Go%201.25-green?style=flat-square" alt="Go">
   <img src="https://img.shields.io/badge/Framework-GoFrame%202.10-red?style=flat-square" alt="GoFrame 2.10">
   <img src="https://img.shields.io/badge/Database-MySQL-orange?style=flat-square" alt="MySQL">
@@ -29,12 +29,12 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 本项目采用前后端分离 + 统一发布目录的模式，核心目标是：**可维护、可审计、可扩展**。
 
 ### 前端
-- **框架与语言**：Next.js `15.1.7` + React `19` + TypeScript `5.7`
-- **UI 与样式**：MUI `5.15`（含 X 组件）+ Emotion；TailwindCSS `4` 用于补充工具类样式；全局主题通过 `createTheme` 统一管理颜色、排版与组件覆写，业务代码一律通过 `theme.palette.*` 引用颜色，禁止硬编码色值
-- **数据层**：TanStack Query `5` 负责异步缓存与请求状态；`api/*.ts` 统一做后端字段适配
-- **表单与编辑**：React Hook Form + Tiptap 富文本编辑；富文本渲染使用 `DOMPurify` 清洗后再注入
-- **构建形态**：`next.config.js` 启用 `output: 'export'`，生产环境输出静态文件到 `web/out`，由 Go 后端统一托管并处理 SPA 404 回退
-- **前端安全实践**：所有 `dangerouslySetInnerHTML` 渲染前经 `DOMPurify.sanitize()` 清洗；Link 扩展配置 `protocols` 白名单禁止 `javascript:` 协议；打印模板按需动态加载（`next/dynamic` + `ssr: false`）；表单动态增删组使用唯一 `_key` 作 React key，避免状态复用错位；错误边界仅在开发环境输出 error 详情
+- **框架与语言**：Angular `21.2` + TypeScript `5.9`，standalone 组件、signals 状态管理、全组件 `OnPush` 变更检测
+- **UI 与样式**：Clarity Design System `18.3`（`@clr/angular` + `@clr/ui`）+ SCSS；设计令牌集中在 `src/styles/tokens.css`，三层结构（`--cds-global-*` 原始层 / `--cds-alias-*` 语义层 / `--app-*` 应用层）为全项目唯一定义入口，业务代码通过令牌引用颜色与间距，禁止硬编码色值；Roboto / Noto Sans SC / Roboto Mono 字体自托管加载
+- **数据层**：`HttpClient` + 函数式拦截器统一处理请求横切逻辑（`authInterceptor` 负责 token 注入、过期前主动刷新与 401 单飞刷新重放；`errorInterceptor` 负责错误分流提示）；各 feature 的 `*-api.service.ts` 统一做后端字段适配
+- **表单与编辑**：Angular Forms（模板驱动）+ TipTap 富文本编辑（`ngx-tiptap` 集成）；富文本渲染前经 `DOMPurify` 清洗
+- **构建形态**：`@angular/build:application` 生产构建输出 `web/dist/web/browser`，构建脚本将产物复制到 `release/resource/`，由 Go 后端统一托管静态资源并处理 SPA 404 回退
+- **前端安全实践**：所有 `[innerHTML]` 绑定经 `sanitizeHtml` pipe（DOMPurify）清洗；TipTap Link 扩展配置 `protocols` 白名单禁止 `javascript:` 协议；路由级 `loadComponent` 懒加载按需分包；表单动态增删组使用唯一 `_key` 作 `@for track` 避免状态复用错位；错误处理链由全局 `ErrorHandler`、区域错误边界、路由导航错误兜底与错误日志上报组成
 
 ### 后端
 - **框架与语言**：Go `1.25` + GoFrame `v2.10`
@@ -52,7 +52,7 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
   - 超级密码生产红线：`GF_MODE=product` 时除非显式开启 `security.superPasswordEnabled`，否则禁用万能后门
 
 ### 关键调用链（以列表页为例）
-1. 前端页面通过 `features/*` 发起请求到 `api/*.ts`
+1. 前端页面组件通过 `features/*` 的 `*-api.service.ts` 发起请求，`ApiClient` 统一组装 URL、解包 `ApiResponse`（`code !== 0` 抛 `ApiError`）
 2. 后端 `router` 挂载中间件并分发到 `controller`
 3. `controller` 解析参数并调用 `service` 接口
 4. `logic` 执行业务规则与联表查询
@@ -62,12 +62,14 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 ## 核心特性
 
 ### 前端特性
-- **响应式业务界面**：桌面/移动端分别定义列模型与详情交互（再议）
-- **打印模板体系**：更新、备份、巡检三类工单独立模板，支持 A4 打印；模板通过 `next/dynamic` 按需加载，不随主 bundle 打包
-- **路由驱动状态**：筛选与详情状态同步 URL，便于分享和回溯
+- **App Shell 布局**：vCenter 风格侧边栏 + 品牌色顶栏，侧栏可折叠并带过渡动画；主/底部导航项按权限动态显隐
+- **全局搜索**：`Ctrl / Cmd + K` 打开全局搜索面板，跨模块并列分组结果，跳转时以 `q` 查询参数回填列表关键字
+- **基类列表范式**：`BaseListPageComponent` + `app-data-table`（Clarity Datagrid）统一封装分页、搜索面板、行操作与详情弹窗；行级写操作走 `RowActionContext` 自动刷新 + 反馈
+- **打印模板体系**：更新、备份、巡检三类工单独立模板，经 `PrintService` 复制到隐式 iframe 隔离主页面样式后触发 A4 打印
+- **路由驱动状态**：筛选关键字与详情状态同步 URL query params，便于分享和回溯
 - **富文本工作流**：编辑、展示、打印链路统一使用 HTML 内容，渲染前经 DOMPurify 清洗
-- **主题一致性**：全局 MUI 主题 `createTheme` 统一管理颜色、排版与组件覆写，业务代码一律通过 `theme.palette.*` 引用颜色
-- **可测试性**：Jest + Testing Library 覆盖 API 适配层与关键组件
+- **主题一致性**：设计令牌（`src/styles/tokens.css`）统一管理颜色、间距与字号，业务代码禁止硬编码色值
+- **可测试性**：Vitest 单元测试覆盖核心服务、拦截器、管道与关键组件
 
 ### 后端特性
 - **规范化分层**：API、控制器、业务、数据访问职责清晰
@@ -86,19 +88,23 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 
 ### 2. 通信与身份安全
 - **传输加密策略（方案 B）**：经审计确认，后端 RSA 密钥对为开发期占位假密钥（`utility/crypto.go:22`），前端 JSEncrypt 无法正常加密，应用层加密链路从未实际工作。生产环境依赖 TLS（HTTPS）提供传输层加密，直接部署的内网环境更应部署 HTTPS 而非依赖应用层加密。因此前端已移除全部传输加密逻辑（`fetchPublicKey`、`rsaEncrypt`、`aesEncrypt` 调用及请求/响应加解密），后端加密中间件保留——无前端协商时进入透传分支，零影响。如未来后端配好正式 RSA 密钥对，可按需恢复前端加密链路。
-- **JWT 鉴权**：Access/Refresh 使用独立密钥签名并携带 `type` claim（access/refresh 不可混用），统一在鉴权中间件完成令牌校验与上下文注入
+- **JWT 鉴权**：Access/Refresh 使用独立密钥签名并携带 `type` claim（access/refresh 不可混用），统一在鉴权中间件完成令牌校验与上下文注入；前端 token 存放于 `sessionStorage`（关闭标签页即失效），请求由 `authInterceptor` 注入 `Authorization: Bearer`
+- **令牌刷新**：前端在 access token 过期前 5 分钟主动刷新，收到 401 时经 `refreshOnce()` 单飞刷新并重放原请求；刷新失败或会话锁定态不重复触发，避免请求风暴与死循环
 - **刷新令牌可吊销**：`session_version` 机制使登录/续接后旧 Refresh Token 立即失效，并提供 `/auth/reauth`（密码+限流续接）与 `/auth/lock`（主动锁定）接口
 - **CORS 策略**：默认禁用跨域凭证（`AllowCredentials=false`），生产按 `server.corsAllowOrigins` 白名单收紧来源，减少基于 Cookie 的跨站风险
 - **CSRF**：采用纯 JWT Header 认证 + CORS 禁用 Cookie 凭据，天然免疫传统跨站请求伪造，故基于 Origin hostname 的 CSRF 中间件当前停用（代码保留），实现详见 `internal/middleware/csrf.go`
 - **审计脱敏**：操作日志写入前对 password / token / secret 等敏感字段统一脱敏
 
 ### 3. 前端安全实践
-- **XSS 防御**：所有 `dangerouslySetInnerHTML` 渲染前经 `DOMPurify.sanitize()` 清洗（`TooltipCell`、`UpdateTicketTemplate`）；TipTap Link 扩展配置 `protocols` 白名单，禁止 `javascript:` 协议注入
-- **主题规范**：全局 MUI 主题统一管理语义色（`theme.palette.error.main` 等），业务代码禁止硬编码色值（如 `#d32f2f`），确保深色模式切换与视觉一致性
-- **组件状态正确性**：表单动态增删组使用唯一 `_key: number`（`Date.now()` 或递增计数器）作 React key，避免 `key={index}` 导致的状态复用错位
-- **错误边界**：`ErrorBoundary.componentDidCatch` 仅在开发环境输出 error 详情，生产环境静默更新 state，避免堆栈信息泄露
-- **无障碍**：Modal 补充 `role="dialog"` + `aria-modal="true"` + Tab 键 focus trap；SideNav 折叠按钮补充 `role="button"` + `tabIndex={0}` + 动态 `aria-label` + 键盘事件；关键 IconButton 补充 `aria-label`
-- **按需加载**：工单打印模板通过 `next/dynamic(() => import(...), { ssr: false })` 按需加载，不随主 bundle 打包，减小首屏体积
+- **XSS 防御**：所有 `[innerHTML]` 绑定经 `sanitizeHtml` pipe（`DOMPurify.sanitize()`）清洗（工单打印模板、权限删除确认等）；TipTap Link 扩展配置 `protocols: ['http', 'https', 'mailto']` 白名单，禁止 `javascript:` 协议注入
+- **主题规范**：颜色、间距、字号一律引用 `src/styles/tokens.css` 中的设计令牌（`--cds-*` / `--app-*`），禁止硬编码色值（如 `#d32f2f`），由 `scripts/check-tokens.mjs` 自检未登记的 `var()` 引用
+- **组件状态正确性**：表单动态增删组使用唯一 `_key: number`（递增计数器）作 `@for` track，避免 `track by $index` 导致的状态复用错位
+- **错误处理链**：全局 `GlobalErrorHandler` 兜底未捕获异常并全局通知；区域 `ErrorBoundaryService` 捕获同步/异步错误渲染局部兜底并支持重试；`NavigationErrorService` 处理路由与懒加载失败（上报 + 内容区兜底 + 可重试）；`ErrorReportService` 统一上报 `/api/error-logs/report`（同消息 3 秒去重、sessionStorage 待重发队列上限 20 条、`keepalive` 静默发送）
+- **日志纪律**：`LoggerService` 是全项目唯一 console 出口（ESLint `no-console` 强制），生产环境静默，不向控制台输出敏感信息
+- **路由守卫**：`authGuard`（未认证跳登录页）与 `permissionGuard`（按 `ROUTE_PERMISSION_MAP` 拦截）作为前端 UX 防线，后端权限校验才是真正防线
+- **会话锁屏**：60 分钟无操作自动锁屏（`IdleTimeoutService`），锁定时根组件卸载整棵应用树仅渲染锁屏层，凭密码经 `/auth/reauth` 续接
+- **登录反自动化**：登录页实现蜜罐字段填充、Challenge 签名校验与 crypto-js SHA-256 PoW nonce 搜索，失败信息与普通登录失败一致
+- **按需加载**：全部业务路由通过 `loadComponent` 懒加载按需分包，配合 `angular.json` 构建预算控制首屏体积
 
 ### 4. 稳健性与反滥用
 - **账号锁定**：登录失败计数与锁定窗口防暴力尝试
@@ -135,20 +141,25 @@ OpsBoard 是一个仍在持续演进的运维信息管理平台。
 
 ### 前端
 ```
-├── Next.js 15.1          # 核心框架（静态导出）
-├── React 19.0            # UI 引擎
-├── MUI 5.15              # 组件库（含 X DatePicker / TreeView）
-├── TailwindCSS 4.0       # 样式工具
-├── TanStack Query 5.x    # 异步状态管理与缓存
-├── TanStack Virtual 3.x  # 大列表虚拟滚动
-├── Tiptap 3.18           # 富文本引擎
-├── Framer Motion 11.x    # 动画引擎
+├── Angular 21.2          # 核心框架（standalone / signals / OnPush）
+├── TypeScript 5.9        # 开发语言（strict 模式）
+├── Clarity 18.3          # 组件与设计系统（@clr/angular + @clr/ui）
+├── Angular CDK 21.2      # 弹层等基础能力（Clarity 依赖）
+├── SCSS                  # 样式语言（设计令牌 + 组件样式）
+├── TipTap 3.31           # 富文本引擎（ngx-tiptap 集成）
+├── RxJS 7.8              # 异步与事件流
 ├── DOMPurify 3.x         # HTML 清洗（XSS 防御）
 ├── CryptoJS 4.x          # SHA-256（PoW 工作量证明）
-├── react-to-print 3.x    # 打印模板输出
-├── react-hook-form 7.x   # 表单状态管理
-├── dayjs 1.x             # 日期处理
-└── TypeScript 5.7        # 开发语言
+└── Vitest 4.x            # 单元测试（@angular/build:unit-test 驱动）
+```
+
+### 前端工具链
+```
+├── Angular CLI 21.2      # 脚手架与开发服务器（ng serve / ng build）
+├── @angular/build 21.2   # 应用构建器（@angular/build:application）
+├── ESLint 10             # 代码检查（angular-eslint 21 + typescript-eslint 8）
+├── Stylelint 17          # 样式检查（stylelint-config-standard-scss）
+└── Prettier 3            # 代码格式化（printWidth 100 / 单引号）
 ```
 
 ### 后端
@@ -184,7 +195,7 @@ opsboard-web/
 │   ├── build/                 # 跨平台构建脚本 (sh / ps1，按 linux / macos / windows)
 │   ├── sql/                   # 库表结构与初始数据
 │   └── tools/                 # 运维小工具（如安全密钥生成 security_tool.go）
-├── web/                       # 前端项目 (Next.js + TypeScript)
+├── web/                       # 前端项目 (Angular + TypeScript，src/app 分 core / shared / features 三层；src/styles 设计令牌；scripts 自检脚本)
 ├── manifest/config/           # 后端运行配置模板 (example.config.yaml)
 └── main.go                    # 后端启动主函数
 ```
@@ -192,7 +203,7 @@ opsboard-web/
 ## 快速开始
 
 ### 环境依赖
-- **Node.js**: 18.x +
+- **Node.js**: 20.19+ / 22.12+ / 24+（Angular 21 引擎约束）
 - **Go**: 1.25 +
 - **MySQL**: 8.0 +
 
@@ -222,8 +233,9 @@ opsboard-web/
 4. **前端启动**:
    ```bash
    cd web
-   npm i && npm run dev
+   npm i && npm start
    ```
+   `ng serve` 默认运行于 4200 端口，`proxy.conf.json` 将 `/api` 代理到本地 Go 后端 `http://localhost:8080`。
 
 5. **后端启动**:
    ```bash
@@ -235,8 +247,10 @@ opsboard-web/
    ```bash
    # 前端
    cd web
-   npm test
-   npm run lint
+   npm test              # Vitest 单元测试
+   npm run lint          # ESLint（angular-eslint）
+   npm run lint:scss     # Stylelint
+   npm run format:check  # Prettier
    ```
 
 7. **生产构建**:
@@ -245,7 +259,7 @@ opsboard-web/
    - Linux 本机构建 Linux amd64：`./scripts/build/linux/build_amd64_linux.sh`
    - Windows 构建 Windows 10 amd64：`./scripts/build/windows/build_amd64_windows10.ps1`
 
-   构建完成后，产物位于 `release/`：
+   脚本先在 `web/` 执行 `npm run build`（产物位于 `web/dist/web/browser`），再将其内容复制到 `release/resource/`。构建完成后，产物位于 `release/`：
    - `release/bin/`：后端可执行文件
    - `release/resource/`：前端静态站点
    - `release/manifest/config/`：运行配置
@@ -277,28 +291,28 @@ opsboard-web/
 
 ## 设计特色
 
-### Material Design 3 设计原则
-- **光影层次**: 通过阴影变化区分UI元素层级
-- **动态高程**: 交互元素的状态反馈
-- **有意义动画**: 引导用户注意力的过渡效果
-- **语义化色彩**: 一致的视觉语言系统
+### Clarity 设计体系
+- **企业级控制台视觉**：基于 VMware Clarity Design System，主色为 vCenter 品牌蓝（`#1d73a6`），顶栏与侧边栏构成统一的运维控制台风格
+- **三层设计令牌**：`src/styles/tokens.css` 为全项目唯一颜色 / 间距 / 字号定义入口（原始层 `--cds-global-*`、语义层 `--cds-alias-*`、应用层 `--app-*`），组件只消费令牌不硬编码
+- **状态语义色**：danger / warning / success / info 四态语义色由令牌统一定义，列表状态标签（chip）与提示信息共用同一套色板
+- **有意义动画**：侧栏折叠、行操作浮层、下拉与弹窗过渡均使用令牌化时长，只用于表达状态变化
 
 ### 用户体验优化
-- **响应式布局**: 适配各种设备屏幕，提供移动端专属视图
-- **静态导出**: 生产环境使用 Next.js `output: 'export'`，由后端统一托管静态资源
-- **加载状态**: 优雅的加载动画和骨架屏
-- **错误处理**: 友好的错误提示和恢复机制
-- **无障碍访问**: 支持键盘导航和屏幕阅读器
-- **无感刷新**: 列表页与详情页切换采用 Query Params 驱动，避免页面重载
+- **响应式布局**：以桌面为主的控制台布局，窄屏下列表与详情布局自适应（详情内容按 600 / 768px 断点调整，Dashboard 在 991px 以下转单列）；工单打印模板独立使用 `@media print` 输出 A4
+- **静态构建托管**：生产构建输出静态站点，由 Go 后端统一托管并处理 SPA 404 回退
+- **加载状态**：列表骨架与局部 loading 状态（`DetailLoading` 等）避免整页闪烁
+- **错误处理**：错误提示、区域错误兜底与可重试导航构成三级恢复机制
+- **无障碍访问**：关键按钮补齐 `aria-label`，全局导航与快捷键支持键盘操作
+- **无感刷新**：筛选与详情状态同步 URL query params，切换页面不整页重载；`Ctrl / Cmd + K` 全局搜索免鼠标操作
 
 ## 开发规范
 
 ### 代码规范
-- **TypeScript**：严格类型检查，禁止使用 `any`（`no-explicit-any: error`）；API 适配层使用明确接口定义
-- **组件设计**：遵循单一职责原则；客户端交互组件标记 `'use client'`
-- **命名约定**：使用语义化的变量和函数名；文件名与组件名保持一致
-- **代码格式**：使用 ESLint（`no-explicit-any:error` + `next/core-web-vitals`）统一代码风格
-- **颜色规范**：业务组件一律通过 `theme.palette.*` 引用颜色，禁止硬编码 hex/rgb 值（打印模板和 Canvas 绘制除外）
+- **TypeScript**：严格类型检查，禁止使用 `any`（`no-explicit-any: error`）；API 适配层使用明确接口定义，模板开启 `strictTemplates`
+- **组件设计**：standalone 组件 + `OnPush` 变更检测 + signal 状态（`signal` / `computed` / `input` / `output`）优先，服务端状态经 service signal 化，不引入完整状态管理库；依赖方向 `features → shared → core`
+- **命名约定**：组件 selector 元素前缀 `app-`、指令属性前缀 `app`（kebab-case / camelCase），文件名与组件名保持一致
+- **代码检查**：ESLint（`no-explicit-any: error` + `no-console` 仅 `LoggerService` 豁免 + 模板静态分析）+ Stylelint（SCSS）+ Prettier 统一代码风格
+- **颜色规范**：颜色、间距与字号一律引用 `src/styles/tokens.css` 设计令牌（`--cds-*` / `--app-*`），禁止硬编码 hex/rgb 值（打印模板与 Canvas 绘制除外）；`@media` 仅允许出现在 `src/styles/_responsive.scss`
 
 ### Git提交规范
 - **feat**: 新功能
@@ -332,13 +346,13 @@ opsboard-web/
 - 漂流瓶
 
 ## 致谢
-### [Gemini](https://deepmind.google/models/gemini/)
+### Gemini
 特别感谢 `Gemini 模型` 对于本项目的贡献。  
 本项目是人机协作的一次深度探索，旨在验证现代大语言模型在软件工程领域的巨大潜力`(主要还是因为我完全不会写代码)`。  
 整个项目的代码库，从最初的架构设计、组件实现，到后期的复杂逻辑重构、错误处理机制的建立、自动化测试的集成。  
 Gemini 不仅是代码的生产者，更是整个开发过程中的设计伙伴和问题解决者，其强大的代码理解、生成和迭代能力驱动了本项目的实现。
 
-### [Clarrycy](https://x.com/Clarrycy)
+### Clarrycy
 感谢 `Clarrycy` 同学在 AI 使用技巧方面的无私分享。  
 正是他所倡导的、与 AI 进行结构化、上下文感知和迭代式沟通的理念，极大地提升了本项目与大语言模型协作的效率和产出质量。  
 他所分享的工作流和思维方式，是将一个模糊的想法转化为精确、高质量代码的关键桥梁。  
