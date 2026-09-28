@@ -121,6 +121,7 @@ export class StatsOverviewComponent implements OnDestroy {
 
   private readonly hostRef = inject(ElementRef);
   private resizeObserver?: ResizeObserver;
+  private pendingRafId?: number;
 
   constructor() {
     effect(() => {
@@ -164,7 +165,13 @@ export class StatsOverviewComponent implements OnDestroy {
         const width = el.offsetWidth;
         const height = el.offsetHeight;
         const size = Math.min(16, Math.max(11, Math.round(Math.sqrt(width * height) * 0.11)));
-        el.style.fontSize = `${size}px`;
+        if (this.pendingRafId !== undefined) {
+          cancelAnimationFrame(this.pendingRafId);
+        }
+        this.pendingRafId = requestAnimationFrame(() => {
+          this.pendingRafId = undefined;
+          el.style.fontSize = `${size}px`;
+        });
       });
       this.resizeObserver.observe(el);
     });
@@ -172,5 +179,9 @@ export class StatsOverviewComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.resizeObserver?.disconnect();
+    if (this.pendingRafId !== undefined) {
+      cancelAnimationFrame(this.pendingRafId);
+      this.pendingRafId = undefined;
+    }
   }
 }

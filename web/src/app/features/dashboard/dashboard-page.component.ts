@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { ClrButtonGroupModule } from '@clr/angular/button';
 import { DashboardApiService, DashboardStats } from './dashboard-api.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
 import { NotificationService } from '../../core/notify/notification.service';
@@ -17,11 +16,12 @@ import { AuthService } from '../../core/auth/auth.service';
 import { StatsOverviewComponent } from './stats-overview.component';
 import { MaintenanceCalendarComponent } from './maintenance-calendar.component';
 import { RecentActivitiesComponent } from './recent-activities.component';
+import { PageHeaderActionsComponent } from '../../shared/components/page-header-actions.component';
 
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
-  imports: [StatsOverviewComponent, MaintenanceCalendarComponent, RecentActivitiesComponent, ClrButtonGroupModule],
+  imports: [StatsOverviewComponent, MaintenanceCalendarComponent, RecentActivitiesComponent, PageHeaderActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -30,24 +30,19 @@ import { RecentActivitiesComponent } from './recent-activities.component';
         flex-direction: column;
         height: 100%;
       }
-      .dashboard-header {
+      .page-header {
         margin-bottom: var(--app-spacing-5, 1.5rem);
         flex-shrink: 0;
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
+        gap: var(--app-spacing-2, 0.5rem);
       }
-      .dashboard-header h2 {
-        margin: 0 0 0.25rem;
-        font-size: var(--app-h3-font-size);
-        font-weight: var(--cds-alias-typography-font-weight-medium);
-      }
-      .dashboard-header .subtitle {
-        color: var(--cds-global-color-gray-600, #565656);
-        font-size: var(--app-p0-font-size);
-      }
-      .header-actions {
-        display: flex;
+      .page-title {
+        margin: 0;
+        font-size: var(--app-h4-font-size);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
       .panels {
         display: flex;
@@ -95,19 +90,17 @@ import { RecentActivitiesComponent } from './recent-activities.component';
     `
   ],
   template: `
-    <div class="dashboard-header">
-      <div class="subtitle">欢迎回来，{{ auth.user()?.nickname || '用户' }}。接下来做什么？</div>
+    <div class="page-header">
+      <h2 class="page-title">欢迎回来，{{ auth.user()?.nickname || '用户' }}。接下来做什么？</h2>
       @if (auth.hasPermission('changelog:create') || auth.hasPermission('maintenance:create')) {
-        <div class="header-actions">
-          <clr-button-group>
-            @if (auth.hasPermission('changelog:create')) {
-              <clr-button type="button" class="btn-outline" (click)="navigateToNew('/app/changelog')">创建更新日志</clr-button>
-            }
-            @if (auth.hasPermission('maintenance:create')) {
-              <clr-button type="button" class="btn-outline" (click)="navigateToNew('/app/maintenance')">创建维护任务</clr-button>
-            }
-          </clr-button-group>
-        </div>
+        <app-page-header-actions>
+          @if (auth.hasPermission('changelog:create')) {
+            <button type="button" class="btn btn-outline" (click)="navigateToNew('/app/changelog')">创建更新日志</button>
+          }
+          @if (auth.hasPermission('maintenance:create')) {
+            <button type="button" class="btn btn-outline" (click)="navigateToNew('/app/maintenance')">创建维护任务</button>
+          }
+        </app-page-header-actions>
       }
     </div>
     @if (loading()) {
