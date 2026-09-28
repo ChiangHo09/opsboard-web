@@ -68,7 +68,12 @@ interface TabDef {
       <clr-tabs>
         @for (tab of visibleTabs(); track tab.key) {
           <clr-tab>
-            <button clrTabLink (click)="onTabChange(tab.key)">{{ tab.label }}</button>
+            <button clrTabLink (click)="onTabChange(tab.key)">
+              {{ tab.label }}
+              @if (tab.key === 'errors') {
+                <span class="badge badge-info">BETA</span>
+              }
+            </button>
             <ng-template [clrIfActive]="activeKey() === tab.key">
               <clr-tab-content>
                 @if (visitedTabs().has(tab.key)) {
@@ -144,7 +149,7 @@ export class SettingsPageComponent implements TabActionsContext {
     { key: 'rbac', label: '权限管理', permission: PERMISSIONS.SETTINGS_RBAC },
     { key: 'syscode', label: '代码表维护', permission: PERMISSIONS.SETTINGS_SYSCODE },
     { key: 'logs', label: '系统日志', permission: PERMISSIONS.SETTINGS_LOGS },
-    { key: 'errors', label: '错误日志 (BETA)', permission: PERMISSIONS.SETTINGS_ERRORS },
+    { key: 'errors', label: '错误日志', permission: PERMISSIONS.SETTINGS_ERRORS },
     { key: 'dev', label: '开发人员选项', permission: PERMISSIONS.SETTINGS_DEV },
     { key: 'version', label: '版本变更', permission: PERMISSIONS.SETTINGS_VERSION },
     { key: 'about', label: '关于', permission: PERMISSIONS.SETTINGS_ABOUT },
