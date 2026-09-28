@@ -16,6 +16,8 @@ type (
 		GetUserPermissions(ctx context.Context, userId string) ([]string, error)
 		// GetUserRoles retrieving role codes for a user
 		GetUserRoles(ctx context.Context, userId string) ([]string, error)
+		// HasEnabledRole checks if a user has at least one enabled role (status = "1")
+		HasEnabledRole(ctx context.Context, userId string) (bool, error)
 		// GetAllRoles retrieves all roles from the database
 		GetAllRoles(ctx context.Context) ([]entity.Roles, error)
 		// GetAllPermissions retrieves all permissions from the database

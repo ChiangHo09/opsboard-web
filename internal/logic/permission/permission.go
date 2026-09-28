@@ -216,6 +216,61 @@ func (s *sPermission) GetUserRoles(ctx context.Context, userId string) ([]string
 	return roleCodes, nil
 }
 
+// HasEnabledRole checks if a user has at least one enabled role (status = "1")
+func (s *sPermission) HasEnabledRole(ctx context.Context, userId string) (bool, error) {
+	var userRoles []entity.UserRoles
+	err := dao.UserRoles.Ctx(ctx).Where(dao.UserRoles.Columns().UserId, userId).Scan(&userRoles)
+	if err != nil && !gerror.Is(err, sql.ErrNoRows) {
+		return false, err
+	}
+
+	roleIds := make([]string, 0)
+	for _, ur := range userRoles {
+		roleIds = append(roleIds, ur.RoleId)
+	}
+
+	// Fallback to legacy user.role
+	var user *entity.Users
+	err = dao.Users.Ctx(ctx).Where(dao.Users.Columns().UserId, userId).Scan(&user)
+	if err == nil && user != nil && user.Role != "" {
+		codeToSearch := user.Role
+		switch codeToSearch {
+		case "ADMIN":
+			codeToSearch = "ROLE_ADMIN"
+		case "USER":
+			codeToSearch = "ROLE_USER"
+		}
+		var legacyRole *entity.Roles
+		err = dao.Roles.Ctx(ctx).WhereIn(dao.Roles.Columns().Code, []interface{}{user.Role, codeToSearch}).Scan(&legacyRole)
+		if err == nil && legacyRole != nil {
+			found := false
+			for _, rid := range roleIds {
+				if rid == legacyRole.RoleId {
+					found = true
+					break
+				}
+			}
+			if !found {
+				roleIds = append(roleIds, legacyRole.RoleId)
+			}
+		}
+	}
+
+	if len(roleIds) == 0 {
+		return false, nil
+	}
+
+	count, err := dao.Roles.Ctx(ctx).
+		WhereIn(dao.Roles.Columns().RoleId, roleIds).
+		Where(dao.Roles.Columns().Status, "1").
+		Count()
+	if err != nil {
+		return false, err
+	}
+
+	return count > 0, nil
+}
+
 // invalidateAllUserPermissions 清除所有用户的权限缓存。
 // 在角色/角色权限等写操作成功后调用，使权限变更即时对用户生效（配合 30s TTL）。
 func (s *sPermission) invalidateAllUserPermissions(ctx context.Context) {

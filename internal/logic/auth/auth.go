@@ -155,6 +155,21 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 	// 成功登录，重置失败计数
 	_ = service.User().ResetFailedAttempts(ctx, user.UserId)
 
+	// [Security] 7.1 校验用户是否拥有至少一个启用角色
+	hasEnabledRole, err := service.Permission().HasEnabledRole(ctx, user.UserId)
+	if err != nil {
+		g.Log().Errorf(ctx, "[Auth Error] HasEnabledRole failed: %v", err)
+		return nil, codes.ServerInternal
+	}
+	if !hasEnabledRole {
+		service.Audit().CreateLog(ctx, user.UserId, "登录失败-角色已停用", g.Map{
+			"ip_address": in.ClientIP,
+			"user_agent": in.UserAgent,
+			"username":   in.Username,
+		})
+		return nil, codes.WithDetail(codes.Unauthorized, "账号角色已被停用，请联系管理员")
+	}
+
 	// [Multi-device]: 允许同一账号多设备同时在线，登录时不递增 session_version，
 	// 使用当前用户的 session_version 签发 refresh token，避免踢出已有登录会话。
 	currentSessionVersion := user.SessionVersion
@@ -238,6 +253,20 @@ func (s *sAuth) Reauth(ctx context.Context, in *service.ReauthInput) (*service.R
 
 	// 5. 成功，重置失败计数
 	_ = service.User().ResetFailedAttempts(ctx, user.UserId)
+
+	// 5.1 校验用户是否拥有至少一个启用角色
+	hasEnabledRole, err := service.Permission().HasEnabledRole(ctx, user.UserId)
+	if err != nil {
+		g.Log().Errorf(ctx, "[Reauth Error] HasEnabledRole failed: %v", err)
+		return nil, codes.ServerInternal
+	}
+	if !hasEnabledRole {
+		service.Audit().CreateLog(ctx, user.UserId, "会话续接失败-角色已停用", g.Map{
+			"ip_address": in.ClientIP,
+			"user_agent": in.UserAgent,
+		})
+		return nil, codes.WithDetail(codes.Unauthorized, "账号角色已被停用，请联系管理员")
+	}
 
 	// [Multi-device]: 允许多设备同时在线，续接时不递增全局 session_version，避免踢出其他设备
 	currentSessionVersion := user.SessionVersion
