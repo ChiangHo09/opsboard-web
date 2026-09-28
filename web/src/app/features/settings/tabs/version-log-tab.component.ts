@@ -13,11 +13,12 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { ClrIcon, ClrSpinnerModule, ClrModalModule } from '@clr/angular';
+import { ClrIcon, ClrModalModule } from '@clr/angular';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PERMISSIONS } from '../../../core/auth/permissions';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
+import { mergeRowsById } from '../../../shared/utils/row-merge';
 import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
 import { DetailFooterButton } from '../../../shared/components/base-list-page.component';
 import { TooltipCellComponent } from '../../../shared/components/tooltip-cell.component';
@@ -51,7 +52,6 @@ interface DetailInstanceShape {
   standalone: true,
   imports: [
     ClrIcon,
-    ClrSpinnerModule,
     DataTableComponent,
     ClrModalModule,
     GoNullTimePipe,
@@ -173,16 +173,6 @@ interface DetailInstanceShape {
         overflow: hidden;
         position: relative;
       }
-      .loading-state,
-      .empty-state {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: var(--app-spacing-9, 4rem);
-        gap: var(--app-spacing-4, 1rem);
-        color: var(--cds-global-color-gray-500, #666666);
-      }
     `,
   ],
   template: `
@@ -247,30 +237,19 @@ interface DetailInstanceShape {
 
       <div class="table-container">
         <app-search-filter-bar [activeCount]="activeSearchFilterCount()" (clearAll)="resetSearch()" />
-        @if (loading()) {
-          <div class="loading-state">
-            <clr-spinner clrSmall></clr-spinner>
-            <span>加载中...</span>
-          </div>
-        } @else if (rows().length === 0) {
-          <div class="empty-state">
-            <cds-icon shape="info-circle" size="48"></cds-icon>
-            <p>暂无版本记录</p>
-          </div>
-        } @else {
-          <app-data-table
-            [columns]="columns"
-            [data]="rows()"
-            [totalItems]="totalItems()"
-            [page]="page()"
-            [rowsPerPage]="rowsPerPage()"
-            [loading]="loading()"
-            [selectionType]="'none'"
-            (pageChange)="onPageChange($event)"
-            (rowsPerPageChange)="onRowsPerPageChange($event)"
-            (rowClick)="onRowClick($event)"
-          ></app-data-table>
-        }
+        <app-data-table
+          [columns]="columns"
+          [data]="rows()"
+          [totalItems]="totalItems()"
+          [page]="page()"
+          [rowsPerPage]="rowsPerPage()"
+          [loading]="loading()"
+          [placeholder]="'暂无版本记录'"
+          [selectionType]="'none'"
+          (pageChange)="onPageChange($event)"
+          (rowsPerPageChange)="onRowsPerPageChange($event)"
+          (rowClick)="onRowClick($event)"
+        ></app-data-table>
       </div>
 
       @if (showDeleteConfirm()) {
@@ -372,6 +351,7 @@ export class VersionLogTabComponent implements AfterViewInit {
 
   private detailRef?: ComponentRef<VersionLogDetailContentComponent>;
   private detailSub: Subscription | null = null;
+  private loadToken = 0;
 
   columns: DataGridColumn<VersionLogRowWithId>[] = [];
 
@@ -394,7 +374,7 @@ export class VersionLogTabComponent implements AfterViewInit {
           this.detailRef = undefined;
         });
         this.detailRef.instance.saved.subscribe(() => {
-          this.loadData();
+          this.loadData(true);
         });
         this.detailRef.instance.closed.subscribe(() => this.closeDetail());
         this.detailSub = sub;
@@ -402,8 +382,11 @@ export class VersionLogTabComponent implements AfterViewInit {
     });
   }
 
-  loadData(): void {
-    this.loading.set(true);
+  loadData(silent?: boolean): void {
+    const token = ++this.loadToken;
+    if (!silent) {
+      this.loading.set(true);
+    }
     const params = this.searchParams();
     const currentPage = this.page();
     const size = this.rowsPerPage();
@@ -411,13 +394,14 @@ export class VersionLogTabComponent implements AfterViewInit {
     this.api
       .getList({ page: currentPage, pageSize: size, ...params })
       .then((result) => {
+        if (token !== this.loadToken) return;
         const mapped = result.data.map((r) => ({
           ...r,
           id: String(r.id),
         }));
-        this.rows.set(mapped);
+        this.rows.update((old) => mergeRowsById<VersionLogRowWithId>(old, mapped));
         this.totalItems.set(result.total);
-        
+
         if (currentPage === 1 && mapped.length > 0) {
           this.latestVersion.set(mapped[0].version);
           this.latestBuildDate.set(mapped[0].buildDate);
@@ -425,10 +409,11 @@ export class VersionLogTabComponent implements AfterViewInit {
           this.latestVersion.set('');
           this.latestBuildDate.set('');
         }
-        
+
         this.loading.set(false);
       })
       .catch((error) => {
+        if (token !== this.loadToken) return;
         handleAsyncError(error, this.notification);
         this.loading.set(false);
       });
@@ -504,7 +489,7 @@ export class VersionLogTabComponent implements AfterViewInit {
         this.notification.success('删除成功');
         this.showDeleteConfirm.set(false);
         this.itemToDelete.set(null);
-        this.loadData();
+        this.loadData(true);
       })
       .catch((error) => {
         handleAsyncError(error, this.notification);

@@ -12,9 +12,8 @@ import {
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
+import { RowActionContext } from '../../shared/components/data-table.component';
 import { AuthService } from '../../core/auth/auth.service';
-import { NotificationService } from '../../core/notify/notification.service';
-import { handleAsyncError } from '../../shared/utils/error-handler';
 import { ChangelogApiService, ChangelogRow, ChangelogSearchParams } from './changelog-api.service';
 import { ChangelogSearchFormComponent } from './changelog-search-form.component';
 import { ChangelogDetailContentComponent } from './changelog-detail-content.component';
@@ -39,14 +38,14 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
         (clearAll)="onClearJumpId()"
       />
     </ng-template>
-    <ng-template #actionsTpl let-row let-requestDelete="requestDelete" let-openDetail="openDetail" let-reloadData="reloadData">
+    <ng-template #actionsTpl let-row let-requestDelete="requestDelete" let-openDetail="openDetail" let-mutate="mutate">
       <app-row-actions>
         @if (auth.hasPermission('changelog:update')) {
           <app-row-action-btn
             [icon]="row.status === '完成' ? 'minus-circle' : 'success-standard'"
             [title]="row.status === '完成' ? '取消完成' : '标记为完成'"
             [colorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
-            (btnClick)="toggleStatus(row, reloadData)"
+            (btnClick)="toggleStatus(row, mutate)"
           ></app-row-action-btn>
           <app-row-action-btn
             icon="pencil"
@@ -118,7 +117,6 @@ export class ChangelogPageComponent implements AfterViewInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(ChangelogApiService);
   private readonly sysCodeApi = inject(SysCodeApiService);
-  private readonly notification = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -131,13 +129,15 @@ export class ChangelogPageComponent implements AfterViewInit {
   /** 待触发的新建弹窗 */
   readonly pendingNew = signal(false);
 
-  toggleStatus(row: ChangelogRow, reloadData?: () => void): void {
+  async toggleStatus(row: ChangelogRow, mutate: RowActionContext<ChangelogRow>['mutate']): Promise<void> {
     const isCompleted = row.status === '完成';
-    const action = isCompleted ? this.api.markAsPending(row.id) : this.api.markAsCompleted(row.id);
-    action.then(() => {
-      this.notification.success(isCompleted ? '已取消完成' : '已标记为完成');
-      reloadData?.();
-    }).catch((err) => handleAsyncError(err, this.notification));
+    await mutate(
+      () => (isCompleted ? this.api.markAsPending(row.id) : this.api.markAsCompleted(row.id)),
+      {
+        successMessage: isCompleted ? '已取消完成' : '已标记为完成',
+        errorMessage: '状态切换失败'
+      }
+    );
   }
 
   @ViewChild('updateTypeTpl', { static: true }) updateTypeTpl!: TemplateRef<{ $implicit: ChangelogRow }>;

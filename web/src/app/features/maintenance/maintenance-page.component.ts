@@ -12,6 +12,7 @@ import {
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
+import { RowActionContext } from '../../shared/components/data-table.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { MaintenanceApiService, MaintenanceRow, MaintenanceSearchParams } from './maintenance-api.service';
 import { MaintenanceSearchFormComponent } from './maintenance-search-form.component';
@@ -54,14 +55,14 @@ import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.
       [filterBar]="jumpFilterTpl"
     />
 
-    <ng-template #actionsTpl let-row let-requestDelete="requestDelete">
+    <ng-template #actionsTpl let-row let-requestDelete="requestDelete" let-mutate="mutate">
       <app-row-actions>
         @if (auth.hasPermission('maintenance:complete')) {
           <app-row-action-btn
             [icon]="row.status === '完成' ? 'minus-circle' : 'success-standard'"
             [title]="row.status === '完成' ? '取消完成' : '标记为完成'"
             [colorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
-            (btnClick)="toggleStatus(row)"
+            (btnClick)="toggleStatus(row, mutate)"
           ></app-row-action-btn>
         }
         @if (auth.hasPermission('maintenance:delete')) {
@@ -185,15 +186,14 @@ export class MaintenancePageComponent implements AfterViewInit {
     ];
   }
 
-  async toggleStatus(row: MaintenanceRow): Promise<void> {
-    try {
-      if (row.status === '完成') {
-        await this.api.markAsPending(row.id);
-      } else {
-        await this.api.markAsCompleted(row.id);
+  async toggleStatus(row: MaintenanceRow, mutate: RowActionContext<MaintenanceRow>['mutate']): Promise<void> {
+    const wasCompleted = row.status === '完成';
+    await mutate(
+      () => (wasCompleted ? this.api.markAsPending(row.id) : this.api.markAsCompleted(row.id)),
+      {
+        successMessage: wasCompleted ? '已恢复为挂起' : '已标记为完成',
+        errorMessage: '状态切换失败'
       }
-    } catch {
-      /* error handled by notification in BaseListPage if needed */
-    }
+    );
   }
 }

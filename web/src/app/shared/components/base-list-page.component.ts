@@ -23,6 +23,7 @@ import { ClrModalModule } from '@clr/angular/modal';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../utils/error-handler';
+import { mergeRowsById } from '../utils/row-merge';
 import { DataTableComponent, DataGridColumn } from './data-table.component';
 export type { DataGridColumn } from './data-table.component';
 import { PageHeaderActionsComponent } from './page-header-actions.component';
@@ -165,7 +166,7 @@ export interface DetailFooterButton {
             [data]="rows()"
             [requestDelete]="requestDelete"
             [openDetailRow]="onRowClick.bind(this)"
-            [reloadDataFn]="loadData.bind(this)"
+            [reloadDataFn]="silentReload"
             [totalItems]="totalItems()"
             [page]="page()"
             [rowsPerPage]="rowsPerPage()"
@@ -423,9 +424,12 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   readonly initialLoading = signal(true);
   readonly page = signal(1);
   readonly rowsPerPage = signal(15);
-  readonly searchParams = signal<TSearchParams>({} as TSearchParams);
+  /** 已生效搜索参数：驱动筛选提示条、fetchPage、导出与重置 */
+  readonly appliedSearchParams = signal<TSearchParams>({} as TSearchParams);
+  /** 搜索面板表单草稿值：仅驱动表单回显，未点击「搜索」前不影响列表 */
+  readonly searchFormParams = signal<TSearchParams>({} as TSearchParams);
   readonly activeSearchFilterCount = computed(() => {
-    const current = this.searchParams();
+    const current = this.appliedSearchParams();
     const initial = this.initialSearchParams();
     return Object.keys(initial as object).filter((key) => {
       const cur = (current as Record<string, unknown>)?.[key];
@@ -467,21 +471,21 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   detailVersion = 0;
 
   readonly searchFormInputs = computed(() => {
-    const values = this.searchParams();
+    const values = this.searchFormParams();
     return {
       values: values,
-      onChange: (v: TSearchParams) => this.searchParams.set(v)
+      onChange: (v: TSearchParams) => this.searchFormParams.set(v)
     };
   });
 
   constructor() {
     effect(() => {
       const params = this.initialSearchParams();
-      if (this.queryKeyword && Object.prototype.hasOwnProperty.call(params, 'keyword')) {
-        this.searchParams.set({ ...params, keyword: this.queryKeyword });
-      } else {
-        this.searchParams.set(params);
-      }
+      const initial = this.queryKeyword && Object.prototype.hasOwnProperty.call(params, 'keyword')
+        ? ({ ...params, keyword: this.queryKeyword } as TSearchParams)
+        : params;
+      this.appliedSearchParams.set(initial);
+      this.searchFormParams.set(initial);
     });
 
     let initialQueryEmission = true;
@@ -495,7 +499,9 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
       this.queryKeyword = q;
       const params = this.initialSearchParams();
       if (Object.prototype.hasOwnProperty.call(params, 'keyword')) {
-        this.searchParams.set({ ...params, keyword: q });
+        const next = { ...params, keyword: q } as TSearchParams;
+        this.appliedSearchParams.set(next);
+        this.searchFormParams.set(next);
         this.page.set(1);
         this.loadData();
       }
@@ -554,11 +560,11 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
           onCloseRequest: instance.onCloseRequest?.bind(instance),
         });
         instance.saved?.subscribe(() => {
-          this.loadData();
+          this.loadData({ silent: true });
         });
         instance.closed?.subscribe(() => {
           this.closeDetail();
-          this.loadData();
+          this.loadData({ silent: true });
         });
         detailSub = new Subscription(() => {
           if (v === this.detailVersion) {
@@ -599,7 +605,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
     });
   }
 
-  private isLoadingData = false;
+  /** 单调递增的加载序号：并发时仅最新一次请求的结果写入 rows/totalItems，过期请求不覆盖、不上报兜底 */
+  private loadToken = 0;
 
   private runBoundarySafe(
     boundary: ErrorBoundaryComponent | undefined,
@@ -612,34 +619,39 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
     }
   }
 
-  loadData(): void {
-    if (this.isLoadingData) return;
-    this.isLoadingData = true;
-    this.loading.set(true);
-    const params = this.searchParams();
+  loadData(options?: { silent?: boolean }): void {
+    const token = ++this.loadToken;
+    if (!options?.silent) {
+      this.loading.set(true);
+    }
+    const params = this.appliedSearchParams();
     const currentPage = this.page();
     const size = this.rowsPerPage();
-    const finish = () => {
-      this.loading.set(false);
-      this.initialLoading.set(false);
-      this.isLoadingData = false;
-      this.appRef.tick();
-    };
 
     this.listBoundary()?.reset();
     this.runBoundarySafe(this.listBoundary(), async () => {
       try {
         const result = await this.fetchPage()(currentPage, size, params);
-        this.rows.set(result.data);
+        if (token !== this.loadToken) return;
+        this.rows.set(mergeRowsById(this.rows(), result.data));
         this.totalItems.set(result.total);
       } catch (error) {
+        if (token !== this.loadToken) return;
         handleAsyncError(error, this.notification);
         throw error;
       } finally {
-        finish();
+        if (token === this.loadToken) {
+          if (!options?.silent) {
+            this.loading.set(false);
+          }
+          this.initialLoading.set(false);
+          this.appRef.tick();
+        }
       }
     });
   }
+
+  readonly silentReload = (): void => this.loadData({ silent: true });
 
   onPageChange(newPage: number): void {
     this.page.set(newPage);
@@ -664,7 +676,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   onExportClick(): void {
     const exporter = this.exportData();
     if (exporter) {
-      exporter(this.searchParams())
+      exporter(this.appliedSearchParams())
         .then((blob) => {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -692,18 +704,25 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   }
 
   toggleSearchPanel(): void {
-    this.showSearchPanel.update((v) => !v);
+    const opening = !this.showSearchPanel();
+    if (!opening) {
+      this.searchFormParams.set(this.appliedSearchParams());
+    }
+    this.showSearchPanel.set(opening);
   }
 
   resetSearch(): void {
     this.queryKeyword = null;
     window.history.replaceState(null, '', window.location.pathname);
-    this.searchParams.set(this.initialSearchParams());
+    const initial = this.initialSearchParams();
+    this.appliedSearchParams.set(initial);
+    this.searchFormParams.set(initial);
     this.page.set(1);
     this.loadData();
   }
 
   executeSearch(): void {
+    this.appliedSearchParams.set(this.searchFormParams());
     this.showSearchPanel.set(false);
     this.page.set(1);
     this.loadData();
@@ -751,7 +770,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
           this.notification.success('删除成功');
           this.showDeleteConfirm.set(false);
           this.itemToDelete.set(null);
-          this.loadData();
+          this.loadData({ silent: true });
         })
         .catch((error) => {
           handleAsyncError(error, this.notification);

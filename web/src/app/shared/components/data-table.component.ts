@@ -22,6 +22,8 @@ import { ClrDatagridModule } from '@clr/angular/data/datagrid';
 import { ClrSpinnerModule } from '@clr/angular';
 import { StripHtmlPipe } from '../pipes/strip-html.pipe';
 import { TooltipCellComponent } from './tooltip-cell.component';
+import { NotificationService } from '../../core/notify/notification.service';
+import { handleAsyncError } from '../utils/error-handler';
 
 export interface DataGridColumn<T = unknown> {
   id: string;
@@ -30,6 +32,19 @@ export interface DataGridColumn<T = unknown> {
   width?: string;
   sortable?: boolean;
   template?: TemplateRef<{ $implicit: T }>;
+}
+
+export interface RowActionMutateOptions {
+  successMessage?: string;
+  errorMessage?: string;
+}
+
+export interface RowActionContext<T> {
+  $implicit: T;
+  requestDelete?: (row: T) => void;
+  openDetail?: (row: T) => void;
+  reloadData?: () => void;
+  mutate: (mutation: () => Promise<unknown>, options?: RowActionMutateOptions) => Promise<void>;
 }
 
 export type SelectionType = 'single' | 'multi' | 'none';
@@ -59,10 +74,10 @@ export type SelectionType = 'single' | 'multi' | 'none';
           </clr-dg-column>
         }
 
-        <clr-dg-placeholder>暂无数据</clr-dg-placeholder>
+        <clr-dg-placeholder>{{ placeholder() }}</clr-dg-placeholder>
 
         <clr-dg-row
-          *clrDgItems="let item of data()"
+          *clrDgItems="let item of data(); trackBy: trackByRowId"
           [clrDgItem]="item"
           (click)="onRowClick(item)"
           class="clickable-row"
@@ -310,7 +325,7 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
 
   readonly columns = input.required<DataGridColumn<T>[]>();
   readonly actionColumnTemplate = input<
-    TemplateRef<{ $implicit: T; requestDelete?: (row: T) => void; openDetail?: (row: T) => void; reloadData?: () => void }> | null | undefined
+    TemplateRef<RowActionContext<T>> | TemplateRef<Omit<RowActionContext<T>, 'mutate'>> | null | undefined
   >(null);
   readonly requestDelete = input<(row: T) => void>(() => undefined);
   readonly requestDeleteRow = (row: T): void => this.requestDelete()(row);
@@ -323,11 +338,14 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   readonly rowsPerPage = input(15);
   readonly rowsPerPageOptions = input([15, 25, 50]);
   readonly loading = input(false);
+  readonly placeholder = input('暂无数据');
   readonly selectionType = input<SelectionType>('none');
   readonly singleSelected = input<T | null>(null);
   readonly multiSelected = input<T[]>([]);
 
   readonly lastPage = computed(() => Math.max(1, Math.ceil(this.totalItems() / this.rowsPerPage())));
+
+  protected readonly trackByRowId = (_index: number, item: T): string => item.id;
 
   /**
    * 百分比列宽以 flex-basis 百分比占位并允许收缩（flex-shrink: 1），避免内边距叠加后总宽超出容器导致末列溢出；
@@ -355,6 +373,7 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
 
   readonly commonStrings = inject(ClrCommonStringsService);
 
+  private readonly notification = inject(NotificationService);
   private readonly ngZone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
   private scrollContainer?: HTMLElement;
@@ -367,6 +386,15 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
     effect(() => {
       this.page();
       this.scrollToTop();
+    });
+
+    effect(() => {
+      const items = this.data();
+      this.cdr.markForCheck();
+      // overlay 当前指向的行对象已不在新数据中时，销毁陈旧 embedded view 并隐藏
+      if (this.currentItem !== undefined && !items.includes(this.currentItem)) {
+        this.invalidateOverlay();
+      }
     });
   }
 
@@ -381,6 +409,10 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
 
   ngOnDestroy(): void {
     this.scrollContainer = undefined;
+    if (this.hideTimer) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = undefined;
+    }
     if (this.currentEmbeddedView) {
       this.currentEmbeddedView.destroy();
       this.currentEmbeddedView = undefined;
@@ -418,6 +450,31 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
     this.rowClick.emit(item);
   }
 
+  createRowActionContext(item: T): RowActionContext<T> {
+    return {
+      $implicit: item,
+      requestDelete: this.requestDeleteRow.bind(this),
+      openDetail: this.openDetailRowFn.bind(this),
+      reloadData: this.reloadDataFn().bind(this),
+      mutate: (mutation, options) => this.runMutation(mutation, options),
+    };
+  }
+
+  private async runMutation(
+    mutation: () => Promise<unknown>,
+    options?: RowActionMutateOptions
+  ): Promise<void> {
+    try {
+      await mutation();
+      if (options?.successMessage) {
+        this.notification.success(options.successMessage);
+      }
+      this.reloadDataFn()();
+    } catch (error: unknown) {
+      handleAsyncError(error, this.notification, options?.errorMessage ?? '操作失败');
+    }
+  }
+
   onOverlayEnter(): void {
     if (this.hideTimer) {
       clearTimeout(this.hideTimer);
@@ -432,10 +489,24 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
   private scheduleHide(): void {
     this.hideTimer = setTimeout(() => {
       this.ngZone.run(() => {
-        this.overlayVisible = false;
-        this.cdr.markForCheck();
+        this.invalidateOverlay();
       });
     }, 80);
+  }
+
+  /** 隐藏 overlay 并销毁陈旧 embedded view，避免数据更新后残留指向旧行对象的视图 */
+  private invalidateOverlay(): void {
+    if (this.hideTimer) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = undefined;
+    }
+    this.overlayVisible = false;
+    this.currentItem = undefined;
+    if (this.currentEmbeddedView) {
+      this.currentEmbeddedView.destroy();
+      this.currentEmbeddedView = undefined;
+    }
+    this.cdr.markForCheck();
   }
 
   private setupRowHoverListeners(): void {
@@ -478,12 +549,7 @@ export class DataTableComponent<T extends { id: string }> implements AfterViewIn
 
       outlet.clear();
       this.currentEmbeddedView?.destroy();
-      this.currentEmbeddedView = outlet.createEmbeddedView(tpl, {
-        $implicit: item,
-        requestDelete: this.requestDeleteRow.bind(this),
-        openDetail: this.openDetailRowFn.bind(this),
-        reloadData: this.reloadDataFn().bind(this),
-      });
+      this.currentEmbeddedView = outlet.createEmbeddedView(tpl, this.createRowActionContext(item));
       this.currentEmbeddedView.detectChanges();
 
       this.overlayVisible = true;

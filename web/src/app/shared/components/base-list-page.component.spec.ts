@@ -368,4 +368,124 @@ describe('BaseListPageComponent URL q 参数预置搜索', () => {
 
     replaceStateSpy.mockRestore();
   });
+
+  describe('mergeRows 行差异化合并', () => {
+    it('初次加载（旧数组为空）直接返回新数据', async () => {
+      const row1: TestRow = { id: '1', name: 'Alpha' };
+      const fetchPage = vi.fn(() => Promise.resolve({ data: [row1], total: 1 }));
+      const { fixture } = await createHost({ fetchPage });
+      const listPage = listPageOf(fixture);
+
+      expect(listPage.rows()).toEqual([row1]);
+      expect(listPage.rows()[0]).toBe(row1);
+    });
+
+    it('数据未变更时复用旧对象引用，仅变更行使用新引用', async () => {
+      const initialRowA: TestRow = { id: 'A', name: 'Alpha' };
+      const initialRowB: TestRow = { id: 'B', name: 'Beta' };
+      const initialRowC: TestRow = { id: 'C', name: 'Gamma' };
+
+      let currentData = [initialRowA, initialRowB, initialRowC];
+      const fetchPage = vi.fn(() => Promise.resolve({ data: currentData, total: 3 }));
+      const { fixture } = await createHost({ fetchPage });
+      const listPage = listPageOf(fixture);
+
+      expect(listPage.rows()[0]).toBe(initialRowA);
+      expect(listPage.rows()[1]).toBe(initialRowB);
+      expect(listPage.rows()[2]).toBe(initialRowC);
+
+      const updatedRowA: TestRow = { id: 'A', name: 'Alpha Updated' };
+      const newRowB: TestRow = { id: 'B', name: 'Beta' };
+      const newRowC: TestRow = { id: 'C', name: 'Gamma' };
+      currentData = [updatedRowA, newRowB, newRowC];
+
+      listPage.loadData();
+      await flushMicrotasks();
+
+      const nextRows = listPage.rows();
+      expect(nextRows[0]).toBe(updatedRowA);
+      expect(nextRows[0].name).toBe('Alpha Updated');
+      expect(nextRows[1]).toBe(initialRowB);
+      expect(nextRows[2]).toBe(initialRowC);
+    });
+
+    it('翻页或全部换新（id 集合无交集）时全部使用新引用', async () => {
+      const initialRowA: TestRow = { id: 'A', name: 'Alpha' };
+      let currentData = [initialRowA];
+      const fetchPage = vi.fn(() => Promise.resolve({ data: currentData, total: 2 }));
+      const { fixture } = await createHost({ fetchPage });
+      const listPage = listPageOf(fixture);
+
+      const newRowX: TestRow = { id: 'X', name: 'X-ray' };
+      currentData = [newRowX];
+
+      listPage.loadData();
+      await flushMicrotasks();
+
+      expect(listPage.rows()[0]).toBe(newRowX);
+    });
+
+    it('顺序变化时按新顺序排列且复用未变更行引用', async () => {
+      const rowA: TestRow = { id: 'A', name: 'Alpha' };
+      const rowB: TestRow = { id: 'B', name: 'Beta' };
+      let currentData = [rowA, rowB];
+      const fetchPage = vi.fn(() => Promise.resolve({ data: currentData, total: 2 }));
+      const { fixture } = await createHost({ fetchPage });
+      const listPage = listPageOf(fixture);
+
+      const newRowA: TestRow = { id: 'A', name: 'Alpha' };
+      const newRowB: TestRow = { id: 'B', name: 'Beta' };
+      currentData = [newRowB, newRowA];
+
+      listPage.loadData();
+      await flushMicrotasks();
+
+      const nextRows = listPage.rows();
+      expect(nextRows.map((r) => r.id)).toEqual(['B', 'A']);
+      expect(nextRows[0]).toBe(rowB);
+      expect(nextRows[1]).toBe(rowA);
+    });
+  });
+
+  describe('loadData 静默刷新', () => {
+    it('loadData({silent:true}) 全程不置 loading，完成后数据更新', async () => {
+      let resolveFetch!: (value: { data: TestRow[]; total: number }) => void;
+      let nextFetch: () => Promise<{ data: TestRow[]; total: number }> = () =>
+        Promise.resolve({ data: [{ id: '1', name: '旧' }], total: 1 });
+      const fetchPage = vi.fn(() => nextFetch());
+      const { fixture } = await createHost({ fetchPage });
+      const listPage = listPageOf(fixture);
+
+      nextFetch = () =>
+        new Promise<{ data: TestRow[]; total: number }>((resolve) => {
+          resolveFetch = resolve;
+        });
+
+      listPage.loadData({ silent: true });
+      expect(listPage.loading()).toBe(false);
+      expect(fetchPage).toHaveBeenCalledTimes(2);
+
+      resolveFetch({ data: [{ id: '1', name: '新' }], total: 1 });
+      await flushMicrotasks();
+      fixture.detectChanges();
+
+      expect(listPage.loading()).toBe(false);
+      expect(listPage.initialLoading()).toBe(false);
+      expect(listPage.rows()[0].name).toBe('新');
+    });
+
+    it('无参 loadData() 置 loading，完成后复位', async () => {
+      const fetchPage = vi.fn(() => Promise.resolve({ data: [], total: 0 }));
+      const { fixture } = await createHost({ fetchPage });
+      const listPage = listPageOf(fixture);
+
+      listPage.loadData();
+      expect(listPage.loading()).toBe(true);
+
+      await flushMicrotasks();
+
+      expect(listPage.loading()).toBe(false);
+      expect(listPage.initialLoading()).toBe(false);
+    });
+  });
 });

@@ -133,6 +133,21 @@ this.items.push(item);          // 违反不可变
 otherComponent.data = newValue; // 违反单向流
 ```
 
+### O-4 行操作契约（列表模块）
+
+- [ ] **基类列表范式**：新增列表模块的行内写操作（状态切换、删除等）必须走行操作上下文的 `ctx.mutate`：成功自动 toast（`successMessage`）+ 静默刷新列表，失败自动错误提示（`errorMessage` 缺省「操作失败」），调用方不手写刷新与反馈代码。
+- [ ] **独立列表范式**：未走 `BaseListPageComponent` 的独立列表（如 permission-tab）行内写操作必须「成功后本地 signal 更新 + 反馈」：成功 `notification.success(...)` + 本地 signal 更新，失败经 `handleAsyncError` 错误提示。
+- [ ] 🚫 **禁止「调 API 后无后续动作」**：写操作成功后无 toast、无刷新、无本地更新，界面与数据不一致。
+- [ ] 🚫 **禁止静默 `catch` 吞错**：`catch` 空处理或仅 `console.log`，失败对用户无感知。
+- [ ] 🚫 **禁止行级操作触发全表 loading 遮罩**：行内写操作只允许行级反馈 + 静默刷新，不得整表 loading 闪烁。
+
+**反例**
+
+```ts
+// 🔴 调 API 后无后续动作 + 静默 catch 吞错
+this.api.toggleStatus(row.id).subscribe({ next: () => {}, error: () => {} });
+```
+
 ---
 
 ## Q. 代码规范工具

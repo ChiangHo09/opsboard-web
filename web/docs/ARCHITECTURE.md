@@ -50,6 +50,25 @@ web/src/app/
 
 - **标签页页头操作按钮（Action Hoisting）**：外层 tabs 页面组件 `implements TabActionsContext` 并在 `providers` 写 `{ provide: TAB_ACTIONS_CONTEXT, useExisting: <HostComponent> }`，页面页头放 `<h2 class="page-title">` + `<app-page-header-actions>` 内用 `*ngTemplateOutlet` 渲染已注册模板；各 tab 组件只写 `<ng-template appTabActions>…按钮…</ng-template>`（`TabActionsDirective` 自动注册/注销）。`BaseListPageComponent` 传 `[hoistActionsToPageHeader]="true"` 即走同一通道，无 context 时自动回退页内标题栏。实现见 `shared/components/tab-actions.directive.ts`、参照 `features/settings/settings-page.component.ts`。
 
+## 列表模块行操作范式
+
+行内写操作（状态切换、删除等）成功后必须「自动更新 + 反馈」，失败必须错误提示，按列表形态二选一：
+
+- **基类列表范式**（`BaseListPageComponent` + `app-data-table` 行操作模板）：写操作走行操作上下文 `RowActionContext<T>` 的 `ctx.mutate`，成功自动 toast + 静默刷新（无全表遮罩），失败自动错误提示（`errorMessage` 缺省「操作失败」），调用方不写刷新与反馈代码
+- **独立列表范式**（未走基类的独立列表，如 `features/settings/tabs/permission-tab`）：成功后本地 signal 更新 + `notification.success(...)` 反馈，失败经 `handleAsyncError` 错误提示
+
+最小示例（基类列表）：
+
+```ts
+ctx.mutate(() => api.writeOp(row.id), { successMessage: '已更新', errorMessage: '操作失败' });
+```
+
+反模式清单：
+
+- 忘记刷新：调 API 成功后无 toast、无刷新或本地更新，界面与数据不一致
+- 静默吞错：`catch` 空处理或仅 `console.log`，失败对用户无感知
+- 全表 loading 闪烁：行级操作触发整表 loading 遮罩，只允许行级反馈 + 静默刷新
+
 ## 样式与移动端预留（STYLE- / V6）
 
 - 只消费 Clarity Design Token（`--clr-*`），禁止硬编码颜色/字号/魔法断点

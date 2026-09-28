@@ -10,11 +10,12 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import {  ClrIcon, ClrSpinnerModule , ClrModalModule } from '@clr/angular';
+import {  ClrIcon , ClrModalModule } from '@clr/angular';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PERMISSIONS } from '../../../core/auth/permissions';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
+import { mergeRowsById } from '../../../shared/utils/row-merge';
 import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
 import { RowActionsComponent } from '../../../shared/components/row-actions.component';
 import { RowActionButtonComponent } from '../../../shared/components/row-action-button.component';
@@ -58,7 +59,6 @@ function normalizeRoleCode(code: string): string {
   standalone: true,
   imports: [
     ClrIcon,
-    ClrSpinnerModule,
     DataTableComponent,
     ClrModalModule,
     SearchPanelActionsComponent,
@@ -134,16 +134,6 @@ function normalizeRoleCode(code: string): string {
         flex: 1;
         min-height: 0;
         position: relative;
-      }
-      .loading-state,
-      .empty-state {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: var(--app-spacing-9, 4rem);
-        gap: var(--app-spacing-4, 1rem);
-        color: var(--cds-global-color-gray-500, #666666);
       }
       .detail-panel {
         position: fixed;
@@ -239,33 +229,22 @@ function normalizeRoleCode(code: string): string {
 
       <div class="table-container">
         <app-search-filter-bar [activeCount]="activeSearchFilterCount()" (clearAll)="resetSearch()" />
-        @if (loading()) {
-          <div class="loading-state">
-            <clr-spinner clrSmall></clr-spinner>
-            <span>加载中...</span>
-          </div>
-        } @else if (rows().length === 0) {
-          <div class="empty-state">
-            <cds-icon shape="info-circle" size="48"></cds-icon>
-            <p>暂无数据</p>
-          </div>
-        } @else {
-          <app-data-table
-            [columns]="columns"
-            [data]="rows()"
-            [totalItems]="totalItems()"
-            [page]="page()"
-            [rowsPerPage]="rowsPerPage()"
-            [loading]="loading()"
-            [selectionType]="'none'"
-            [actionColumnTemplate]="actionsTpl"
-            [requestDelete]="onRequestDelete"
-            [reloadDataFn]="loadData"
-            (pageChange)="onPageChange($event)"
-            (rowsPerPageChange)="onRowsPerPageChange($event)"
-            (rowClick)="onRowClick($event)"
-          ></app-data-table>
-        }
+        <app-data-table
+          [columns]="columns"
+          [data]="rows()"
+          [totalItems]="totalItems()"
+          [page]="page()"
+          [rowsPerPage]="rowsPerPage()"
+          [loading]="loading()"
+          [placeholder]="'暂无数据'"
+          [selectionType]="'none'"
+          [actionColumnTemplate]="actionsTpl"
+          [requestDelete]="onRequestDelete"
+          [reloadDataFn]="reloadData"
+          (pageChange)="onPageChange($event)"
+          (rowsPerPageChange)="onRowsPerPageChange($event)"
+          (rowClick)="onRowClick($event)"
+        ></app-data-table>
       </div>
 
       @if (showDeleteConfirm()) {
@@ -355,6 +334,7 @@ export class UserTabComponent {
   private roleNameMap = new Map<string, string>();
   private detailRef?: ComponentRef<UserDetailContentComponent>;
   private detailSub: Subscription | null = null;
+  private loadToken = 0;
 
   readonly columns: DataGridColumn<UserRowWithId>[] = [
     { id: 'userId', label: 'UUID', field: 'userId', width: '28%' },
@@ -391,7 +371,7 @@ export class UserTabComponent {
           this.detailRef = undefined;
         });
         this.detailRef.instance.saved.subscribe(() => {
-          this.loadData();
+          this.loadData(true);
         });
         this.detailRef.instance.closed.subscribe(() => this.closeDetail());
         this.detailSub = sub;
@@ -399,8 +379,11 @@ export class UserTabComponent {
     });
   }
 
-  readonly loadData = (): void => {
-    this.loading.set(true);
+  readonly loadData = (silent?: boolean): void => {
+    const token = ++this.loadToken;
+    if (!silent) {
+      this.loading.set(true);
+    }
     const params = this.searchParams();
     const currentPage = this.page();
     const size = this.rowsPerPage();
@@ -408,21 +391,25 @@ export class UserTabComponent {
     this.userApi
       .getList({ page: currentPage, size, ...params })
       .then((result: { data: UserRow[]; total: number }) => {
+        if (token !== this.loadToken) return;
         const mapped = result.data.map((r: UserRow) => ({
           ...r,
           id: r.userId,
           role: this.formatRoleName(normalizeRoleCode(r.role)),
           createdAt: r.createdAt,
         }));
-        this.rows.set(mapped);
+        this.rows.update((old) => mergeRowsById<UserRowWithId>(old, mapped));
         this.totalItems.set(result.total);
         this.loading.set(false);
       })
       .catch((error: unknown) => {
+        if (token !== this.loadToken) return;
         handleAsyncError(error, this.notification);
         this.loading.set(false);
       });
   };
+
+  readonly reloadData = (): void => this.loadData(true);
 
   private formatRoleName(code: string): string {
     const name = this.roleNameMap.get(code);
@@ -515,7 +502,7 @@ export class UserTabComponent {
         this.notification.success('删除成功');
         this.showDeleteConfirm.set(false);
         this.itemToDelete.set(null);
-        this.loadData();
+        this.loadData(true);
       })
       .catch((error: unknown) => {
         handleAsyncError(error, this.notification);

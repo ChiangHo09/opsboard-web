@@ -1,8 +1,8 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, TemplateRef, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
+import { RowActionContext } from '../../shared/components/data-table.component';
 import { AuthService } from '../../core/auth/auth.service';
-import { NotificationService } from '../../core/notify/notification.service';
 import { TodosApiService, TodoRow, TodoSearchParams } from './todos-api.service';
 import { TodoSearchFormComponent } from './todo-search-form.component';
 import { TodoDetailContentComponent } from './todo-detail-content.component';
@@ -11,7 +11,6 @@ import { TooltipCellComponent } from '../../shared/components/tooltip-cell.compo
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
 import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 import { GoNullTimePipe } from '../../shared/pipes/go-null-time.pipe';
-import { handleAsyncError } from '../../shared/utils/error-handler';
 
 @Component({
   selector: 'app-todos-page',
@@ -26,7 +25,7 @@ import { handleAsyncError } from '../../shared/utils/error-handler';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ng-template #actionsTpl let-row let-requestDelete="requestDelete" let-reloadData="reloadData">
+    <ng-template #actionsTpl let-row let-requestDelete="requestDelete" let-mutate="mutate">
       <app-row-actions>
         @if (auth.hasPermission('todo:update')) {
           <app-row-action-btn
@@ -41,7 +40,7 @@ import { handleAsyncError } from '../../shared/utils/error-handler';
             [title]="row.status === '完成' ? '重置为挂起' : '标记为完成'"
             [ariaLabel]="row.status === '完成' ? '重置为挂起' : '标记为完成'"
             [colorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
-            (btnClick)="toggleStatus(row, reloadData)"
+            (btnClick)="toggleStatus(row, mutate)"
           ></app-row-action-btn>
         }
 
@@ -97,7 +96,6 @@ import { handleAsyncError } from '../../shared/utils/error-handler';
 export class TodosPageComponent implements AfterViewInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(TodosApiService);
-  private readonly notification = inject(NotificationService);
 
   @ViewChild('baseList') baseList!: BaseListPageComponent<TodoRow, TodoSearchParams>;
   @ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<{ $implicit: TodoRow }>;
@@ -130,14 +128,11 @@ export class TodosPageComponent implements AfterViewInit {
     ];
   }
 
-  toggleStatus(row: TodoRow, reloadData?: () => void): void {
+  async toggleStatus(row: TodoRow, mutate: RowActionContext<TodoRow>['mutate']): Promise<void> {
     const nextStatus = row.status === '完成' ? '挂起' : '完成';
-    this.api.toggleStatus(row.id, nextStatus, row.version)
-      .then(() => {
-        this.notification.success(nextStatus === '完成' ? '已标记为完成' : '已恢复为挂起');
-        if (reloadData) reloadData();
-        else this.baseList?.loadData();
-      })
-      .catch((err: unknown) => handleAsyncError(err, this.notification, '状态切换失败'));
+    await mutate(() => this.api.toggleStatus(row.id, nextStatus, row.version), {
+      successMessage: nextStatus === '完成' ? '已标记为完成' : '已恢复为挂起',
+      errorMessage: '状态切换失败'
+    });
   }
 }

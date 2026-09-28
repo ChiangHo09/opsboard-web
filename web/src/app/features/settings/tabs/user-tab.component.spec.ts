@@ -35,6 +35,19 @@ describe('UserTabComponent 行末删除按钮可见性矩阵', () => {
         disconnect() {}
       } as unknown as typeof ResizeObserver;
     }
+    if (typeof globalThis.IntersectionObserver === 'undefined') {
+      globalThis.IntersectionObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+        root = null;
+        rootMargin = '';
+        thresholds = [];
+      } as unknown as typeof IntersectionObserver;
+    }
   });
 
   beforeEach(async () => {
