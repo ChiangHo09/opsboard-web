@@ -19,7 +19,8 @@ type Servers struct {
 	IpAddress  any         //
 	Role       any         // 服务器角色 (对应 sys_code: server_role)
 	UsageNote  any         //
-	Status     any         // 状态 (对应 sys_code: sys_status)
+	Status     any         // 状态 (对应 sys_code: sys_status, 1:启用, 0:停用)
 	CreatedAt  *gtime.Time //
 	UpdatedAt  *gtime.Time //
+	Version    any         // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }

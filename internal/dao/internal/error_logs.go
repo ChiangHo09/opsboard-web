@@ -14,7 +14,7 @@ import (
 // ErrorLogsDao is the data access object for the table error_logs.
 type ErrorLogsDao struct {
 	table    string             // table is the underlying table name of the DAO.
-	group    string             // group is the database configuration group name of the DAO.
+	group    string             // group is the database configuration group name of the current DAO.
 	columns  ErrorLogsColumns   // columns contains all the column names of Table for convenient usage.
 	handlers []gdb.ModelHandler // handlers for customized model modification.
 }
@@ -22,17 +22,17 @@ type ErrorLogsDao struct {
 // ErrorLogsColumns defines and stores column names for the table error_logs.
 type ErrorLogsColumns struct {
 	Id        string //
-	Source    string //
-	Level     string //
-	Message   string //
-	Stack     string //
-	Url       string //
-	ApiPath   string //
-	UserId    string //
-	UserAgent string //
-	IpAddress string //
-	Context   string //
-	CreatedAt string //
+	Source    string // 错误来源 (frontend/backend)
+	Level     string // 错误级别 (error/warning)
+	Message   string // 错误消息
+	Stack     string // 错误堆栈
+	Url       string // 页面URL
+	ApiPath   string // 接口路径
+	UserId    string // 用户ID (匿名上报为空)
+	UserAgent string // 客户端 User-Agent
+	IpAddress string // 客户端IP
+	Context   string // 上下文JSON
+	CreatedAt string // 发生时间
 }
 
 // errorLogsColumns holds the columns for the table error_logs.

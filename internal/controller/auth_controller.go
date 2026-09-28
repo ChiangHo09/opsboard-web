@@ -11,6 +11,7 @@ package controller
 import (
 	v1 "opsboard-backend/api/auth/v1"
 	"opsboard-backend/internal/codes"
+	"opsboard-backend/internal/dao"
 	"opsboard-backend/internal/response"
 	"opsboard-backend/internal/service"
 	"opsboard-backend/utility"
@@ -70,17 +71,14 @@ func RefreshToken(r *ghttp.Request) {
 
 	// [Security] 校验 refresh token 中的 sv (session_version) 是否与用户当前版本一致。
 	// 若不一致，说明该 token 已被吊销（登录或安全锁定时递增了版本号）。
-	tokenSv, ok := claims["sv"].(float64)
+	tokenSid, ok := claims["sid"].(string)
 	if !ok {
-		r.SetError(codes.WithDetail(codes.Unauthorized, "刷新令牌缺少会话版本信息"))
+		r.SetError(codes.WithDetail(codes.Unauthorized, "刷新令牌缺少会话标识"))
 		return
 	}
-	user, err := service.User().GetUserByID(r.Context(), userID)
-	if err != nil || user == nil {
-		r.SetError(codes.WithDetail(codes.Unauthorized, "用户不存在"))
-		return
-	}
-	if int(tokenSv) != user.SessionVersion {
+
+	count, err := dao.UserSessions.Ctx(r.Context()).Where(dao.UserSessions.Columns().SessionId, tokenSid).Count()
+	if err != nil || count == 0 {
 		r.SetError(codes.WithDetail(codes.Unauthorized, "会话已失效，请重新登录"))
 		return
 	}
@@ -171,15 +169,19 @@ func Lock(r *ghttp.Request) {
 		return
 	}
 
-	userID, ok := claims["user_id"].(string)
+	_, ok := claims["user_id"].(string)
 	if !ok {
 		response.Success(r, v1.LockRes{})
 		return
 	}
 
 	// 递增 session_version，使该用户所有已签发的 refresh token 失效
-	if _, err := service.User().IncrementSessionVersion(r.Context(), userID); err != nil {
-		g.Log().Warningf(r.Context(), "[Lock] IncrementSessionVersion failed for user %s: %v", userID, err)
+	tokenSid, ok := claims["sid"].(string)
+	if ok {
+		// [Security C2] 仅吊销当前设备的 session_id
+		if _, err := dao.UserSessions.Ctx(r.Context()).Where(dao.UserSessions.Columns().SessionId, tokenSid).Delete(); err != nil {
+			g.Log().Warningf(r.Context(), "[Lock] Delete user_session failed for sid %s: %v", tokenSid, err)
+		}
 	}
 
 	response.Success(r, v1.LockRes{})

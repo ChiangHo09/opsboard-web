@@ -30,7 +30,7 @@ type ChangelogsColumns struct {
 	Status        string // 状态 (对应 sys_code: task_status)
 	CreatedAt     string //
 	UpdatedAt     string //
-	Version       string // 乐观锁版本号
+	Version       string // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }
 
 // changelogsColumns holds the columns for the table changelogs.

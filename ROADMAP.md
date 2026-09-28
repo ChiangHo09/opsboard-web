@@ -224,6 +224,8 @@
 
 ## 最近验证
 
+* 2026-09-28 23:33 Token 刷新失败与踢出登录修复：根本原因为前台多标签页独立计时导致后台挂机页面触发 /auth/lock 吊销全设备 Token。已改为：① `idle-timeout.service.ts` 使用 `localStorage` 进行跨标签页状态同步（带 2 秒限流写入防止性能卡顿）；② `auth.service.ts` 彻底剥离后端依赖，实现纯前端安全锁定；③ 后端重构实现了真正的多设备会话级撤销控制，创建了 `user_sessions` 表以 `session_id` 粒度吊销 Token，抛弃了原来的一刀切 `session_version`。已通过前后端编译及所有单元测试。
+
 * 2026-09-28 16:58 行操作刷新契约固化（`.trae/specs/enforce-row-action-refresh-contract/`）：验证对象=RowActionContext.mutate 契约、三页迁移行为一致性、护栏文档；方式=`ng test` 定向（data-table 6 + maintenance-page 3，共 9/9）+ `npm run build` 成功 + 改动文件 eslint 0 errors + 代码核对（context 键兼容、三页 toggleStatus 均走 ctx.mutate、成功 toast 文案与迁移前一致）+ 文档核对（O-4 检查项与 ARCHITECTURE 范式小节就位）；结果=全部通过（细微差异：todos 原 reloadData 缺省兜底删除——模板恒传该上下文，无实际影响；changelog 错误文案统一为「状态切换失败」）。
 
 * 2026-09-28 16:24 维保记录状态切换自动更新（`.trae/specs/fix-maintenance-toggle-status-refresh/`）：验证对象=toggleStatus 成功/失败路径与跨模块一致性；方式=`ng test --include=maintenance-page.component.spec.ts` 3/3、maintenance 目录回归 11/11、`npm run build` 成功、改动文件 eslint 0 errors、代码核对 todos/changelog/permission-tab 均符合「成功即自动更新 + toast、失败即错误提示」契约；结果=全部通过（changelog 成功文案「已取消完成」为既有风格差异，未动）。
@@ -343,7 +345,7 @@
   2. 修复了由�?`base-list-page` �?`.modal-body` 缺少 flex 属性且带有 padding 时，子组件直接使�?`height: 100%` 导致的总高度超出并被底部按钮遮挡的问题。通过补齐 `.detail-modal-body` �?flex 链，并使�?`flex: 1; min-height: 0` 替代强硬�?`height: 100%`，实现了完美地限制在剩余空间内进行内部滚动。同时排查并使用 `!important` 修复了由�?Clarity UI 的全局高优先级样式覆盖（`list-style-position: inside` 和段落默认的 24px 上边距）导致的列表折行、行高异常以及上下间距过大等样式冲突问题�?
 
 - [2026-09-23 17:15] 优化: 权限配置面板完全应用 Clarity 官方原生的 Tree View Checkbox Tree 结构，移除了自定义分组容器。
-- [2026-09-23 17:19] 优化: 权限管理标签页移除了数据网格第一列的原生操作栏，改用悬浮在行右侧的 Hover Overlay 按钮交互方案。-   [ 2 0 2 6 - 0 9 - 2 3   1 7 : 3 1 ]   �OY:   CgP��{tu�b��OY�N��`U\ _�[�L�ؚ�SS�v��\�`nm܃US�~�g>eeQUSCQ<h��m�R҉r�	c���y��S
-N҉�v^�OY�NCgP�  C h e c k b o x   T r e e   �V:N�~�[�e_N�[�[��e�l���v�0 
- 
+- [2026-09-23 17:19] 优化: 权限管理标签页移除了数据网格第一列的原生操作栏，改用悬浮在行右侧的 Hover Overlay 按钮交互方案。-
+N҉�v^�OY�NCgP� 
+
 - 2026-09-25 17:45 【修复】彻底修复 15:45 遗留的表单底边框颜色未对齐问题。由于 Clarity 原生文本框的底边框渲染在 .clr-input-group 上，导致先前加在 .clr-input 上的深色边框规则失效，表现为浅色。通过使用 :has 伪类将颜色正确作用于容器，使得“显示名称”等原生文本框在编辑态（#313131）和只读态（#6a7a81）均能严格应用深色文本框标准，与下拉组件保持绝对一致。

@@ -32,7 +32,7 @@ type MaintenanceColumns struct {
 	TaskDetail      string // 任务详情 (富文本)
 	CreatedAt       string //
 	UpdatedAt       string //
-	Version         string // 乐观锁版本号
+	Version         string // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }
 
 // maintenanceColumns holds the columns for the table maintenance.

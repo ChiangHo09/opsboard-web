@@ -100,15 +100,15 @@ func GenerateAccessToken(userID string) (string, error) {
 }
 
 // GenerateRefreshToken 为指定用户 ID (UUID 字符串) 生成一个长生命周期的刷新令牌。
-// sessionVersion 为当前用户的会话版本号，写入 sv claim，用于服务端吊销旧 refresh token。
+// sessionID 为当前设备的会话ID，写入 sid claim，用于服务端设备级吊销旧 refresh token。
 // [Security C1/H1]: refresh token 写入 type=refresh claim，并使用独立密钥 (jwt.refresh_secret) 签名，
 // 防止 access token 密钥泄露后影响刷新机制。
-func GenerateRefreshToken(userID string, sessionVersion int) (string, error) {
+func GenerateRefreshToken(userID string, sessionID string) (string, error) {
 	secretKey := getRefreshSecret()
 
 	claims := jwt.MapClaims{
 		"user_id": userID,
-		"sv":      sessionVersion,
+		"sid":     sessionID,
 		"type":    "refresh",
 		"exp":     time.Now().Add(time.Hour * 24 * 7).Unix(),
 		"iat":     time.Now().Unix(),

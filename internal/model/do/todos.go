@@ -15,8 +15,8 @@ type Todos struct {
 	TodoId     any         // 待办事项ID
 	CustomerId any         // 关联客户ID
 	Content    any         // 待办内容 (富文本HTML)
-	Status     any         // 完成状态
+	Status     any         // 状态 (对应 sys_code: task_status)
 	CreatedAt  *gtime.Time // 创建时间
 	UpdatedAt  *gtime.Time // 更新时间
-	Version    any         // 乐观锁版本号
+	Version    any         // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }

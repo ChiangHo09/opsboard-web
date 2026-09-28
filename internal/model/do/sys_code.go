@@ -20,8 +20,9 @@ type SysCode struct {
 	Sort         any         // 排序
 	CssClass     any         // 样式属性 (其他样式扩展)
 	ListClass    any         // 表格回显样式 (如: primary, info等)
-	Status       any         // 状态 (对应 sys_code: sys_status)
+	Status       any         // 状态 (对应 sys_code: sys_status, 1:启用, 0:停用)
 	Remark       any         // 备注
 	CreatedAt    *gtime.Time // 创建时间
 	UpdatedAt    *gtime.Time // 更新时间
+	Version      any         // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }

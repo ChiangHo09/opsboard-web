@@ -23,5 +23,5 @@ type Maintenance struct {
 	TaskDetail      any         // 任务详情 (富文本)
 	CreatedAt       *gtime.Time //
 	UpdatedAt       *gtime.Time //
-	Version         any         // 乐观锁版本号
+	Version         any         // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }

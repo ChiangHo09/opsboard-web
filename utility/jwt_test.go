@@ -65,7 +65,7 @@ func TestGenerateAccessToken_ContainsExpAndIat(t *testing.T) {
 // ─────────── RefreshToken 测试 ───────────
 
 func TestGenerateRefreshToken_Success(t *testing.T) {
-	token, err := GenerateRefreshToken("user-456", 0)
+	token, err := GenerateRefreshToken("user-456", "test-session-id")
 	if err != nil {
 		t.Fatalf("生成 RefreshToken 失败: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestGenerateRefreshToken_Success(t *testing.T) {
 }
 
 func TestGenerateRefreshToken_ValidateClaims(t *testing.T) {
-	tokenStr, _ := GenerateRefreshToken("user-refresh-789", 3)
+	tokenStr, _ := GenerateRefreshToken("user-refresh-789", "test-session-id")
 	claims, err := ValidateRefreshToken(tokenStr)
 	if err != nil {
 		t.Fatalf("验证 RefreshToken 失败: %v", err)
@@ -89,20 +89,20 @@ func TestGenerateRefreshToken_ValidateClaims(t *testing.T) {
 		t.Errorf("期望 user_id='user-refresh-789'，实际='%s'", userID)
 	}
 
-	// sv claim 应正确写入
-	sv, ok := claims["sv"].(float64)
+	// sid claim 应正确写入
+	sid, ok := claims["sid"].(string)
 	if !ok {
-		t.Fatal("claims 中应包含 sv 字段")
+		t.Fatal("claims 中应包含 sid 字段")
 	}
-	if int(sv) != 3 {
-		t.Errorf("期望 sv=3，实际='%v'", sv)
+	if sid != "test-session-id" {
+		t.Errorf("期望 sid='test-session-id'，实际='%v'", sid)
 	}
 }
 
 func TestAccessAndRefreshTokens_AreDifferent(t *testing.T) {
 	// 同一用户的 access 和 refresh token 应不同（至少 exp 不同）
 	access, _ := GenerateAccessToken("same-user")
-	refresh, _ := GenerateRefreshToken("same-user", 0)
+	refresh, _ := GenerateRefreshToken("same-user", "test-session-id")
 
 	if access == refresh {
 		t.Error("AccessToken 和 RefreshToken 不应相同")
@@ -256,7 +256,7 @@ func TestValidateAccessToken_AcceptsAccessOnly(t *testing.T) {
 
 func TestValidateRefreshToken_AcceptsRefreshOnly(t *testing.T) {
 	// refresh token 应能通过 ValidateRefreshToken
-	tokenStr, _ := GenerateRefreshToken("user-refresh-1", 1)
+	tokenStr, _ := GenerateRefreshToken("user-refresh-1", "test-session-id")
 	if _, err := ValidateRefreshToken(tokenStr); err != nil {
 		t.Errorf("ValidateRefreshToken 应接受 refresh token: %v", err)
 	}
@@ -264,7 +264,7 @@ func TestValidateRefreshToken_AcceptsRefreshOnly(t *testing.T) {
 
 func TestValidateAccessToken_RejectsRefreshToken(t *testing.T) {
 	// Security C1: refresh token 不能被当作 access token 使用
-	refreshToken, _ := GenerateRefreshToken("user-mix", 0)
+	refreshToken, _ := GenerateRefreshToken("user-mix", "test-session-id")
 	if _, err := ValidateAccessToken(refreshToken); err == nil {
 		t.Error("ValidateAccessToken 应拒绝 refresh token（防混用）")
 	}

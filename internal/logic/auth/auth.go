@@ -12,6 +12,8 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"opsboard-backend/internal/codes"
+	"opsboard-backend/internal/dao"
+	"opsboard-backend/internal/model/do"
 	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/service"
 	"opsboard-backend/utility"
@@ -22,6 +24,7 @@ import (
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
+	"github.com/gogf/gf/v2/util/guid"
 )
 
 // 登录安全相关常量
@@ -170,9 +173,18 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 		return nil, codes.WithDetail(codes.Unauthorized, "账号角色已被停用，请联系管理员")
 	}
 
-	// [Multi-device]: 允许同一账号多设备同时在线，登录时不递增 session_version，
-	// 使用当前用户的 session_version 签发 refresh token，避免踢出已有登录会话。
-	currentSessionVersion := user.SessionVersion
+	// [Multi-device]: 允许多设备同时在线，登录时生成独立的 session_id 并写入 user_sessions 表
+	sessionID := guid.S()
+	_, err = dao.UserSessions.Ctx(ctx).Data(do.UserSessions{
+		SessionId:  sessionID,
+		UserId:     user.UserId,
+		DeviceInfo: in.UserAgent,
+		ExpiresAt:  gtime.Now().Add(time.Hour * 24 * 7),
+	}).Insert()
+	if err != nil {
+		g.Log().Errorf(ctx, "[Auth Error] Insert user_session failed: %v", err)
+		return nil, codes.ServerInternal
+	}
 
 	// [Security] 8. 签发 Token
 	accessToken, err := utility.GenerateAccessToken(user.UserId)
@@ -181,7 +193,7 @@ func (s *sAuth) Login(ctx context.Context, in *service.LoginInput) (*service.Log
 		return nil, codes.ServerInternal
 	}
 
-	refreshToken, err := utility.GenerateRefreshToken(user.UserId, currentSessionVersion)
+	refreshToken, err := utility.GenerateRefreshToken(user.UserId, sessionID)
 	if err != nil {
 		g.Log().Errorf(ctx, "[Auth Error] GenerateRefreshToken failed: %v", err)
 		return nil, codes.ServerInternal
@@ -268,8 +280,18 @@ func (s *sAuth) Reauth(ctx context.Context, in *service.ReauthInput) (*service.R
 		return nil, codes.WithDetail(codes.Unauthorized, "账号角色已被停用，请联系管理员")
 	}
 
-	// [Multi-device]: 允许多设备同时在线，续接时不递增全局 session_version，避免踢出其他设备
-	currentSessionVersion := user.SessionVersion
+	// [Multi-device]: 允许多设备同时在线，续接时重新签发一个新的 session_id
+	sessionID := guid.S()
+	_, err = dao.UserSessions.Ctx(ctx).Data(do.UserSessions{
+		SessionId:  sessionID,
+		UserId:     user.UserId,
+		DeviceInfo: in.UserAgent,
+		ExpiresAt:  gtime.Now().Add(time.Hour * 24 * 7),
+	}).Insert()
+	if err != nil {
+		g.Log().Errorf(ctx, "[Reauth] Insert user_session failed: %v", err)
+		return nil, codes.ServerInternal
+	}
 
 	// 6. 签发新 Token
 	accessToken, err := utility.GenerateAccessToken(user.UserId)
@@ -277,7 +299,7 @@ func (s *sAuth) Reauth(ctx context.Context, in *service.ReauthInput) (*service.R
 		g.Log().Errorf(ctx, "[Reauth] GenerateAccessToken failed: %v", err)
 		return nil, codes.ServerInternal
 	}
-	refreshToken, err := utility.GenerateRefreshToken(user.UserId, currentSessionVersion)
+	refreshToken, err := utility.GenerateRefreshToken(user.UserId, sessionID)
 	if err != nil {
 		g.Log().Errorf(ctx, "[Reauth] GenerateRefreshToken failed: %v", err)
 		return nil, codes.ServerInternal

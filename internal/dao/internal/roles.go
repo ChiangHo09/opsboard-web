@@ -24,7 +24,7 @@ type RolesColumns struct {
 	RoleId    string // 角色ID
 	Code      string // 角色编码 (e.g. ADMIN_SUPER)
 	Name      string // 角色名称
-	Status    string // 状态 (对应 sys_code: sys_status)
+	Status    string // 状态 (对应 sys_code: sys_status, 1:启用, 0:停用)
 	CreatedAt string //
 	UpdatedAt string //
 }

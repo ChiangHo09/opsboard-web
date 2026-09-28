@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService, INACTIVITY_TIMEOUT } from './auth.service';
+import { STORAGE_KEYS } from '../../shared/constants/storage-keys';
 
 const ACTIVITY_EVENTS = ['mousedown', 'keydown', 'scroll', 'touchstart', 'mousemove'] as const;
 const CHECK_INTERVAL_MS = 5000;
@@ -7,6 +8,7 @@ const CHECK_INTERVAL_MS = 5000;
 /**
  * 会话不活动超时（对位 AuthContext 的活动监听 + interval 检查）：
  * - mousedown/keydown/scroll/touchstart/mousemove 刷新最后活动时间
+ * - 跨标签页同步：将活动时间写入 localStorage，读取时取当前标签页和 localStorage 中较新的时间
  * - 每 5s 检查；切回可见/聚焦时立即检查（对位 Bug 2 修复）
  * - 超时触发 triggerSessionTimeout（安全锁定）
  */
@@ -22,13 +24,45 @@ export class IdleTimeoutService {
       return;
     }
     this.running = true;
-    this.lastActivityTime = Date.now();
+    const now = Date.now();
+    this.lastActivityTime = now;
+    
+    try {
+      localStorage.setItem(STORAGE_KEYS.lastActivityTime, now.toString());
+    } catch (e) {
+      // ignore
+    }
 
+    let lastSyncTime = now;
     const handleActivity = () => {
-      this.lastActivityTime = Date.now();
+      const currentTime = Date.now();
+      this.lastActivityTime = currentTime;
+      if (currentTime - lastSyncTime > 2000) {
+        lastSyncTime = currentTime;
+        try {
+          localStorage.setItem(STORAGE_KEYS.lastActivityTime, currentTime.toString());
+        } catch (e) {
+          // ignore
+        }
+      }
     };
+    
     const checkTimeout = () => {
-      if (Date.now() - this.lastActivityTime >= INACTIVITY_TIMEOUT) {
+      let latestActivity = this.lastActivityTime;
+      try {
+        const stored = localStorage.getItem(STORAGE_KEYS.lastActivityTime);
+        if (stored) {
+          const storedTime = parseInt(stored, 10);
+          if (!isNaN(storedTime) && storedTime > latestActivity) {
+            latestActivity = storedTime;
+            this.lastActivityTime = storedTime;
+          }
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      if (Date.now() - latestActivity >= INACTIVITY_TIMEOUT) {
         this.auth.triggerSessionTimeout();
         this.stop();
       }

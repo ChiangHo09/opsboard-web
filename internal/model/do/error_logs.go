@@ -13,15 +13,15 @@ import (
 type ErrorLogs struct {
 	g.Meta    `orm:"table:error_logs, do:true"`
 	Id        any         //
-	Source    any         //
-	Level     any         //
-	Message   any         //
-	Stack     any         //
-	Url       any         //
-	ApiPath   any         //
-	UserId    any         //
-	UserAgent any         //
-	IpAddress any         //
-	Context   any         //
-	CreatedAt *gtime.Time //
+	Source    any         // 错误来源 (frontend/backend)
+	Level     any         // 错误级别 (error/warning)
+	Message   any         // 错误消息
+	Stack     any         // 错误堆栈
+	Url       any         // 页面URL
+	ApiPath   any         // 接口路径
+	UserId    any         // 用户ID (匿名上报为空)
+	UserAgent any         // 客户端 User-Agent
+	IpAddress any         // 客户端IP
+	Context   any         // 上下文JSON
+	CreatedAt *gtime.Time // 发生时间
 }

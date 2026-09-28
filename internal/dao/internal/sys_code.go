@@ -29,11 +29,11 @@ type SysCodeColumns struct {
 	Sort         string // 排序
 	CssClass     string // 样式属性 (其他样式扩展)
 	ListClass    string // 表格回显样式 (如: primary, info等)
-	Status       string // 状态 (对应 sys_code: sys_status)
+	Status       string // 状态 (对应 sys_code: sys_status, 1:启用, 0:停用)
 	Remark       string // 备注
 	CreatedAt    string // 创建时间
 	UpdatedAt    string // 更新时间
-	Version      string // 乐观锁版本号
+	Version      string // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }
 
 // sysCodeColumns holds the columns for the table sys_code.

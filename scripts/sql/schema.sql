@@ -609,3 +609,15 @@ VALUES ('a8b4b3e6-e3d2-4d1b-b8e1-7a2a3f4c5d6e', 'sudo',
 -- 4.3 初始用户角色关联 (赋予 sudo 超级管理员角色)
 INSERT INTO user_roles (user_id, role_id)
 VALUES ('a8b4b3e6-e3d2-4d1b-b8e1-7a2a3f4c5d6e', 'role-admin-001');
+
+CREATE TABLE user_sessions
+(
+    session_id      char(36)                           not null primary key,
+    user_id         char(36)                           not null,
+    device_info     varchar(255)                       null comment '设备信息',
+    created_at      datetime default current_timestamp not null,
+    last_active_at  datetime default current_timestamp not null on update current_timestamp,
+    expires_at      datetime                           not null comment '会话过期时间',
+    constraint fk_user_sessions_user_id foreign key (user_id) references users (user_id) on delete cascade
+) engine = InnoDB
+  default charset = utf8mb4 comment = '用户设备会话表';

@@ -24,10 +24,10 @@ type TodosColumns struct {
 	TodoId     string // 待办事项ID
 	CustomerId string // 关联客户ID
 	Content    string // 待办内容 (富文本HTML)
-	Status     string // 完成状态
+	Status     string // 状态 (对应 sys_code: task_status)
 	CreatedAt  string // 创建时间
 	UpdatedAt  string // 更新时间
-	Version    string // 乐观锁版本号
+	Version    string // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }
 
 // todosColumns holds the columns for the table todos.
@@ -66,17 +66,26 @@ func (dao *TodosDao) Columns() TodosColumns {
 	return dao.columns
 }
 
-// Group returns the configuration group name of database of current DAO.
+// Group returns the database configuration group name of the current DAO.
 func (dao *TodosDao) Group() string {
 	return dao.group
 }
 
-// Ctx creates and returns the Model for current DAO, It automatically sets the context for current operation.
+// Ctx creates and returns a Model for the current DAO. It automatically sets the context for the current operation.
 func (dao *TodosDao) Ctx(ctx context.Context) *gdb.Model {
-	return dao.DB().Model(dao.table).Safe().Ctx(ctx)
+	model := dao.DB().Model(dao.table)
+	for _, handler := range dao.handlers {
+		model = handler(model)
+	}
+	return model.Safe().Ctx(ctx)
 }
 
 // Transaction wraps the transaction logic using function f.
+// It rolls back the transaction and returns the error if function f returns a non-nil error.
+// It commits the transaction and returns nil if function f returns nil.
+//
+// Note: Do not commit or roll back the transaction in function f,
+// as it is automatically handled by this function.
 func (dao *TodosDao) Transaction(ctx context.Context, f func(ctx context.Context, tx gdb.TX) error) (err error) {
 	return dao.Ctx(ctx).Transaction(ctx, f)
 }

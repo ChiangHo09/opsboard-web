@@ -31,7 +31,7 @@ type UsersColumns struct {
 	FailedAttempts string // 登录失败次数
 	LockoutUntil   string // 账号锁死截止时间
 	SessionVersion string // 会话版本号：登录或触发安全锁定时 +1，用于吊销旧 refresh token
-	Version        string // 乐观锁版本号
+	Version        string // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }
 
 // usersColumns holds the columns for the table users.

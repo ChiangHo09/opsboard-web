@@ -459,20 +459,12 @@ func (s *sUser) ResetFailedAttempts(ctx context.Context, userID string) error {
 // IncrementSessionVersion 递增用户的会话版本号并返回递增后的新值。
 // 用于登录成功或触发安全锁定时，使之前签发的 refresh token 失效。
 func (s *sUser) IncrementSessionVersion(ctx context.Context, userID string) (int, error) {
-	user, err := s.GetUserByID(ctx, userID)
+	// 吊销该用户所有设备的 session
+	_, err := dao.UserSessions.Ctx(ctx).Where(dao.UserSessions.Columns().UserId, userID).Delete()
 	if err != nil {
 		return 0, err
 	}
-
-	newVersion := user.SessionVersion + 1
-	_, err = dao.Users.Ctx(ctx).Where(dao.Users.Columns().UserId, userID).Data(do.Users{
-		SessionVersion: newVersion,
-		UpdatedAt:      gtime.Now(),
-	}).Update()
-	if err != nil {
-		return 0, err
-	}
-	return newVersion, nil
+	return 0, nil
 }
 
 // resolveAndValidateRole 将用户输入的角色编码归一化，并返回该角色在 roles 表中的编码与 role_id（以 0 值区分）。

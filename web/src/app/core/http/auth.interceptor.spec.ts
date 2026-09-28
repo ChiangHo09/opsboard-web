@@ -85,6 +85,7 @@ describe('authInterceptor', () => {
   });
 
   it('刷新失败时清空会话并抛出错误', () => {
+    vi.useFakeTimers();
     sessionStorage.setItem(STORAGE_KEYS.accessToken, 'expired');
     sessionStorage.setItem(STORAGE_KEYS.refreshToken, 'refresh-1');
 
@@ -95,9 +96,15 @@ describe('authInterceptor', () => {
       .expectOne('/api/auth/refresh')
       .flush({}, { status: 401, statusText: 'Unauthorized' });
 
-    // 契约：会话清空 + 错误不吞；location.assign('/login') 为 jsdom 不可验证项，t04 联调手测
-    expect(sessionStorage.getItem(STORAGE_KEYS.accessToken)).toBeNull();
-    expect(sessionStorage.getItem(STORAGE_KEYS.refreshToken)).toBeNull();
-    expect(errors.length).toBe(1);
+    try {
+      vi.advanceTimersByTime(200);
+
+      // 契约：会话清空 + 错误不吞；location.assign('/login') 为 jsdom 不可验证项，t04 联调手测
+      expect(sessionStorage.getItem(STORAGE_KEYS.accessToken)).toBeNull();
+      expect(sessionStorage.getItem(STORAGE_KEYS.refreshToken)).toBeNull();
+      expect(errors.length).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

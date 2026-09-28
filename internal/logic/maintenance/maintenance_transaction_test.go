@@ -26,7 +26,7 @@ func TestMaintenance_TransactionRollback(t *testing.T) {
 		// 但这里我们模拟一个违反唯一约束或其他 DB 约束的情况。
 
 		// 我们通过构造一个正常的 Task，但附带一个非法的 Target 来触发内部循环报错
-		err := s.CreateMaintenanceTask(ctx, &v1.CreateMaintenanceTaskReq{
+		_, err := s.CreateMaintenanceTask(ctx, &v1.CreateMaintenanceTaskReq{
 			TaskName:  uniqueName,
 			TaskType:  "巡检",
 			Status:    "待分配",
@@ -60,7 +60,7 @@ func TestMaintenance_HappyPath(t *testing.T) {
 
 	uniqueName := fmt.Sprintf("Happy-Path-%d", gtime.TimestampNano())
 
-	err := s.CreateMaintenanceTask(ctx, &v1.CreateMaintenanceTaskReq{
+	_, err := s.CreateMaintenanceTask(ctx, &v1.CreateMaintenanceTaskReq{
 		TaskName:  uniqueName,
 		TaskType:  "巡检",
 		Status:    "待分配",

@@ -29,7 +29,7 @@ type CustomersColumns struct {
 	Note          string //
 	CreatedAt     string //
 	UpdatedAt     string //
-	Version       string // 乐观锁版本号
+	Version       string // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }
 
 // customersColumns holds the columns for the table customers.

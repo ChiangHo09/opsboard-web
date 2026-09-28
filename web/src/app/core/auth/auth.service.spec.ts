@@ -65,15 +65,12 @@ describe('AuthService', () => {
     expect(sessionStorage.getItem(STORAGE_KEYS.accessToken)).toBe('a-2');
   });
 
-  it('triggerSessionTimeout 写入锁定标记并调用 lock 接口', () => {
+  it('triggerSessionTimeout 写入锁定标记（本地锁定）', () => {
     sessionStorage.setItem(STORAGE_KEYS.refreshToken, 'r-1');
     service.triggerSessionTimeout();
 
     expect(sessionStorage.getItem(STORAGE_KEYS.sessionLocked)).toBe('1');
     expect(service.isSessionLocked()).toBe(true);
-    const lockReq = controller.expectOne('/api/auth/lock');
-    expect(lockReq.request.body).toEqual({ refreshToken: 'r-1' });
-    lockReq.flush({ code: 0, message: 'ok', data: null });
   });
 
   it('initialize：无 token 时清锁定标记并返回 null', async () => {
@@ -110,6 +107,9 @@ describe('AuthService', () => {
     controller
       .expectOne('/api/users/me')
       .flush({ code: 10002, message: 'unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+    controller
+      .expectOne('/api/auth/refresh')
+      .flush({ code: 10002, message: 'refresh failed' }, { status: 401, statusText: 'Unauthorized' });
     const result = await resultPromise;
 
     expect(result).toBeNull();

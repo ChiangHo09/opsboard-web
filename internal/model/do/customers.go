@@ -20,4 +20,5 @@ type Customers struct {
 	Note          any         //
 	CreatedAt     *gtime.Time //
 	UpdatedAt     *gtime.Time //
+	Version       any         // 乐观锁版本号：编辑保存时 +1，用于并发修改冲突检测
 }

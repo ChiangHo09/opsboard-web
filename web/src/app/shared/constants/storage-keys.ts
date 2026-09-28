@@ -3,5 +3,6 @@ export const STORAGE_KEYS = {
   accessToken: 'accessToken',
   refreshToken: 'refreshToken',
   permissions: 'permissions',
-  sessionLocked: 'sessionLocked'
+  sessionLocked: 'sessionLocked',
+  lastActivityTime: 'lastActivityTime' // 放 localStorage，用于跨标签页活动同步
 } as const;

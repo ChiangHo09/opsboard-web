@@ -150,7 +150,7 @@ export class AuthService {
 
   /**
    * 触发会话锁定（对位 AuthContext triggerSessionTimeout）：
-   * 写入持久化锁定标记（防 F5 绕过）+ 通知服务端递增 session_version 吊销 refreshToken。
+   * 写入持久化锁定标记（防 F5 绕过）。仅在当前设备前端处理，不调用后端导致全局设备退出。
    */
   triggerSessionTimeout(): void {
     try {
@@ -159,25 +159,6 @@ export class AuthService {
       this.logger.error('Failed to set session locked flag', e);
     }
     this._isSessionLocked.set(true);
-
-    const refreshToken = this.refreshToken;
-    if (refreshToken) {
-      this.http
-        .post<ApiResponse<void>>(
-          `${this.baseUrl}/auth/lock`,
-          { refreshToken },
-          {
-            context: new HttpContext().set(SKIP_TOKEN_REFRESH, true).set(SKIP_ERROR_HANDLING, true)
-          }
-        )
-        .pipe(
-          catchError(() => {
-            // 幂等操作：即使通知失败，服务端 access token 过期仍是最终安全边界
-            return [];
-          })
-        )
-        .subscribe();
-    }
   }
 
   /** 应用初始化恢复：锁定态 + 权限缓存 + 当前用户（对位 AuthContext 挂载逻辑） */
@@ -243,9 +224,12 @@ export class AuthService {
       sessionStorage.removeItem(STORAGE_KEYS.permissions);
       sessionStorage.removeItem(STORAGE_KEYS.sessionLocked);
     }
-    localStorage.removeItem(STORAGE_KEYS.accessToken);
-    localStorage.removeItem(STORAGE_KEYS.refreshToken);
-    localStorage.removeItem(STORAGE_KEYS.permissions);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(STORAGE_KEYS.accessToken);
+      localStorage.removeItem(STORAGE_KEYS.refreshToken);
+      localStorage.removeItem(STORAGE_KEYS.permissions);
+      localStorage.removeItem(STORAGE_KEYS.lastActivityTime);
+    }
     this.refreshState = 'idle';
     this.refreshTokenSubject.next(null);
     this._user.set(null);
