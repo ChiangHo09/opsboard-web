@@ -144,7 +144,7 @@ export class SettingsPageComponent implements TabActionsContext {
     { key: 'rbac', label: '权限管理', permission: PERMISSIONS.SETTINGS_RBAC },
     { key: 'syscode', label: '代码表维护', permission: PERMISSIONS.SETTINGS_SYSCODE },
     { key: 'logs', label: '系统日志', permission: PERMISSIONS.SETTINGS_LOGS },
-    { key: 'errors', label: '错误日志', permission: PERMISSIONS.SETTINGS_ERRORS },
+    { key: 'errors', label: '错误日志 (BETA)', permission: PERMISSIONS.SETTINGS_ERRORS },
     { key: 'dev', label: '开发人员选项', permission: PERMISSIONS.SETTINGS_DEV },
     { key: 'version', label: '版本变更', permission: PERMISSIONS.SETTINGS_VERSION },
     { key: 'about', label: '关于', permission: PERMISSIONS.SETTINGS_ABOUT },
