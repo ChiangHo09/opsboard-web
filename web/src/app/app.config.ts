@@ -23,7 +23,8 @@ import {
   loadEssentialIconSet,
   loadTechnologyIconSet,
   loadSocialIconSet,
-  loadChartIconSet
+  loadChartIconSet,
+  loadMediaIconSet
 } from '@clr/angular/icon';
 import { ClrCommonStringsService } from '@clr/angular';
 
@@ -42,6 +43,7 @@ loadEssentialIconSet();
 loadTechnologyIconSet();
 loadSocialIconSet();
 loadChartIconSet();
+loadMediaIconSet();
 
 export const appConfig: ApplicationConfig = {
   providers: [

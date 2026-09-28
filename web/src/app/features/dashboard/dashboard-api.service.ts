@@ -7,6 +7,9 @@ export interface DashboardStats {
   serverCount: number;
   weeklyUpdates: number;
   pendingTickets: number;
+  pendingChangelogs: number;
+  pendingMaintenanceTasks: number;
+  pendingTodos: number;
   recentActivities: DashboardActivity[];
 }
 
@@ -25,6 +28,12 @@ interface BackendDashboardData {
   weeklyUpdates?: number;
   pending_tickets?: number;
   pendingTickets?: number;
+  pending_changelogs?: number;
+  pendingChangelogs?: number;
+  pending_maintenance_tasks?: number;
+  pendingMaintenanceTasks?: number;
+  pending_todos?: number;
+  pendingTodos?: number;
   recent_activities?: BackendActivity[];
   recentActivities?: BackendActivity[];
 }
@@ -50,6 +59,9 @@ export class DashboardApiService {
         serverCount: raw.serverCount ?? raw.server_count ?? 0,
         weeklyUpdates: raw.weeklyUpdates ?? raw.weekly_updates ?? 0,
         pendingTickets: raw.pendingTickets ?? raw.pending_tickets ?? 0,
+        pendingChangelogs: raw.pendingChangelogs ?? raw.pending_changelogs ?? 0,
+        pendingMaintenanceTasks: raw.pendingMaintenanceTasks ?? raw.pending_maintenance_tasks ?? 0,
+        pendingTodos: raw.pendingTodos ?? raw.pending_todos ?? 0,
         recentActivities: (raw.recentActivities ?? raw.recent_activities ?? []).map((a) => ({
           id: a.id,
           customerName: a.customerName ?? a.customer_name ?? '',

@@ -19,8 +19,11 @@ type GetDashboardStatsReq struct {
 }
 
 type GetDashboardStatsRes struct {
-	ServerCount      int                    `json:"serverCount"`
-	WeeklyUpdates    int                    `json:"weeklyUpdates"`
-	PendingTickets   int                    `json:"pendingTickets"`
-	RecentActivities []model.RecentActivity `json:"recentActivities"`
+	ServerCount             int                    `json:"serverCount"`
+	WeeklyUpdates           int                    `json:"weeklyUpdates"`
+	PendingTickets          int                    `json:"pendingTickets"`
+	PendingChangelogs       int                    `json:"pendingChangelogs"`
+	PendingMaintenanceTasks int                    `json:"pendingMaintenanceTasks"`
+	PendingTodos            int                    `json:"pendingTodos"`
+	RecentActivities        []model.RecentActivity `json:"recentActivities"`
 }

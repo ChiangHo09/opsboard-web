@@ -29,9 +29,12 @@ func GetDashboardStats(r *ghttp.Request) {
 	}
 
 	response.Success(r, v1.GetDashboardStatsRes{
-		ServerCount:      stats.ServerCount,
-		WeeklyUpdates:    stats.WeeklyUpdates,
-		PendingTickets:   stats.PendingTickets,
-		RecentActivities: stats.RecentActivities,
+		ServerCount:             stats.ServerCount,
+		WeeklyUpdates:           stats.WeeklyUpdates,
+		PendingTickets:          stats.PendingTickets,
+		PendingChangelogs:       stats.PendingChangelogs,
+		PendingMaintenanceTasks: stats.PendingMaintenanceTasks,
+		PendingTodos:            stats.PendingTodos,
+		RecentActivities:        stats.RecentActivities,
 	})
 }

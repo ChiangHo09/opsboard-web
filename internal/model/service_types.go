@@ -212,10 +212,13 @@ type RecentActivity struct {
 
 // DashboardStats 封装了首页仪表盘的核心统计数据看板表现层对象
 type DashboardStats struct {
-	ServerCount      int              `json:"serverCount"`
-	WeeklyUpdates    int              `json:"weeklyUpdates"`
-	PendingTickets   int              `json:"pendingTickets"`
-	RecentActivities []RecentActivity `json:"recentActivities"`
+	ServerCount             int              `json:"serverCount"`
+	WeeklyUpdates           int              `json:"weeklyUpdates"`
+	PendingTickets          int              `json:"pendingTickets"`
+	PendingChangelogs       int              `json:"pendingChangelogs"`
+	PendingMaintenanceTasks int              `json:"pendingMaintenanceTasks"`
+	PendingTodos            int              `json:"pendingTodos"`
+	RecentActivities        []RecentActivity `json:"recentActivities"`
 }
 
 // --- Security ---

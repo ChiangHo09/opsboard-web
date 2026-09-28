@@ -81,7 +81,37 @@ func (s *sDashboard) GetDashboardStats(ctx context.Context) (*model.DashboardSta
 			return nil
 		}))
 
-		// 4. 获取全部的操作记录 (更新 + 维护任务)
+		// 4. 获取未完成更新任务数
+		eg.Go(utility.SafeErrFunc(func() error {
+			count, err := dao.Changelogs.Ctx(egCtx).WhereNot(dao.Changelogs.Columns().Status, "完成").Count()
+			if err != nil {
+				return err
+			}
+			stats.PendingChangelogs = count
+			return nil
+		}))
+
+		// 5. 获取未完成维护任务数
+		eg.Go(utility.SafeErrFunc(func() error {
+			count, err := dao.Maintenance.Ctx(egCtx).WhereNot(dao.Maintenance.Columns().Status, "完成").Count()
+			if err != nil {
+				return err
+			}
+			stats.PendingMaintenanceTasks = count
+			return nil
+		}))
+
+		// 6. 获取未完成待办事项数
+		eg.Go(utility.SafeErrFunc(func() error {
+			count, err := dao.Todos.Ctx(egCtx).WhereNot(dao.Todos.Columns().Status, "完成").Count()
+			if err != nil {
+				return err
+			}
+			stats.PendingTodos = count
+			return nil
+		}))
+
+		// 7. 获取全部的操作记录 (更新 + 维护任务)
 		eg.Go(utility.SafeErrFunc(func() error {
 			type activityItem struct {
 				LogId           string      `orm:"log_id"`

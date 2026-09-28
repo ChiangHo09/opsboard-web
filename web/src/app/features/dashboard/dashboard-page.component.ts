@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { ClrButtonGroupModule } from '@clr/angular/button';
 import { DashboardApiService, DashboardStats } from './dashboard-api.service';
 import { handleAsyncError } from '../../shared/utils/error-handler';
 import { NotificationService } from '../../core/notify/notification.service';
@@ -20,7 +21,7 @@ import { RecentActivitiesComponent } from './recent-activities.component';
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
-  imports: [StatsOverviewComponent, MaintenanceCalendarComponent, RecentActivitiesComponent],
+  imports: [StatsOverviewComponent, MaintenanceCalendarComponent, RecentActivitiesComponent, ClrButtonGroupModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -47,12 +48,6 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       }
       .header-actions {
         display: flex;
-        gap: 0.75rem;
-      }
-      .header-actions .btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
       }
       .panels {
         display: flex;
@@ -104,12 +99,14 @@ import { RecentActivitiesComponent } from './recent-activities.component';
       <div class="subtitle">欢迎回来，{{ auth.user()?.nickname || '用户' }}。接下来做什么？</div>
       @if (auth.hasPermission('changelog:create') || auth.hasPermission('maintenance:create')) {
         <div class="header-actions">
-          @if (auth.hasPermission('changelog:create')) {
-            <button type="button" class="btn btn-outline" (click)="navigateToNew('/app/changelog')">创建更新日志</button>
-          }
-          @if (auth.hasPermission('maintenance:create')) {
-            <button type="button" class="btn btn-outline" (click)="navigateToNew('/app/maintenance')">创建维护任务</button>
-          }
+          <clr-button-group>
+            @if (auth.hasPermission('changelog:create')) {
+              <clr-button type="button" class="btn-outline" (click)="navigateToNew('/app/changelog')">创建更新日志</clr-button>
+            }
+            @if (auth.hasPermission('maintenance:create')) {
+              <clr-button type="button" class="btn-outline" (click)="navigateToNew('/app/maintenance')">创建维护任务</clr-button>
+            }
+          </clr-button-group>
         </div>
       }
     </div>

@@ -466,6 +466,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private queryKeyword: string | null = this.route.snapshot.queryParamMap.get('q');
+  private queryStatus: string | null = this.route.snapshot.queryParamMap.get('status');
   private searchFormRef?: ComponentRef<unknown>;
   private detailRef?: ComponentRef<unknown>;
   detailVersion = 0;
@@ -481,9 +482,13 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   constructor() {
     effect(() => {
       const params = this.initialSearchParams();
-      const initial = this.queryKeyword && Object.prototype.hasOwnProperty.call(params, 'keyword')
-        ? ({ ...params, keyword: this.queryKeyword } as TSearchParams)
-        : params;
+      let initial = { ...params };
+      if (this.queryKeyword && Object.prototype.hasOwnProperty.call(params, 'keyword')) {
+        initial = { ...initial, keyword: this.queryKeyword } as TSearchParams;
+      }
+      if (this.queryStatus && Object.prototype.hasOwnProperty.call(params, 'status')) {
+        initial = { ...initial, status: this.queryStatus } as TSearchParams;
+      }
       this.appliedSearchParams.set(initial);
       this.searchFormParams.set(initial);
     });
@@ -495,11 +500,23 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
         return;
       }
       const q = map.get('q');
-      if (!q || q === this.queryKeyword) return;
-      this.queryKeyword = q;
+      const status = map.get('status');
       const params = this.initialSearchParams();
-      if (Object.prototype.hasOwnProperty.call(params, 'keyword')) {
-        const next = { ...params, keyword: q } as TSearchParams;
+      let changed = false;
+      let next = { ...this.appliedSearchParams() };
+
+      if (q && q !== this.queryKeyword && Object.prototype.hasOwnProperty.call(params, 'keyword')) {
+        this.queryKeyword = q;
+        next = { ...next, keyword: q } as TSearchParams;
+        changed = true;
+      }
+      if (status && status !== this.queryStatus && Object.prototype.hasOwnProperty.call(params, 'status')) {
+        this.queryStatus = status;
+        next = { ...next, status } as TSearchParams;
+        changed = true;
+      }
+
+      if (changed) {
         this.appliedSearchParams.set(next);
         this.searchFormParams.set(next);
         this.page.set(1);
@@ -713,6 +730,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
 
   resetSearch(): void {
     this.queryKeyword = null;
+    this.queryStatus = null;
     window.history.replaceState(null, '', window.location.pathname);
     const initial = this.initialSearchParams();
     this.appliedSearchParams.set(initial);
