@@ -60,7 +60,7 @@ func (s *sTodo) GetPaginatedTodos(ctx context.Context, page, pageSize int, param
 	err = m.
 		Fields("t.*, c."+dao.Customers.Columns().CustomerName+", c."+dao.Customers.Columns().RegionCode+", r."+dao.Regions.Columns().RegionName+", sc_status.code_label as status_name").
 		Page(page, pageSize).
-		Order("t." + dao.Todos.Columns().CreatedAt + " DESC, t." + dao.Todos.Columns().TodoId + " DESC").
+		Order("sc_status.sort ASC, t." + dao.Todos.Columns().CreatedAt + " DESC, t." + dao.Todos.Columns().TodoId + " DESC").
 		Scan(&todos)
 
 	if err != nil {

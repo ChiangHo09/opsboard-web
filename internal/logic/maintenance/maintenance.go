@@ -99,7 +99,7 @@ func (s *sMaintenance) GetPaginatedMaintenanceTasks(ctx context.Context, page, p
 		LeftJoin(dao.SysCode.Table()+" sc_type", "sc_type.code_type = 'maintenance_type' AND sc_type.code_value = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().TaskType).
 		LeftJoin(dao.SysCode.Table()+" sc_status", "sc_status.code_type = 'task_status' AND sc_status.code_value = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().Status).
 		Page(page, pageSize).
-		Order(dao.Maintenance.Table() + "." + dao.Maintenance.Columns().CreatedAt + " DESC").
+		Order("sc_status.sort ASC, " + dao.Maintenance.Table() + "." + dao.Maintenance.Columns().CreatedAt + " DESC").
 		Scan(&tasks)
 
 	if err != nil {

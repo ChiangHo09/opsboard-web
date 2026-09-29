@@ -89,7 +89,7 @@ func (s *sChangelog) GetPaginatedChangelogs(ctx context.Context, page, pageSize 
 		"sc_type.code_label as update_type_name",
 		"sc_status.code_label as status_name",
 	).Page(page, pageSize).
-		Order(dao.Changelogs.Table() + "." + dao.Changelogs.Columns().UpdateTime + " DESC").
+		Order("sc_status.sort ASC, " + dao.Changelogs.Table() + "." + dao.Changelogs.Columns().UpdateTime + " DESC").
 		Scan(&changelogs)
 
 	if err != nil {
