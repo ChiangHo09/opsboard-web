@@ -15,7 +15,8 @@ import { ClrInputModule } from '@clr/angular/forms/input';
 import { ClrSelectModule } from '@clr/angular/forms/select';
 import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrDatepickerModule } from '@clr/angular/forms/datepicker';
-import { ClarityModule } from '@clr/angular';
+import { ClrFormsModule } from '@clr/angular/forms';
+import { ClrIcon } from '@clr/angular/icon';
 import { ClrModalModule } from '@clr/angular/modal';
 
 import { RegionCascaderComponent, type RegionSelection } from '../../shared/components/region-cascader.component';
@@ -63,7 +64,8 @@ interface TargetGroup {
     ClrSelectModule,
     ClrTextareaModule,
     ClrDatepickerModule,
-    ClarityModule,
+    ClrFormsModule,
+    ClrIcon,
     ClrModalModule,
     RegionCascaderComponent,
     CustomSelectComponent,

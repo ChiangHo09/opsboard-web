@@ -1,8 +1,11 @@
 /**
  * 详情页表单共享样式常量。
  * 各详情页组件在 styles 数组中引用：`styles: [DETAIL_FORM_STYLES, '...组件私有样式...']`
+ * 断点统一走 styles/_responsive.scss mixin（V6 约束：全工程 @media 只在该文件）。
  */
 export const DETAIL_FORM_STYLES = `
+  @use 'styles/responsive' as r;
+
   :host {
     display: flex;
     flex-direction: column;
@@ -28,7 +31,7 @@ export const DETAIL_FORM_STYLES = `
     min-height: 0;
   }
 
-  @media (max-width: 600px) {
+  @include r.form-single-col {
     .form-grid {
       grid-template-columns: 1fr;
     }
@@ -45,7 +48,7 @@ export const DETAIL_FORM_STYLES = `
     grid-column: 1 / -1;
   }
 
-  @media (max-width: 600px) {
+  @include r.form-single-col {
     .three-col-row {
       grid-template-columns: 1fr;
     }

@@ -29,7 +29,7 @@ export class IdleTimeoutService {
     
     try {
       localStorage.setItem(STORAGE_KEYS.lastActivityTime, now.toString());
-    } catch (e) {
+    } catch {
       // ignore
     }
 
@@ -41,7 +41,7 @@ export class IdleTimeoutService {
         lastSyncTime = currentTime;
         try {
           localStorage.setItem(STORAGE_KEYS.lastActivityTime, currentTime.toString());
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -58,7 +58,7 @@ export class IdleTimeoutService {
             this.lastActivityTime = storedTime;
           }
         }
-      } catch (e) {
+      } catch {
         // ignore
       }
 

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface TicketRow {
@@ -112,20 +112,18 @@ export class TicketApiService {
     if (params.endTime) query['endTime'] = params.endTime;
     if (params.keyword) query['keyword'] = params.keyword;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<PaginatedResponse<BackendTicketRow>>('/tickets/list', query)
         .pipe(map((res) => ({ total: res.total, data: (res.data ?? []).map(adaptTicketRow) })))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   fetchById(id: string): Promise<TicketDetail> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendTicketRow>(`/tickets/${id}`)
         .pipe(map((res) => adaptTicketRow(res)))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 }

@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   inject,
   ViewChild,
   viewChild,
@@ -11,6 +12,7 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
 import { RowActionContext } from '../../shared/components/data-table.component';
 import { AuthService } from '../../core/auth/auth.service';
@@ -104,6 +106,7 @@ export class MaintenancePageComponent implements AfterViewInit {
   private readonly api = inject(MaintenanceApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly SearchFormType = MaintenanceSearchFormComponent;
   readonly DetailType = MaintenanceDetailContentComponent;
@@ -150,7 +153,7 @@ export class MaintenancePageComponent implements AfterViewInit {
   }
 
   constructor() {
-    this.route.queryParams.subscribe((params) => {
+    this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const j = params['jumpId'];
       if (j) {
         this.jumpId.set(j);

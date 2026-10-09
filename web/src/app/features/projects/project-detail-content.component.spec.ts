@@ -40,7 +40,13 @@ describe('ProjectDetailContentComponent 脏检查', () => {
       imports: [ProjectDetailContentComponent],
       providers: [
         { provide: ProjectsApiService, useValue: { create: () => Promise.resolve(), update: () => Promise.resolve({}) } },
-        { provide: CustomersApiService, useValue: { fetchAll: () => Promise.resolve({ data: [], total: 0 }) } },
+        {
+          provide: CustomersApiService,
+          useValue: {
+            fetchAll: () => Promise.resolve({ data: [], total: 0 }),
+            fetchRegions: () => Promise.resolve([]),
+          },
+        },
         {
           provide: SysCodeApiService,
           useValue: { getByType: () => Promise.resolve([{ codeValue: 'network', codeLabel: '网络版' }]) },

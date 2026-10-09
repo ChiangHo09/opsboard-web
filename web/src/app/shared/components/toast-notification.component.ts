@@ -1,15 +1,15 @@
 import { Component, inject } from '@angular/core';
 import { NotificationService } from '../../core/notify/notification.service';
-import { ClarityModule } from '@clr/angular';
+import { ClrAlertModule } from '@clr/angular/emphasis/alert';
 
 @Component({
   selector: 'app-toast-notification',
   standalone: true,
-  imports: [ClarityModule],
+  imports: [ClrAlertModule],
   template: `
     <div class="toast-container">
-      @for (notification of notifications(); track notification.createdAt) {
-        <clr-alert [clrAlertType]="getAlertType(notification.severity)" [clrAlertClosable]="true" (clrAlertClosedChange)="onClose(notification.createdAt)">
+      @for (notification of notifications(); track notification.id) {
+        <clr-alert [clrAlertType]="getAlertType(notification.severity)" [clrAlertClosable]="true" (clrAlertClosedChange)="onClose(notification.id)">
           <clr-alert-item>
             <span class="alert-text">{{ notification.message }}</span>
           </clr-alert-item>
@@ -53,7 +53,7 @@ export class ToastNotificationComponent {
     }
   }
 
-  onClose(createdAt: number): void {
-    this.notificationService.dismiss(createdAt);
+  onClose(id: number): void {
+    this.notificationService.dismiss(id);
   }
 }

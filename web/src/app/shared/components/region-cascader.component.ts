@@ -109,7 +109,7 @@ export interface RegionSelection {
       
       .searchable-wrapper { position: relative; }
       ::ng-deep .searchable-wrapper .clr-input { padding-right: 28px !important; width: 100% !important; max-width: 100% !important; }
-      .search-clear { position: absolute; right: 6px; bottom: 8px; background: none; border: none; cursor: pointer; color: var(--cds-global-color-gray-600, #6a6a6a); font-size: 16px; line-height: 1; padding: 2px 4px; z-index: 10; }
+      .search-clear { position: absolute; right: 6px; bottom: var(--app-spacing-2, 0.5rem); background: none; border: none; cursor: pointer; color: var(--cds-global-color-gray-600, #6a6a6a); font-size: var(--app-h5-font-size, 1rem); line-height: 1; padding: 2px var(--app-spacing-1, 0.25rem); z-index: 10; }
       .search-clear:hover { color: var(--cds-global-color-gray-800, #313131); }
       
       ::ng-deep .cascader-field clr-input-container { display: flex; flex-direction: column; align-items: stretch; width: 100%; }

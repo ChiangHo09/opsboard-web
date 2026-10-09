@@ -16,7 +16,12 @@ import { ClrIcon } from '@clr/angular';
             @if (jumpId()) {
               <span class="filter-chip">
                 {{ jumpIdLabel() }}: {{ jumpId() }}
-                <button type="button" class="chip-close" (click)="onClearJumpId()">
+                <button
+                  type="button"
+                  class="chip-close"
+                  [attr.aria-label]="'移除 ' + jumpIdLabel() + ' 筛选'"
+                  (click)="onClearJumpId()"
+                >
                   <cds-icon shape="close" size="10"></cds-icon>
                 </button>
               </span>
@@ -24,7 +29,12 @@ import { ClrIcon } from '@clr/angular';
             @if (dateRange()) {
               <span class="filter-chip">
                 {{ dateRangeLabel() }}
-                <button type="button" class="chip-close" (click)="onClearDateRange()">
+                <button
+                  type="button"
+                  class="chip-close"
+                  [attr.aria-label]="'移除 ' + dateRangeLabel() + ' 筛选'"
+                  (click)="onClearDateRange()"
+                >
                   <cds-icon shape="close" size="10"></cds-icon>
                 </button>
               </span>

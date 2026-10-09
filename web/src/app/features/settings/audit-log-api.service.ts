@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface AuditLogRow {
@@ -50,7 +50,7 @@ export class AuditLogApiService {
     if (params.userId) query['userId'] = params.userId;
     if (params.action) query['action'] = params.action;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<PaginatedResponse<BackendAuditLogRow>>('/audit-logs/list', query)
         .pipe(
@@ -59,17 +59,15 @@ export class AuditLogApiService {
             data: (res.data ?? []).map(adaptAuditLog),
           }))
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   getById(id: string): Promise<AuditLogRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendAuditLogRow>(`/audit-logs/${id}`)
         .pipe(map(adaptAuditLog))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 }
 

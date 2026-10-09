@@ -210,8 +210,8 @@ const BOTTOM_NAV_ITEMS: NavItem[] = [
         opacity: 0.7;
       }
       .header-logo {
-        width: 28px;
-        height: 28px;
+        width: var(--app-header-logo-size, 28px);
+        height: var(--app-header-logo-size, 28px);
         vertical-align: middle;
         margin-right: var(--app-spacing-2, 0.5rem);
       }

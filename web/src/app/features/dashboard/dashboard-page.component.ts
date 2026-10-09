@@ -25,6 +25,8 @@ import { PageHeaderActionsComponent } from '../../shared/components/page-header-
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
+      @use 'styles/responsive' as r;
+
       :host {
         display: flex;
         flex-direction: column;
@@ -43,6 +45,11 @@ import { PageHeaderActionsComponent } from '../../shared/components/page-header-
         margin: 0;
         font-size: var(--app-h4-font-size);
         font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
+      }
+      .loading-state {
+        text-align: center;
+        padding: var(--app-spacing-7, 2rem);
+        color: var(--cds-global-color-gray-600, #565656);
       }
       .panels {
         display: flex;
@@ -75,7 +82,15 @@ import { PageHeaderActionsComponent } from '../../shared/components/page-header-
         min-width: 0;
         height: 100%;
       }
-      @media (max-width: 991px) {
+      /* @defer 占位：预留与真实组件相近的空间，避免内容到位时布局跳动 */
+      .defer-placeholder {
+        flex: 1 1 auto;
+        min-height: 200px;
+      }
+      .panel-right .defer-placeholder {
+        min-height: 180px;
+      }
+      @include r.dashboard-stack {
         .panels {
           flex-direction: column;
         }
@@ -104,17 +119,25 @@ import { PageHeaderActionsComponent } from '../../shared/components/page-header-
       }
     </div>
     @if (loading()) {
-      <div style="text-align: center; padding: 2rem; color: var(--cds-global-color-gray-600, #565656)">
+      <div class="loading-state">
         加载中...
       </div>
     } @else {
       <div class="panels">
         <div class="panel-left">
-          <app-maintenance-calendar />
+          @defer (on viewport) {
+            <app-maintenance-calendar />
+          } @placeholder {
+            <div class="defer-placeholder" aria-hidden="true"></div>
+          }
           <app-stats-overview [stats]="stats()" />
         </div>
         <div class="panel-right">
-          <app-recent-activities [activities]="stats()?.recentActivities ?? []" />
+          @defer (on viewport) {
+            <app-recent-activities [activities]="stats()?.recentActivities ?? []" />
+          } @placeholder {
+            <div class="defer-placeholder" aria-hidden="true"></div>
+          }
         </div>
       </div>
     }

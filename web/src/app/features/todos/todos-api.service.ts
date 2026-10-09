@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface TodoRow {
@@ -91,44 +91,42 @@ export class TodosApiService {
     if (params.status) queryParams['status'] = params.status;
     if (params.keyword) queryParams['keyword'] = params.keyword;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.get<PaginatedResponse<BackendTodoRow>>('/todos/list', queryParams).pipe(
         map((res) => ({ total: res.total, data: (res.data ?? []).map(adaptTodo) }))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   fetchById(id: string): Promise<TodoRow> {
-    return new Promise((resolve, reject) => {
-      this.api.get<BackendTodoRow>(`/todos/${id}`).pipe(map(adaptTodo)).subscribe({ next: resolve, error: reject });
-    });
+    return firstValueFrom(
+      this.api.get<BackendTodoRow>(`/todos/${id}`).pipe(map(adaptTodo))
+    );
   }
 
   create(data: { customerId: number; content: string; status?: string; createdAt?: string }): Promise<TodoRow> {
-    return new Promise((resolve, reject) => {
-      this.api.post<BackendTodoRow>('/todos', data).pipe(map(adaptTodo)).subscribe({ next: resolve, error: reject });
-    });
+    return firstValueFrom(
+      this.api.post<BackendTodoRow>('/todos', data).pipe(map(adaptTodo))
+    );
   }
 
   update(id: string, data: { customerId: number; content: string; status: string; createdAt?: string; version?: number }): Promise<{ version?: number }> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.put<BackendUpdateResponse>(`/todos/${id}`, data).pipe(
         map((res) => ({ version: res.version ?? res.Version }))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   toggleStatus(id: string, status: string, version?: number): Promise<{ version?: number; status: string }> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.put<BackendUpdateResponse>(`/todos/${id}/status`, { status, version }).pipe(
         map((res) => ({ version: res.version ?? res.Version, status: res.status ?? status }))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   deleteById(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.api.delete(`/todos/${id}`).subscribe({ next: () => resolve(), error: reject });
-    });
+    return firstValueFrom(this.api.delete<void>(`/todos/${id}`)).then(() => void 0);
   }
 }

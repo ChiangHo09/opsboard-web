@@ -167,8 +167,8 @@ import { ClrIconModule } from '@clr/angular/icon';
   ],
 })
 export class SearchableComboboxComponent {
-  /** 候选项列表 */
-  readonly items = input<any[]>([]);
+  /** 候选项列表（动态键值对象，字段名由 labelKey/valueKey 运行时传入） */
+  readonly items = input<unknown[]>([]);
   /** 单选值（ID） */
   readonly value = input<string | null>(null);
   /** 多选值（ID 数组） */
@@ -197,6 +197,14 @@ export class SearchableComboboxComponent {
   readonly valueChange = output<string | null>();
   readonly valuesChange = output<string[]>();
 
+  /** 候选项为动态键值对象，经类型守卫收窄后读取字段（缺失键返回 undefined，与原 any 读取语义一致） */
+  private field(item: unknown, key: string): unknown {
+    if (typeof item === 'object' && item !== null && key in item) {
+      return (item as Record<string, unknown>)[key];
+    }
+    return undefined;
+  }
+
   readonly searchText = signal('');
   readonly displayText = signal('');
   readonly dropdownOpen = signal(false);
@@ -214,10 +222,10 @@ export class SearchableComboboxComponent {
     const lk = this.labelKey();
     const sk = this.secondaryKey();
     return list.filter((item) => {
-      const label = String(item[lk] || '').toLowerCase();
+      const label = String(this.field(item, lk) || '').toLowerCase();
       if (label.includes(q)) return true;
       if (sk) {
-        const secondary = String(item[sk] || '').toLowerCase();
+        const secondary = String(this.field(item, sk) || '').toLowerCase();
         if (secondary.includes(q)) return true;
       }
       return false;
@@ -237,8 +245,8 @@ export class SearchableComboboxComponent {
           const lk = this.labelKey();
           const vk = this.valueKey();
           const labels = this.items()
-            .filter((item) => vals.includes(String(item[vk])))
-            .map((item) => String(item[lk]));
+            .filter((item) => vals.includes(String(this.field(item, vk))))
+            .map((item) => String(this.field(item, lk)));
           this.displayText.set(labels.join(', '));
         }
       } else {
@@ -247,9 +255,9 @@ export class SearchableComboboxComponent {
           const lk = this.labelKey();
           const vk = this.valueKey();
           const item = this.items().find(
-            (i) => String(i[vk]) === String(val)
+            (i) => String(this.field(i, vk)) === String(val)
           );
-          this.displayText.set(item ? String(item[lk]) : '');
+          this.displayText.set(item ? String(this.field(item, lk)) : '');
         } else {
           this.displayText.set('');
         }
@@ -285,8 +293,8 @@ export class SearchableComboboxComponent {
           const lk = this.labelKey();
           const vk = this.valueKey();
           const labels = this.items()
-            .filter((item) => vals.includes(String(item[vk])))
-            .map((item) => String(item[lk]));
+            .filter((item) => vals.includes(String(this.field(item, vk))))
+            .map((item) => String(this.field(item, lk)));
           this.displayText.set(labels.join(', '));
         }
       } else {
@@ -295,9 +303,9 @@ export class SearchableComboboxComponent {
           const lk = this.labelKey();
           const vk = this.valueKey();
           const item = this.items().find(
-            (i) => String(i[vk]) === String(val)
+            (i) => String(this.field(i, vk)) === String(val)
           );
-          this.displayText.set(item ? String(item[lk]) : '');
+          this.displayText.set(item ? String(this.field(item, lk)) : '');
         } else {
           this.displayText.set('');
         }
@@ -305,18 +313,18 @@ export class SearchableComboboxComponent {
     }, 150);
   }
 
-  onSelectItem(item: any, event: MouseEvent): void {
+  onSelectItem(item: unknown, event: MouseEvent): void {
     event.preventDefault();
     if (this.multiSelect()) {
-      const val = String(item[this.valueKey()]);
+      const val = String(this.field(item, this.valueKey()));
       const current = this.values();
       const next = current.includes(val)
         ? current.filter((v) => v !== val)
         : [...current, val];
       this.valuesChange.emit(next);
     } else {
-      const val = String(item[this.valueKey()]);
-      const label = String(item[this.labelKey()]);
+      const val = String(this.field(item, this.valueKey()));
+      const label = String(this.field(item, this.labelKey()));
       this.searchText.set('');
       this.displayText.set(label);
       this.dropdownOpen.set(false);
@@ -336,25 +344,25 @@ export class SearchableComboboxComponent {
     }
   }
 
-  isSelected(item: any): boolean {
-    const val = String(item[this.valueKey()]);
+  isSelected(item: unknown): boolean {
+    const val = String(this.field(item, this.valueKey()));
     if (this.multiSelect()) {
       return this.values().includes(val);
     }
     return this.value() === val;
   }
 
-  getItemLabel(item: any): string {
-    return String(item[this.labelKey()] || '');
+  getItemLabel(item: unknown): string {
+    return String(this.field(item, this.labelKey()) || '');
   }
 
-  getItemValue(item: any): string {
-    return String(item[this.valueKey()] || '');
+  getItemValue(item: unknown): string {
+    return String(this.field(item, this.valueKey()) || '');
   }
 
-  getItemSecondary(item: any): string {
+  getItemSecondary(item: unknown): string {
     const key = this.secondaryKey();
     if (!key) return '';
-    return String(item[key] || '');
+    return String(this.field(item, key) || '');
   }
 }

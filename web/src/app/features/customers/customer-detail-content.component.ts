@@ -43,6 +43,8 @@ interface RegionPath {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [DETAIL_FORM_STYLES, `
+    @use 'styles/responsive' as r;
+
     .form-grid {
       grid-template-rows: auto auto minmax(0, 1fr);
       flex: 1;
@@ -51,7 +53,7 @@ interface RegionPath {
     .form-grid.readonly {
       grid-template-rows: auto minmax(0, 1fr);
     }
-    @media (max-width: 600px) {
+    @include r.form-single-col {
       .form-grid {
         grid-template-rows: auto auto minmax(0, 1fr);
       }
@@ -83,7 +85,7 @@ interface RegionPath {
       grid-template-columns: 2fr 1fr 1fr;
       gap: var(--app-form-grid-gap, 0.75rem);
     }
-    @media (max-width: 600px) {
+    @include r.form-single-col {
       .customer-info-row {
         grid-template-columns: 1fr;
       }

@@ -239,10 +239,11 @@ export class ServerDetailContentComponent {
   private key = 0;
 
   constructor() {
-    this.sysCodeApi.getByType('sys_status').then((items) => this.statuses.set(items));
-    this.sysCodeApi.getByType('server_role').then((items) => this.roles.set(items));
-    this.customersApi.fetchRegions().then((items) => this.regions.set(items.map((item) => ({ code: item.regionCode, name: item.regionName, parentCode: item.parentCode, regionLevel: item.regionLevel as 1 | 2 | 3 }))));
-    this.customersApi.fetchAll(1, 3000, { regionName: '', customerName: '', contactPerson: '' }).then((result) => this.customers.set(result.data));
+    // 字典/客户列表加载失败时保留空选项（标签回退原始值），错误提示由 ApiClient 统一分流
+    this.sysCodeApi.getByType('sys_status').then((items) => this.statuses.set(items)).catch(() => undefined);
+    this.sysCodeApi.getByType('server_role').then((items) => this.roles.set(items)).catch(() => undefined);
+    this.customersApi.fetchRegions().then((items) => this.regions.set(items.map((item) => ({ code: item.regionCode, name: item.regionName, parentCode: item.parentCode, regionLevel: item.regionLevel as 1 | 2 | 3 })))).catch(() => undefined);
+    this.customersApi.fetchAll(1, 3000, { regionName: '', customerName: '', contactPerson: '' }).then((result) => this.customers.set(result.data)).catch(() => undefined);
     effect(() => {
       const item = this.item();
       untracked(() => this.load(item));

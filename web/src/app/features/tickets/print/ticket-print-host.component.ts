@@ -13,6 +13,7 @@ import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { UpdateTicketPrintComponent } from './update-ticket-print.component';
 import { BackupTicketPrintComponent } from './backup-ticket-print.component';
 import { InspectionTicketPrintComponent } from './inspection-ticket-print.component';
+import { PRINT_PLACEHOLDER_STYLES } from '../../../shared/styles/print-placeholder.styles';
 
 /**
  * 工单打印宿主：按工单 ID 拉取工单详情，选择对应模板渲染到隐式出口并触发打印。
@@ -33,10 +34,10 @@ import { InspectionTicketPrintComponent } from './inspection-ticket-print.compon
         } @else if (printDetail()!.ticketType.trim() === '巡检') {
           <app-inspection-ticket-print [data]="printDetail()!" />
         } @else {
-          <div style="padding:60px;text-align:center;background:#f9f9f9;border:1px solid #ddd">
-            <h2 style="color:#555">工单详情 (未匹配模板)</h2>
-            <p style="color:#777">工单ID: {{ printDetail()!.id }}</p>
-            <p style="color:#777">任务类型: {{ printDetail()!.ticketType }}</p>
+          <div class="print-placeholder">
+            <h2>工单详情 (未匹配模板)</h2>
+            <p>工单ID: {{ printDetail()!.id }}</p>
+            <p>任务类型: {{ printDetail()!.ticketType }}</p>
           </div>
         }
       }
@@ -55,6 +56,7 @@ import { InspectionTicketPrintComponent } from './inspection-ticket-print.compon
         overflow: visible;
       }
     `,
+    PRINT_PLACEHOLDER_STYLES,
   ],
 })
 export class TicketPrintHostComponent {

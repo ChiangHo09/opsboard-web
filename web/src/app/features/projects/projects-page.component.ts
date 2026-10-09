@@ -86,7 +86,11 @@ export class ProjectsPageComponent implements AfterViewInit {
   readonly fetchDetailFn = (id: string) => this.api.fetchById(id);
 
   constructor() {
-    this.sysCodeApi.getByType('project_deployment_type').then((types) => this.deploymentTypes.set(types));
+    // 失败时保留空字典（标签回退原始值），错误提示由 ApiClient 统一分流
+    this.sysCodeApi
+      .getByType('project_deployment_type')
+      .then((types) => this.deploymentTypes.set(types))
+      .catch(() => this.deploymentTypes.set([]));
   }
 
   ngAfterViewInit(): void {

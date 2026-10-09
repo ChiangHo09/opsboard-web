@@ -1,4 +1,4 @@
-import { Component, input, output, signal, HostListener, computed, ElementRef, ViewChild, AfterViewChecked, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, input, output, signal, HostListener, computed, ElementRef, ViewChild, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ClrIconModule } from '@clr/angular';
 
@@ -8,21 +8,20 @@ import { ClrIconModule } from '@clr/angular';
   imports: [CommonModule, ClrIconModule],
   template: `
     <div class="clr-select-wrapper" [class.disabled]="disabled()" (click)="toggle($event)" #trigger>
-      <select class="clr-select" [disabled]="disabled()" readonly style="pointer-events: none; -webkit-appearance: none; appearance: none; padding-right: 24px; text-overflow: ellipsis; white-space: nowrap;">
+      <select class="clr-select" [disabled]="disabled()" readonly [attr.aria-label]="selectedLabel() || placeholder()">
         <option>{{ selectedLabel() || placeholder() }}</option>
       </select>
-      <cds-icon shape="angle" direction="down" style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); pointer-events: none; width: 12px; height: 12px;"></cds-icon>
+      <cds-icon shape="angle" direction="down" class="select-arrow"></cds-icon>
     </div>
 
     @if (isOpen() && !disabled()) {
-      <div class="app-dropdown-menu"
-        style="position: fixed; margin-top: 0; z-index: 1100;"
+      <div class="app-dropdown-menu dropdown-fixed"
         [style.top.px]="dropdownTop()"
         [style.left.px]="dropdownLeft()"
         [style.width.px]="dropdownWidth()">
         @for (opt of options(); track $index) {
-          <div class="app-dropdown-item" [class.selected]="$any(opt)[valueKey()] === value()" [class.disabled]="$any(opt).disabled" (mousedown)="selectOption(opt, $event)">
-            {{ $any(opt)[labelKey()] }}
+          <div class="app-dropdown-item" [class.selected]="isSelected(opt)" [class.disabled]="isDisabled(opt)" (mousedown)="selectOption(opt, $event)">
+            {{ optLabel(opt) }}
           </div>
         }
         @empty {
@@ -45,6 +44,26 @@ import { ClrIconModule } from '@clr/angular';
       cursor: pointer;
       width: 100% !important;
       background-image: none !important;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+      padding-right: var(--app-spacing-6, 1.5rem);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .clr-select-wrapper .select-arrow {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      width: var(--app-spacing-3, 0.75rem);
+      height: var(--app-spacing-3, 0.75rem);
+    }
+    .dropdown-fixed {
+      position: fixed;
+      margin-top: 0;
+      z-index: 1100;
     }
     .clr-select-wrapper select:disabled {
       cursor: not-allowed !important;
@@ -67,11 +86,11 @@ export class CustomSelectComponent<T> {
   readonly options = input<T[]>([]);
   readonly valueKey = input('value');
   readonly labelKey = input('label');
-  readonly value = input<any>('');
+  readonly value = input<string | null>('');
   readonly placeholder = input('请选择');
   readonly disabled = input(false);
 
-  readonly valueChange = output<any>();
+  readonly valueChange = output<string>();
 
   readonly isOpen = signal(false);
   readonly dropdownTop = signal(0);
@@ -82,10 +101,32 @@ export class CustomSelectComponent<T> {
 
   private readonly cdr = inject(ChangeDetectorRef);
 
-  readonly selectedLabel = computed(() => {
+  /** 选项为动态键值对象（valueKey/labelKey 运行时传入），经类型守卫收窄后读取字段 */
+  private readField(opt: T, key: string): unknown {
+    if (typeof opt === 'object' && opt !== null && key in opt) {
+      return (opt as Record<string, unknown>)[key];
+    }
+    return undefined;
+  }
+
+  protected isSelected(opt: T): boolean {
+    const raw = this.readField(opt, this.valueKey()) as string | number | null | undefined;
     const val = this.value();
-    const opt = this.options().find(o => (o as any)[this.valueKey()] === val || (o as any)[this.valueKey()] == val);
-    return opt ? (opt as any)[this.labelKey()] : '';
+    return raw === val || raw == val;
+  }
+
+  protected isDisabled(opt: T): boolean {
+    return this.readField(opt, 'disabled') === true;
+  }
+
+  protected optLabel(opt: T): string {
+    const raw = this.readField(opt, this.labelKey());
+    return raw == null ? '' : String(raw);
+  }
+
+  readonly selectedLabel = computed(() => {
+    const opt = this.options().find((o) => this.isSelected(o));
+    return opt ? this.optLabel(opt) : '';
   });
 
   toggle(event: MouseEvent) {
@@ -98,11 +139,12 @@ export class CustomSelectComponent<T> {
     this.isOpen.set(willOpen);
   }
 
-  selectOption(opt: any, event: MouseEvent) {
+  selectOption(opt: T, event: MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
-    if (opt.disabled) return;
-    this.valueChange.emit(opt[this.valueKey()]);
+    if (this.isDisabled(opt)) return;
+    const raw = this.readField(opt, this.valueKey());
+    this.valueChange.emit(typeof raw === 'string' ? raw : String(raw ?? ''));
     this.isOpen.set(false);
   }
 

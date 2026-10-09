@@ -6,54 +6,14 @@ import { computed } from '@angular/core';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { ProjectSearchParams } from './projects-api.service';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
+import { SEARCH_FORM_STYLES } from '../../shared/styles/search-form-styles';
 
 @Component({
   selector: 'app-projects-search-form',
   standalone: true,
   imports: [FormsModule, ClrInputModule, CustomSelectComponent, ClrFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [
-    `
-      .search-form { display: flex; flex-direction: column; gap: .5rem; }
-      ::ng-deep .search-form clr-input-container,
-      ::ng-deep .search-form clr-select-container,
-      ::ng-deep .search-form .clr-form-control {
-        margin-top: 0 !important;
-        width: 100%;
-        max-width: 100%;
-      }
-      ::ng-deep .search-form .clr-control-container,
-      ::ng-deep .search-form .clr-input-wrapper,
-      ::ng-deep .search-form .clr-input-group,
-      ::ng-deep .search-form .clr-select-wrapper {
-        width: 100% !important;
-        max-width: 100% !important;
-      }
-      ::ng-deep .search-form .clr-input,
-      ::ng-deep .search-form .clr-select {
-        width: 100% !important;
-        max-width: 100% !important;
-      }
-      ::ng-deep .search-form clr-input-container,
-      ::ng-deep .search-form clr-select-container {
-        display: flex;
-        flex-direction: column;
-      }
-      ::ng-deep .search-form .clr-input,
-      ::ng-deep .search-form .clr-select,
-      ::ng-deep .search-form input[type='date'] {
-        display: flex;
-      }
-      ::ng-deep .search-form input[type="date"] {
-        position: relative;
-      }
-      ::ng-deep .search-form input[type="date"]::-webkit-calendar-picker-indicator {
-        position: absolute;
-        right: 0;
-        cursor: pointer;
-      }
-    `
-  ],
+  styles: [SEARCH_FORM_STYLES],
   template: `
     <div class="search-form">
       <clr-input-container>
@@ -93,7 +53,12 @@ export class ProjectsSearchFormComponent implements OnInit {
   private readonly sysCodeApi = inject(SysCodeApiService);
 
   async ngOnInit(): Promise<void> {
-    this.deploymentTypes.set(await this.sysCodeApi.getByType('project_deployment_type'));
+    // 失败时回退空选项（「全部」默认项仍可用），错误提示由 ApiClient 统一分流
+    try {
+      this.deploymentTypes.set(await this.sysCodeApi.getByType('project_deployment_type'));
+    } catch {
+      this.deploymentTypes.set([]);
+    }
   }
 
   updateField(field: keyof ProjectSearchParams, value: string): void {

@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { ClarityModule } from '@clr/angular';
+import { ClrIcon } from '@clr/angular/icon';
 
 import { DetailLoadingComponent } from '../../shared/components/detail-loading.component';
 import { ChangelogDetailContentComponent } from '../changelog/changelog-detail-content.component';
@@ -24,6 +24,7 @@ import { BackupTicketPrintComponent } from './print/backup-ticket-print.componen
 import { UpdateTicketPrintComponent } from './print/update-ticket-print.component';
 import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.component';
 import { DETAIL_FORM_STYLES } from '../../shared/styles/detail-form-styles';
+import { PRINT_PLACEHOLDER_STYLES } from '../../shared/styles/print-placeholder.styles';
 import { PrintService } from '../../shared/services/print.service';
 
 @Component({
@@ -31,7 +32,7 @@ import { PrintService } from '../../shared/services/print.service';
   standalone: true,
   imports: [
     CommonModule,
-    ClarityModule,
+    ClrIcon,
     DetailLoadingComponent,
     ChangelogDetailContentComponent,
     MaintenanceDetailContentComponent,
@@ -42,6 +43,7 @@ import { PrintService } from '../../shared/services/print.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     DETAIL_FORM_STYLES,
+    PRINT_PLACEHOLDER_STYLES,
     `
       :host {
         display: flex;
@@ -132,11 +134,11 @@ import { PrintService } from '../../shared/services/print.service';
         } @else if (printDetail()?.ticketType?.trim() === '巡检') {
           <app-inspection-ticket-print [data]="printDetail()!" />
         } @else {
-          <div style="padding:60px;text-align:center;background:#f9f9f9;border:1px solid #ddd">
-            <h2 style="color:#555">工单详情 (未匹配模板)</h2>
-            <p style="color:#777">工单ID: {{ printDetail()?.id }}</p>
-            <p style="color:#777">任务类型: {{ printDetail()?.ticketType }}</p>
-            <div style="margin-top:20px;color:#999;font-size:13px">
+          <div class="print-placeholder">
+            <h2>工单详情 (未匹配模板)</h2>
+            <p>工单ID: {{ printDetail()?.id }}</p>
+            <p>任务类型: {{ printDetail()?.ticketType }}</p>
+            <div class="print-placeholder-hint">
               请确认工单类型是否属于：“更新”、“备份”或“巡检”
             </div>
           </div>

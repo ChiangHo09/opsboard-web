@@ -82,6 +82,8 @@ import { PERMISSIONS } from '../../../core/auth/permissions';
   styles: [
     DETAIL_FORM_STYLES,
     `
+      @use 'styles/responsive' as r;
+
       .rich-text-content {
         border: 1px solid var(--cds-global-color-gray-200, #cccccc);
         border-radius: 4px;
@@ -93,7 +95,7 @@ import { PERMISSIONS } from '../../../core/auth/permissions';
         flex: 1;
         min-height: 0;
       }
-      @media (max-width: 600px) {
+      @include r.form-single-col {
         .form-grid {
           grid-template-rows: auto auto minmax(0, 1fr);
         }

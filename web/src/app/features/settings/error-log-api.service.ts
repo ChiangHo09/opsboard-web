@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export type ErrorLogSource = 'frontend' | 'backend';
@@ -71,7 +71,7 @@ export class ErrorLogApiService {
     if (params.startTime) query['startTime'] = params.startTime;
     if (params.endTime) query['endTime'] = params.endTime;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<PaginatedResponse<BackendErrorLogRow>>('/error-logs/list', query)
         .pipe(
@@ -80,17 +80,15 @@ export class ErrorLogApiService {
             data: (res.data ?? []).map(adaptErrorLog),
           }))
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   getById(id: string): Promise<ErrorLogRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendErrorLogRow>('/error-logs/detail', { id })
         .pipe(map(adaptErrorLog))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 }
 

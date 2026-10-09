@@ -40,7 +40,7 @@ describe('JumpFilterBarComponent', () => {
     expect(compiled.textContent).toContain('2024-01-01 至 2024-01-31');
   });
 
-  it('should emit clearJumpId when chip is clicked', () => {
+  it('should emit clearJumpId when chip is clicked', async () => {
     const spy = vi.spyOn(component.clearJumpId, 'emit');
     fixture.componentRef.setInput('jumpId', '12345');
     fixture.detectChanges();
@@ -48,6 +48,8 @@ describe('JumpFilterBarComponent', () => {
     const chipClose = fixture.nativeElement.querySelector('.chip-close') as HTMLElement;
     chipClose.click();
 
+    // 组件在收起动画（200ms）完成后才发 emit，等待其越过延迟再断言
+    await new Promise((resolve) => setTimeout(resolve, 250));
     expect(spy).toHaveBeenCalled();
   });
 });

@@ -14,7 +14,7 @@ import {
 import { Router } from "@angular/router";
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
-import { ClarityModule } from "@clr/angular";
+import { ClrIcon } from '@clr/angular/icon';
 import { ENVIRONMENT } from '../../../environments/environment';
 import { ApiResponse } from '../../shared/models/api';
 import { SKIP_TOKEN_REFRESH } from '../../core/http/api-error';
@@ -42,11 +42,13 @@ interface CalendarDay {
 @Component({
   selector: 'app-maintenance-calendar',
   standalone: true,
-  imports: [DecimalPipe, ClarityModule],
+  imports: [DecimalPipe, ClrIcon],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
+      @use 'styles/responsive' as r;
+
       :host {
         display: flex;
         flex-direction: column;
@@ -65,7 +67,7 @@ interface CalendarDay {
         justify-content: flex-start;
         margin-bottom: var(--app-spacing-4, 1rem);
         /* Responsive bottom margin (equivalent to mb: { xs: 2, md: 3 } in MUI) */
-        @media (min-width: 900px) {
+        @include r.calendar-wide {
           margin-bottom: var(--app-spacing-5, 1.5rem);
         }
         flex-shrink: 0;
@@ -163,8 +165,8 @@ interface CalendarDay {
         background: var(--cds-global-color-gray-200, #e0e0e0);
       }
       .picker-month.selected {
-        background: rgba(0, 114, 163, 0.15);
-        border-color: rgba(0, 114, 163, 0.3);
+        background: color-mix(in srgb, var(--app-color-action-600) 15%, transparent);
+        border-color: color-mix(in srgb, var(--app-color-action-600) 30%, transparent);
         color: var(--cds-alias-status-info, #0072a3);
         font-weight: var(--cds-alias-typography-font-weight-semibold);
       }
@@ -234,11 +236,11 @@ interface CalendarDay {
         background: var(--cds-global-color-gray-100, #f0f0f0);
       }
       .day-cell.today {
-        background: rgba(0, 114, 163, 0.15);
-        border-color: rgba(0, 114, 163, 0.3);
+        background: color-mix(in srgb, var(--app-color-action-600) 15%, transparent);
+        border-color: color-mix(in srgb, var(--app-color-action-600) 30%, transparent);
       }
       .day-cell.today:hover {
-        background: rgba(0, 114, 163, 0.2);
+        background: color-mix(in srgb, var(--app-color-action-600) 20%, transparent);
       }
       .day-top {
         flex: 2;

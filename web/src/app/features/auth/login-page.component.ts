@@ -3,27 +3,28 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   ElementRef,
-  OnDestroy,
   inject,
   signal,
   viewChild
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AuthApiService, ChallengeData } from './auth-api.service';
 import { Credentials } from '../../shared/models/user';
 import { ApiError } from '../../core/http/api-error';
 import { DotBackgroundComponent } from '../../shared/components/dot-background.component';
-import { ClarityModule } from '@clr/angular';
+import { ClrFormsModule } from '@clr/angular/forms';
+import { ClrIcon } from '@clr/angular/icon';
 import CryptoJS from 'crypto-js';
 
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [FormsModule, ClarityModule, DotBackgroundComponent],
+  imports: [FormsModule, ClrFormsModule, ClrIcon, DotBackgroundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -146,12 +147,12 @@ import CryptoJS from 'crypto-js';
     </div>
   `
 })
-export class LoginPageComponent implements AfterViewInit, OnDestroy {
+export class LoginPageComponent implements AfterViewInit {
   private readonly auth = inject(AuthService);
   private readonly authApi = inject(AuthApiService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
-  private readonly destroyRef = { subscriptions: new Subscription() };
+  private readonly destroyRef = inject(DestroyRef);
 
   username = '';
   password = '';
@@ -173,13 +174,11 @@ export class LoginPageComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    this.destroyRef.subscriptions.unsubscribe();
-  }
-
   loadChallenge(): void {
-    this.destroyRef.subscriptions.add(
-      this.authApi.getChallenge().subscribe({
+    this.authApi
+      .getChallenge()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
         next: (res) => {
           this.challengeToken.set(res.token);
           this.challengePayload.set(res.payload);
@@ -196,8 +195,7 @@ export class LoginPageComponent implements AfterViewInit, OnDestroy {
           this.errorMessage.set('无法获取安全验证，请刷新重试。');
           this.cdr.markForCheck();
         }
-      })
-    );
+      });
   }
 
   async onSubmit(): Promise<void> {
@@ -252,11 +250,15 @@ export class LoginPageComponent implements AfterViewInit, OnDestroy {
         ...(honeypotField ? { [honeypotField]: this.honeypotValue() || this.honeypotHv() } : {})
       };
 
-      this.destroyRef.subscriptions.add(
-        this.auth.login(credentials).subscribe({
+      this.auth
+        .login(credentials)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
           next: () => {
-            this.destroyRef.subscriptions.add(
-              this.auth.loadCurrentUser().subscribe({
+            this.auth
+              .loadCurrentUser()
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({
                 next: () => {
                   this.isSubmitting.set(false);
                   void this.router.navigate(['/app/dashboard']);
@@ -265,8 +267,7 @@ export class LoginPageComponent implements AfterViewInit, OnDestroy {
                   this.isSubmitting.set(false);
                   void this.router.navigate(['/app/dashboard']);
                 }
-              })
-            );
+              });
           },
           error: (err: unknown) => {
             this.isSubmitting.set(false);
@@ -274,8 +275,7 @@ export class LoginPageComponent implements AfterViewInit, OnDestroy {
             this.cdr.markForCheck();
             this.loadChallenge();
           }
-        })
-      );
+        });
     } catch {
       this.isSubmitting.set(false);
       this.errorMessage.set('登录处理异常，请重试。');

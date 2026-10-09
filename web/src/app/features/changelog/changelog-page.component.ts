@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   inject,
   ViewChild,
   viewChild,
@@ -11,6 +12,7 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DataGridColumn } from '../../shared/components/base-list-page.component';
 import { RowActionContext } from '../../shared/components/data-table.component';
 import { AuthService } from '../../core/auth/auth.service';
@@ -119,6 +121,7 @@ export class ChangelogPageComponent implements AfterViewInit {
   private readonly sysCodeApi = inject(SysCodeApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly SearchFormType = ChangelogSearchFormComponent;
   readonly DetailType = ChangelogDetailContentComponent;
@@ -179,11 +182,15 @@ export class ChangelogPageComponent implements AfterViewInit {
   }
 
   constructor() {
-    this.sysCodeApi.getByType('changelog_type').then((items) => {
-      this.typeMap = new Map(items.map((item) => [item.codeValue, item]));
-    });
+    // 失败时保留空字典（标签回退原始值），错误提示由 ApiClient 统一分流
+    this.sysCodeApi
+      .getByType('changelog_type')
+      .then((items) => {
+        this.typeMap = new Map(items.map((item) => [item.codeValue, item]));
+      })
+      .catch(() => undefined);
 
-    this.route.queryParams.subscribe((params) => {
+    this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const j = params['jumpId'];
       if (j) {
         this.jumpId.set(j);

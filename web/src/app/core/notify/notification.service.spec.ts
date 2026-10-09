@@ -17,10 +17,13 @@ describe('NotificationService', () => {
     expect(service.notifications()[1].severity).toBe('error');
   });
 
-  it('dismiss 按 createdAt 移除', () => {
+  it('dismiss 按 id 移除，同一毫秒连续通知不冲突', () => {
     service.info('i1');
-    const createdAt = service.notifications()[0].createdAt;
-    service.dismiss(createdAt);
-    expect(service.notifications().length).toBe(0);
+    service.info('i2');
+    expect(service.notifications().length).toBe(2);
+    const firstId = service.notifications()[0].id;
+    service.dismiss(firstId);
+    expect(service.notifications().length).toBe(1);
+    expect(service.notifications()[0].message).toBe('i2');
   });
 });

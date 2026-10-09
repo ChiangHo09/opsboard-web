@@ -1,2 +1,47 @@
-// 移动端预留响应式 mixin（V6 约束：全工程 @media 仅允许出现在本文件）
-// 统一使用 Clarity breakpoint mixin（@clr-*/breakpoint-*），不写魔法断点值
+// 移动端响应式断点集中（V6 约束：全工程 @media 仅允许出现在本文件）
+// 统一使用语义化断点 mixin，不写魔法断点值
+// 用法（组件内联样式，经 angular.json stylePreprocessorOptions.includePaths 解析）：
+//   @use 'styles/responsive' as r;
+//   @include r.form-single-col { .form-grid { grid-template-columns: 1fr; } }
+// 例外：工单打印模板的 `@media print` 属打印输出轴，不参与视口断点，留在打印组件内。
+
+// 断点定义
+$form-breakpoint: 600px;    // 表单/详情栅格折为单列
+$detail-breakpoint: 768px;  // 详情页窄屏布局
+$dashboard-breakpoint: 991px; // 仪表盘左右面板纵向堆叠
+$calendar-breakpoint: 900px;  // 日历宽屏增强
+
+// 表单/详情栅格折为单列（600px 以下）
+@mixin form-single-col {
+  @media (max-width: $form-breakpoint) {
+    @content;
+  }
+}
+
+// 详情页窄屏布局（768px 以下）
+@mixin detail-narrow {
+  @media (max-width: $detail-breakpoint) {
+    @content;
+  }
+}
+
+// 仪表盘面板纵向堆叠（991px 以下）
+@mixin dashboard-stack {
+  @media (max-width: $dashboard-breakpoint) {
+    @content;
+  }
+}
+
+// 日历宽屏增强（900px 以上）
+@mixin calendar-wide {
+  @media (min-width: $calendar-breakpoint) {
+    @content;
+  }
+}
+
+// 尊重系统「减弱动态效果」偏好（01-H / 04-N1）：用于全局关停过渡与动画
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}

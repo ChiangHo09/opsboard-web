@@ -69,6 +69,8 @@ export class DotBackgroundComponent implements OnDestroy {
   private time = 0;
   private gridCols = 0;
   private gridRows = 0;
+  /** 系统开启「减弱动态效果」时不启动 rAF 动画循环，仅绘制静态帧（01-H） */
+  private reducedMotion = false;
 
   constructor() {
     afterNextRender(() => {
@@ -88,13 +90,22 @@ export class DotBackgroundComponent implements OnDestroy {
     this.ctx = canvas.getContext('2d');
     if (!this.ctx) return;
 
+    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.resize();
-    this.animate();
+    if (this.reducedMotion) {
+      this.drawFrame();
+    } else {
+      this.animate();
+    }
     window.addEventListener('resize', this.onResize);
   }
 
   private readonly onResize = (): void => {
     this.resize();
+    if (this.reducedMotion) {
+      // 静态模式下重随机后需重绘一帧
+      this.drawFrame();
+    }
   };
 
   private resize(): void {
@@ -184,7 +195,8 @@ export class DotBackgroundComponent implements OnDestroy {
     return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
   }
 
-  private animate = (): void => {
+  /** 绘制一帧（静态渲染与动画共用） */
+  private drawFrame = (): void => {
     const ctx = this.ctx;
     if (!ctx) return;
 
@@ -200,7 +212,11 @@ export class DotBackgroundComponent implements OnDestroy {
 
     this.drawConnections(ctx);
     ctx.globalAlpha = 1;
+  };
 
+  /** 动画循环：绘制并续帧（reduced-motion 模式下不调用） */
+  private animate = (): void => {
+    this.drawFrame();
     this.animationId = requestAnimationFrame(this.animate);
   };
 

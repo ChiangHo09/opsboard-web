@@ -51,6 +51,8 @@ interface RegionPath {
   styles: [
     DETAIL_FORM_STYLES,
     `
+      @use 'styles/responsive' as r;
+
       :host {
         display: flex;
         flex-direction: column;
@@ -114,7 +116,7 @@ interface RegionPath {
         align-items: end;
       }
 
-      @media (max-width: 768px) {
+      @include r.detail-narrow {
         .time-status-row {
           grid-template-columns: 1fr;
         }

@@ -23,6 +23,7 @@ import { BackupTicketPrintComponent } from './print/backup-ticket-print.componen
 import { UpdateTicketPrintComponent } from './print/update-ticket-print.component';
 import { InspectionTicketPrintComponent } from './print/inspection-ticket-print.component';
 import { PrintService } from '../../shared/services/print.service';
+import { PRINT_PLACEHOLDER_STYLES } from '../../shared/styles/print-placeholder.styles';
 
 @Component({
   selector: 'app-ticket-page',
@@ -39,6 +40,7 @@ import { PrintService } from '../../shared/services/print.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .print-outlet { position: absolute; top: -9999px; left: -9999px; z-index: -1; opacity: 0; pointer-events: none; width: 100%; overflow: visible; }
+    ${PRINT_PLACEHOLDER_STYLES}
   `],
   template: `
     <ng-template #publicationTimeTpl let-row>
@@ -79,11 +81,11 @@ import { PrintService } from '../../shared/services/print.service';
         } @else if (printData()?.ticketType?.trim() === '巡检') {
           <app-inspection-ticket-print [data]="printData()!" />
         } @else {
-          <div style="padding:60px;text-align:center;background:#f9f9f9;border:1px solid #ddd">
-            <h2 style="color:#555">工单详情 (未匹配模板)</h2>
-            <p style="color:#777">工单ID: {{ printData()?.id }}</p>
-            <p style="color:#777">任务类型: {{ printData()?.ticketType }}</p>
-            <div style="margin-top:20px;color:#999;font-size:13px">
+          <div class="print-placeholder">
+            <h2>工单详情 (未匹配模板)</h2>
+            <p>工单ID: {{ printData()?.id }}</p>
+            <p>任务类型: {{ printData()?.ticketType }}</p>
+            <div class="print-placeholder-hint">
               请确认工单类型是否属于：“更新”、“备份”或“巡检”
             </div>
           </div>

@@ -1,6 +1,6 @@
 /* ───────────────── 基础样式 ───────────────── */
 /* 设计令牌在 styles/tokens.css（angular.json styles 直挂，纯 CSS 供 IDE 索引） */
-@use 'styles/responsive';
+@use 'styles/responsive' as r;
 
 /* ───────────────── 字体（自 react-web/public/fonts 迁移） ───────────────── */
 @font-face {
@@ -354,4 +354,21 @@ clr-datagrid,
   flex-direction: column !important;
   flex: 1 !important;
   min-height: 0 !important;
+}
+
+/* ───────────────── 无障碍：尊重系统「减弱动态效果」偏好 ─────────────────
+   覆盖侧边栏收合、搜索面板滑入、筛选条收起等全部过渡/动画（01-H / 04-N1）；
+   @media 关键字仅在 styles/_responsive.scss 定义（V6 约束），此处经 mixin 引入。 */
+@include r.reduced-motion {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  html {
+    scroll-behavior: auto !important;
+  }
 }

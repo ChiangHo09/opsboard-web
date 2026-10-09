@@ -16,7 +16,10 @@ export default tseslint.config(
         { type: 'element', prefix: 'app', style: 'kebab-case' }
       ],
       '@typescript-eslint/no-explicit-any': 'error',
-      'no-console': ['error', { allow: ['warn', 'error'] }]
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+      // 复杂度护栏（审计 DIM-Q-01 / 修复计划 5.3）：存量以 warn 暴露，后续分批转 error
+      'max-lines-per-function': ['warn', { max: 80, skipComments: true, skipBlankLines: true }],
+      'complexity': ['warn', { max: 10 }]
     }
   },
   {
@@ -24,6 +27,14 @@ export default tseslint.config(
     files: ['src/app/core/logging/**/*.ts'],
     rules: {
       'no-console': 'off'
+    }
+  },
+  {
+    // spec 文件豁免复杂度护栏：测试编排天然是长线性函数
+    files: ['**/*.spec.ts'],
+    rules: {
+      'max-lines-per-function': 'off',
+      'complexity': 'off'
     }
   },
   {

@@ -78,12 +78,19 @@ export class ServersPageComponent implements AfterViewInit {
   columns: DataGridColumn<ServerRow>[] = [];
 
   constructor() {
-    this.sysCodeApi.getByType('sys_status').then((items) => {
-      this.statusMap = new Map(items.map((item) => [item.codeValue, item]));
-    });
-    this.sysCodeApi.getByType('server_role').then((items) => {
-      this.roleMap = new Map(items.map((item) => [item.codeValue, item]));
-    });
+    // 失败时保留空字典（标签回退原始值），错误提示由 ApiClient 统一分流
+    this.sysCodeApi
+      .getByType('sys_status')
+      .then((items) => {
+        this.statusMap = new Map(items.map((item) => [item.codeValue, item]));
+      })
+      .catch(() => undefined);
+    this.sysCodeApi
+      .getByType('server_role')
+      .then((items) => {
+        this.roleMap = new Map(items.map((item) => [item.codeValue, item]));
+      })
+      .catch(() => undefined);
   }
 
   ngAfterViewInit(): void {

@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { Editor } from '@tiptap/core';
 import { CommonModule } from '@angular/common';
 
@@ -52,15 +52,15 @@ import { CommonModule } from '@angular/common';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px;
-      padding: 8px 12px;
+      gap: var(--app-spacing-1, 0.25rem);
+      padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem);
       background: transparent;
     }
     .toolbar-group {
       display: flex;
       align-items: center;
       background: var(--cds-global-color-gray-50, #f9f9f9);
-      border-radius: 4px;
+      border-radius: var(--clr-basemap-border-radius, 0.25rem);
       border: 1px solid var(--cds-global-color-gray-200, #cccccc);
       overflow: hidden;
     }
@@ -70,9 +70,9 @@ import { CommonModule } from '@angular/common';
     .tool-btn {
       background: transparent;
       border: none;
-      padding: 4px 10px;
+      padding: var(--app-spacing-1, 0.25rem) 10px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: var(--app-p0-font-size, 0.875rem);
       color: var(--cds-global-color-gray-800, #313131);
       display: flex;
       align-items: center;
@@ -102,8 +102,8 @@ import { CommonModule } from '@angular/common';
       border-left: 1px solid var(--cds-global-color-gray-200, #cccccc);
       border-right: 1px solid var(--cds-global-color-gray-200, #cccccc);
       background: transparent;
-      padding: 0 8px;
-      font-size: 14px;
+      padding: 0 var(--app-spacing-2, 0.5rem);
+      font-size: var(--app-p0-font-size, 0.875rem);
       outline: none;
       cursor: pointer;
     }

@@ -4,6 +4,7 @@ import {
   Component,
   ComponentRef,
   computed,
+  DestroyRef,
   Injector,
   Type,
   effect,
@@ -18,6 +19,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 import { ClrModalModule } from '@clr/angular/modal';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
@@ -343,12 +345,12 @@ export interface DetailFooterButton {
         flex-direction: column;
       }
       .edit-tag {
-        margin-left: 8px;
-        font-size: 12px;
+        margin-left: var(--app-spacing-2, 0.5rem);
+        font-size: var(--app-p2-font-size, 0.75rem);
         background: var(--cds-alias-status-info-shade, #007cbb);
         color: white;
         padding: 2px 6px;
-        border-radius: 4px;
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
         vertical-align: middle;
       }
       .loading-state,
@@ -464,6 +466,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   private readonly notification = inject(NotificationService);
   private readonly appRef = inject(ApplicationRef);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private queryKeyword: string | null = this.route.snapshot.queryParamMap.get('q');
   private queryStatus: string | null = this.route.snapshot.queryParamMap.get('status');
@@ -494,7 +497,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
     });
 
     let initialQueryEmission = true;
-    this.route.queryParamMap.subscribe((map) => {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((map) => {
       if (initialQueryEmission) {
         initialQueryEmission = false;
         return;

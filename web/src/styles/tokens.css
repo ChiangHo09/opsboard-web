@@ -42,6 +42,8 @@ body {
   --cds-global-color-gray-600: #565656;
   --cds-global-color-gray-700: #313131;
   --cds-global-color-gray-800: #1a1a1a;
+  /* 黑色 40% 透明阶（全局搜索遮罩用；与组件内 var() fallback 同值，运行时不变） */
+  --cds-global-color-gray-1000-alpha-40: rgba(0, 0, 0, 0.4);
 
   /* ═══════════════════════════════════════════════════════════════════════
      2. 语义层 --cds-alias-status-*（覆盖 Clarity v18 官方状态色映射）
@@ -114,6 +116,8 @@ body {
   --cds-alias-typography-font-weight-medium: 500;
   --cds-alias-typography-font-weight-semibold: 600;
   --cds-alias-typography-font-weight-bold: 700;
+  /* 排印中性文字色（登记后与组件内 var() fallback 同值，运行时不变） */
+  --cds-alias-typography-color-neutral: #565656;
 
   /* ─── 3.6 排印：字体族（覆盖 Clarity v18 官方 Metropolis 为 Roboto） ─── */
   --cds-alias-typography-font-family: 'Roboto', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
@@ -156,6 +160,10 @@ body {
   --app-forms-editing-color: var(--cds-global-color-gray-700, #313131);
   --app-forms-editing-border-color: var(--cds-global-color-gray-700, #313131);
 
+  /* 富文本编辑器默认高度（实例经 [style.--editor-height] 覆盖；登记默认值供 check-tokens 校验） */
+  --editor-height: 300px;
+  --editor-min-height: 150px;
+
   /* ─── 3.9 数据网格 ─── */
   --app-datagrid-row-height: 2.5rem;
 
@@ -166,6 +174,8 @@ body {
   /* ─── 3.11 vCenter 品牌色（VMware vSphere 控制台蓝） ─── */
   --app-brand-color: #1d73a6;
   --app-brand-color-dark: #00447c;
+  /* 顶栏 Logo 固定尺寸 */
+  --app-header-logo-size: 28px;
 
   /* ─── 3.12 行操作按钮（列表页操作列统一使用） ─── */
   --app-action-icon-size: 1rem;

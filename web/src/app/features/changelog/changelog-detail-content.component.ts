@@ -54,6 +54,8 @@ interface RegionPath {
   styles: [
     DETAIL_FORM_STYLES,
     `
+      @use 'styles/responsive' as r;
+
       .form-grid {
         grid-template-rows: auto auto auto minmax(0, 1fr);
         flex: 1;
@@ -62,7 +64,7 @@ interface RegionPath {
       .form-grid.readonly {
         grid-template-rows: auto auto minmax(0, 1fr);
       }
-      @media (max-width: 600px) {
+      @include r.form-single-col {
         .form-grid {
           grid-template-rows: auto auto auto auto minmax(0, 1fr);
         }
