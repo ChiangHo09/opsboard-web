@@ -11,10 +11,10 @@
 1. **通读 `utility/jwt.go`**：确认 access token 与 refresh token 签名密钥是否独立、过期时间配置、claims 内容，建立鉴权安全基线。
 2. **通读 `utility/password.go`**：确认哈希算法（Argon2id）、参数（memory/iterations/parallelism）是否符合 OWASP 2024 推荐。
 3. **通读 `utility/crypto.go`**：确认 RSA/AES 密钥来源——是否从配置读取还是硬编码，建立密钥安全基线。
-4. **通读 `internal/middleware/rate_limit.go`**：确认限流算法（滑动窗口）、限流维度（IP+用户）、配额常量值，建立防滥用基线。
+4. **通读 `internal/middleware/rate_limit.go`**：确认限流算法（真滑动窗口）、限流维度（IP+路径）、配额常量值（`router.go` 中 `GlobalAPIRateLimit=100`、`AuthLoginRateLimit=20`、`AuthRefreshRateLimit=60`、`ErrorReportRateLimit=30`），建立防滥用基线。
 5. **通读 `internal/middleware/security.go`**：确认安全响应头完整性（X-Frame-Options、CSP、X-Content-Type-Options、Referrer-Policy、Permissions-Policy），建立安全头部基线。
 6. **通读 `internal/middleware/permission.go`**：确认 RBAC 权限校验逻辑与 `ImplicitPermissionMap` 隐式映射内容，标记越权风险点。
-7. **核对 ROADMAP「已完成」中的安全机制清单**：JWT、refreshToken 可吊销、Challenge+蜜罐+PoW、session_version、锁定接口等，逐一确认是否在代码中落地。
+7. **核对 ROADMAP「已完成」中的安全机制清单**：JWT、refreshToken 可吊销、Challenge+蜜罐+PoW、`sid` 会话吊销、锁定接口等，逐一确认是否在代码中落地。
 8. **核对 ROADMAP「待确认」中的安全隐患**：crypto.go 占位密钥、refresh token secret 共用等问题，标记为本域高优先级扫描项。
 
 ## M｜代码质量与规范（Go 编码标准）
@@ -40,7 +40,7 @@
 
 - [ ] **闭包事务优先**：`g.DB().Transaction(ctx, func)`；🔴 MAJOR：手动 `Begin/Commit/Rollback` 必须 `defer rollback` + 错误回滚 + recover 回滚。
 - [ ] **事务粒度最小化**：事务内只放必要 DB 操作；🔴 BLOCKER：禁止事务内调外部 HTTP 服务、慢查询、`g.Log()` 同步写盘——长事务持锁拖垮并发。
-- [ ] **长事务锁等待**：`IncrementSessionVersion` 类操作不得持锁跨网络调用（已知锁等待事故风险）；🔴 禁止锁持有时间超过秒级。
+- [ ] **长事务锁等待**：会话更新（`user_sessions` 的 `sid` 失效/删除）类操作不得持锁跨网络调用（已知锁等待事故风险）；🔴 禁止锁持有时间超过秒级。
 - [ ] **死锁防护**：跨表更新操作必须保持一致的表访问顺序；🔴 禁止 A→B 和 B→A 交叉更新。
 - [ ] **隔离级别合理**：默认 `REPEATABLE READ`，高并发热点考虑 `READ COMMITTED`；🔴 禁止无脑最高隔离级别。
 
@@ -58,7 +58,7 @@
 - [ ] **goroutine 安全**：禁止裸 `go func()`，必须使用 `grpool` 或带 `recover()` 的安全封装；🔴 BLOCKER：裸 goroutine 无退出机制导致泄漏。
 - [ ] **ctx 超时**：所有数据库查询、外部调用必须有 ctx 透传，且上游设置了合理超时（推荐 `gctx.WithTimeout`）；🔴 禁止无限等待的外部调用。
 - [ ] **资源释放**：`db.Rows`、`file`、`http.Response.Body` 下一行必须有 `defer x.Close()`；🔴 禁止资源泄漏。
-- [ ] **连接池配置**：`database.maxOpenConn`、`maxIdleConn`、`connMaxLifetime` 合理配置；🔴 禁止无限制打开连接导致耗尽。
+- [ ] **连接池配置**：`database.default.maxOpen`（本项目 100）、`maxIdle`（本项目 10）、`maxLifeTime`（本项目 1m）合理配置；🔴 禁止无限制打开连接导致耗尽。
 
 ### N4｜缓存与序列化
 
@@ -89,13 +89,13 @@
 - [ ] **access/refresh token 密钥独立**：access token 与 refresh token 必须使用独立签名密钥（`jwt.secret` vs `jwt.refresh_secret`）；🔴 BLOCKER：共用 secret 意味着 refresh token 可伪造为 access token。
 - [ ] **过期时间合理**：access token 建议 15–30 分钟，refresh token 建议 7–30 天；🔴 禁止 access token 过长（如 >24h）。
 - [ ] **claims 安全**：JWT claims 不得泄露密码哈希、完整手机号、内部 ID 路由信息；🔴 禁止把敏感信息编码进 token payload。
-- [ ] **session_version 吊销机制**：登录/Reauth 成功后必须递增 `session_version`，`/api/auth/refresh`、`/api/auth/reauth` 必须校验 `sv` claim——`sv` 不匹配则拒绝；🔴 BLOCKER：吊销机制失效意味着登出/踢人无效。
+- [ ] **会话吊销机制（`sid` claim）**：refresh token 携带 `sid`（会话 ID）claim（`utility/jwt.go`），登录/Reauth 成功后必须更换会话 `sid`，`/api/auth/refresh`、`/api/auth/reauth` 必须校验 `sid` 对应会话仍有效——`sid` 已失效（登出/锁定后删除）则拒绝；🔴 BLOCKER：吊销机制失效意味着登出/踢人无效。
 - [ ] **token 刷新安全**：refresh token 使用一次后必须吊销（旋转或版本递增），防止重放；🔴 禁止 refresh token 无限复用。
 
 ### O3｜鉴权与会话流程安全
 
 - [ ] **登录 Challenge+蜜罐+PoW**：检查 Challenge 是否可被绕过（时间戳回放、Challenge 复用）、蜜罐字段名是否可预测、PoW 难度是否足够；🔴 禁止无挑战的裸登录接口。
-- [ ] **锁定接口幂等性**：`POST /api/auth/lock` 必须幂等，且不可被未认证者滥用递增他人 `session_version`；🔴 禁止未认证调用锁定接口。
+- [ ] **锁定接口幂等性**：`POST /api/auth/lock` 必须幂等，且不可被未认证者滥用使他人会话（`sid`）失效；🔴 禁止未认证调用锁定接口。
 - [ ] **越权防护**：所有写接口（`UpdateUser`、`UpdateRolePermissions`、`CreateUser`）必须校验当前用户对目标资源的权限；🔴 BLOCKER：禁止 IDOR（越权访问/修改他人资源）。
 - [ ] **角色分配越权**：`CreateUser`/`UpdateUser` 的角色分配必须校验——普通用户不可分配超管角色；🔴 禁止通过 API 越权提权。
 - [ ] **隐式权限映射放大风险**：`ImplicitPermissionMap`（如有）是否存在越权放大——如普通菜单权限意外继承了写权限；🔴 禁止隐式映射绕过显式 RBAC。
@@ -103,7 +103,7 @@
 ### O4｜限流与防滥用
 
 - [ ] **全局限流**：全局 API 限流（如 100/min），按 IP 维度；🔴 禁止无限速的公开 API。
-- [ ] **登录/刷新限流**：登录接口限流（如 20/min）、token 刷新限流（如 60/min），按 IP+用户维度双重限流；🔴 禁止无限制认证尝试（防暴力破解）。
+- [ ] **登录/刷新限流**：登录接口限流（本项目 20/min）、token 刷新限流（本项目 60/min），按 IP+路径维度（认证前真滑动窗口）；🔴 禁止无限制认证尝试（防暴力破解）。
 - [ ] **限流键不可伪造**：限流键必须基于可信来源（直连 IP、认证后用户 ID），不可依赖未校验的 `X-Forwarded-For`；🔴 禁止限流可被代理头伪造绕过。
 - [ ] **关键写接口限流**：创建用户、修改权限、删除角色等高危操作必须有限流；🔴 禁止高危写操作无限速。
 - [ ] **限流常量化**：限流配额、超时时间、阈值必须定义为常量（如 `GlobalAPIRateLimit = 100`），不得散落在代码中；🔴 禁止魔法数字。
@@ -112,7 +112,7 @@
 ### O5｜安全响应头与 CORS
 
 - [ ] **安全头完整**：`X-Frame-Options: DENY`（或 SAMEORIGIN）、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`（禁用不需要的浏览器 API）；🔴 缺失任一安全头。
-- [ ] **CSP 策略**：Content-Security-Policy 不得过宽；🔴 禁止生产环境 `unsafe-inline` + `unsafe-eval`（XSS 防线崩塌）；尽量收紧为 nonce-based 或 hash-based。
+- [ ] **CSP 策略**：Content-Security-Policy 不得过宽；🔴 禁止生产环境 `unsafe-inline` + `unsafe-eval`（XSS 防线崩塌）。⚠️ 本项目当前 `security.go` 的 CSP 为 `script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'`——**含 `unsafe-inline`（建议收紧为 nonce/hash），但无 `unsafe-eval`（达标）**，审查时作为现状项核对，不误报为「unsafe-eval 违规」。
 - [ ] **CORS 配置**：`Allow-Origin` 不得过宽（禁止生产环境 `*`）；`Allow-Credentials: true` 时 `Allow-Origin` 必须为具体域名（禁止通配）；🔴 BLOCKER：`*` + `Allow-Credentials: true` 是 CORS 安全漏洞。
 - [ ] **CSRF 防护**：纯 JWT Header 认证天然免疫 CSRF（无 Cookie 传输）；若使用 Cookie 传输 token，必须有 CSRF Token 机制；🔴 禁止 Cookie-based 认证无 CSRF 防护。
 - [ ] **HSTS**：生产环境启用 `Strict-Transport-Security: max-age=31536000; includeSubDomains`；🔴 禁止混合 HTTP/HTTPS。
@@ -180,7 +180,7 @@ func Test_UserService_Get(t *testing.T) {
 | `g\.DB\(\)\.Begin\(` 无 `defer.*Rollback` | 手动事务泄漏 | 🟠 |
 | `\.Offset\(\d{4,}\)` | 深分页 | 🟠 |
 | `for.*range.*\.Scan\|for.*range.*\.Find` 在列表接口 | N+1 查询 | 🟠 |
-| 无 `maxOpenConn`/`maxIdleConn` 配置 | 连接池未配置 | 🟡 |
+| 无 `maxOpen`/`maxIdle` 配置 | 连接池未配置 | 🟡 |
 | 无 `gctx\.WithTimeout` 在外部调用前 | 无超时控制 | 🟠 |
 | `Rows\|\.Body` 无后续 `defer.*Close` | 资源泄漏 | 🟠 |
 
@@ -191,7 +191,7 @@ func Test_UserService_Get(t *testing.T) {
 | 硬编码密码/密钥正则命中（`password.*=.*"[^"]{4,}"`） | 敏感信息泄露 | 🔴 |
 | `md5\|sha256` 用于密码哈希 | 弱哈希算法 | 🔴 |
 | JWT 签名使用单一 `jwt.secret`（无 `refresh_secret`） | access/refresh 共用密钥 | 🔴 |
-| `session_version` / `sv` 未在 refresh 端点校验 | 吊销机制失效 | 🔴 |
+| `sid` / sessionID 未在 refresh/reauth 端点校验 | 会话吊销机制失效 | 🔴 |
 | `X-Frame-Options\|X-Content-Type-Options\|Referrer-Policy` 缺失 | 安全响应头不完整 | 🟠 |
 | `Allow-Origin.*\*.*Allow-Credentials.*true` | CORS 安全漏洞 | 🔴 |
 | `unsafe-inline.*unsafe-eval` 在 CSP | CSP 过宽 | 🟠 |

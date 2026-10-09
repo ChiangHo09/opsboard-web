@@ -14,7 +14,7 @@
 2. **通读 `go.mod`**：确认 Go 版本 ≥ 1.20、GoFrame 模块路径、依赖列表无异常膨胀（`go list -m all | wc -l`）。
 3. **通读 `main.go` → `internal/cmd/`**：理解启动链路——CLI 入口、Server 注册、路由挂载、中间件注册顺序。
 4. **通读 `hack/config.yaml`**：确认 gfcli 工具配置（dao 生成路径、包命名）与 `internal/` 目录结构一致。
-5. **通读 `manifest/config/` 下所有 `config-*.toml`**：确认多环境配置完整（dev/staging/prod），重点关注 database、redis、jwt、server 等核心配置段。
+5. **通读 `manifest/config/` 下配置文件**：本项目为 `config.yaml`（YAML 格式，GoFrame 官方默认），确认核心配置段（`server`/`database`/`logger`/`jwt`/`security`）完整；多环境通过 `GF_MODE` + 环境变量覆盖区分。
 6. **对照 ROADMAP「待确认」**：如 `crypto.go` 内嵌占位密钥、refresh token secret 未拆分等问题，标记为结构性风险（密钥未走配置中心）。
 7. **扫描 `internal/cmd/` 所有文件**：重点关注 `cli.go`、`server.go`、`service.go`、`daemon_*.go`、`runtime.go`——检查是否存在 `errors.New`/`fmt.Errorf`（违反铁律 #5），以及 `r.Response.Write` 裸写（违反统一响应规范）。
 
@@ -41,7 +41,7 @@
 │   │   └── entity/       # 数据模型（与表一对一，工具维护，禁止修改）
 │   └── service/          # 业务接口定义（解耦，实现在 logic 注入）
 ├── manifest/             # 交付清单
-│   ├── config/           # 业务配置（config-{env}.toml）
+│   ├── config/           # 业务配置（config.yaml，YAML 格式）
 │   ├── docker/           # Docker 镜像
 │   ├── deploy/           # 部署文件（K8s yaml，kustomize）
 │   └── protobuf/         # gRPC proto 定义（编译产物入 api/）
@@ -136,6 +136,7 @@ func (l *Logic) Do(ctx context.Context) error {
 - [ ] **自定义 DAO 走组合**：在 `dao/`（外层）定义私有结构体嵌入 `*internal.XxxDao`，添加自定义方法；🔴 禁止修改 `dao/internal/` 来加业务方法。
 - [ ] **生成规则配置化**：`hack/config.yaml` 的 `gfcli.gen.dao` 统一管理表、链接、前缀、jsonCase、typeMapping 等；🔴 禁止命令行临时参数散落、禁止每人一套生成规则。
 - [ ] **`gf gen ctrl` 协同**：依据 `api/` 自动生成 controller 骨架，手写逻辑在生成的方法体内；🔴 禁止手写的 controller 与 api 定义不一致（Req/Res 字段漂移）。
+- [ ] **`gf gen service` 协同**：项目采用 v2.4 分层（`service/` 定义接口 + `logic/` 实现注入），`gf gen service` 依据 `service/` 接口生成 `logic/` 实现骨架与注入注册；🔴 禁止手写 service 接口后不生成 logic 骨架导致注册遗漏、或接口与实现漂移。
 - [ ] **DO 对象正确使用**：写入/更新用 `model/do` 结构体（未设字段为 `nil` 自动忽略）；🔴 禁止用 `g.Map`/`map[string]interface{}` 做数据操作（见维度 E）。
 - [ ] **列名常量化**：用 `dao.Xxx.Columns()` 引用列名，🔴 禁止 SQL 里硬编码列名字符串（改表结构时无法编译发现）。
 - [ ] **版本化与可重现**：`go generate` / Makefile（`make dao`）保证生成可重现；🔴 禁止提交与本地生成不一致的残缺生成代码。
@@ -168,7 +169,7 @@ func (d *userDao) GetByEmail(ctx context.Context, email string) (*entity.User, e
 **规则**：跨业务域通用的能力必须抽象为公共组件，集中定义、统一消费（即"后端设计令牌"的工程落地，见 `00-main` §1.3）。
 
 - [ ] **工具函数归集**：`utility/` 或 `internal/pkg/` 放通用工具（加解密、字符串、时间、校验）；🔴 禁止各业务包重复实现相同工具函数（"复制粘贴式复用"）。
-- [ ] **中间件复用**：鉴权、CORS、日志、限流、Recovery、幂等等做成可配置中间件，集中在 `internal/logic/middleware/` 或 `internal/pkg/middleware/`，按路由组注册；🔴 禁止在每个 handler 里重复写鉴权/日志逻辑。
+- [ ] **中间件复用**：鉴权、CORS、日志、限流、Recovery、幂等等做成可配置中间件，HTTP 层集中在 `internal/middleware/`，认证/加密/错误处理在 `internal/service/middleware/`，按路由组注册；🔴 禁止在每个 handler 里重复写鉴权/日志逻辑。
 - [ ] **公共业务逻辑**：跨域共享的业务规则（如金额计算、状态机）抽为 domain service，避免散落。
 - [ ] **扩展性好**：公共组件通过 Option/配置/接口注入参数化，新增变体不改内部；🔴 禁止硬编码业务特例进通用组件。
 - [ ] **单一职责**：一个组件一类职责，组合满足多变需求（如限流器 + 鉴权器组合）。
@@ -185,7 +186,7 @@ func (d *userDao) GetByEmail(ctx context.Context, email string) (*entity.User, e
 - [ ] **Context 首参**：所有 controller/logic/service/自定义函数第一个参数必须是 `ctx context.Context`；🔴 禁止无 ctx 的业务函数。
 - [ ] **魔法值消除**：限流配额、超时时间、阈值、状态码必须定义为常量或提取到 `internal/consts/`；🔴 禁止魔法数字/字符串散落在业务逻辑中。
 - [ ] **GoDoc 注释**：所有 exported 的结构体、接口、函数、常量必须有 GoDoc 注释（`// FuncName does...`），描述功能与使用场景；🔴 禁止无注释的导出标识符。
-- [ ] **错误类型统一**：禁止 `errors.New`/`fmt.Errorf`，统一 `gerror.New`/`gerror.Wrap`/`gerror.WrapCode`；🔴 禁止 controller 里手动 `r.SetError()` 非 `codes.BizError` 类型。
+- [ ] **错误类型统一**：禁止 `errors.New`/`fmt.Errorf`，统一 `gerror.New`/`gerror.Wrap` + 项目自建 `codes`（`codes.New`/`WithDetail`）；🔴 禁止 controller 里手动 `r.SetError()` 非 `codes.BizError` 类型。
 - [ ] **统一响应**：所有 controller 必须调用 `response.Success`/`response.SuccessWithPage`/`response.Json`；🔴 禁止 controller 直接 `r.Response.Write`/`Writeln`。
 - [ ] **框架工具一致**：日志统一 `g.Log()`、时间统一 `gtime`、配置统一 `g.Cfg()`、缓存统一 `gcache`/`gres`；🔴 禁止 `fmt.Println`/`time.Now()` 拼字符串/读环境变量绕过配置。
 

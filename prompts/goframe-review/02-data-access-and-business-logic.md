@@ -14,8 +14,8 @@
 1. **通读 `internal/dao/` 外层文件**：确认是否有手写自定义 DAO 方法，标记为手工审查重点。
 2. **通读 `internal/model/do/` 与 `internal/model/entity/` 头部注释**：确认是否为 `gf gen dao` 生成（含时间戳和生成命令），有无手改痕迹。
 3. **通读 `scripts/sql/schema.sql`**（如存在）：建立表结构基线——字段名、索引、外键、软删除字段，用于后续事务与索引审查。
-4. **通读 `manifest/config/config-dev.toml` 中 `[database]` 段**：确认连接池参数（`maxOpenConn`、`maxIdleConn`、`connMaxLifetime`），用于性能基线判断。
-5. **核对 ROADMAP「待确认」中的事务相关已知问题**：如 `IncrementSessionVersion` 30 秒锁等待事故记录、跨表更新死锁风险等。
+4. **通读 `manifest/config/config.yaml` 中 `[database]` 段**：确认连接池参数（`maxIdle`、`maxOpen`、`maxLifeTime`，官方键名），用于性能基线判断。
+5. **核对 ROADMAP「待确认」中的事务相关已知问题**：如 `user_sessions` 会话更新（`sid` 失效）的锁等待事故记录、跨表更新死锁风险等。
 6. **扫描 `internal/logic/` 中所有事务块**：搜索 `Transaction(` 和 `Begin(`，建立事务清单，逐个标记待审查。
 7. **扫描 `utility/crypto.go`**：确认 RSA/AES 密钥是否从配置读取（ ROADMAP 标注的内嵌占位密钥问题），标记为配置硬编码风险。
 
@@ -79,7 +79,7 @@ dao.User.Ctx(ctx).Where(do.User{Status: 1}).WhereNull(cols.DeletedAt).Scan(&list
 - [ ] **隔离级别**：按业务选择（默认 `REPEATABLE READ`）；高并发热点账户考虑 `READ COMMITTED`；🔴 禁止无脑最高隔离级别牺牲性能。
 - [ ] **分布式事务**：跨服务一致性用消息队列 + 本地消息表 / Saga / TCC；🔴 禁止用单库事务覆盖跨服务场景。
 - [ ] **幂等设计**：写接口（支付/下单）具备幂等键，防重试重复扣款。
-- [ ] **长事务锁等待**：事务内操作不得持锁跨网络调用；🔴 禁止 `IncrementSessionVersion` 类操作在事务内发起 RPC/HTTP——已知锁等待事故风险。
+- [ ] **长事务锁等待**：事务内操作不得持锁跨网络调用；🔴 禁止会话更新（`user_sessions` 的 `sid` 失效/删除）类操作在事务内发起 RPC/HTTP——已知锁等待事故风险。
 - [ ] **死锁防护**：跨表更新操作必须保持一致的表访问顺序（A→B 与 B→A 不可交叉）；🔴 禁止循环等待锁。
 
 **正例**（闭包事务）：
@@ -125,11 +125,11 @@ g.DB().Transaction(ctx, func(ctx, tx) error {
 
 **规则**：配置是"后端设计令牌"的第一支柱——**集中定义、按环境覆盖、敏感项走环境变量**。
 
-- [ ] **配置中心化**：所有可变项（端口、DB DSN、Redis、JWT 密钥、第三方 Key、超时、限流阈值）走 `g.Cfg()`；🔴 BLOCKER：禁止硬编码、禁止散布在各 `.go` 文件里的魔法值。
-- [ ] **多环境隔离**：`config.toml`（默认）+ `config-{env}.toml`（dev/test/prod），同名 key **浅层覆盖**；🔴 注意：是**浅层覆盖非嵌套合并**，`prod` 文件若写 `pool_size=0` 就是 0 不会跳过。
-- [ ] **环境激活**：通过 `gf.env` 文件或 `GF_ENV=prod` 显式声明；🔴 BLOCKER：禁止未设置 `GF_ENV` 导致生产加载 dev 配置（GoFrame 不会自动识别 `APP_ENV`）。
-- [ ] **加载优先级链**：命令行 > 环境变量 > 环境配置文件 > 默认配置；🔴 禁止依赖不确定的覆盖顺序。
-- [ ] **敏感信息**：DB 密码、JWT Secret、API Key 用环境变量 / 密钥管理服务注入（`GF_GCFG_FILE`、`genv`），**禁止入库明文**；🔴 BLOCKER：`config-prod.toml` 含明文密码、`hack/config.yaml` 提交密钥。
+- [ ] **配置中心化**：所有可变项（端口、DB DSN、Redis、JWT 密钥、第三方 Key、超时、限流阈值）走 `g.Cfg()`（本项目 `manifest/config/config.yaml`）；🔴 BLOCKER：禁止硬编码、禁止散布在各 `.go` 文件里的魔法值。
+- [ ] **多环境隔离**：本项目为单一 `config.yaml` + 环境变量覆盖（`GF_MODE=product` 等区分环境，`GF_GCFG_FILE`/`GF_GCFG_PATH` 切换配置文件）；🔴 注意：环境变量覆盖是**整项替换而非嵌套合并**，`prod` 环境若用环境变量覆盖 `pool_size` 等项，未覆盖项保持默认值。
+- [ ] **环境激活**：通过 `GF_MODE` 显式区分环境（本项目 config.yaml 头注释约定 `GF_MODE=product jwt_secret=xxx ./opsboard`），或 `GF_GCFG_FILE`/`GF_GCFG_PATH` 切换配置文件；🔴 BLOCKER：禁止未显式声明环境导致生产加载开发配置。
+- [ ] **加载优先级链**：命令行 > 环境变量 > 配置文件；🔴 禁止依赖不确定的覆盖顺序。
+- [ ] **敏感信息**：DB 密码、JWT Secret、API Key 用环境变量 / 密钥管理服务注入（`genv`、`GF_GCFG_FILE` 切生产配置），**禁止入库明文**；🔴 BLOCKER：`config.yaml` 含明文生产密码、`hack/config.yaml` 提交密钥。
 - [ ] **`hack/config.yaml` vs `manifest/config/`**：前者是 gfcli 工具配置（代码生成规则），后者是业务配置——🔴 禁止混用。
 - [ ] **配置校验**：启动时校验必填项、格式、取值范围，早失败（fail-fast）；🔴 禁止用到时才发现配置缺失。
 - [ ] **动态配置**：热加载场景用 `gcfg` 监听 + 回调；🔴 禁止业务代码缓存配置值导致不生效。
@@ -137,21 +137,22 @@ g.DB().Transaction(ctx, func(ctx, tx) error {
 
 **正例**：
 ```go
-// 读取配置（自动按 GF_ENV 加载对应文件 + 环境变量覆盖）
-port := g.Cfg().MustGet(ctx, "server.port").Int()
+// 读取配置（本项目 YAML + GF_MODE 环境区分 + 环境变量覆盖）
+port := g.Cfg().MustGet(ctx, "server.address").String()
 dsn  := g.Cfg().MustGet(ctx, "database.default.link").String()
-// 环境变量兜底
-genv.Set("GF_GCFG_FILE", "config.prod.toml")
+// 环境变量覆盖（生产）：GF_GCFG_FILE=config.prod.yaml ./main
+//                      或 GF_MODE=product jwt_secret=xxx ./opsboard
 ```
 
 **反例**：
 ```go
-// ❌ 硬编码（应进 config-{env}.toml + 环境变量）
+// ❌ 硬编码（应进 config.yaml + 环境变量）
 const DSN = "root:123456@tcp(127.0.0.1:3306)/prod"
-// ❌ 未设 GF_ENV，容器默认加载 config.toml（开发库）连到生产
-// ❌ prod toml 明文密码
-[database.default]
-link = "user:ProdPass@tcp(db:3306)/app"
+// ❌ 未显式声明环境，生产加载开发配置（本项目须 GF_MODE=product 或 GF_GCFG_FILE 切换）
+// ❌ config.yaml 明文密码提交入库
+database:
+  default:
+    link: "mysql:root:ProdPass@tcp(db:3306)/app"
 ```
 
 ## I｜查询性能与资源管理（性能审计专项）
@@ -165,8 +166,9 @@ link = "user:ProdPass@tcp(db:3306)/app"
 - [ ] **全表加载**：`FindAll` / `Select().Scan` 无分页必须禁止；🔴 禁止全表加载。
 - [ ] **批量操作**：大批量写入/更新必须分批处理；🔴 禁止单次万级 INSERT/UPDATE 拖垮数据库。
 - [ ] **资源释放**：`db.Rows`、`file`、`http.Response.Body` 下一行必须有 `defer x.Close()`；🔴 禁止资源泄漏。
-- [ ] **连接池配置**：`database.maxOpenConn`（建议 25–100）、`maxIdleConn`（建议 5–25）、`connMaxLifetime`（建议 5–30 分钟）必须合理配置；🔴 禁止无限制打开连接。
-- [ ] **COUNT 复用**：分页查询应复用 WHERE 条件做 COUNT，避免重复计算；🟡 禁止两套不同条件的查询分别做 COUNT 和 SCAN。
+- [ ] **连接池配置**：`database.default.maxOpen`（建议 25–100，本项目 100）、`maxIdle`（建议 5–25，本项目 10）、`maxLifeTime`（建议 5–30 分钟，本项目 1m）必须合理配置；🔴 禁止无限制打开连接。
+- [ ] **COUNT/SCAN 复用**：分页查询优先用官方 `ScanAndCount`/`AllAndCount`（一次完成数据 + 总数，避免两套条件重复查询）；🔴 禁止两套不同条件的查询分别做 COUNT 和 SCAN。
+- [ ] **关联查询**：有主子表关联时，优先用 `gdb With`（自动关联子表）减少手写 JOIN 与 N+1；🔴 禁止循环内逐条查子表。
 
 ## 扫描信号表（本域可自动检测）
 
@@ -179,14 +181,14 @@ link = "user:ProdPass@tcp(db:3306)/app"
 | `WhereNull.*[Dd]eleted` | 手动软删除过滤 | 🟡 |
 | `g\.DB\(\)\.Begin\(` 无对应 `defer` | 手动事务可能泄漏 | 🟠 |
 | `password\|secret\|token.*=.*"[^"]{4,}"` 在 toml/yaml/go | 硬编码敏感信息 | 🔴 |
-| 未设 `GF_ENV` / 无 `gf.env` | 环境未显式激活 | 🟠 |
+| 未设 `GF_MODE` / 未显式声明环境 | 环境未显式激活 | 🟠 |
 | `for.*range.*\.Scan\|for.*range.*\.Find` | N+1 查询 | 🟠 |
 | `\.Offset\(\d{4,}\)` | 深分页 | 🟠 |
 | `Rows\|\.Body` 无后续 `defer` | 资源泄漏 | 🟠 |
-| 无 `maxOpenConn`/`maxIdleConn` 配置 | 连接池未配置 | 🟡 |
+| 无 `maxOpen`/`maxIdle` 配置 | 连接池未配置 | 🟡 |
 | `FindAll\|Select\(\)\.Scan` 无分页 | 全表加载 | 🟠 |
 
 ## 参考资料
 
-GoFrame 官方：《ORM 组件 `gdb`》《Transaction 闭包》《Dao/Do/Entity 生成》《软删除与时间维护》《配置管理 `gcfg`》《多环境配置》《`gf env` / `GF_ENV`》《版本升级》。
+GoFrame 官方：《ORM 组件 `gdb`》《Transaction 闭包》《Dao/Do/Entity 生成》《软删除与时间维护》《配置管理 `gcfg`》《多环境配置（`GF_MODE`/`GF_GCFG_FILE`/`GF_GCFG_PATH`）》《ScanAndCount/AllAndCount》《`gdb With` 关联查询》《版本升级》。
 > 本子文档细则与 `00-main` 铁律冲突时，以主文档为准；与官方文档冲突时，以官方最新文档为准。
