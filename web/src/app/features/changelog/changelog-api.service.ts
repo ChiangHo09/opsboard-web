@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface ChangelogRow {
@@ -71,7 +71,7 @@ export class ChangelogApiService {
     if (params.keyword) queryParams['keyword'] = params.keyword;
     if (params.id) queryParams['id'] = params.id;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<PaginatedResponse<BackendChangelogRow>>('/changelogs/list', queryParams)
         .pipe(
@@ -92,12 +92,11 @@ export class ChangelogApiService {
             }))
           }))
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   fetchById(id: string): Promise<ChangelogRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendChangelogRow>(`/changelogs/${id}`)
         .pipe(
@@ -114,12 +113,11 @@ export class ChangelogApiService {
             version: r.version,
           }))
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   create(data: Partial<ChangelogRow>): Promise<ChangelogRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.post<BackendChangelogRow>('/changelogs', data).pipe(
         map((r) => ({
           id: r.id ?? String(r.logId ?? ''),
@@ -133,37 +131,34 @@ export class ChangelogApiService {
           updateContent: r.updateContent ?? r.update_content ?? '',
           version: r.version,
         }))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   update(id: string, data: Partial<ChangelogRow>): Promise<{ version?: number }> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.put<{ version?: number; Version?: number }>(`/changelogs/${id}`, data).pipe(
         map((res) => ({ version: res.version ?? res.Version }))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   markAsCompleted(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.api.put(`/changelogs/${id}/complete`, {}).subscribe({ next: () => resolve(), error: reject });
-    });
+    return firstValueFrom(
+      this.api.put(`/changelogs/${id}/complete`, {}).pipe(map(() => void 0))
+    );
   }
 
   markAsPending(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.api.put(`/changelogs/${id}/uncomplete`, {}).subscribe({ next: () => resolve(), error: reject });
-    });
+    return firstValueFrom(
+      this.api.put(`/changelogs/${id}/uncomplete`, {}).pipe(map(() => void 0))
+    );
   }
 
   deleteById(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.api.delete(`/changelogs/${id}`).subscribe({
-        next: () => resolve(),
-        error: reject
-      });
-    });
+    return firstValueFrom(
+      this.api.delete(`/changelogs/${id}`).pipe(map(() => void 0))
+    );
   }
 
   export(params: ChangelogSearchParams): Promise<Blob> {
@@ -176,10 +171,8 @@ export class ChangelogApiService {
     if (params.updateContent) queryParams['updateContent'] = params.updateContent;
     if (params.id) queryParams['id'] = params.id;
 
-    return new Promise((resolve, reject) => {
-      this.api
-        .get<Blob>('/changelogs/export', queryParams, 'blob')
-        .subscribe({ next: resolve, error: reject });
-    });
+    return firstValueFrom(
+      this.api.get<Blob>('/changelogs/export', queryParams, 'blob')
+    );
   }
 }

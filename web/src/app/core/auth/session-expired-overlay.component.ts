@@ -16,6 +16,7 @@ import { AuthService } from './auth.service';
 import { AuthApiService } from '../../features/auth/auth-api.service';
 import { ApiError } from '../http/api-error';
 import { DotBackgroundComponent } from '../../shared/components/dot-background.component';
+import { STORAGE_KEYS } from '../../shared/constants/storage-keys';
 
 @Component({
   selector: 'app-session-expired-overlay',
@@ -167,9 +168,12 @@ export class SessionExpiredOverlayComponent {
     this.authApi.reauth(refreshToken, password).subscribe({
       next: (data) => {
         try {
-          sessionStorage.setItem('accessToken', data.accessToken);
-          sessionStorage.setItem('refreshToken', data.refreshToken);
-          sessionStorage.removeItem('sessionLocked');
+          sessionStorage.setItem(STORAGE_KEYS.accessToken, data.accessToken);
+          sessionStorage.setItem(STORAGE_KEYS.refreshToken, data.refreshToken);
+          sessionStorage.removeItem(STORAGE_KEYS.sessionLocked);
+          if (data.permissions) {
+            sessionStorage.setItem(STORAGE_KEYS.permissions, JSON.stringify(data.permissions));
+          }
         } catch {
           // ignore
         }

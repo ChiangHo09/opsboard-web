@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface ServerRow {
@@ -222,37 +222,37 @@ export class ServersApiService {
     if (params.status) queryParams['status'] = params.status;
     if (params.keyword) queryParams['keyword'] = params.keyword;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.get<PaginatedResponse<BackendServerRow>>('/servers/list', queryParams).pipe(
         map((res) => ({ total: res.total, data: (res.data ?? []).map(adaptServerRow) }))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   fetchById(id: string): Promise<ServerDetail> {
-    return new Promise((resolve, reject) => {
-      this.api.get<BackendServerRow>(`/servers/${id}`).pipe(map(adaptServerDetail)).subscribe({ next: resolve, error: reject });
-    });
+    return firstValueFrom(
+      this.api.get<BackendServerRow>(`/servers/${id}`).pipe(map(adaptServerDetail))
+    );
   }
 
   create(data: Partial<ServerDetail>): Promise<ServerDetail> {
-    return new Promise((resolve, reject) => {
-      this.api.post<BackendServerRow>('/servers', data).pipe(map(adaptServerDetail)).subscribe({ next: resolve, error: reject });
-    });
+    return firstValueFrom(
+      this.api.post<BackendServerRow>('/servers', data).pipe(map(adaptServerDetail))
+    );
   }
 
   update(id: string, data: Partial<ServerDetail>): Promise<{ version?: number }> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.put<BackendUpdateResponse>(`/servers/${id}`, data).pipe(
         map((res) => ({ version: res.version ?? res.Version }))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   deleteById(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.api.delete(`/servers/${id}`).subscribe({ next: () => resolve(), error: reject });
-    });
+    return firstValueFrom(
+      this.api.delete(`/servers/${id}`).pipe(map(() => void 0))
+    );
   }
 
   export(params: ServerSearchParams): Promise<Blob> {
@@ -263,8 +263,8 @@ export class ServersApiService {
     if (params.role) queryParams['role'] = params.role;
     if (params.status) queryParams['status'] = params.status;
 
-    return new Promise((resolve, reject) => {
-      this.api.get<Blob>('/servers/export', queryParams, 'blob').subscribe({ next: resolve, error: reject });
-    });
+    return firstValueFrom(
+      this.api.get<Blob>('/servers/export', queryParams, 'blob')
+    );
   }
 }

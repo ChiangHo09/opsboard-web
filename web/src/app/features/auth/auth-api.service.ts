@@ -17,6 +17,7 @@ export interface ChallengeData {
 export interface ReauthResponse {
   accessToken: string;
   refreshToken: string;
+  permissions?: string[];
 }
 
 @Injectable({ providedIn: 'root' })

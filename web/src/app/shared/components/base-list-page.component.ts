@@ -23,6 +23,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClrIcon, ClrSpinnerModule } from '@clr/angular';
 import { ClrModalModule } from '@clr/angular/modal';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { ResponsiveService } from '../../core/layout/responsive.service';
 import { NotificationService } from '../../core/notify/notification.service';
 import { handleAsyncError } from '../utils/error-handler';
 import { mergeRowsById } from '../utils/row-merge';
@@ -398,6 +399,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   readonly canViewDetail = input(true);
   readonly selectionType = input<'single' | 'multi' | 'none'>('none');
   readonly isMobile = input(false);
+  private readonly responsive = inject(ResponsiveService);
+  protected readonly effectiveIsMobile = computed(() => this.isMobile() || this.responsive.isMobile());
   /** 开启后，「新建」按钮直接打开空详情面板（传入 item=null），由 DetailContentComponent 自行处理新建 */
   readonly detailForNew = input(false);
   /** 可选：在 page-header 与 table-container 之间渲染的提示条模板（用于「跳转到源」等过滤提示） */
@@ -540,9 +543,9 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
       this.detailRef?.destroy();
       this.detailRef = undefined;
       this.detailBoundary()?.reset();
-      this.detailLoading.set(Boolean(Component && row && fetcher && panelOpen && !this.isMobile()));
+      this.detailLoading.set(Boolean(Component && row && fetcher && panelOpen && !this.effectiveIsMobile()));
 
-      if (!Component || !panelOpen || !this.detailContainer() || this.isMobile()) return;
+      if (!Component || !panelOpen || !this.detailContainer() || this.effectiveIsMobile()) return;
 
       const createDetail = (item: unknown): void => {
         if (v !== this.detailVersion || !this.showDetailPanel() || !this.detailContainer()) return;
@@ -714,7 +717,7 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
 
   onRowClick(row: TRow): void {
     if (this.canViewDetail()) {
-      if (this.isMobile()) {
+      if (this.effectiveIsMobile()) {
         this.detailOpened.emit(row.id);
       } else {
         this.selectedRow.set(row);

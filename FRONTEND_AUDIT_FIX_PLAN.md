@@ -7,15 +7,15 @@
 
 ---
 
-## 执行进度（2026-10-09 13:04）
+## 执行进度（2026-10-09 15:35）
 
 | 批次 | 状态 | 说明 |
 |---|---|---|
-| 批次 0 架构决策 | ⏸ 待决策 | dark 主题是否启用、`--app-*` 收敛策略、token 覆盖裸值清单、httpOnly cookie、i18n |
-| 批次 1 安全与数据 | 🟡 部分 | 1.4 ✅ 五处字典加载失败兜底；1.1/1.2/1.3 ⛔ 待后端配合（审计日志脱敏核对、token 存储方案、日历按日聚合接口） |
-| 批次 2 订阅泄漏 | 🟢 完成（除个别可选） | 2.1 ✅ 三处 `queryParams` 改 `takeUntilDestroyed`；2.2 ✅ login-page 迁 `DestroyRef`；2.3 部分推进 ✅ Todos / Projects / Ticket / AuditLog / ErrorLog 业务 API 迁移至 `firstValueFrom` 单向 Promise 流；2.4（editor `@Input!`）列为后续可选 |
+| 批次 0 架构决策 | 🟢 达成共识 | 决策 1：维持纯 light 主题，dark 不排入近期待办；决策 2：`--app-*` 业务专属保留，通用能力映射回 Clarity Alias；httpOnly cookie 与 i18n 维持现状 |
+| 批次 1 安全与数据 | 🟢 大部分完成 | 1.2 ✅ 登出/锁屏/清理会话单测补齐（覆盖全部 storage 键值归零与状态复位）+ `session-expired-overlay` 重认证使用 `STORAGE_KEYS` 并支持恢复 `permissions`；1.4 ✅ 五处字典加载失败兜底；1.1/1.3 ⛔ 需后端配合（审计日志脱敏核对、日历按日聚合接口） |
+| 批次 2 订阅泄漏 | 🟢 完全完成 | 2.1 ✅ 三处 `queryParams` 改 `takeUntilDestroyed`；2.2 ✅ login-page 迁 `DestroyRef`；2.3 ✅ 全量 14 个 API 服务层（Todos / Projects / Ticket / AuditLog / ErrorLog / Customers / Servers / Changelog / Maintenance / User / SysCode / VersionLog / Permission / Security）彻底重构为 `firstValueFrom` 单向 Promise 流，消除 `new Promise((resolve, reject) => subscribe)` 反模式；2.4（editor `@Input!`）列为后续可选 |
 | 批次 3 设计令牌 | 🟡 部分 | 3.3 ✅ 裸色/魔法数字 token 化（日历色、edit-tag、editor-toolbar、region-cascader、custom-select、打印占位抽 `PRINT_PLACEHOLDER_STYLES`）；3.5 ✅ 断点集中（`_responsive.scss` mixin + `stylePreprocessorOptions`）；补登记 4 个未登记 token 使 `check-tokens` 转 PASS；3.1/3.2/3.4 ⛔ 待批次 0 决策 |
-| 批次 4 组件定制 | 🟢 核心完成 | 4.1 部分 ✅ 抽象 `SEARCH_FORM_STYLES` 共享样式常量彻底收敛 8 个业务搜索表单（12 处引用）重复的 300+ 行 `::ng-deep`；4.2 ✅ 5 处 `ClarityModule` 全量导入拆为按需（`ClrFormsModule`/`ClrIcon`/`ClrAlertModule`）；4.3（isMobile 统一）待做 |
+| 批次 4 组件定制 | 🟢 完全完成 | 4.1 部分 ✅ 抽象 `SEARCH_FORM_STYLES` 共享样式常量彻底收敛 8 个业务搜索表单（12 处引用）重复的 300+ 行 `::ng-deep`；4.2 ✅ 5 处 `ClarityModule` 全量导入拆为按需（`ClrFormsModule`/`ClrIcon`/`ClrAlertModule`）；4.3 ✅ 统一落地 `ResponsiveService`（基于 matchMedia 的响应式 signal），`BaseListPageComponent` 接入 `effectiveIsMobile`，保证桌面/移动端交互一致 |
 | 批次 5 类型与测试 | 🟢 大部分 | 5.1 ✅ `custom-select`/`searchable-combobox` 消除全部 13 处 `any`/`$any`（泛型 + 类型守卫）；5.2 ✅ 第二轮补测 5 spec 38 用例（custom-select/searchable-combobox/detail-input/toast-notification/a11y）；5.3 🟡 首批落地：ESLint 存量清理至 **0 errors**（原 18）+ 新增复杂度护栏 `max-lines-per-function`(80)/`complexity`(10) 为 **warn 级**（spec 豁免；现存 49 warnings 暴露 31 个生产文件的复杂度存量，后续分批转 error）；`no-unsafe-*`（需 type-checked lint）与 Stylelint 令牌联动规则待做；另修 2 个既有破损 spec → 全量 **256/256 绿**（原 214/218）；5.4（Git Hooks）待确认后做 |
 | 批次 6 性能与 a11y | 🟢 大部分 | 6.1 ✅ dashboard 日历/近期活动 `@defer (on viewport)`（已验证拆出独立 chunk）；6.2 ✅ `prefers-reduced-motion` 全局降级 + dot-background 静态帧；6.3 ✅ `axe-core@4.14.0` 接入 vitest（`a11y.spec.ts` 扫 8 组件，修复 2 个 critical：`select-name`/`button-name`，当前 0 违规）；6.4 ✅ zoneless 预研完成——**修正初审误判：项目已是 zoneless**（无 zone.js），残留 `NgZone` 引用清单见报告 DIM-J-03 |
 

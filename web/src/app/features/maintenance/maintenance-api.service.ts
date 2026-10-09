@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface MaintenanceTarget {
@@ -120,7 +120,7 @@ export class MaintenanceApiService {
     if (params.keyword) queryParams['keyword'] = params.keyword;
     if (params.id) queryParams['id'] = params.id;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<PaginatedResponse<BackendMaintenanceRow>>('/maintenance/list', queryParams)
         .pipe(
@@ -129,19 +129,17 @@ export class MaintenanceApiService {
             data: (res.data ?? []).map((r) => this.adapt(r))
           }))
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   fetchById(id: string): Promise<MaintenanceRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendMaintenanceRow>(`/maintenance/${id}`)
         .pipe(
           map((r) => this.adapt(r))
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   create(data: Partial<MaintenanceRow>): Promise<MaintenanceRow> {
@@ -156,11 +154,11 @@ export class MaintenanceApiService {
       taskDetail: data.taskDetail,
       createdAt: data.publicationTime,
     };
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.post<BackendMaintenanceRow>('/maintenance', payload).pipe(
         map((r) => this.adapt(r))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   update(id: string, data: Partial<MaintenanceRow>): Promise<{ version?: number }> {
@@ -176,32 +174,29 @@ export class MaintenanceApiService {
       createdAt: data.publicationTime,
       version: data.version,
     };
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.put<{ version?: number; Version?: number }>(`/maintenance/${id}`, payload).pipe(
         map((res) => ({ version: res.version ?? res.Version }))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   deleteById(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.api.delete(`/maintenance/${id}`).subscribe({
-        next: () => resolve(),
-        error: reject
-      });
-    });
+    return firstValueFrom(
+      this.api.delete(`/maintenance/${id}`).pipe(map(() => void 0))
+    );
   }
 
   markAsCompleted(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.api.put(`/maintenance/${id}/complete`, {}).subscribe({ next: () => resolve(), error: reject });
-    });
+    return firstValueFrom(
+      this.api.put(`/maintenance/${id}/complete`, {}).pipe(map(() => void 0))
+    );
   }
 
   markAsPending(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.api.put(`/maintenance/${id}/uncomplete`, {}).subscribe({ next: () => resolve(), error: reject });
-    });
+    return firstValueFrom(
+      this.api.put(`/maintenance/${id}/uncomplete`, {}).pipe(map(() => void 0))
+    );
   }
 
   export(params: MaintenanceSearchParams): Promise<Blob> {
@@ -213,10 +208,8 @@ export class MaintenanceApiService {
     if (params.endTime) queryParams['endTime'] = params.endTime;
     if (params.id) queryParams['id'] = params.id;
 
-    return new Promise((resolve, reject) => {
-      this.api
-        .get<Blob>('/maintenance/export', queryParams, 'blob')
-        .subscribe({ next: resolve, error: reject });
-    });
+    return firstValueFrom(
+      this.api.get<Blob>('/maintenance/export', queryParams, 'blob')
+    );
   }
 }

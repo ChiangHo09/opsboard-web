@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface RoleRow {
@@ -52,63 +52,59 @@ export class PermissionApiService {
   private readonly api = inject(ApiClient);
 
   getRoles(): Promise<RoleRow[]> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendRoleRow[] | { list: BackendRoleRow[] }>('/permission/roles')
         .pipe(map((res) => (Array.isArray(res) ? res : res.list ?? []).map(adaptRole)))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   getRolePermissions(roleId: string): Promise<string[]> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<string[] | { list: string[] }>(`/permission/role-permissions/${roleId}`)
         .pipe(map((res) => (Array.isArray(res) ? res : res.list ?? [])))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   getAllPermissions(): Promise<PermissionRow[]> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendPermissionRow[] | { list: BackendPermissionRow[] }>('/permission/list')
         .pipe(map((res) => (Array.isArray(res) ? res : res.list ?? []).map(adaptPermission)))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   createRole(data: { code: string; name: string }): Promise<RoleRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .post<BackendRoleRow>('/permission/roles', data)
         .pipe(map(adaptRole))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   updateRolePermissions(data: { roleId: string; permissionIds: string[] }): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .post<void>('/permission/role-permissions', data)
-        .subscribe({ next: () => resolve(), error: reject });
-    });
+        .pipe(map(() => void 0))
+    );
   }
 
   updateRoleStatus(roleId: string, status: string): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .put<void>(`/permission/roles/${roleId}/status`, { status })
-        .subscribe({ next: () => resolve(), error: reject });
-    });
+        .pipe(map(() => void 0))
+    );
   }
 
   deleteRole(roleId: string): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .delete(`/permission/roles/${roleId}`)
-        .subscribe({ next: () => resolve(), error: reject });
-    });
+        .pipe(map(() => void 0))
+    );
   }
 }
 

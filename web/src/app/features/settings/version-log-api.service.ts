@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface VersionLogRow {
@@ -43,7 +43,7 @@ export class VersionLogApiService {
     if (params.endTime) query['endTime'] = params.endTime;
     if (params.logContent) query['logContent'] = params.logContent;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<PaginatedResponse<BackendVersionLogRow>>('/version-logs/list', query)
         .pipe(
@@ -52,43 +52,39 @@ export class VersionLogApiService {
             data: (res.data ?? []).map(adaptVersionLog),
           }))
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   getById(id: string): Promise<VersionLogRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendVersionLogRow>(`/version-logs/${id}`)
         .pipe(map(adaptVersionLog))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   create(data: Omit<VersionLogRow, 'id' | 'createdAt' | 'updatedAt'>): Promise<VersionLogRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .post<BackendVersionLogRow>('/version-logs', data)
         .pipe(map(adaptVersionLog))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   update(id: string, data: Partial<VersionLogRow>): Promise<VersionLogRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .put<BackendVersionLogRow>(`/version-logs/${id}`, data)
         .pipe(map(adaptVersionLog))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   delete(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .delete(`/version-logs/${id}`)
-        .subscribe({ next: () => resolve(), error: reject });
-    });
+        .pipe(map(() => void 0))
+    );
   }
 }
 

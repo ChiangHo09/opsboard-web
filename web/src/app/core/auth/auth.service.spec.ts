@@ -116,6 +116,30 @@ describe('AuthService', () => {
     expect(sessionStorage.getItem(STORAGE_KEYS.accessToken)).toBe('a-1');
     expect(service.isSessionLocked()).toBe(true);
   });
+
+  it('logout / clearSession 确保所有存储键被清空且状态复位', () => {
+    sessionStorage.setItem(STORAGE_KEYS.accessToken, 'a-1');
+    sessionStorage.setItem(STORAGE_KEYS.refreshToken, 'r-1');
+    sessionStorage.setItem(STORAGE_KEYS.permissions, JSON.stringify(['menu:dashboard']));
+    sessionStorage.setItem(STORAGE_KEYS.sessionLocked, '1');
+    localStorage.setItem(STORAGE_KEYS.accessToken, 'a-1');
+    localStorage.setItem(STORAGE_KEYS.refreshToken, 'r-1');
+    localStorage.setItem(STORAGE_KEYS.permissions, JSON.stringify(['menu:dashboard']));
+    localStorage.setItem(STORAGE_KEYS.lastActivityTime, '123456789');
+
+    service.clearSession();
+
+    expect(sessionStorage.getItem(STORAGE_KEYS.accessToken)).toBeNull();
+    expect(sessionStorage.getItem(STORAGE_KEYS.refreshToken)).toBeNull();
+    expect(sessionStorage.getItem(STORAGE_KEYS.permissions)).toBeNull();
+    expect(sessionStorage.getItem(STORAGE_KEYS.sessionLocked)).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.accessToken)).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.refreshToken)).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.permissions)).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.lastActivityTime)).toBeNull();
+    expect(service.permissions()).toEqual([]);
+    expect(service.user()).toBeNull();
+  });
 });
 
 /** 手动订阅转 Promise：保证「先订阅 → 同步 flush → await」的测试时序 */

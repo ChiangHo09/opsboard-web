@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface CustomerRow {
@@ -90,41 +90,41 @@ export class CustomersApiService {
     if (params.contactPerson) queryParams['contactPerson'] = params.contactPerson;
     if (params.keyword) queryParams['keyword'] = params.keyword;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.get<PaginatedResponse<BackendCustomerRow>>('/customers/list', queryParams).pipe(
         map((res) => ({ total: res.total, data: (res.data ?? []).map(adaptCustomer) }))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   fetchById(id: string): Promise<CustomerRow> {
-    return new Promise((resolve, reject) => {
-      this.api.get<BackendCustomerRow>(`/customers/${id}`).pipe(map(adaptCustomer)).subscribe({ next: resolve, error: reject });
-    });
+    return firstValueFrom(
+      this.api.get<BackendCustomerRow>(`/customers/${id}`).pipe(map(adaptCustomer))
+    );
   }
 
   create(data: Partial<CustomerRow>): Promise<CustomerRow> {
-    return new Promise((resolve, reject) => {
-      this.api.post<BackendCustomerRow>('/customers', data).pipe(map(adaptCustomer)).subscribe({ next: resolve, error: reject });
-    });
+    return firstValueFrom(
+      this.api.post<BackendCustomerRow>('/customers', data).pipe(map(adaptCustomer))
+    );
   }
 
   update(id: string, data: Partial<CustomerRow>): Promise<{ version?: number }> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.put<BackendUpdateResponse>(`/customers/${id}`, data).pipe(
         map((res) => ({ version: res.version ?? res.Version }))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 
   deleteById(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.api.delete(`/customers/${id}`).subscribe({ next: () => resolve(), error: reject });
-    });
+    return firstValueFrom(
+      this.api.delete(`/customers/${id}`).pipe(map(() => void 0))
+    );
   }
 
   fetchRegions(): Promise<Region[]> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api.get<Region[]>('/customers/regions').pipe(
         map((res) => (Array.isArray(res) ? res : []).map((r: BackendCustomerRow & { parentCode?: string; parent_code?: string; ParentCode?: string; regionLevel?: number; region_level?: number; RegionLevel?: number }) => ({
           regionCode: r.regionCode ?? r.RegionCode ?? r.region_code ?? '',
@@ -132,7 +132,7 @@ export class CustomersApiService {
           parentCode: r.parentCode ?? r.ParentCode ?? r.parent_code ?? '',
           regionLevel: r.regionLevel ?? r.RegionLevel ?? r.region_level ?? 1
         })))
-      ).subscribe({ next: resolve, error: reject });
-    });
+      )
+    );
   }
 }

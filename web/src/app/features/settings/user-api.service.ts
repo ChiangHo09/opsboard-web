@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface UserRow {
@@ -51,7 +51,7 @@ export class UserApiService {
     if (params.username) query['username'] = params.username;
     if (params.nickname) query['nickname'] = params.nickname;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<PaginatedResponse<BackendUserRow>>('/users/list', query)
         .pipe(
@@ -60,61 +60,55 @@ export class UserApiService {
             data: (res.data ?? []).map(adaptUser),
           }))
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   getById(id: string): Promise<UserRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendUserRow>(`/users/${id}`)
         .pipe(map(adaptUser))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   create(data: CreateUserPayload): Promise<UserRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .post<BackendUserRow>('/users', data)
         .pipe(map(adaptUser))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   update(id: string, data: Partial<UserRow>): Promise<UserRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .put<BackendUserRow>(`/users/${id}`, data)
         .pipe(map(adaptUser))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   delete(id: string): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .delete(`/users/${id}`)
-        .subscribe({ next: () => resolve(), error: reject });
-    });
+        .pipe(map(() => void 0))
+    );
   }
 
   getMe(): Promise<UserRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendUserRow>('/users/me')
         .pipe(map(adaptUser))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   updateMe(data: Partial<UserRow>): Promise<UserRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .put<BackendUserRow>('/users/me', data)
         .pipe(map(adaptUser))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 }
 

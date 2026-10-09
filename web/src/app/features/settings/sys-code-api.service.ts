@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../../core/http/api-client.service';
 
 export interface SysCodeRow {
@@ -52,14 +52,13 @@ export class SysCodeApiService {
   private readonly api = inject(ApiClient);
 
   getByType(codeType: string): Promise<SysCodeRow[]> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<{ data: BackendSysCodeRow[] }>(`/sys-codes/type/${encodeURIComponent(codeType)}`)
         .pipe(
           map((res) => (res.data ?? []).map(adaptSysCode))
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   getList(params: { page: number; size: number; type?: string; name?: string; label?: string; value?: string }): Promise<{ data: SysCodeRow[]; total: number }> {
@@ -72,7 +71,7 @@ export class SysCodeApiService {
     if (params.label) query['label'] = params.label;
     if (params.value) query['value'] = params.value;
 
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<PaginatedResponse<BackendSysCodeRow>>('/sys-codes', query)
         .pipe(
@@ -81,47 +80,43 @@ export class SysCodeApiService {
             data: (res.data ?? []).map(adaptSysCode),
           }))
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   getById(id: number): Promise<SysCodeRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<BackendSysCodeRow>(`/sys-codes/${id}`)
         .pipe(map(adaptSysCode))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   create(data: Partial<SysCodeRow>): Promise<SysCodeRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .post<BackendSysCodeRow>('/sys-codes', data)
         .pipe(map(adaptSysCode))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   update(id: number, data: Partial<SysCodeRow>): Promise<SysCodeRow> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .put<BackendSysCodeRow>(`/sys-codes/${id}`, data)
         .pipe(map(adaptSysCode))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   delete(id: number): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .delete(`/sys-codes/${id}`)
-        .subscribe({ next: () => resolve(), error: reject });
-    });
+        .pipe(map(() => void 0))
+    );
   }
 
   getDistinctTypes(): Promise<string[]> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<{ data: { codeType?: string; code_type?: string; codeTypeName?: string; code_type_name?: string }[] }>('/sys-codes/distinct-types')
         .pipe(
@@ -140,17 +135,15 @@ export class SysCodeApiService {
             return result;
           })
         )
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 
   getMaxSort(codeType: string): Promise<number> {
-    return new Promise((resolve, reject) => {
+    return firstValueFrom(
       this.api
         .get<{ maxSort?: number; MaxSort?: number }>(`/sys-codes/max-sort/${encodeURIComponent(codeType)}`)
         .pipe(map((res) => res.maxSort ?? res.MaxSort ?? 0))
-        .subscribe({ next: resolve, error: reject });
-    });
+    );
   }
 }
 
