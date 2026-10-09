@@ -14,41 +14,51 @@
 ### J-1 变更检测
 
 - [ ] **`OnPush` 策略**：对纯展示组件（`@Input` 为不可变数据）使用 `ChangeDetectionStrategy.OnPush`，减少检查次数。
+- [ ] **zoneless（v18+，v21 常见）**：若使用 `provideZonelessChangeDetection()`，检查是否还残留 Zone.js 依赖的 API（如 `NgZone.run`、`zone.js` 全局补丁）；Signal 驱动渲染时无需手动标记 dirty；OnPush + signal 绑定是 zoneless 下的推荐组合。
 - [ ] **`detach` / `reattach`**：长周期或高频场景按需手动控制，避免不必要的全树检查。
 - [ ] **不可变输入**：配合 `OnPush` 使用不可变更新，确保引用变化可被检测到。
 
 ### J-2 懒加载
 
 - [ ] **路由懒加载**：feature module 通过 `loadChildren` / `loadComponent` 懒加载，避免首屏体积过大。
+- [ ] **`@defer` 块（v17+ 优先）**：非关键区域用 `@defer` + `placeholder` / `loading`，配合 `prefetch` / `when` / `on idle` 触发，🚫 不用则说明理由。
 - [ ] **按需加载**：重型依赖（图表、编辑器）动态 `import()`，不在主包内同步引入。
 - [ ] **tree-shaking**：使用 ESM + secondary entry points（如 Clarity），避免全量导入。
 
-### J-3 TrackBy
+### J-3 列表渲染跟踪（v17+ 新控制流优先）
 
-- [ ] 🔴 **`*ngFor` 必用 `trackBy`**：提供稳定 `trackByFn`，减少 DOM 重绘与状态错乱。
+- [ ] 🔴 **`@for` 必用 `track`**（v17+）：提供稳定 key，减少 DOM 重建与状态错乱。
+- [ ] 旧 `*ngFor`（legacy）如仍存在，**必用 `trackBy`** 并提供稳定 `trackByFn`。
 
 **正例**
 
 ```html
-<!-- ✅ trackBy 减少 DOM diff -->
-<li *ngFor="let item of items; trackBy: trackById">{{ item.name }}</li>
+<!-- ✅ v17+ 新控制流：track 减少 DOM diff -->
+@for (item of items; track item.id) {
+  <li>{{ item.name }}</li>
+} @empty {
+  <li>暂无数据</li>
+}
 ```
 
 ```ts
+// 旧 *ngFor 的等价写法（如需兼容 legacy）
 trackById = (_: number, item: Item) => item.id;
 ```
 
 **反例**
 
 ```html
-<!-- 🔴 缺 trackBy，列表重渲染时全量重建 DOM -->
-<li *ngFor="let item of items">{{ item.name }}</li>
+<!-- 🔴 缺 track，列表重渲染时全量重建 DOM -->
+@for (item of items) {
+  <li>{{ item.name }}</li>
+}
 ```
 
 ### J-4 订阅管理（防内存泄漏）
 
 - [ ] **自动销毁**：使用 `takeUntilDestroyed()`（Angular ≥ 16）或 `takeUntil(destroy$)`，🚫 禁止长期订阅无人取消。
-- [ ] **`async` 管道**：模板订阅优先用 `async` 管道，Angular 自动取消。
+- [ ] **`async` 管道 / `signal` 管道**：模板订阅优先用 `async` 管道（Angular 自动取消）；v19+ 可用 `@let` + signal 派生简化模板。
 - [ ] **避免手动 `subscribe`**：能转 Observable 链就用操作符组合。
 
 **正例**
@@ -196,7 +206,8 @@ export class AppErrorHandler implements ErrorHandler {
 |---|---|
 | XSS 风险 | `innerHTML`、`bypassSecurityTrust` |
 | 订阅泄漏 | `subscribe(` 未接 `takeUntil` / `takeUntilDestroyed` / `async` |
-| 缺 trackBy | `*ngFor` 无 `trackBy` |
+| Zone 依赖残留（zoneless 下） | `NgZone.run`、`zone.js` 全局补丁使用 |
+| 缺 track / trackBy | `@for` 无 `track`、`*ngFor` 无 `trackBy` |
 | 硬编码密钥 | `(api[_-]?key\|secret\|password\|token)\s*[:=]\s*['"][^'"]+` |
 | 敏感入日志 | `console\.log.*(token\|password\|secret)` |
 | 依赖漏洞 | `npm audit` 输出 HIGH / CRITICAL |

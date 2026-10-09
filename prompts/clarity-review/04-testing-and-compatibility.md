@@ -15,7 +15,7 @@
 ### M-1 单元测试（Karma + Jasmine）
 
 - [ ] **组件测试**：渲染 + 交互 + `@Input` / `@Output` 验证，用 `TestBed` + `ComponentFixture`。
-- [ ] **服务测试**：Mock HTTP（`HttpClientTestingModule`），覆盖正常 / 异常 / 边界。
+- [ ] **服务测试**：Mock HTTP（`provideHttpClientTesting()` + `HttpTestingController`，`HttpClientTestingModule` 已弃用），覆盖正常 / 异常 / 边界。
 - [ ] **管道 / 指令 / 工具函数**：纯函数逻辑全覆盖，含边界与异常分支。
 - [ ] **Store 测试**：Reducer 纯函数、Selector、Effect（含成功 / 失败 / 重试）。
 - [ ] **断言质量**：断言**真实有效**（校验结果而非「调用过」）；Mock 隔离依赖；🚫 空断言 / 恒真断言凑覆盖率。
@@ -42,7 +42,7 @@ it('should work', () => {
 ### M-2 端到端测试（E2E）
 
 - [ ] **关键流程覆盖**：登录、主业务链路、支付 / 提交等核心路径有 E2E。
-- [ ] **工具选型**：**Cypress** 或 **Playwright**；⚠️ **Protractor 已废弃**，如使用须迁移。
+- [ ] **工具选型**：**Cypress** 或 **Playwright**；⚠️ **Protractor 已废弃**，如使用须迁移。单元测试运行器 Karma 已进入弃用轨道，新项目优先 Web Test Runner / Vitest + Playwright。
 - [ ] **稳定性**：测试无 flaky，独立可重复；合理 `data-testid` 定位，不依赖易变的 class。
 - [ ] **数据隔离**：测试前后清理状态，不互相污染。
 
@@ -66,7 +66,7 @@ it('should work', () => {
 
 - [ ] **断点设计**：基于 Clarity / 自定义断点的移动优先媒体查询。
 - [ ] **移动适配**：视口 meta、触摸目标 ≥ 44×44px、无横向滚动。
-- [ ] **流体布局**：用语义令牌 / `cds-layout` / Grid / Flex，避免固定 `px` 宽高。
+- [ ] **流体布局**：用语义令牌 / Clarity `cds-layout` 微语法 / Grid / Flex，避免固定 `px` 宽高。
 - [ ] **高密度 / 密度**：配合 `01-E/F` 的密度令牌切换。
 
 ### N-3 国际化（i18y / RTL）
@@ -119,7 +119,7 @@ it('should work', () => {
 
 ## 参考资料
 
-- **测试**：Karma + Jasmine、[Cypress](https://www.cypress.io/)、[Playwright](https://playwright.dev/)、Angular Testing Guide；⚠️ Protractor 已停止维护
+- **测试**：Karma + Jasmine（`provideHttpClientTesting()`）、[Cypress](https://www.cypress.io/)、[Playwright](https://playwright.dev/)、Angular Testing Guide；⚠️ Protractor 已停止维护，Karma 已进入弃用轨道
 - **响应式**：Clarity Layout / `cds-layout`、CSS Grid / Flexbox、Mobile First、Container Queries
 - **i18n**：`@angular/localize`、ngx-translate、RTL / logical properties
 - **a11y**：[WCAG 2.2](https://www.w3.org/WAI/WCAG22/quickref/)、WAI-ARIA、[axe-core](https://github.com/dequelabs/axe-core)、Lighthouse、WAVE、`prefers-reduced-motion`

@@ -54,7 +54,7 @@
 | 项 | 规范要求 |
 |---|---|
 | Clarity 版本 | **v18.x**，Angular ≥ 21，使用 **secondary entry points**（如 `@clr/angular/accordion`） |
-| 依赖 | **不得残留 `@cds/core`、`@clr/icons`**；图标改用 `@clr/angular/icon`，`cds-icon` 现为 Angular 组件 |
+| 依赖 | Angular 项目**不应依赖 `@cds/core`、`@clr/icons`**（Web Components 产品线，会引入 lit 运行时）；图标用 `@clr/angular/icon`，`cds-icon` 现为 Angular 组件 |
 | 令牌体系 | Global（`--cds-global-*`）→ Alias（`--cds-alias-*`）→ Component（`--clr-{component}-*`）三层 |
 | 主题 | 通过 `cds-theme="dark\|low-motion\|high-contrast"` 切换；v17+ 起**引用设计令牌是强制的** |
 | 组件定制 | 覆盖**组件级 CSS 自定义属性（`--clr-{component}-*`）**，值须引用 Alias/Global；**禁止**改源码、`::ng-deep`、覆盖内部类名、裸值 |
@@ -189,12 +189,12 @@ Phase 5 — 验证与回归（Verification）
 
 - **设计**：Clarity Tokens / Theming / Theme Builder / Update to v18
 - **质量**：Angular Style Guide、TypeScript strict
-- **性能**：OnPush、trackBy、`cdk-virtual-scroll`、Core Web Vitals
+- **性能**：OnPush、`@for` `track`（v17+ 新控制流）、`@defer`、zoneless（`provideZonelessChangeDetection`）、`cdk-virtual-scroll`、Core Web Vitals
 - **安全**：OWASP XSS / CSRF / Secrets / CVE、`DomSanitizer`、CSP
-- **测试**：Karma+Jasmine、Cypress/Playwright
+- **测试**：Karma+Jasmine（`provideHttpClientTesting()`）、Web Test Runner / Playwright（Karma 已进入弃用轨道）、Cypress/Playwright
 - **工具**：ESLint / Prettier / Stylelint / Husky
 - **a11y**：WCAG、WAI-ARIA、`prefers-reduced-motion`
-- **状态**：NgRx / NGXS / Akita / Signals
+- **状态**：NgRx / NGXS / Akita / Signals（`computed` / `effect` / `linkedSignal` / `resource`）
 
 详细条款与各域权威出处见对应子文档。
 

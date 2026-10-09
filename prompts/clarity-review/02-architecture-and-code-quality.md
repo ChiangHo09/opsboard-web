@@ -18,6 +18,7 @@
 - [ ] **文件结构**：按 feature module 组织，`core/`（单例服务）、`shared/`（复用）、`features/`（业务）边界清晰。
 - [ ] **模块组织**：Angular ≥ 21 优先 **Standalone Components**，按需 `imports`；`NgModule` 仅用于聚合场景。
 - [ ] **组件规范**：一个文件一个组件；`public` / `private` 可见性明确；`OnInit` / `OnDestroy` 等生命周期实现对应接口。
+- [ ] **DI 规范（Angular ≥ 14 推荐写法）**：优先 `inject()` 函数式注入，服务用 `providedIn: 'root'` / `providedIn: 'any'`；审慎使用 `useFactory` / `useValue`，按需用 `EnvironmentInjector` 与路由级 providers；避免在构造函数里堆积参数注入。
 - [ ] **`tsconfig` 严格模式**：`strict: true`、`noImplicitAny`、`strictNullChecks`、`noImplicitReturns`。
 
 ### I-2 TypeScript 规范
@@ -54,6 +55,7 @@ const data: any = response;
 - [ ] **纯函数工具**：无副作用、可测试的纯函数集中到 `utils/`。
 - [ ] **组合优于继承**：横切行为用**指令 / 组合函数**复用，而非继承树。
 - [ ] **模板复用**：`ng-template` / 微语法避免模板重复。
+- [ ] **新控制流（v17+ 优先）**：`@if` / `@else`、`@for (item of items; track item.id)`、`@switch`；🚫 避免旧 `*ngIf` / `*ngFor`（新写法 tree-shakable 且不引入 NgModule）；`@empty` 处理空列表。
 
 ### I-4 复杂度控制
 
@@ -109,7 +111,7 @@ if (user) {
 
 - [ ] 选型合理匹配规模：局部 UI 状态用组件变量 / Signals；跨组件共享用 Service + `BehaviorSubject` / Signals；全局复杂状态用 **NgRx / NGXS**。🚫 避免过度工程化（小项目强上 NgRx）。
 - [ ] **NgRx 规范**：Reducer 为**纯函数**；Effect 处理**副作用**；Selector 派生**记忆化**数据；Action 语义清晰。
-- [ ] **Signals**：派生用 `computed`，副作用用 `effect`，避免与 RxJS 混用造成心智负担。
+- [ ] **Signals**：派生用 `computed`，副作用用 `effect`（v19+ 也可用 `effect` 的 `injector` 作用域）；动态派生用 `linkedSignal`；服务端 / 异步数据用 `resource` / `rxResource`（v19+）；`signal.set/.update/.mutate` 语义清晰，避免直接 `mutate` 嵌套对象破坏可预测性；避免与 RxJS 混用造成心智负担。
 
 ### O-3 副作用隔离
 
