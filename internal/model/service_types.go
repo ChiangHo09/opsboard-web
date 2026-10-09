@@ -181,6 +181,12 @@ type PaginatedMaintenanceTasksResult struct {
 	Data  []entity.MaintenanceWithDetails `json:"data"`
 }
 
+// DayCount 通用按日聚合计数项（date: yyyy-MM-dd）。
+type DayCount struct {
+	Date  string `json:"date"`
+	Count int    `json:"count"`
+}
+
 // --- Ticket ---
 
 // TicketSearchParams 封装支持工单模块的列表搜索入参

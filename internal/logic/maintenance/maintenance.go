@@ -401,3 +401,32 @@ func (s *sMaintenance) MarkTaskAsPending(ctx context.Context, id string) error {
 	}).Update()
 	return err
 }
+
+// GetMaintenanceStatsByDay 按自然日（created_at 的 DATE）聚合维护任务数量。
+func (s *sMaintenance) GetMaintenanceStatsByDay(ctx context.Context, startTime string, endTime string) ([]model.DayCount, error) {
+	m := dao.Maintenance.Ctx(ctx)
+	if startTime != "" {
+		m = m.WhereGTE("DATE("+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().CreatedAt+")", startTime)
+	}
+	if endTime != "" {
+		m = m.WhereLTE("DATE("+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().CreatedAt+")", endTime)
+	}
+
+	// 按日分组统计：SELECT DATE(created_at) AS date, COUNT(*) AS count GROUP BY DATE(created_at)
+	rows, err := m.Fields("DATE(" + dao.Maintenance.Columns().CreatedAt + ") AS date, COUNT(*) AS count").
+		Group("DATE(" + dao.Maintenance.Columns().CreatedAt + ")").
+		Order("date ASC").
+		All()
+	if err != nil {
+		return nil, err
+	}
+
+	stats := make([]model.DayCount, 0, len(rows))
+	for _, row := range rows {
+		stats = append(stats, model.DayCount{
+			Date:  row["date"].String(),
+			Count: row["count"].Int(),
+		})
+	}
+	return stats, nil
+}

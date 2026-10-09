@@ -110,7 +110,7 @@ import { CommonModule } from '@angular/common';
   `]
 })
 export class EditorToolbarComponent {
-  @Input() editor!: Editor;
+  @Input() editor?: Editor | null;
 
   readonly FONT_SIZES = [
     { label: '特小', value: '12px' },
@@ -123,7 +123,7 @@ export class EditorToolbarComponent {
 
   currentFontSize(): string {
     if (!this.editor) return '16px';
-    return this.editor.getAttributes('textStyle')['fontSize'] || '16px';
+    return (this.editor.getAttributes('textStyle')['fontSize'] as string) || '16px';
   }
 
   isPredefinedSize(size: string): boolean {
@@ -131,6 +131,7 @@ export class EditorToolbarComponent {
   }
 
   onFontSizeChange(event: Event) {
+    if (!this.editor) return;
     const size = (event.target as HTMLSelectElement).value;
     if (size) {
       if (size === '16px') {
@@ -142,8 +143,9 @@ export class EditorToolbarComponent {
   }
 
   adjustFontSize(delta: number) {
+    if (!this.editor) return;
     const current = this.currentFontSize();
-    const currentPixel = parseInt(current.replace('px', '')) || 16;
+    const currentPixel = parseInt(current.replace('px', ''), 10) || 16;
     let nextPixel = currentPixel + delta;
     if (nextPixel < 10) nextPixel = 10;
     if (nextPixel > 72) nextPixel = 72;

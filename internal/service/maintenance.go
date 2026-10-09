@@ -21,6 +21,7 @@ type (
 		DeleteMaintenanceTaskByID(ctx context.Context, id string) error
 		MarkTaskAsCompleted(ctx context.Context, id string) error
 		MarkTaskAsPending(ctx context.Context, id string) error
+		GetMaintenanceStatsByDay(ctx context.Context, startTime string, endTime string) ([]model.DayCount, error)
 	}
 )
 

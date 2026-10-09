@@ -9,6 +9,7 @@
     "test": "ng test",
     "lint": "ng lint",
     "lint:scss": "stylelint \"src/**/*.scss\"",
+    "check": "npm run lint && npm run lint:scss && node scripts/check-tokens.mjs",
     "format:check": "prettier --check ."
   },
   "private": true,

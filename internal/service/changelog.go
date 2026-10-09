@@ -20,6 +20,7 @@ type (
 		DeleteChangelogByID(ctx context.Context, id string) error
 		MarkChangelogAsCompleted(ctx context.Context, id string) error
 		MarkChangelogAsPending(ctx context.Context, id string) error
+		GetChangelogStatsByDay(ctx context.Context, startTime string, endTime string) ([]model.DayCount, error)
 	}
 )
 

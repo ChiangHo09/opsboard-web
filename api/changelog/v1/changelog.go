@@ -6,6 +6,7 @@
 package v1
 
 import (
+	"opsboard-backend/internal/model"
 	"opsboard-backend/internal/model/entity"
 	"time"
 
@@ -92,3 +93,15 @@ type UncompleteChangelogReq struct {
 }
 
 type UncompleteChangelogRes struct{}
+
+// GetChangelogStatsReq 变更日志按日聚合统计请求。
+type GetChangelogStatsReq struct {
+	g.Meta    `path:"/changelogs/stats" method:"get" tags:"Changelog" summary:"变更日志按日聚合统计"`
+	StartTime string `json:"startTime"`
+	EndTime   string `json:"endTime"`
+}
+
+// GetChangelogStatsRes 变更日志按日聚合统计响应（date: yyyy-MM-dd, count）。
+type GetChangelogStatsRes struct {
+	Data []model.DayCount `json:"data"`
+}

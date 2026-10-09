@@ -23,17 +23,20 @@ app-ticket-print-host {
   }
 }
 
+/* stylelint-disable selector-pseudo-element-no-unknown */
 ::ng-deep .form-row .clr-form-control {
   width: 100%;
   max-width: 100%;
   margin-top: 0 !important;
 }
+
 ::ng-deep .form-row .clr-control-container,
 ::ng-deep .form-row .clr-input-wrapper,
 ::ng-deep .form-row .clr-input-group {
   width: 100% !important;
   max-width: 100% !important;
 }
+
 ::ng-deep .form-row .clr-input {
   width: 100% !important;
   max-width: 100% !important;
@@ -46,10 +49,12 @@ app-ticket-print-host {
   width: 100% !important;
   max-width: 100% !important;
 }
+
 ::ng-deep .detail-content > clr-input-container .clr-input {
   width: 100% !important;
   max-width: 100% !important;
 }
+/* stylelint-enable selector-pseudo-element-no-unknown */
 
 .form-row {
   display: grid;
@@ -181,5 +186,14 @@ app-ticket-print-host {
   justify-content: center;
 }
 
-.field-readonly { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0; }
-.field-value { font-size: var(--app-p0-font-size); white-space: pre-wrap; }
+.field-readonly {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+}
+
+.field-value {
+  font-size: var(--app-p0-font-size);
+  white-space: pre-wrap;
+}

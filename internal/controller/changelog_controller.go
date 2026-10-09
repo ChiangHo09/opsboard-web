@@ -61,6 +61,22 @@ func GetChangelogByID(r *ghttp.Request) {
 	response.Success(r, changelog)
 }
 
+// GetChangelogStats 处理按日聚合统计变更日志数量的请求（供仪表盘日历使用）。
+func GetChangelogStats(r *ghttp.Request) {
+	var req *v1.GetChangelogStatsReq
+	if err := r.Parse(&req); err != nil {
+		r.SetError(codes.WithDetail(codes.InvalidParams, err.Error()))
+		return
+	}
+
+	stats, err := service.Changelog().GetChangelogStatsByDay(r.Context(), req.StartTime, req.EndTime)
+	if err != nil {
+		r.SetError(err)
+		return
+	}
+	response.Success(r, &v1.GetChangelogStatsRes{Data: stats})
+}
+
 // CreateChangelog 创建新的更新日志
 func CreateChangelog(r *ghttp.Request) {
 	var req *v1.CreateChangelogReq

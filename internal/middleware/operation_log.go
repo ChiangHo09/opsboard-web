@@ -58,6 +58,7 @@ var (
 
 		// Changelogs Module
 		{"GET", regexp.MustCompile(`^/api/changelogs/list$`), "查看变更日志列表"},
+		{"GET", regexp.MustCompile(`^/api/changelogs/stats$`), "查看变更日志统计"},
 		{"GET", regexp.MustCompile(`^/api/changelogs/export$`), "导出变更日志"},
 		{"GET", regexp.MustCompile(`^/api/changelogs/[^/]+$`), "查看变更日志详情"},
 		{"POST", regexp.MustCompile(`^/api/changelogs$`), "创建变更日志"},
@@ -68,6 +69,7 @@ var (
 
 		// Maintenance Module
 		{"GET", regexp.MustCompile(`^/api/maintenance/list$`), "查看维护任务列表"},
+		{"GET", regexp.MustCompile(`^/api/maintenance/stats$`), "查看维护任务统计"},
 		{"GET", regexp.MustCompile(`^/api/maintenance/export$`), "导出维护任务"},
 		{"GET", regexp.MustCompile(`^/api/maintenance/[^/]+$`), "查看维护任务详情"},
 		{"POST", regexp.MustCompile(`^/api/maintenance$`), "创建维护任务"},

@@ -194,3 +194,32 @@ func (s *sChangelog) MarkChangelogAsPending(ctx context.Context, id string) erro
 	}).Update()
 	return err
 }
+
+// GetChangelogStatsByDay 按自然日（update_time 的 DATE）聚合变更日志数量。
+func (s *sChangelog) GetChangelogStatsByDay(ctx context.Context, startTime string, endTime string) ([]model.DayCount, error) {
+	m := dao.Changelogs.Ctx(ctx)
+	if startTime != "" {
+		m = m.WhereGTE("DATE("+dao.Changelogs.Table()+"."+dao.Changelogs.Columns().UpdateTime+")", startTime)
+	}
+	if endTime != "" {
+		m = m.WhereLTE("DATE("+dao.Changelogs.Table()+"."+dao.Changelogs.Columns().UpdateTime+")", endTime)
+	}
+
+	// 按日分组统计：SELECT DATE(update_time) AS date, COUNT(*) AS count GROUP BY DATE(update_time)
+	rows, err := m.Fields("DATE(" + dao.Changelogs.Columns().UpdateTime + ") AS date, COUNT(*) AS count").
+		Group("DATE(" + dao.Changelogs.Columns().UpdateTime + ")").
+		Order("date ASC").
+		All()
+	if err != nil {
+		return nil, err
+	}
+
+	stats := make([]model.DayCount, 0, len(rows))
+	for _, row := range rows {
+		stats = append(stats, model.DayCount{
+			Date:  row["date"].String(),
+			Count: row["count"].Int(),
+		})
+	}
+	return stats, nil
+}

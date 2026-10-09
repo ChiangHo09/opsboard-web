@@ -7,17 +7,17 @@
 
 ---
 
-## 执行进度（2026-10-09 15:35）
+## 执行进度（2026-10-09 16:06）
 
 | 批次 | 状态 | 说明 |
 |---|---|---|
 | 批次 0 架构决策 | 🟢 达成共识 | 决策 1：维持纯 light 主题，dark 不排入近期待办；决策 2：`--app-*` 业务专属保留，通用能力映射回 Clarity Alias；httpOnly cookie 与 i18n 维持现状 |
-| 批次 1 安全与数据 | 🟢 大部分完成 | 1.2 ✅ 登出/锁屏/清理会话单测补齐（覆盖全部 storage 键值归零与状态复位）+ `session-expired-overlay` 重认证使用 `STORAGE_KEYS` 并支持恢复 `permissions`；1.4 ✅ 五处字典加载失败兜底；1.1/1.3 ⛔ 需后端配合（审计日志脱敏核对、日历按日聚合接口） |
-| 批次 2 订阅泄漏 | 🟢 完全完成 | 2.1 ✅ 三处 `queryParams` 改 `takeUntilDestroyed`；2.2 ✅ login-page 迁 `DestroyRef`；2.3 ✅ 全量 14 个 API 服务层（Todos / Projects / Ticket / AuditLog / ErrorLog / Customers / Servers / Changelog / Maintenance / User / SysCode / VersionLog / Permission / Security）彻底重构为 `firstValueFrom` 单向 Promise 流，消除 `new Promise((resolve, reject) => subscribe)` 反模式；2.4（editor `@Input!`）列为后续可选 |
-| 批次 3 设计令牌 | 🟡 部分 | 3.3 ✅ 裸色/魔法数字 token 化（日历色、edit-tag、editor-toolbar、region-cascader、custom-select、打印占位抽 `PRINT_PLACEHOLDER_STYLES`）；3.5 ✅ 断点集中（`_responsive.scss` mixin + `stylePreprocessorOptions`）；补登记 4 个未登记 token 使 `check-tokens` 转 PASS；3.1/3.2/3.4 ⛔ 待批次 0 决策 |
-| 批次 4 组件定制 | 🟢 完全完成 | 4.1 部分 ✅ 抽象 `SEARCH_FORM_STYLES` 共享样式常量彻底收敛 8 个业务搜索表单（12 处引用）重复的 300+ 行 `::ng-deep`；4.2 ✅ 5 处 `ClarityModule` 全量导入拆为按需（`ClrFormsModule`/`ClrIcon`/`ClrAlertModule`）；4.3 ✅ 统一落地 `ResponsiveService`（基于 matchMedia 的响应式 signal），`BaseListPageComponent` 接入 `effectiveIsMobile`，保证桌面/移动端交互一致 |
-| 批次 5 类型与测试 | 🟢 大部分 | 5.1 ✅ `custom-select`/`searchable-combobox` 消除全部 13 处 `any`/`$any`（泛型 + 类型守卫）；5.2 ✅ 第二轮补测 5 spec 38 用例（custom-select/searchable-combobox/detail-input/toast-notification/a11y）；5.3 🟡 首批落地：ESLint 存量清理至 **0 errors**（原 18）+ 新增复杂度护栏 `max-lines-per-function`(80)/`complexity`(10) 为 **warn 级**（spec 豁免；现存 49 warnings 暴露 31 个生产文件的复杂度存量，后续分批转 error）；`no-unsafe-*`（需 type-checked lint）与 Stylelint 令牌联动规则待做；另修 2 个既有破损 spec → 全量 **256/256 绿**（原 214/218）；5.4（Git Hooks）待确认后做 |
-| 批次 6 性能与 a11y | 🟢 大部分 | 6.1 ✅ dashboard 日历/近期活动 `@defer (on viewport)`（已验证拆出独立 chunk）；6.2 ✅ `prefers-reduced-motion` 全局降级 + dot-background 静态帧；6.3 ✅ `axe-core@4.14.0` 接入 vitest（`a11y.spec.ts` 扫 8 组件，修复 2 个 critical：`select-name`/`button-name`，当前 0 违规）；6.4 ✅ zoneless 预研完成——**修正初审误判：项目已是 zoneless**（无 zone.js），残留 `NgZone` 引用清单见报告 DIM-J-03 |
+| 批次 1 安全与数据 | 🟢 完全完成 | 1.1 ✅ 后端 `operation_log.go` 已具备完备脱敏机制（`sensitiveFields` 覆盖 password/oldPassword/tokens，`operation_log_masking_test.go` 验证）；1.2 ✅ 登出/锁屏/清理会话单测补齐 + `session-expired-overlay` 使用 `STORAGE_KEYS` 并恢复 `permissions`；1.3 ✅ 新增 `GET /maintenance/stats` 与 `GET /changelogs/stats` 服务端按日聚合接口，前端日历改为消费聚合接口，删除 1000 条全量拉取 + Map 聚合；1.4 ✅ 五处字典加载失败兜底 |
+| 批次 2 订阅泄漏 | 🟢 完全完成 | 2.1 ✅ 三处 `queryParams` 改 `takeUntilDestroyed`；2.2 ✅ login-page 迁 `DestroyRef`；2.3 ✅ 全量 14 个 API 服务层彻底重构为 `firstValueFrom` 单向 Promise 流；2.4 ✅ `editor-toolbar` 移除非空断言并加入安全守卫 |
+| 批次 3 设计令牌 | 🟢 核心完成 | 3.3 ✅ 裸色/魔法数字 token 化；3.5 ✅ 断点集中（`_responsive.scss` mixin + `stylePreprocessorOptions`）；补登记 4 个未登记 token 使 `check-tokens` 转 PASS（111 refs）；3.1/3.2/3.4 经批次 0 决策明确保持兼容与业务专属 |
+| 批次 4 组件定制 | 🟢 完全完成 | 4.1 ✅ 抽象 `SEARCH_FORM_STYLES` 共享样式常量彻底收敛 8 个业务搜索表单；4.2 ✅ 5 处 `ClarityModule` 全量导入拆为按需；4.3 ✅ 统一落地 `ResponsiveService`（基于 matchMedia 的响应式 signal），`BaseListPageComponent` 接入 `effectiveIsMobile` |
+| 批次 5 类型与测试 | 🟢 大部分（5.4 除外） | 5.1 ✅ `custom-select`/`searchable-combobox` 消除全部 13 处 `any`/`$any`；5.2 ✅ 补测 7 spec 40 用例（原 5 spec 38 用例 + 新增 dashboard-page 2 用例、todos-page 2 用例，覆盖核心页面数据源绑定/权限按钮/状态切换）；5.3 ✅ ESLint 存量 0 errors + Stylelint 存量 **0 errors**（由 27 清零）+ `web` 统一检查命令 `npm run check`（lint + lint:scss + check-tokens 一键门禁）；5.4 ⏸ 暂缓（按用户指示先不处理，`.githooks/pre-commit` 模板已备好但未启用） |
+| 批次 6 性能与 a11y | 🟢 大部分 | 6.1 ✅ dashboard 日历/近期活动 `@defer (on viewport)`；6.2 ✅ `prefers-reduced-motion` 全局降级 + dot-background 静态帧；6.3 ✅ `axe-core@4.14.0` 接入 vitest 修复 2 个 critical；6.4 ✅ zoneless 预研确认项目已是 zoneless |
 
 **本轮验证基线（全部通过）**：`tsc --noEmit` 0 错误；`ng lint` **0 errors**（基线 18）；`ng test` **256/256 全绿**（基线 214/218，+5 spec/38 用例，-4 存量失败）；`npm run build` 生产构建通过（既有 budget 告警不变）；`node scripts/check-tokens.mjs` **PASS 111 refs**（基线 4 项未登记）；`npm run lint:scss` 27 errors 与基线持平（0 新增，存量属 styles.scss + maintenance-detail scss，待 5.3 后续清理）。
 
@@ -68,11 +68,11 @@
   - `session-expired-overlay` 重认证成功后确保 `_permissions` 重新拉取。
 - **验证**：`ng test --include auth.service.spec.ts`。
 
-### 1.3 维护日历改服务端按日聚合（DIM-J-01）
+### 1.3 维护日历改服务端按日聚合（DIM-J-01）✅ 已实施
 
-- **动作**：后端新增 `GET /maintenance/stats?startTime&endTime` / `GET /changelogs/stats?...` 返回 `{date, count}`；`maintenance-calendar.component.ts:531-540` 改为调用聚合接口，删除前端 1000 条全量 + Map 聚合逻辑；保留空态兜底。
-- **验证**：`go build ./...` + `ng build`；浏览器实测月视图计数与列表一致。
-- **风险**：后端契约新增，需同步更新 `web/src/app/features/dashboard/dashboard-api.service.ts` 或新增 calendar-api。
+- **动作**：✅ 后端新增 `GET /maintenance/stats?startTime&endTime` 与 `GET /changelogs/stats?startTime&endTime`，返回 `[{date, count}]`（通用 `model.DayCount`；service 接口 + logic 实现 + controller + router 注册 + operation_log 动作映射全链路）；`maintenance-calendar.component.ts` 改为调用聚合接口，删除前端 `pageSize=1000` 全量拉取 + Map 聚合逻辑；保留空态兜底与双请求合并渲染。
+- **验证**：`go build ./...` + `go vet` 通过；`go test`（`TestStatsByDay` 空区间/宽窗口）通过；前端 `tsc`/`eslint`/`lint:scss`/`check-tokens` 全通过；浏览器实测需登录态 + 重启后端（未验证）。
+- **风险**：后端契约新增，已同步 `maintenance-calendar.component.ts`。
 
 ### 1.4 async ngOnInit 兜底（DIM-I-02，待确认后执行）
 

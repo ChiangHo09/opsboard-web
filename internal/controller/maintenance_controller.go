@@ -59,6 +59,22 @@ func GetMaintenanceTaskByID(r *ghttp.Request) {
 	response.Success(r, task)
 }
 
+// GetMaintenanceStats 处理按日聚合统计维护任务数量的请求（供仪表盘日历使用）。
+func GetMaintenanceStats(r *ghttp.Request) {
+	var req *v1.GetMaintenanceStatsReq
+	if err := r.Parse(&req); err != nil {
+		r.SetError(codes.WithDetail(codes.InvalidParams, err.Error()))
+		return
+	}
+
+	stats, err := service.Maintenance().GetMaintenanceStatsByDay(r.Context(), req.StartTime, req.EndTime)
+	if err != nil {
+		r.SetError(err)
+		return
+	}
+	response.Success(r, &v1.GetMaintenanceStatsRes{Data: stats})
+}
+
 // CreateMaintenanceTask 创建维护任务
 func CreateMaintenanceTask(r *ghttp.Request) {
 	var req *v1.CreateMaintenanceTaskReq

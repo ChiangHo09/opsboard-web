@@ -6,6 +6,7 @@
 package v1
 
 import (
+	"opsboard-backend/internal/model"
 	"opsboard-backend/internal/model/entity"
 
 	"github.com/gogf/gf/v2/frame/g"
@@ -93,3 +94,15 @@ type UncompleteMaintenanceTaskReq struct {
 }
 
 type UncompleteMaintenanceTaskRes struct{}
+
+// GetMaintenanceStatsReq 维护任务按日聚合统计请求。
+type GetMaintenanceStatsReq struct {
+	g.Meta    `path:"/maintenance/stats" method:"get" tags:"Maintenance" summary:"维护任务按日聚合统计"`
+	StartTime string `json:"startTime"`
+	EndTime   string `json:"endTime"`
+}
+
+// GetMaintenanceStatsRes 维护任务按日聚合统计响应（date: yyyy-MM-dd, count）。
+type GetMaintenanceStatsRes struct {
+	Data []model.DayCount `json:"data"`
+}

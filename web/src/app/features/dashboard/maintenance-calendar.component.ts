@@ -20,14 +20,13 @@ import { ApiResponse } from '../../shared/models/api';
 import { SKIP_TOKEN_REFRESH } from '../../core/http/api-error';
 import { MAIN_NAV_ITEMS } from '../../core/layout/app-shell.component';
 
-interface MaintenanceRecord {
-  createdAt?: string;
-  created_at?: string;
+interface DayCount {
+  date: string;
+  count: number;
 }
 
-interface ChangelogRecord {
-  updateTime?: string;
-  update_time?: string;
+interface StatsResponseData {
+  data?: DayCount[];
 }
 
 interface CalendarDay {
@@ -530,42 +529,35 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
       }
     };
 
-    const taskObs = this.http
-      .get<ApiResponse<{ data: MaintenanceRecord[]; total: number }>>(
-        `${this.baseUrl}/maintenance/list`,
-        { params: { page: '1', pageSize: '1000', startTime, endTime }, context: ctx }
-      );
-    const logObs = this.http
-      .get<ApiResponse<{ data: ChangelogRecord[]; total: number }>>(
-        `${this.baseUrl}/changelogs/list`,
-        { params: { page: '1', pageSize: '1000', startTime, endTime }, context: ctx }
-      );
-
-    this.taskSub = taskObs.subscribe({
-      next: (res) => {
-        (res.data?.data ?? []).forEach((r) => {
-          const t = r.createdAt ?? r.created_at ?? '';
-          if (t) {
-            const key = t.substring(0, 10);
-            this.taskMap.set(key, (this.taskMap.get(key) ?? 0) + 1);
+    const fillMap = (map: Map<string, number>): ((res: ApiResponse<StatsResponseData>) => void) => {
+      return (res) => {
+        (res.data?.data ?? []).forEach((item) => {
+          if (item.date) {
+            map.set(item.date, item.count);
           }
         });
         onDone();
-      },
+      };
+    };
+
+    const taskObs = this.http
+      .get<ApiResponse<StatsResponseData>>(
+        `${this.baseUrl}/maintenance/stats`,
+        { params: { startTime, endTime }, context: ctx }
+      );
+    const logObs = this.http
+      .get<ApiResponse<StatsResponseData>>(
+        `${this.baseUrl}/changelogs/stats`,
+        { params: { startTime, endTime }, context: ctx }
+      );
+
+    this.taskSub = taskObs.subscribe({
+      next: fillMap(this.taskMap),
       error: () => onDone()
     });
 
     this.logSub = logObs.subscribe({
-      next: (res) => {
-        (res.data?.data ?? []).forEach((r) => {
-          const t = r.updateTime ?? r.update_time ?? '';
-          if (t) {
-            const key = t.substring(0, 10);
-            this.logMap.set(key, (this.logMap.get(key) ?? 0) + 1);
-          }
-        });
-        onDone();
-      },
+      next: fillMap(this.logMap),
       error: () => onDone()
     });
 

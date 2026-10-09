@@ -277,6 +277,7 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			changelogs.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresAnyPermission("changelog:view", "menu:dashboard"))
 				g.GET("/list", controller.GetChangelogList)
+				g.GET("/stats", controller.GetChangelogStats)
 			})
 			changelogs.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresAnyPermission("changelog:view_detail", "changelog:view", "menu:dashboard"))
@@ -316,6 +317,7 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			maintenance.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresAnyPermission("maintenance:view", "menu:dashboard"))
 				g.GET("/list", controller.GetMaintenanceTaskList)
+				g.GET("/stats", controller.GetMaintenanceStats)
 			})
 			maintenance.Group("/", func(g *ghttp.RouterGroup) {
 				g.Middleware(middleware.RequiresAnyPermission("maintenance:view_detail", "maintenance:view", "menu:dashboard"))
