@@ -14,10 +14,17 @@
 
 ### I-1 编码风格（Angular Style Guide）
 
-- [ ] **命名**：类名 `PascalCase`，文件 `kebab-case`，选择器带**项目前缀**（如 `app-`、`clr-` 除外），组件 `.component.ts`、服务 `.service.ts、指令 `.directive.ts`、管道 `.pipe.ts`。
+- [ ] **命名规范**：
+  - 类名 `PascalCase`，文件 `kebab-case`，选择器带**项目前缀**（如 `app-`、`clr-` 除外）。
+  - 传统角色后缀包括组件 `.component.ts`、服务 `.service.ts`、指令 `.directive.ts`、管道 `.pipe.ts`。
+  - Angular v20+ 提倡 "Intent over Role"（意图优先）命名风格（可去除 `.component.ts` / `Component` 等后缀，按意图命名如 `profile.ts`、`auth-store.ts`）。
+  - **铁律**：必须优先遵循项目既有命名约定，不得在已有标准后缀的项目中强行去后缀，同一模块内禁止混用。
 - [ ] **文件结构**：按 feature module 组织，`core/`（单例服务）、`shared/`（复用）、`features/`（业务）边界清晰。
-- [ ] **模块组织**：Angular ≥ 21 优先 **Standalone Components**，按需 `imports`；`NgModule` 仅用于聚合场景。
-- [ ] **组件规范**：一个文件一个组件；`public` / `private` 可见性明确；`OnInit` / `OnDestroy` 等生命周期实现对应接口。
+- [ ] **纯 Standalone 架构**：Angular ≥ 21 必须采用纯 **Standalone Components** 架构（默认 `standalone: true`，按需 `imports`；禁止不必要的 `NgModule` 包装），仅在兼容遗留老旧库时隔离保留 `NgModule`。
+- [ ] **组件规范与现代 Signal APIs**：
+  - 一个文件一个组件；`public` / `private` 可见性明确。
+  - 全面推荐使用 Signal-based `input()` / `input.required()`、`output()` 以及双向 `model()`，作为传统装饰器 `@Input()` / `@Output()` 的现代化升级路径。
+  - `OnInit` / `OnDestroy` 等生命周期实现对应接口，或采用现代 `DestroyRef` / `takeUntilDestroyed` 处理清理。
 - [ ] **DI 规范（Angular ≥ 14 推荐写法）**：优先 `inject()` 函数式注入，服务用 `providedIn: 'root'` / `providedIn: 'any'`；审慎使用 `useFactory` / `useValue`，按需用 `EnvironmentInjector` 与路由级 providers；避免在构造函数里堆积参数注入。
 - [ ] **`tsconfig` 严格模式**：`strict: true`、`noImplicitAny`、`strictNullChecks`、`noImplicitReturns`。
 
@@ -62,7 +69,7 @@ const data: any = response;
 - [ ] **方法长度**：单个方法建议 ≤ 50 行，超出即拆分。
 - [ ] **嵌套深度**：≤ 3 层，善用**卫语句（early return）**降嵌套。
 - [ ] **单一职责（SRP）**：组件只管视图，逻辑下沉 Service / Store；一个类只承担一类职责。
-- [ ] **Smart / Dumb 拆分**：容器组件管数据与副作用，展示组件纯 `@Input` / `@Output`。
+- [ ] **Smart / Dumb 拆分**：容器组件管数据与副作用，展示组件纯输入输出（优先 Signal-based `input()` / `output()`，或传统 `@Input()` / `@Output()`）。
 
 **正例**
 
@@ -104,14 +111,24 @@ if (user) {
 
 ### O-1 单向数据流
 
-- [ ] `@Input` 向下传数据，`@Output`（`EventEmitter`）向上通信；🚫 禁止跨组件直接修改对方状态。
-- [ ] 不可变更新：状态变更产生新引用，避免直接 mutate。
+- [ ] 数据流向清晰：`input()` / `@Input` 向下传递数据，`output()` / `@Output` 向上通知事件，双向通信推荐 `model()`；🚫 禁止跨组件直接修改对方内部状态。
+- [ ] 不可变更新：状态变更产生新引用，避免直接 mutate 原对象。
 
-### O-2 状态管理选型
+### O-2 状态管理选型与 Signals 规范
 
-- [ ] 选型合理匹配规模：局部 UI 状态用组件变量 / Signals；跨组件共享用 Service + `BehaviorSubject` / Signals；全局复杂状态用 **NgRx / NGXS**。🚫 避免过度工程化（小项目强上 NgRx）。
+- [ ] **合理匹配规模**：局部 UI 状态用组件 Signals / 变量；跨组件共享用 Signal Store / Service + Signals / `BehaviorSubject`；全局复杂状态用 **NgRx / NGXS**。🚫 避免过度工程化（小项目强上 NgRx）。
+- [ ] **Angular Signals 体系深入规范**：
+  - **派生状态**：必须使用 `computed()`，保持纯函数计算、无外部副作用、自动记忆化。
+  - **依赖重置的可写状态**：当可写状态依赖源 Signal 变更而需要动态重置（如切换用户时重置选中项）时，使用 `linkedSignal()`。
+  - **异步数据获取**：优先使用 `resource()` / `httpResource()`（配合 `provideHttpClient`），将异步加载态与数据流原生纳入 Signal 响应式上下文，替代在组件生命周期中手写 `subscribe` 赋值与手动管理加载状态。
+  - **`effect()` 使用边界与反模式**：
+    - 🚫 **严禁在 `effect()` 中直接 `set()` / `update()` 其他 Signal**：会导致隐式级联依赖与可能的无限循环渲染；派生值应通过 `computed()` 计算。
+    - `effect()` 仅限用于打日志、分析上报、外部非响应式 DOM 交互，或配合 `afterRenderEffect` 处理渲染后副作用。
+    - 避免滥用 `untracked()` 掩盖错误的响应式依赖关系。
+- [ ] **表单体系选型**：
+  - 在 Angular 21/22+ 新项目中，优先推荐 **Signal Forms**，享受细粒度响应式与原生校验体验。
+  - 复杂现有项目或遗留模块遵循 **Reactive Forms**，保持表单校验与控件状态的集中管理。
 - [ ] **NgRx 规范**：Reducer 为**纯函数**；Effect 处理**副作用**；Selector 派生**记忆化**数据；Action 语义清晰。
-- [ ] **Signals**：派生用 `computed`，副作用用 `effect`（v19+ 也可用 `effect` 的 `injector` 作用域）；动态派生用 `linkedSignal`；服务端 / 异步数据用 `resource` / `rxResource`（v19+）；`signal.set/.update/.mutate` 语义清晰，避免直接 `mutate` 嵌套对象破坏可预测性；避免与 RxJS 混用造成心智负担。
 
 ### O-3 副作用隔离
 
@@ -121,17 +138,24 @@ if (user) {
 **正例**
 
 ```ts
-// ✅ 单向数据流 + 不可变更新
+// ✅ 单向数据流 + 响应式 Signal 派生与更新
+readonly items = signal<Item[]>([]);
+readonly itemCount = computed(() => this.items().length);
+
 add(item: Item): void {
-  this.items.update(list => [...list, item]); // Signal
+  this.items.update(list => [...list, item]);
 }
 ```
 
 **反例**
 
 ```ts
-// 🔴 直接 mutate + 跨组件改状态
-this.items.push(item);          // 违反不可变
+// 🔴 反模式：在 effect 中修改 Signal + 直接 mutate 破坏单向流
+this.items.push(item); // 违反不可变
+effect(() => {
+  const list = this.items();
+  this.totalCount.set(list.length); // 严禁在 effect 中 set/update 其他 Signal，应使用 computed()
+});
 otherComponent.data = newValue; // 违反单向流
 ```
 
@@ -159,7 +183,7 @@ this.api.toggleStatus(row.id).subscribe({ next: () => {}, error: () => {} });
 - [ ] **Stylelint**：SCSS / CSS 规范，禁用裸色值、裸像素等（可与 `01` 的令牌约束联动）。
 - [ ] **Git Hooks**：`husky` + `lint-staged` + `commitlint`，提交前校验。
 - [ ] **CI 集成**：lint / format / test 进入流水线，阻断不合规合入。
-- [ ] **自定义规则（加分）**：强制 `trackBy`、禁裸色值、禁 `innerHTML` 等工程规则。
+- [ ] **自定义规则（加分）**：强制 `trackBy` / `@for track`、禁裸色值、禁 `innerHTML` 等工程规则。
 
 **推荐 `package.json` scripts**
 
@@ -180,6 +204,9 @@ this.api.toggleStatus(row.id).subscribe({ next: () => {}, error: () => {} });
 | 信号 | 模式（示意） |
 |---|---|
 | `any` 滥用 | `: any\b`、`as any`、`any[]` |
+| `effect()` 中变更 Signal | `effect\([\s\S]*?\.(set|update)\(` |
+| 遗留 `NgModule` 包装 | `@NgModule\(`（Angular ≥ 21 纯 Standalone 架构中非兼容性场景） |
+| 手写 `subscribe` 替代 `resource` | `ngOnInit\(\)[\s\S]*?\.subscribe\(val => this\.`（纯读数据场景未采用 `httpResource` / `resource`） |
 | 超长 / 高复杂度 | AST：方法行数 > 50、圈复杂度 > 10 |
 | 死代码 | 未用 import / 未用变量（`noUnusedLocals`） |
 | 循环依赖 | `madge --circular`、`import/no-cycle` |
@@ -189,9 +216,16 @@ this.api.toggleStatus(row.id).subscribe({ next: () => {}, error: () => {} });
 
 ## 参考资料
 
-- **质量**：[Angular Style Guide](https://angular.dev/style-guide)、TypeScript `strict`
-- **状态**：NgRx、NGXS、Akita、Signals 官方文档
-- **工具**：ESLint、Prettier、Stylelint、Husky、lint-staged、commitlint
-- **架构**：Smart / Dumb Components、Clean Architecture for Angular
+- **Angular 官方指南**：
+  - [Angular Style Guide](https://angular.dev/style-guide)
+  - [Components Guide](https://angular.dev/guide/components)
+  - [Signals Guide](https://angular.dev/guide/signals)
+  - [Signal Inputs](https://angular.dev/guide/signals/inputs)
+  - [Signal Forms](https://angular.dev/guide/forms/signals)
+  - [HTTP Client & Resources](https://angular.dev/guide/http)
+- **质量**：TypeScript `strict` 模式
+- **状态**：Angular Signals、NgRx、NGXS、Akita
+- **工具**：ESLint（`@angular-eslint`）、Prettier、Stylelint、Husky、lint-staged、commitlint
+- **架构**：Standalone Components、Smart / Dumb Components、Clean Architecture for Angular
 
 官方文档与本文件冲突时**以官方为准**。
