@@ -8,36 +8,41 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="toolbar" *ngIf="editor">
-      <div class="toolbar-group font-size-group">
-        <button class="tool-btn" type="button" title="缩小字号" (click)="adjustFontSize(-2)">
-          <span>-</span>
-        </button>
-        <select class="font-size-select" [value]="currentFontSize()" (change)="onFontSizeChange($event)">
-          <option *ngFor="let s of FONT_SIZES" [value]="s.value">{{s.label}} ({{s.value}})</option>
-          <option *ngIf="!isPredefinedSize(currentFontSize())" [value]="currentFontSize()" hidden>自定义 ({{currentFontSize()}})</option>
-        </select>
-        <button class="tool-btn" type="button" title="增大字号" (click)="adjustFontSize(2)">
-          <span>+</span>
-        </button>
-      </div>
+    @if (editor) {
+      <div class="toolbar">
+        <div class="toolbar-group font-size-group">
+          <button class="tool-btn" type="button" title="缩小字号" (click)="adjustFontSize(-2)">
+            <span>-</span>
+          </button>
+          <select class="font-size-select" [value]="currentFontSize()" (change)="onFontSizeChange($event)">
+            @for (s of FONT_SIZES; track s.value) {
+              <option [value]="s.value">{{s.label}} ({{s.value}})</option>
+            }
+            @if (!isPredefinedSize(currentFontSize())) {
+              <option [value]="currentFontSize()" hidden>自定义 ({{currentFontSize()}})</option>
+            }
+          </select>
+          <button class="tool-btn" type="button" title="增大字号" (click)="adjustFontSize(2)">
+            <span>+</span>
+          </button>
+        </div>
 
-      <div class="divider"></div>
+        <div class="divider"></div>
 
-      <div class="toolbar-group">
-        <button class="tool-btn" type="button" [class.active]="editor.isActive('bold')" (click)="editor.chain().focus().toggleBold().run()" title="加粗"><b>B</b></button>
-        <button class="tool-btn" type="button" [class.active]="editor.isActive('italic')" (click)="editor.chain().focus().toggleItalic().run()" title="斜体"><i>I</i></button>
-        <button class="tool-btn" type="button" [class.active]="editor.isActive('strike')" (click)="editor.chain().focus().toggleStrike().run()" title="删除线"><s>S</s></button>
-        <button class="tool-btn" type="button" [class.active]="editor.isActive('codeBlock')" (click)="editor.chain().focus().toggleCodeBlock().run()" title="代码块">&lt;/&gt;</button>
-      </div>
+        <div class="toolbar-group">
+          <button class="tool-btn" type="button" [class.active]="editor.isActive('bold')" (click)="editor.chain().focus().toggleBold().run()" title="加粗"><b>B</b></button>
+          <button class="tool-btn" type="button" [class.active]="editor.isActive('italic')" (click)="editor.chain().focus().toggleItalic().run()" title="斜体"><i>I</i></button>
+          <button class="tool-btn" type="button" [class.active]="editor.isActive('strike')" (click)="editor.chain().focus().toggleStrike().run()" title="删除线"><s>S</s></button>
+          <button class="tool-btn" type="button" [class.active]="editor.isActive('codeBlock')" (click)="editor.chain().focus().toggleCodeBlock().run()" title="代码块">&lt;/&gt;</button>
+        </div>
 
-      <div class="divider"></div>
+        <div class="divider"></div>
 
-      <div class="toolbar-group">
-        <button class="tool-btn" type="button" [class.active]="editor.isActive('bulletList')" (click)="editor.chain().focus().toggleBulletList().run()" title="无序列表">•</button>
-        <button class="tool-btn" type="button" [class.active]="editor.isActive('orderedList')" (click)="editor.chain().focus().toggleOrderedList().run()" title="有序列表">1.</button>
-        <button class="tool-btn" type="button" [class.active]="editor.isActive('blockquote')" (click)="editor.chain().focus().toggleBlockquote().run()" title="引用">”</button>
-      </div>
+        <div class="toolbar-group">
+          <button class="tool-btn" type="button" [class.active]="editor.isActive('bulletList')" (click)="editor.chain().focus().toggleBulletList().run()" title="无序列表">•</button>
+          <button class="tool-btn" type="button" [class.active]="editor.isActive('orderedList')" (click)="editor.chain().focus().toggleOrderedList().run()" title="有序列表">1.</button>
+          <button class="tool-btn" type="button" [class.active]="editor.isActive('blockquote')" (click)="editor.chain().focus().toggleBlockquote().run()" title="引用">”</button>
+        </div>
 
       <div class="divider"></div>
 
@@ -46,6 +51,7 @@ import { CommonModule } from '@angular/common';
         <button class="tool-btn" type="button" [disabled]="!editor.can().redo()" (click)="editor.chain().focus().redo().run()" title="重做">↻</button>
       </div>
     </div>
+  }
   `,
   styles: [`
     .toolbar {

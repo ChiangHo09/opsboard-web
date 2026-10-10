@@ -19,12 +19,12 @@ import {
 } from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import {
+  ClarityIcons,
   loadCoreIconSet,
   loadEssentialIconSet,
   loadTechnologyIconSet,
-  loadSocialIconSet,
   loadChartIconSet,
-  loadMediaIconSet
+  tasksIcon
 } from '@clr/angular/icon';
 import { ClrCommonStringsService } from '@clr/angular';
 
@@ -38,12 +38,13 @@ import { authInterceptor } from './core/http/auth.interceptor';
 import { errorInterceptor } from './core/http/error.interceptor';
 import { firstValueFrom } from 'rxjs';
 
+// [Perf Optimization]: 仅按需加载核心系统图标集，避免同步加载未使用的 SocialIconSet 与 MediaIconSet 导致首屏 bundle 冗余
 loadCoreIconSet();
 loadEssentialIconSet();
 loadTechnologyIconSet();
-loadSocialIconSet();
 loadChartIconSet();
-loadMediaIconSet();
+// tasks 属于 SocialIconSet，导航栏与运维日历使用，单独注册避免加载整个集合
+ClarityIcons.addIcons(tasksIcon);
 
 export const appConfig: ApplicationConfig = {
   providers: [

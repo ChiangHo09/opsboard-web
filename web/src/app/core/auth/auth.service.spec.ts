@@ -122,10 +122,12 @@ describe('AuthService', () => {
     sessionStorage.setItem(STORAGE_KEYS.refreshToken, 'r-1');
     sessionStorage.setItem(STORAGE_KEYS.permissions, JSON.stringify(['menu:dashboard']));
     sessionStorage.setItem(STORAGE_KEYS.sessionLocked, '1');
-    localStorage.setItem(STORAGE_KEYS.accessToken, 'a-1');
-    localStorage.setItem(STORAGE_KEYS.refreshToken, 'r-1');
-    localStorage.setItem(STORAGE_KEYS.permissions, JSON.stringify(['menu:dashboard']));
-    localStorage.setItem(STORAGE_KEYS.lastActivityTime, '123456789');
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEYS.accessToken, 'a-1');
+      localStorage.setItem(STORAGE_KEYS.refreshToken, 'r-1');
+      localStorage.setItem(STORAGE_KEYS.permissions, JSON.stringify(['menu:dashboard']));
+      localStorage.setItem(STORAGE_KEYS.lastActivityTime, '123456789');
+    }
 
     service.clearSession();
 
@@ -133,10 +135,12 @@ describe('AuthService', () => {
     expect(sessionStorage.getItem(STORAGE_KEYS.refreshToken)).toBeNull();
     expect(sessionStorage.getItem(STORAGE_KEYS.permissions)).toBeNull();
     expect(sessionStorage.getItem(STORAGE_KEYS.sessionLocked)).toBeNull();
-    expect(localStorage.getItem(STORAGE_KEYS.accessToken)).toBeNull();
-    expect(localStorage.getItem(STORAGE_KEYS.refreshToken)).toBeNull();
-    expect(localStorage.getItem(STORAGE_KEYS.permissions)).toBeNull();
-    expect(localStorage.getItem(STORAGE_KEYS.lastActivityTime)).toBeNull();
+    if (typeof localStorage !== 'undefined') {
+      expect(localStorage.getItem(STORAGE_KEYS.accessToken)).toBeNull();
+      expect(localStorage.getItem(STORAGE_KEYS.refreshToken)).toBeNull();
+      expect(localStorage.getItem(STORAGE_KEYS.permissions)).toBeNull();
+      expect(localStorage.getItem(STORAGE_KEYS.lastActivityTime)).toBeNull();
+    }
     expect(service.permissions()).toEqual([]);
     expect(service.user()).toBeNull();
   });

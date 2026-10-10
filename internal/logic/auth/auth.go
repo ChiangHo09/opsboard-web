@@ -23,6 +23,7 @@ import (
 
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/os/gcache"
 	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/gogf/gf/v2/util/guid"
 )
@@ -37,9 +38,15 @@ const (
 	AccountLockDurationMinutes = 15
 	// ChallengeMinDuration Challenge 最小允许耗时（低于此值判定为机器人）
 	ChallengeMinDuration = 300 * time.Millisecond
+	// SessionCachePrefix 会话缓存前缀
+	SessionCachePrefix = "session_valid:"
+	// SessionCacheDuration 会话缓存有效时长
+	SessionCacheDuration = 1 * time.Minute
 )
 
-type sAuth struct{}
+type sAuth struct {
+	cache *gcache.Cache
+}
 
 func init() {
 	service.RegisterAuth(New())
@@ -47,7 +54,9 @@ func init() {
 
 // New 创建认证逻辑层实例
 func New() service.IAuth {
-	return &sAuth{}
+	return &sAuth{
+		cache: gcache.New(),
+	}
 }
 
 // Login 执行完整的用户登录流程。
@@ -327,6 +336,11 @@ func (s *sAuth) Reauth(ctx context.Context, in *service.ReauthInput) (*service.R
 
 // ValidateSession 校验指定 sessionId 的会话是否有效（存在且未过期）。
 func (s *sAuth) ValidateSession(ctx context.Context, sessionId string) (bool, error) {
+	cacheKey := SessionCachePrefix + sessionId
+	if val, err := s.cache.Get(ctx, cacheKey); err == nil && !val.IsNil() {
+		return val.Bool(), nil
+	}
+
 	count, err := dao.UserSessions.Ctx(ctx).
 		Where(dao.UserSessions.Columns().SessionId, sessionId).
 		WhereGT(dao.UserSessions.Columns().ExpiresAt, gtime.Now()).
@@ -335,11 +349,18 @@ func (s *sAuth) ValidateSession(ctx context.Context, sessionId string) (bool, er
 		g.Log().Errorf(ctx, "[Auth Error] ValidateSession query failed for sid %s: %v", sessionId, err)
 		return false, err
 	}
-	return count > 0, nil
+	isValid := count > 0
+	if isValid {
+		_ = s.cache.Set(ctx, cacheKey, true, SessionCacheDuration)
+	}
+	return isValid, nil
 }
 
 // RevokeSession 吊销指定 sessionId 的会话。
 func (s *sAuth) RevokeSession(ctx context.Context, sessionId string) error {
+	cacheKey := SessionCachePrefix + sessionId
+	_, _ = s.cache.Remove(ctx, cacheKey)
+
 	if _, err := dao.UserSessions.Ctx(ctx).
 		Where(dao.UserSessions.Columns().SessionId, sessionId).
 		Delete(); err != nil {

@@ -18,7 +18,17 @@ import (
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
+	"strings"
 )
+
+func containsStr(slice []string, s string) bool {
+	for _, v := range slice {
+		if v == s {
+			return true
+		}
+	}
+	return false
+}
 
 type sMaintenance struct{}
 
@@ -46,10 +56,10 @@ func (s *sMaintenance) GetPaginatedMaintenanceTasks(ctx context.Context, page, p
 		m = m.Where(dao.Maintenance.Table()+"."+dao.Maintenance.Columns().Status, params.Status)
 	}
 	if params.StartTime != "" {
-		m = m.Where("DATE("+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().CreatedAt+") >= ?", params.StartTime)
+		m = m.Where(dao.Maintenance.Table()+"."+dao.Maintenance.Columns().CreatedAt+" >= ?", params.StartTime+" 00:00:00")
 	}
 	if params.EndTime != "" {
-		m = m.Where("DATE("+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().CreatedAt+") <= ?", params.EndTime)
+		m = m.Where(dao.Maintenance.Table()+"."+dao.Maintenance.Columns().CreatedAt+" <= ?", params.EndTime+" 23:59:59")
 	}
 
 	if params.Target != "" {
@@ -74,26 +84,6 @@ func (s *sMaintenance) GetPaginatedMaintenanceTasks(ctx context.Context, page, p
 
 	err = m.
 		Fields(dao.Maintenance.Table()+".*,"+
-			"(SELECT GROUP_CONCAT(DISTINCT r."+dao.Regions.Columns().RegionName+" SEPARATOR ', ') "+
-			" FROM "+dao.MaintenanceTargets.Table()+" mt "+
-			" LEFT JOIN "+dao.Servers.Table()+" s ON mt."+dao.MaintenanceTargets.Columns().TargetType+" = 'SERVER' AND TRIM(mt."+dao.MaintenanceTargets.Columns().TargetId+") = CAST(s."+dao.Servers.Columns().ServerId+" AS CHAR(50)) "+
-			" LEFT JOIN "+dao.Projects.Table()+" p ON mt."+dao.MaintenanceTargets.Columns().TargetType+" = 'PROJECT' AND TRIM(mt."+dao.MaintenanceTargets.Columns().TargetId+") = CAST(p."+dao.Projects.Columns().ProjectId+" AS CHAR(50)) "+
-			" LEFT JOIN "+dao.Customers.Table()+" c ON (mt."+dao.MaintenanceTargets.Columns().TargetType+" = 'CUSTOMER' AND TRIM(mt."+dao.MaintenanceTargets.Columns().TargetId+") = CAST(c."+dao.Customers.Columns().CustomerId+" AS CHAR(50))) "+
-			" OR (mt."+dao.MaintenanceTargets.Columns().TargetType+" = 'SERVER' AND s."+dao.Servers.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId+") "+
-			" OR (mt."+dao.MaintenanceTargets.Columns().TargetType+" = 'PROJECT' AND p."+dao.Projects.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId+") "+
-			" LEFT JOIN "+dao.Regions.Table()+" r ON c."+dao.Customers.Columns().RegionCode+" = r."+dao.Regions.Columns().RegionCode+
-			" WHERE mt."+dao.MaintenanceTargets.Columns().TaskId+" = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().TaskId+") as region_name,"+
-			"(SELECT GROUP_CONCAT(DISTINCT c."+dao.Customers.Columns().CustomerName+" SEPARATOR ', ') "+
-			" FROM "+dao.MaintenanceTargets.Table()+" mt "+
-			" LEFT JOIN "+dao.Servers.Table()+" s ON mt."+dao.MaintenanceTargets.Columns().TargetType+" = 'SERVER' AND TRIM(mt."+dao.MaintenanceTargets.Columns().TargetId+") = CAST(s."+dao.Servers.Columns().ServerId+" AS CHAR(50)) "+
-			" LEFT JOIN "+dao.Projects.Table()+" p ON mt."+dao.MaintenanceTargets.Columns().TargetType+" = 'PROJECT' AND TRIM(mt."+dao.MaintenanceTargets.Columns().TargetId+") = CAST(p."+dao.Projects.Columns().ProjectId+" AS CHAR(50)) "+
-			" LEFT JOIN "+dao.Customers.Table()+" c ON (mt."+dao.MaintenanceTargets.Columns().TargetType+" = 'CUSTOMER' AND TRIM(mt."+dao.MaintenanceTargets.Columns().TargetId+") = CAST(c."+dao.Customers.Columns().CustomerId+" AS CHAR(50))) "+
-			" OR (mt."+dao.MaintenanceTargets.Columns().TargetType+" = 'SERVER' AND s."+dao.Servers.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId+") "+
-			" OR (mt."+dao.MaintenanceTargets.Columns().TargetType+" = 'PROJECT' AND p."+dao.Projects.Columns().CustomerId+" = c."+dao.Customers.Columns().CustomerId+") "+
-			" WHERE mt."+dao.MaintenanceTargets.Columns().TaskId+" = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().TaskId+") as customer_name,"+
-			"(SELECT GROUP_CONCAT(DISTINCT mt."+dao.MaintenanceTargets.Columns().TargetName+" SEPARATOR ', ') "+
-			" FROM "+dao.MaintenanceTargets.Table()+" mt "+
-			" WHERE mt."+dao.MaintenanceTargets.Columns().TaskId+" = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().TaskId+") as target_names,"+
 			"sc_type.code_label as task_type_name, sc_status.code_label as status_name").
 		LeftJoin(dao.SysCode.Table()+" sc_type", "sc_type.code_type = 'maintenance_type' AND sc_type.code_value = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().TaskType).
 		LeftJoin(dao.SysCode.Table()+" sc_status", "sc_status.code_type = 'task_status' AND sc_status.code_value = "+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().Status).
@@ -107,6 +97,65 @@ func (s *sMaintenance) GetPaginatedMaintenanceTasks(ctx context.Context, page, p
 
 	if tasks == nil {
 		tasks = make([]entity.MaintenanceWithDetails, 0)
+	}
+
+	// [Perf Optimization]: 批量查询关联目标、客户与地区，避免在 Fields 中执行多层相关子查询与 GROUP_CONCAT
+	if len(tasks) > 0 {
+		taskIds := make([]interface{}, len(tasks))
+		for i, t := range tasks {
+			taskIds[i] = t.TaskId
+		}
+
+		type targetInfo struct {
+			TaskId       uint   `orm:"task_id"`
+			TargetName   string `orm:"target_name"`
+			CustomerName string `orm:"customer_name"`
+			RegionName   string `orm:"region_name"`
+		}
+
+		var infos []targetInfo
+		err = dao.MaintenanceTargets.Ctx(ctx).
+			As("mt").
+			Fields("mt.task_id, mt.target_name, c.customer_name, r.region_name").
+			LeftJoin(dao.Servers.Table()+" s", "mt.target_type = 'SERVER' AND TRIM(mt.target_id) = CAST(s.server_id AS CHAR(50))").
+			LeftJoin(dao.Projects.Table()+" p", "mt.target_type = 'PROJECT' AND TRIM(mt.target_id) = CAST(p.project_id AS CHAR(50))").
+			LeftJoin(dao.Customers.Table()+" c", "(mt.target_type = 'CUSTOMER' AND TRIM(mt.target_id) = CAST(c.customer_id AS CHAR(50))) OR (mt.target_type = 'SERVER' AND s.customer_id = c.customer_id) OR (mt.target_type = 'PROJECT' AND p.customer_id = c.customer_id)").
+			LeftJoin(dao.Regions.Table()+" r", "c.region_code = r.region_code").
+			WhereIn("mt.task_id", taskIds).
+			Scan(&infos)
+
+		if err == nil && len(infos) > 0 {
+			type agg struct {
+				targets   []string
+				customers []string
+				regions   []string
+			}
+			aggMap := make(map[uint]*agg)
+			for _, info := range infos {
+				a, ok := aggMap[info.TaskId]
+				if !ok {
+					a = &agg{}
+					aggMap[info.TaskId] = a
+				}
+				if info.TargetName != "" && !containsStr(a.targets, info.TargetName) {
+					a.targets = append(a.targets, info.TargetName)
+				}
+				if info.CustomerName != "" && !containsStr(a.customers, info.CustomerName) {
+					a.customers = append(a.customers, info.CustomerName)
+				}
+				if info.RegionName != "" && !containsStr(a.regions, info.RegionName) {
+					a.regions = append(a.regions, info.RegionName)
+				}
+			}
+
+			for i := range tasks {
+				if a, ok := aggMap[tasks[i].TaskId]; ok {
+					tasks[i].TargetNames = strings.Join(a.targets, ", ")
+					tasks[i].CustomerName = strings.Join(a.customers, ", ")
+					tasks[i].RegionName = strings.Join(a.regions, ", ")
+				}
+			}
+		}
 	}
 
 	return &model.PaginatedMaintenanceTasksResult{
@@ -404,10 +453,10 @@ func (s *sMaintenance) MarkTaskAsPending(ctx context.Context, id string) error {
 func (s *sMaintenance) GetMaintenanceStatsByDay(ctx context.Context, startTime string, endTime string) ([]model.DayCount, error) {
 	m := dao.Maintenance.Ctx(ctx)
 	if startTime != "" {
-		m = m.WhereGTE("DATE("+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().CreatedAt+")", startTime)
+		m = m.WhereGTE(dao.Maintenance.Table()+"."+dao.Maintenance.Columns().CreatedAt, startTime+" 00:00:00")
 	}
 	if endTime != "" {
-		m = m.WhereLTE("DATE("+dao.Maintenance.Table()+"."+dao.Maintenance.Columns().CreatedAt+")", endTime)
+		m = m.WhereLTE(dao.Maintenance.Table()+"."+dao.Maintenance.Columns().CreatedAt, endTime+" 23:59:59")
 	}
 
 	// 按日分组统计：SELECT DATE(created_at) AS date, COUNT(*) AS count GROUP BY DATE(created_at)

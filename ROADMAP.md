@@ -16,6 +16,8 @@
 
 ## 最近完成
 
+* 2026-10-10 17:22 维护任务图标加载修复：性能优化移除 `loadSocialIconSet()` 后，`tasks` 图标（属 SocialIconSet）未注册，导致导航栏与运维日历图标空白；`app.config.ts` 改为单独 `ClarityIcons.addIcons(tasksIcon)` 按需注册，不恢复整个 Social 集合。
+* 2026-10-10 17:08 全栈性能专项治理落地（apply-performance-optimizations）：① **后端 ORM 索引与子查询优化**：`internal/logic/maintenance/maintenance.go` 移除 `created_at` 上的 `DATE(...)` 包装改用边界时间字符串比较以命中 B-Tree 索引；分页列表消除 3 重多层相关子查询与 GROUP_CONCAT，重构为两阶段单批次 `WhereIn` 目标及地域内存映射组装；② **后端会话验证缓存加速**：`internal/logic/auth/auth.go` 引入 `gcache` 建立 1 分钟短周期缓存，并在 `RevokeSession` 时同步主动驱逐；③ **前端资产与模板控制流现代化**：`app.config.ts` 移除冗余的 Social/Media 全量图标集；`editor-toolbar.component.ts` 的 `*ngFor` 迁移至 `@for (s of FONT_SIZES; track s.value)`。
 * 2026-10-10 16:42 GoFrame 后端安全与规范基线加固：① **密码防泄露**：`api/user/v1/user.go` 新增脱敏 DTO `UserItem`，`entity.Users.Password` 追加 `json:"-"`，杜绝用户接口下发 Argon2id 哈希；② **架构分层收敛**：`service.IAuth` 抽象 `ValidateSession` / `RevokeSession`，`auth_controller.go` 移除 `internal/dao` 导入；③ **安全配置与中间件收敛**：注销废弃的 `EncryptionMiddleware` 并清理 `utility/crypto.go` 硬编码私钥，保留超级密码功能；④ **CORS 与权限治理**：`internal/cmd/server.go` 支持多域名白名单并动态回显单一 Origin；`ImplicitPermissionMap` 移除 `"settings:dev"` 隐式越权；⑤ **ORM 规范化**：`permission`、`changelog`、`maintenance` 禁用 `g.Map` 全部改用 `do.Xxx`，移除 `user.go` / `audit.go` 等文件中手动注入的 `CreatedAt` / `UpdatedAt`；⑥ **错误与审计**：角色业务错误规范为 `codes.WithDetail`，`error_handler.go` 抓取真实 `gerror.Stack(err)`，操作/登录日志收敛调用 `middleware.ClientIP(r)`。
 * 2026-10-10 16:30 GoFrame 后端审查 prompt 官方规范校准（`prompts/goframe-review/`）：查验 GoFrame v2.10.0 核心代码（`gdb_core_config.go`），证实连接池官方键名即为 `maxLifeTime`（大写 T），纠正 00-main、02、04 文档中将该键名误判为拼写错误的描述，消除假阳性误报。
 * 2026-10-09 17:05 核心页面补测（批次 5.2 第 2 优先级）：新增 `dashboard-page.component.spec.ts`（统计加载/欢迎语/权限按钮渲染）与 `todos-page.component.spec.ts`（数据源绑定与 toggleStatus 状态切换）。
@@ -51,6 +53,8 @@
 
 ## 最近验证
 
+* 2026-10-10 17:08 全栈性能专项治理验证。**验证对象**=维保列表子查询消除与范围索引匹配、会话验证 gcache 缓存加速与主动失效、前端 Clarity 图标集精简、富文本工具栏新控制流。**方式**=① 后端 `go build ./...` 与 `go vet ./...` exit=0；② 后端 `go test ./...` 100% 通过（maintenance, permission, security, server, user, middleware, utility）；③ 前端 `npm run build` 成功（initial transfer size 降至 556kB）；④ `npm run check`（ESLint 0 errors，Stylelint 通过，111 design tokens 校验全部通过）；⑤ 前端 `ng test` 54 个测试套件 263/263 全绿。**结果**=全部通过。
+* 2026-10-10 17:22 维护任务图标修复验证。**验证对象**=导航栏与运维日历 `tasks` 图标注册。**方式**=① 定位根因：`tasks` 属 `socialCollectionIcons`，移除 `loadSocialIconSet()` 后未注册；② `ng build` exit=0。**结果**=构建通过，图标 shape 已在应用初始化注册。
 * 2026-10-10 16:42 GoFrame 后端安全与规范基线加固验证。**验证对象**=用户密码防泄露 DTO、`ValidateSession`/`RevokeSession`、CORS 多域名回显、权限隐式映射收敛、写操作 DO 改造、时间字段清理、错误码与 IP 防伪造。**方式**=① `go build ./...` exit=0；② `go vet ./...` exit=0；③ `go test ./...` 全量单元测试 100% 通过（codes, maintenance, permission, security, server, user, middleware, response, utility）；④ 静态 grep 检查 `internal/controller/` 下零 `dao` 导入；⑤ 检查 `api/user/v1/user.go` 确认 `UserItem` 响应无 password 字段，`entity.Users.Password` 带 `json:"-"`；⑥ 检查 logic 文件确认无写库 `g.Map`。**结果**=全部通过。
 * 2026-10-10 16:30 GoFrame 后端审查 prompt 规范纠偏核验。**验证对象**=`prompts/goframe-review/` 中连接池配置键。**方式**=查验 GoFrame v2.10.0 `gdb_core_config.go` 源码标签确认 `maxLifeTime`（大写 T）为官方键名，更新 00-main、02、04 文档。**结果**=文档校准完成，假阳性已消除。
 * 2026-10-09 17:05 核心页面补测验证（批次 5.2 第 2 优先级：dashboard-page + todos-page）。**验证对象**=DashboardPage 统计加载/欢迎语/权限按钮渲染、TodosPage 数据源绑定与 toggleStatus 状态切换。**方式**=① `npx tsc -p tsconfig.spec.json --noEmit` exit=0；② 定向 `npx eslint` 两 spec 0 errors。**结果**=通过。

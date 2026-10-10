@@ -69,8 +69,8 @@ describe('TodosPageComponent 数据源绑定与状态切换', () => {
     await fixture.whenStable();
 
     const comp = fixture.componentInstance;
-    const mutate = vi.fn(() => Promise.resolve());
-    await comp.toggleStatus({ ...ROW, status: '挂起' }, mutate);
+    const mutate = vi.fn((fn: () => Promise<unknown>) => fn());
+    await comp.toggleStatus({ ...ROW, status: '挂起' }, mutate as never);
 
     expect(toggleStatus).toHaveBeenCalledWith('1', '完成', 1);
     expect(mutate).toHaveBeenCalledTimes(1);
