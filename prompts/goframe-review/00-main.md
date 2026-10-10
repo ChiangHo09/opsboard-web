@@ -21,7 +21,7 @@
 
 | # | 铁律 | 严重度 |
 |---|---|---|
-| 1 | **官方目录结构与分层必须严格遵守**：`api / internal{cmd,consts,controller,dao,logic,model{do,entity},service} / manifest / resource / utility` 各司其职，禁止把业务逻辑堆在 `controller`、禁止跨层调用（controller 直连 dao、logic 直接读写 HTTP 对象） | 🔴 BLOCKER |
+| 1 | **目录结构与分层必须严格遵守**：官方 v2 默认目录为 `api / internal{cmd,consts,controller,dao,model{do,entity},service} / manifest / resource / utility`，其中 `service/` 直接承载业务实现；**本项目额外采用 v2.4 旧分层**——`service/` 定义接口（`IUser` 等，`gf gen service` 生成）、`internal/logic/` 注册实现——属项目约定而非官方默认。审查以「单向依赖 + 接口/实现分离 + 职责单一」为准：禁止把业务逻辑堆在 `controller`、禁止跨层调用（controller 直连 dao、logic/service 直接读写 HTTP 对象） | 🔴 BLOCKER |
 | 2 | **代码生成产物受保护**：`model/do/`、`model/entity/`、`dao/internal/` 由 `gf gen dao` 维护，**禁止手动修改**；自定义 DAO 方法只能在 `dao/`（外层）通过组合（struct embedding）扩展 | 🔴 BLOCKER |
 | 3 | **一切数据访问必须通过 DO 对象与 ORM**：使用 `model/do` 结构体 + `dao.Xxx.Ctx(ctx)`，禁止 `g.Map` / `map[string]interface{}` 拼 SQL、禁止字符串拼接 SQL（SQL 注入） | 🔴 BLOCKER |
 | 4 | **一切可配置项必须走配置中心**：通过 `g.Cfg()` / `manifest/config/config.yaml`（YAML，多环境用 `GF_MODE` 区分 + 环境变量覆盖）注入，**禁止硬编码**数据库密码、密钥、Token、第三方凭证 | 🔴 BLOCKER |
@@ -60,7 +60,7 @@
 | 语言/框架 | **Go ≥ 1.25**（本项目 go.mod 为 `go 1.25.0`），**GoFrame v2（本项目 v2.10.0，最新 2.10.x）**，模块化设计 |
 | 项目形态 | Single Repo（`gf init`）或 Mono Repo（`gf init -m`）；遵循官方脚手架。本项目为 Single Repo |
 | 目录结构 | 见铁律 #1；工具配置 `hack/config.yaml`（gfcli）≠ 业务配置 `manifest/config/` |
-| 代码生成 | `gf gen dao`（生成 dao/do/entity）、`gf gen ctrl`（依据 api 生成 controller）、`gf gen service`（依据 service 接口生成 logic 实现骨架）、`make dao` |
+| 代码生成 | `gf gen dao`（生成 dao/do/entity）、`gf gen ctrl`（依据 api 生成 controller）、`gf gen service`（仅旧分层项目：依据 service 接口生成 logic 实现骨架）、`make dao` |
 | ORM | `gdb`：`dao.Xxx.Ctx(ctx)` + DO 对象 + 链式操作；事务用闭包；分页计数用 `ScanAndCount`/`AllAndCount` |
 | 错误处理 | **项目自建 `internal/codes`（`BizError` 接口 + `codes.New`/`WithDetail`，分段 10000-19999 通用 / 20000+ 业务模块）** + `gerror` 保留堆栈 + `internal/service/middleware/ErrorHandler` 统一响应 |
 | 配置 | `gcfg`：`manifest/config/config.yaml`（YAML，官方默认格式）+ `GF_MODE` 环境区分 + 环境变量覆盖（`GF_GCFG_FILE`/`GF_GCFG_PATH` 或 `key=value` 注入） |
@@ -114,7 +114,7 @@
 | **长事务与锁** | 会话更新（如 `user_sessions` 的 `sid` 失效/删除）类操作不得持锁跨网络调用；跨表更新顺序一致防死锁 | 检查锁持有时间与跨表操作顺序 |
 | **N+1 查询** | 列表接口内不得循环查子表，必须用 `WhereIn` 批量查询或 JOIN | 检查列表/分页接口的循环内 DB 调用 |
 | **深分页** | offset > 10000 时改用游标分页 `WHERE id > last_id` | 检查分页接口的 offset 使用 |
-| **连接池** | `config.yaml` 的 `database.default.maxIdle`/`maxOpen`/`maxLifeTime`（官方键名）合理配置 | 读取配置文件 |
+| **连接池** | `config.yaml` 的 `database.default.maxIdle`/`maxOpen`/`maxLifetime`（官方键名，注意小写 t）合理配置；⚠️ 本项目 `manifest/config/example.config.yaml` 当前写作 `maxLifeTime`，键名大小写不匹配会被 `gcfg` 静默忽略，属待修复配置缺陷 | 读取配置文件 |
 | **goroutine 安全** | 禁止裸 `go func()`，必须使用 `grpool` 或带 `recover()` 的安全封装 | 正则 `go func\(\)` |
 | **ctx 超时** | 所有数据库查询/外部调用有 ctx 透传且上游设置了合理超时 | 检查 `WithTimeout`/`WithDeadline` 使用 |
 | **资源释放** | `db.Rows`/`file`/`http.Response.Body` 下一行必须有 `defer x.Close()` | 正则 `Rows\|\.Body` 无后续 `defer` |
@@ -245,3 +245,4 @@ Phase 5 — 验证与回归（Verification）
 - **v1**：初版，按「1 主 + 4 子」架构，覆盖 A–Q 十七维；核心侧重点为**工程化合规 + 规范化约束（后端设计令牌）**。
 - **v2**：深度增强安全、性能、可维护性审计维度；新增铁律 #9–#13（密码密钥、鉴权会话、限流防滥用、安全响应头、代码风格）；新增 §1.5 安全审计基线 / §1.6 性能审计基线 / §1.7 代码风格规范基线；重构为五阶段工作流（对齐→扫描→计划→执行→验证）；新增改动纪律章节；增强报告格式（问题分类/风险等级/ROADMAP 对照）。
 - **v3**：**基于本项目实际代码校准**（消除误报/漏报）。修正：① 错误码体系由 `gcode` 改为项目自建 `internal/codes`（`BizError` + `codes.New`/`WithDetail`，分段 10000-89999）；② 连接池配置键名由 `maxOpenConn`/`maxIdleConn`/`connMaxLifetime` 改为官方键名 `maxOpen`/`maxIdle`/`maxLifeTime`（并标注项目实际值）；③ 配置表述由 `config-{env}.toml`+`GF_ENV`+`gf.env` 改为 `manifest/config/config.yaml`+`GF_MODE`+`GF_GCFG_FILE`/`GF_GCFG_PATH`（YAML 为官方默认格式）；④ 会话吊销由 `session_version`/`sv` 改为项目实际的 `sid`（会话 ID）claim；⑤ 限流维度由「IP+用户」改为项目实际的「IP+路径」（认证前真滑动窗口，`trustedProxies` 防伪造 XFF）。补充：⑥ 双响应机制并存核对（自定义 `response` 包 vs `ghttp.MiddlewareHandlerResponse`）；⑦ CSP 当前含 `unsafe-inline`（无 `unsafe-eval`）现状标注；⑧ Pre-Audit 补 `ip_resolver.go`；⑨ 补 `gf gen service`、`ScanAndCount`/`AllAndCount`、`gdb With`；⑩ Go 版本基线由 ≥1.20 上调为 ≥1.25（项目 go.mod `go 1.25.0`）。
+- **v4**：**对照 GoFrame v2 官方 skill 文档二次校准**。修正：① 连接池键名 `maxLifeTime` → 官方 `maxLifetime`（小写 t），并标注本项目 `manifest/config/example.config.yaml` 误写为 `maxLifeTime` 的待修复缺陷；② 目录分层定性修正——官方 v2 默认 `service/` 直接承载业务实现、无 `logic/` 目录，`service` 接口 + `logic` 实现为 v2.4 旧分层（本项目约定），铁律 #1 与 01 子文档相应区分「官方默认」与「项目扩展」，审查标准统一为单向依赖 + 接口/实现分离；③ `gf gen service` 标注为仅旧分层适用；④ `sql.ErrNoRows` 表述对齐官方最佳实践（nil 指针判断替代 `sql.ErrNoRows` 比较）。杂项：⑤ `model/od/` 笔误 → `model/do/`；⑥ 02 扫描信号表正则 `/s`/`/b` → `\s`/`\b`；⑦ 04 铁律摘要补 #9–#13 安全铁律归属说明。

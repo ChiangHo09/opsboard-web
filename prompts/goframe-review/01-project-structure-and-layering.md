@@ -10,7 +10,7 @@
 
 加载本子文档后，扫描前先完成以下准备：
 
-1. **核对官方脚手架**：打开项目根目录，确认目录树是否包含 `api/`、`internal/{cmd,consts,controller,dao,logic,model,service}`、`manifest/`、`hack/`、`resource/`，缺失的目录逐一记录。
+1. **核对官方脚手架**：打开项目根目录，确认目录树是否包含 `api/`、`internal/{cmd,consts,controller,dao,model,service}`、`manifest/`、`hack/`、`resource/`（官方默认）；本项目另有 `internal/logic/`（v2.4 旧分层扩展）。缺失目录逐一记录。
 2. **通读 `go.mod`**：确认 Go 版本 ≥ 1.20、GoFrame 模块路径、依赖列表无异常膨胀（`go list -m all | wc -l`）。
 3. **通读 `main.go` → `internal/cmd/`**：理解启动链路——CLI 入口、Server 注册、路由挂载、中间件注册顺序。
 4. **通读 `hack/config.yaml`**：确认 gfcli 工具配置（dao 生成路径、包命名）与 `internal/` 目录结构一致。
@@ -24,7 +24,7 @@
 
 **规则**：目录结构是 GoFrame "工程完备" 理念的直接落地，主体源于三层架构并做了细化。结构必须与 [官方工程目录设计](https://goframe.org/docs/design/project-structure) 对齐。
 
-标准 Single Repo 结构：
+官方 v2 标准 Single Repo 结构（`service/` 直接承载业务实现，无 `logic/` 目录）：
 
 ```
 /
@@ -35,11 +35,10 @@
 │   ├── consts/           # 项目常量（错误码、状态码、业务常量）
 │   ├── controller/       # 接口处理：接收/解析参数、调 service、封装 Res
 │   ├── dao/              # 数据访问（含 dao/internal/ 自动生成 + 外层自定义扩展）
-│   ├── logic/            # 业务逻辑封装（项目最复杂部分）
 │   ├── model/            # 结构模型
 │   │   ├── do/           # 领域对象（dao 操作转换，工具维护，禁止修改）
 │   │   └── entity/       # 数据模型（与表一对一，工具维护，禁止修改）
-│   └── service/          # 业务接口定义（解耦，实现在 logic 注入）
+│   └── service/          # 业务实现（官方默认：业务逻辑直接封装在此）
 ├── manifest/             # 交付清单
 │   ├── config/           # 业务配置（config.yaml，YAML 格式）
 │   ├── docker/           # Docker 镜像
@@ -50,6 +49,8 @@
 ├── go.mod                # Go Module 依赖
 └── main.go               # 入口（调用 internal/cmd 引导）
 ```
+
+> **本项目分层差异**：本项目采用 v2.4 旧分层模式——`internal/service/` 为生成的业务接口（`IUser` 等），`internal/logic/` 为接口实现并通过 `logic.go` 统一 `import _` 注册。这是合法的项目约定，但**不是官方默认**。审查时以「单向依赖 + 接口/实现分离」为准，不因存在 `logic/` 而误报违规；同样禁止 `controller` 直连 `dao`、业务层直接读写 HTTP 对象。
 
 - [ ] **目录齐全且职责单一**：无缺失关键目录（`api`、`internal`、`manifest` 必备）；无把 `controller` 业务下沉、`logic` 缺失却写复杂业务等情况。🔴 禁止 `cmd`、`controller`、`logic`、`service`、`dao`、`model` 职责混淆。
 - [ ] **`internal/` 可见性**：业务核心放在 `internal/`，外部模块（含 `pkg/`，若有）只能引用 `api/`、`utility/` 等公开包；🔴 禁止从 `internal/` 外反向引用其内部包，禁止把应私有的东西放到 `internal/` 外。
@@ -79,7 +80,7 @@ internal/model/do|entity/     // 工具生成，不动
 
 ## B｜代码分层与依赖方向（三层架构合规性）
 
-**规则**：请求流转应为 `cmd → api(Req) → controller → service(接口) → logic(实现) → dao → model(do/entity)`，遵循**单向依赖**。
+**规则**：请求流转遵循**单向依赖**。官方默认 `cmd → api(Req) → controller → service(实现) → dao → model(do/entity)`；本项目采用 `cmd → api(Req) → controller → service(接口) → logic(实现) → dao → model(do/entity)` 的 v2.4 旧分层，二者都要求单向依赖，不因分层模式不同而放宽。
 
 - [ ] **单向依赖**：`controller → service → logic → dao → model`；🔴 禁止反向（dao 依赖 logic、model 依赖 service）、禁止跨层（controller 直连 dao、logic 直接读写 HTTP 对象）。
 - [ ] **接口与实现分离**：`service/` 定义接口，`logic/` 实现并注入；🔴 禁止 logic 直接被 controller 以具体类型耦合（应通过 service 接口，便于测试/替换实现）。
@@ -132,11 +133,11 @@ func (l *Logic) Do(ctx context.Context) error {
 
 **规则**：`gf gen dao` 生成的 `dao/do/entity` 是**单一真相源**，必须由工具维护，手写扩展走组合。
 
-- [ ] **生成产物受保护**：`model/od/`、`model/entity/`、`dao/internal/` 头部应有生成标记，**禁止手改**；🔴 BLOCKER：任何对这些文件的手动编辑（加字段、改方法）都会在下次 `gf gen dao` 被覆盖。
+- [ ] **生成产物受保护**：`model/do/`、`model/entity/`、`dao/internal/` 头部应有生成标记，**禁止手改**；🔴 BLOCKER：任何对这些文件的手动编辑（加字段、改方法）都会在下次 `gf gen dao` 被覆盖。
 - [ ] **自定义 DAO 走组合**：在 `dao/`（外层）定义私有结构体嵌入 `*internal.XxxDao`，添加自定义方法；🔴 禁止修改 `dao/internal/` 来加业务方法。
 - [ ] **生成规则配置化**：`hack/config.yaml` 的 `gfcli.gen.dao` 统一管理表、链接、前缀、jsonCase、typeMapping 等；🔴 禁止命令行临时参数散落、禁止每人一套生成规则。
 - [ ] **`gf gen ctrl` 协同**：依据 `api/` 自动生成 controller 骨架，手写逻辑在生成的方法体内；🔴 禁止手写的 controller 与 api 定义不一致（Req/Res 字段漂移）。
-- [ ] **`gf gen service` 协同**：项目采用 v2.4 分层（`service/` 定义接口 + `logic/` 实现注入），`gf gen service` 依据 `service/` 接口生成 `logic/` 实现骨架与注入注册；🔴 禁止手写 service 接口后不生成 logic 骨架导致注册遗漏、或接口与实现漂移。
+- [ ] **`gf gen service` 协同**：`gf gen service` 仅在采用 `service` 接口 + `logic` 实现的旧分层模式时适用；官方新项目默认 `service/` 直接实现业务，无此命令。本项目采用旧分层，`gf gen service` 依据 `service/` 接口生成 `logic/` 实现骨架与注入注册；🔴 禁止手写 service 接口后不生成 logic 骨架导致注册遗漏、或接口与实现漂移。
 - [ ] **DO 对象正确使用**：写入/更新用 `model/do` 结构体（未设字段为 `nil` 自动忽略）；🔴 禁止用 `g.Map`/`map[string]interface{}` 做数据操作（见维度 E）。
 - [ ] **列名常量化**：用 `dao.Xxx.Columns()` 引用列名，🔴 禁止 SQL 里硬编码列名字符串（改表结构时无法编译发现）。
 - [ ] **版本化与可重现**：`go generate` / Makefile（`make dao`）保证生成可重现；🔴 禁止提交与本地生成不一致的残缺生成代码。
