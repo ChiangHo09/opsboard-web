@@ -67,6 +67,13 @@ func resolveClientIP(r *ghttp.Request, trustedCIDRs []*net.IPNet) string {
 	return resolveIP(r.GetRemoteIp(), r.Header.Get("X-Forwarded-For"), trustedCIDRs)
 }
 
+// ClientIP 解析出经过可信代理过滤后的真实客户端 IP。
+// 供 operation_log、auth_controller 等模块统一调用，防止伪造 XFF 绕过审计与风控。
+func ClientIP(r *ghttp.Request) string {
+	trustedCIDRs := parseTrustedProxyCIDRs(loadTrustedProxiesConfig())
+	return resolveClientIP(r, trustedCIDRs)
+}
+
 // resolveIP 是 resolveClientIP 的纯逻辑实现，便于单元测试。
 func resolveIP(remote, xff string, trustedCIDRs []*net.IPNet) string {
 	remoteIP := parseIP(remote)

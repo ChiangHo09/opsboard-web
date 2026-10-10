@@ -201,7 +201,7 @@ func OperationLog(r *ghttp.Request) {
 
 	// 1. 获取请求参数细节
 	details := g.Map{
-		"ip_address": r.GetClientIp(),
+		"ip_address": ClientIP(r),
 		"user_agent": r.UserAgent(),
 		"method":     method,
 		"path":       path,

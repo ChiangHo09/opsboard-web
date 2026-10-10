@@ -27,7 +27,6 @@ var ImplicitPermissionMap = map[string][]string{
 	"version_log:view": {"settings:version"},
 	"settings:logs":    {"menu:settings"},
 	"settings:version": {"menu:settings"},
-	"settings:dev":     {"menu:settings"},
 }
 
 // RequiresPermission 创建一个中间件，用于检查用户是否拥有指定权限

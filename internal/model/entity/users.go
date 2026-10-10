@@ -12,7 +12,7 @@ import (
 type Users struct {
 	UserId         string      `json:"userId"         orm:"user_id"         ` //
 	Username       string      `json:"username"       orm:"username"        ` //
-	Password       string      `json:"password"       orm:"password"        ` //
+	Password       string      `json:"-"             orm:"password"        `  // [Security] 密码哈希禁止序列化输出（纵深防线）
 	Nickname       string      `json:"nickname"       orm:"nickname"        ` //
 	Role           string      `json:"role"           orm:"role"            ` // 废弃字段，保留用于兼容，请使用 user_roles 表
 	CreatedAt      *gtime.Time `json:"createdAt"      orm:"created_at"      ` //

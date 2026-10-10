@@ -10,12 +10,12 @@ import (
 	"opsboard-backend/internal/codes"
 	"opsboard-backend/internal/dao"
 	"opsboard-backend/internal/model"
+	"opsboard-backend/internal/model/do"
 	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/service"
 	"opsboard-backend/utility"
 
 	"github.com/gogf/gf/v2/database/gdb"
-	"github.com/gogf/gf/v2/frame/g"
 )
 
 type sChangelog struct{}
@@ -178,19 +178,19 @@ func (s *sChangelog) DeleteChangelogByID(ctx context.Context, id string) error {
 }
 
 func (s *sChangelog) MarkChangelogAsCompleted(ctx context.Context, id string) error {
-	_, err := dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id).Data(g.Map{
-		"status": "完成",
+	_, err := dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id).Data(do.Changelogs{
+		Status: "完成",
 		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
-		utility.VersionColumn: gdb.Raw("version + 1"),
+		Version: gdb.Raw("version + 1"),
 	}).Update()
 	return err
 }
 
 func (s *sChangelog) MarkChangelogAsPending(ctx context.Context, id string) error {
-	_, err := dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id).Data(g.Map{
-		"status": "挂起",
+	_, err := dao.Changelogs.Ctx(ctx).Where(dao.Changelogs.Columns().LogId, id).Data(do.Changelogs{
+		Status: "挂起",
 		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
-		utility.VersionColumn: gdb.Raw("version + 1"),
+		Version: gdb.Raw("version + 1"),
 	}).Update()
 	return err
 }

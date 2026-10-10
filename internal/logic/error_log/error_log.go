@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/os/gtime"
 )
 
 const (
@@ -44,11 +43,10 @@ func init() {
 // 写入失败仅记录日志，不向调用方返回错误。
 func recordPanicEntry(message, stack string) {
 	service.ErrorLog().RecordBackendError(context.Background(), &entity.ErrorLogs{
-		Source:    "backend",
-		Level:     "error",
-		Message:   message,
-		Stack:     stack,
-		CreatedAt: gtime.Now(),
+		Source:  "backend",
+		Level:   "error",
+		Message: message,
+		Stack:   stack,
 	})
 }
 
@@ -61,7 +59,6 @@ func (s *sErrorLog) ReportError(ctx context.Context, entry *entity.ErrorLogs) er
 	entry.Message = truncateRunes(entry.Message, maxMessageLength)
 	entry.Stack = truncateRunes(entry.Stack, maxStackLength)
 	entry.Context = normalizeContext(entry.Context)
-	entry.CreatedAt = gtime.Now()
 
 	if _, err := dao.ErrorLogs.Ctx(ctx).Data(entry).Insert(); err != nil {
 		return err

@@ -8,6 +8,7 @@ package audit
 import (
 	"context"
 	"encoding/json"
+	"opsboard-backend/internal/codes"
 	"opsboard-backend/internal/dao"
 	"opsboard-backend/internal/model"
 	"opsboard-backend/internal/model/do"
@@ -15,9 +16,7 @@ import (
 	"opsboard-backend/internal/service"
 	"opsboard-backend/utility"
 
-	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/os/gtime"
 )
 
 type sAudit struct{}
@@ -43,10 +42,9 @@ func (s *sAudit) CreateLog(ctx context.Context, userID, action string, details m
 		}
 
 		logEntry := do.AuditLogs{
-			UserId:    userID,
-			Action:    action,
-			Details:   string(detailsJSON),
-			CreatedAt: gtime.Now(),
+			UserId:  userID,
+			Action:  action,
+			Details: string(detailsJSON),
 		}
 
 		// 使用独立 context，避免原请求 ctx 被取消后导致日志写入失败
@@ -128,7 +126,7 @@ func (s *sAudit) GetAuditLog(ctx context.Context, id int) (*model.AuditLogWithUs
 		return nil, err
 	}
 	if log.LogId == 0 {
-		return nil, gerror.New("未找到相关审计日志")
+		return nil, codes.WithDetail(codes.NotFound, "未找到相关审计日志")
 	}
 
 	var user *entity.Users

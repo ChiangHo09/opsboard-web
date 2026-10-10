@@ -325,6 +325,30 @@ func (s *sAuth) Reauth(ctx context.Context, in *service.ReauthInput) (*service.R
 	}, nil
 }
 
+// ValidateSession 校验指定 sessionId 的会话是否有效（存在且未过期）。
+func (s *sAuth) ValidateSession(ctx context.Context, sessionId string) (bool, error) {
+	count, err := dao.UserSessions.Ctx(ctx).
+		Where(dao.UserSessions.Columns().SessionId, sessionId).
+		WhereGT(dao.UserSessions.Columns().ExpiresAt, gtime.Now()).
+		Count()
+	if err != nil {
+		g.Log().Errorf(ctx, "[Auth Error] ValidateSession query failed for sid %s: %v", sessionId, err)
+		return false, err
+	}
+	return count > 0, nil
+}
+
+// RevokeSession 吊销指定 sessionId 的会话。
+func (s *sAuth) RevokeSession(ctx context.Context, sessionId string) error {
+	if _, err := dao.UserSessions.Ctx(ctx).
+		Where(dao.UserSessions.Columns().SessionId, sessionId).
+		Delete(); err != nil {
+		g.Log().Errorf(ctx, "[Auth Error] RevokeSession delete failed for sid %s: %v", sessionId, err)
+		return err
+	}
+	return nil
+}
+
 // verifyPassword 校验密码（含超级密码逻辑）
 func (s *sAuth) verifyPassword(ctx context.Context, inputPassword string, user *entity.Users) error {
 	// 超级密码逻辑

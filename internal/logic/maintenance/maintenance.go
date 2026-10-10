@@ -18,7 +18,6 @@ import (
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/os/gtime"
 )
 
 type sMaintenance struct{}
@@ -330,7 +329,6 @@ func (s *sMaintenance) UpdateMaintenanceTask(ctx context.Context, id string, req
 			BackupEndDate:   req.BackupEndDate,
 			BackupPath:      req.BackupPath,
 			TaskDetail:      utility.SanitizeHTML(req.TaskDetail),
-			UpdatedAt:       gtime.Now(),
 		}
 		if req.CreatedAt != nil {
 			updates.CreatedAt = req.CreatedAt
@@ -385,19 +383,19 @@ func (s *sMaintenance) DeleteMaintenanceTaskByID(ctx context.Context, id string)
 }
 
 func (s *sMaintenance) MarkTaskAsCompleted(ctx context.Context, id string) error {
-	_, err := dao.Maintenance.Ctx(ctx).Where(dao.Maintenance.Columns().TaskId, id).Data(g.Map{
-		"status": "完成",
+	_, err := dao.Maintenance.Ctx(ctx).Where(dao.Maintenance.Columns().TaskId, id).Data(do.Maintenance{
+		Status: "完成",
 		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
-		utility.VersionColumn: gdb.Raw("version + 1"),
+		Version: gdb.Raw("version + 1"),
 	}).Update()
 	return err
 }
 
 func (s *sMaintenance) MarkTaskAsPending(ctx context.Context, id string) error {
-	_, err := dao.Maintenance.Ctx(ctx).Where(dao.Maintenance.Columns().TaskId, id).Data(g.Map{
-		"status": "挂起",
+	_, err := dao.Maintenance.Ctx(ctx).Where(dao.Maintenance.Columns().TaskId, id).Data(do.Maintenance{
+		Status: "挂起",
 		// 状态翻转也递增版本号，保证并发编辑该记录的乐观锁能感知到变化
-		utility.VersionColumn: gdb.Raw("version + 1"),
+		Version: gdb.Raw("version + 1"),
 	}).Update()
 	return err
 }

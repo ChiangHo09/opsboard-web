@@ -48,6 +48,10 @@ type (
 		Login(ctx context.Context, in *LoginInput) (*LoginOutput, error)
 		// Reauth 为已认证用户续接会话（验证密码后签发新 token）
 		Reauth(ctx context.Context, in *ReauthInput) (*ReauthOutput, error)
+		// ValidateSession 校验指定 sessionId 的会话是否存在且未过期
+		ValidateSession(ctx context.Context, sessionId string) (bool, error)
+		// RevokeSession 吊销指定 sessionId 的会话
+		RevokeSession(ctx context.Context, sessionId string) error
 	}
 )
 

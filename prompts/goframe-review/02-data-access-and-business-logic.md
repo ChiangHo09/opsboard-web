@@ -14,7 +14,7 @@
 1. **通读 `internal/dao/` 外层文件**：确认是否有手写自定义 DAO 方法，标记为手工审查重点。
 2. **通读 `internal/model/do/` 与 `internal/model/entity/` 头部注释**：确认是否为 `gf gen dao` 生成（含时间戳和生成命令），有无手改痕迹。
 3. **通读 `scripts/sql/schema.sql`**（如存在）：建立表结构基线——字段名、索引、外键、软删除字段，用于后续事务与索引审查。
-4. **通读 `manifest/config/config.yaml` 中 `[database]` 段**：确认连接池参数（`maxIdle`、`maxOpen`、`maxLifetime`，官方键名，注意小写 t）；⚠️ 本项目 `example.config.yaml` 当前写作 `maxLifeTime`，会被 `gcfg` 静默忽略，属待修复配置缺陷。
+4. **通读 `manifest/config/config.yaml` 中 `[database]` 段**：确认连接池参数（`maxIdle`、`maxOpen`、`maxLifeTime`；官方键名即 `maxLifeTime` 大写 T，经 GoFrame v2.10.0 `gdb_core_config.go` 的 `json:"maxLifeTime"` 标签核验），本项目 `example.config.yaml` 写法与官方一致，**不得**以「应为小写 t」为由报缺陷。
 5. **核对 ROADMAP「待确认」中的事务相关已知问题**：如 `user_sessions` 会话更新（`sid` 失效）的锁等待事故记录、跨表更新死锁风险等。
 6. **扫描 `internal/logic/` 中所有事务块**：搜索 `Transaction(` 和 `Begin(`，建立事务清单，逐个标记待审查。
 7. **扫描 `utility/crypto.go`**：确认 RSA/AES 密钥是否从配置读取（ ROADMAP 标注的内嵌占位密钥问题），标记为配置硬编码风险。
@@ -166,7 +166,7 @@ database:
 - [ ] **全表加载**：`FindAll` / `Select().Scan` 无分页必须禁止；🔴 禁止全表加载。
 - [ ] **批量操作**：大批量写入/更新必须分批处理；🔴 禁止单次万级 INSERT/UPDATE 拖垮数据库。
 - [ ] **资源释放**：`db.Rows`、`file`、`http.Response.Body` 下一行必须有 `defer x.Close()`；🔴 禁止资源泄漏。
-- [ ] **连接池配置**：`database.default.maxOpen`（官方键名，建议 25–100，本项目 100）、`maxIdle`（建议 5–25，本项目 10）、`maxLifetime`（官方键名小写 t，建议 5–30 分钟；本项目 `example.config.yaml` 误写为 `maxLifeTime`，会被 `gcfg` 忽略，属待修复缺陷）必须合理配置；🔴 禁止无限制打开连接。
+- [ ] **连接池配置**：`database.default.maxOpen`（官方键名，建议 25–100，本项目 100）、`maxIdle`（建议 5–25，本项目 10）、`maxLifeTime`（官方键名即大写 T，经 GoFrame v2.10.0 `gdb_core_config.go` 的 `json:"maxLifeTime"` 标签核验，本项目 `example.config.yaml` 写法与官方一致，不得以「应为小写 t」为由报缺陷）必须合理配置；🔴 禁止无限制打开连接。
 - [ ] **COUNT/SCAN 复用**：分页查询优先用官方 `ScanAndCount`/`AllAndCount`（一次完成数据 + 总数，避免两套条件重复查询）；🔴 禁止两套不同条件的查询分别做 COUNT 和 SCAN。
 - [ ] **关联查询**：有主子表关联时，优先用 `gdb With`（自动关联子表）减少手写 JOIN 与 N+1；🔴 禁止循环内逐条查子表。
 

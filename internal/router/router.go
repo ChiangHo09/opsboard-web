@@ -31,7 +31,9 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 	// 因为系统使用纯 JWT(Header) 认证，且在 CORS 中已禁用 AllowCredentials(Cookie)，本身天然免疫常见跨站请求伪造
 	// 这允许多 IP、跨网段、动静分离域名的直接访问。
 	api.Middleware(middleware.RateLimit(GlobalAPIRateLimit, time.Minute)) // [Security]: 全局 API 基础防 CC 限流
-	api.Middleware(serviceMiddleware.EncryptionMiddleware)                // [Security]: 全局开启通信解密
+	// [Security B-SEC-02]: 前端已废弃传输层 AES/RSA 握手，注销全局 EncryptionMiddleware 挂载。
+	// 传输层加密由 HTTPS 承担，此处不再做应用层载荷加解密。
+	// api.Middleware(serviceMiddleware.EncryptionMiddleware)
 	{
 		// 权限管理 (前置注册，确保优先级)
 		// [Fix M3]: 读/写权限按细粒度拆分，替换原来的单一 settings:rbac gate

@@ -6,17 +6,31 @@
 package v1
 
 import (
-	"opsboard-backend/internal/model/entity"
-
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/os/gtime"
 )
+
+// UserItem 用户响应 DTO：仅暴露可下发的字段，绝对不包含 Password（B-SEC-01）。
+// 服务端返回用户数据时必须使用该结构，禁止直接序列化 entity.Users。
+type UserItem struct {
+	UserId         string      `json:"userId"`
+	Username       string      `json:"username"`
+	Nickname       string      `json:"nickname"`
+	Role           string      `json:"role"`
+	CreatedAt      *gtime.Time `json:"createdAt"`
+	UpdatedAt      *gtime.Time `json:"updatedAt"`
+	FailedAttempts int         `json:"failedAttempts"`
+	LockoutUntil   *gtime.Time `json:"lockoutUntil"`
+	SessionVersion int         `json:"sessionVersion"`
+	Version        int         `json:"version"`
+}
 
 type GetMeReq struct {
 	g.Meta `path:"/users/me" method:"get" tags:"User" summary:"获取当前用户信息"`
 }
 
 type GetMeRes struct {
-	*entity.Users
+	*UserItem
 	Permissions []string `json:"permissions"` // [New] 用户权限列表
 }
 
@@ -65,8 +79,8 @@ type GetListReq struct {
 }
 
 type GetListRes struct {
-	Total int            `json:"total"`
-	Data  []entity.Users `json:"data"`
+	Total int        `json:"total"`
+	Data  []UserItem `json:"data"`
 }
 
 type GetUserReq struct {
@@ -75,7 +89,7 @@ type GetUserReq struct {
 }
 
 type GetUserRes struct {
-	*entity.Users
+	*UserItem
 }
 
 type DeleteUserReq struct {

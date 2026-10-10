@@ -75,8 +75,12 @@ func ErrorHandler(r *ghttp.Request) {
 	} else {
 		// 系统未知错误
 		g.Log().Errorf(r.Context(), "System Error: %+v", err)
-		// [Fix]: 记录当前调用栈而非错误文本，便于定位系统错误的触发链路
-		recordBackendError(r, err.Error(), string(debug.Stack()))
+		// [Fix]: 记录错误本身的堆栈信息而非当前处理器的 debug.Stack()，真实记录报错点堆栈
+		errStack := gerror.Stack(err)
+		if errStack == "" {
+			errStack = string(debug.Stack())
+		}
+		recordBackendError(r, err.Error(), errStack)
 	}
 
 	writeErrorResponse(r, code, message, detail, status)

@@ -8,12 +8,34 @@ package controller
 import (
 	v1 "opsboard-backend/api/user/v1"
 	"opsboard-backend/internal/codes"
+	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/response"
 	"opsboard-backend/internal/service"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
+	"github.com/gogf/gf/v2/util/gconv"
 )
+
+// toUserItem 将用户实体转换为安全的响应 DTO（B-SEC-01）。
+// 绝不直接序列化 entity.Users，确保密码哈希不会流向下游。
+func toUserItem(user *entity.Users) *v1.UserItem {
+	if user == nil {
+		return nil
+	}
+	item := &v1.UserItem{}
+	gconv.Struct(user, item)
+	return item
+}
+
+// toUserItems 批量转换用户实体列表为安全响应 DTO
+func toUserItems(users []entity.Users) []v1.UserItem {
+	items := make([]v1.UserItem, 0, len(users))
+	for i := range users {
+		items = append(items, *toUserItem(&users[i]))
+	}
+	return items
+}
 
 // GetMe 获取当前已认证用户的信息
 func GetMe(r *ghttp.Request) {
@@ -44,7 +66,7 @@ func GetMe(r *ghttp.Request) {
 	}
 
 	response.Success(r, v1.GetMeRes{
-		Users:       user,
+		UserItem:    toUserItem(user),
 		Permissions: permissions,
 	})
 }
@@ -68,7 +90,7 @@ func UpdateMe(r *ghttp.Request) {
 		r.SetError(err)
 		return
 	}
-	response.Success(r, user)
+	response.Success(r, toUserItem(user))
 }
 
 // GetUserList 获取所有用户列表 (分页)
@@ -84,7 +106,7 @@ func GetUserList(r *ghttp.Request) {
 		r.SetError(err)
 		return
 	}
-	response.SuccessWithPage(r, users, total, req.Page, req.Size)
+	response.SuccessWithPage(r, toUserItems(users), total, req.Page, req.Size)
 }
 
 // CreateUser 创建用户
@@ -100,7 +122,7 @@ func CreateUser(r *ghttp.Request) {
 		r.SetError(err)
 		return
 	}
-	response.Success(r, user)
+	response.Success(r, toUserItem(user))
 }
 
 // UpdateUser 更新用户
@@ -116,7 +138,7 @@ func UpdateUser(r *ghttp.Request) {
 		r.SetError(err)
 		return
 	}
-	response.Success(r, user)
+	response.Success(r, toUserItem(user))
 }
 
 // GetUserByID 获取指定 ID 的用户信息
@@ -134,7 +156,7 @@ func GetUserByID(r *ghttp.Request) {
 		return
 	}
 
-	response.Success(r, user)
+	response.Success(r, v1.GetUserRes{UserItem: toUserItem(user)})
 }
 
 // DeleteUser 删除用户

@@ -8,7 +8,10 @@ package permission
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"opsboard-backend/internal/codes"
 	"opsboard-backend/internal/dao"
+	"opsboard-backend/internal/model/do"
 	"opsboard-backend/internal/model/entity"
 	"opsboard-backend/internal/service"
 	"strings"
@@ -16,7 +19,6 @@ import (
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/errors/gerror"
-	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gcache"
 	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/gogf/gf/v2/util/guid"
@@ -339,11 +341,11 @@ func (s *sPermission) UpdateRolePermissions(ctx context.Context, roleId string, 
 
 		// 2. Batch insert new associations
 		if len(permissionIds) > 0 {
-			data := g.List{}
+			data := make([]do.RolePermissions, 0, len(permissionIds))
 			for _, pid := range permissionIds {
-				data = append(data, g.Map{
-					dao.RolePermissions.Columns().RoleId:       roleId,
-					dao.RolePermissions.Columns().PermissionId: pid,
+				data = append(data, do.RolePermissions{
+					RoleId:       roleId,
+					PermissionId: pid,
 				})
 			}
 			_, err = dao.RolePermissions.Ctx(ctx).Data(data).Insert()
@@ -386,7 +388,7 @@ func (s *sPermission) CreateRole(ctx context.Context, code, name string) error {
 		return err
 	}
 	if count > 0 {
-		return gerror.Newf("角色编码 '%s' 已存在", code)
+		return codes.WithDetail(codes.AlreadyExists, fmt.Sprintf("角色编码 '%s' 已存在", code))
 	}
 
 	err = dao.Roles.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
@@ -417,14 +419,14 @@ func (s *sPermission) UpdateRoleStatus(ctx context.Context, roleId string, statu
 		return err
 	}
 	if role == nil {
-		return gerror.New("角色不存在")
+		return codes.WithDetail(codes.NotFound, "角色不存在")
 	}
 	if role.Code == "ROLE_ADMIN" || role.Code == "ADMIN" {
-		return gerror.New("超级管理员角色不允许修改状态")
+		return codes.WithDetail(codes.Forbidden, "超级管理员角色不允许修改状态")
 	}
 
-	_, err = dao.Roles.Ctx(ctx).Data(g.Map{
-		dao.Roles.Columns().Status: status,
+	_, err = dao.Roles.Ctx(ctx).Data(do.Roles{
+		Status: status,
 	}).Where(dao.Roles.Columns().RoleId, roleId).Update()
 
 	if err == nil {
@@ -444,10 +446,10 @@ func (s *sPermission) DeleteRole(ctx context.Context, roleId string) error {
 		return err
 	}
 	if role == nil {
-		return gerror.New("角色不存在")
+		return codes.WithDetail(codes.NotFound, "角色不存在")
 	}
 	if role.Code == "ROLE_ADMIN" || role.Code == "ADMIN" {
-		return gerror.New("超级管理员角色不允许删除")
+		return codes.WithDetail(codes.Forbidden, "超级管理员角色不允许删除")
 	}
 
 	err = dao.Roles.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {

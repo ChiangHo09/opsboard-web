@@ -58,7 +58,7 @@
 - [ ] **goroutine 安全**：禁止裸 `go func()`，必须使用 `grpool` 或带 `recover()` 的安全封装；🔴 BLOCKER：裸 goroutine 无退出机制导致泄漏。
 - [ ] **ctx 超时**：所有数据库查询、外部调用必须有 ctx 透传，且上游设置了合理超时（推荐 `gctx.WithTimeout`）；🔴 禁止无限等待的外部调用。
 - [ ] **资源释放**：`db.Rows`、`file`、`http.Response.Body` 下一行必须有 `defer x.Close()`；🔴 禁止资源泄漏。
-- [ ] **连接池配置**：`database.default.maxOpen`（本项目 100）、`maxIdle`（本项目 10）、`maxLifetime`（官方键名小写 t；本项目 `example.config.yaml` 误写为 `maxLifeTime`）合理配置；🔴 禁止无限制打开连接导致耗尽。
+- [ ] **连接池配置**：`database.default.maxOpen`（本项目 100）、`maxIdle`（本项目 10）、`maxLifeTime`（官方键名即大写 T，经 GoFrame v2.10.0 `gdb_core_config.go` 的 `json:"maxLifeTime"` 标签核验，本项目 `example.config.yaml` 写法与官方一致，不得以「应为小写 t」为由报缺陷）合理配置；🔴 禁止无限制打开连接导致耗尽。
 
 ### N4｜缓存与序列化
 

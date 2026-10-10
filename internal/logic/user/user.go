@@ -121,13 +121,11 @@ func (s *sUser) CreateUser(ctx context.Context, req *v1.CreateUserReq) (*entity.
 	newId := uuid.New().String()
 	err = dao.Users.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		_, err = dao.Users.Ctx(ctx).Data(do.Users{
-			UserId:    newId,
-			Username:  req.Username,
-			Password:  hashedPassword,
-			Nickname:  utility.StripHTML(req.Nickname),
-			Role:      roleCode,
-			CreatedAt: gtime.Now(),
-			UpdatedAt: gtime.Now(),
+			UserId:   newId,
+			Username: req.Username,
+			Password: hashedPassword,
+			Nickname: utility.StripHTML(req.Nickname),
+			Role:     roleCode,
 		}).Insert()
 		if err != nil {
 			return err
@@ -151,9 +149,7 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 		return nil, codes.UserNotFound
 	}
 
-	updateData := do.Users{
-		UpdatedAt: gtime.Now(),
-	}
+	updateData := do.Users{}
 	// [Security]: 权限边界检查
 	currentUserId := g.RequestFromCtx(ctx).GetCtxVar("user_id").String()
 	currentUserPermissions, _ := service.Permission().GetUserPermissions(ctx, currentUserId)
@@ -289,9 +285,7 @@ func (s *sUser) UpdateUser(ctx context.Context, req *v1.UpdateUserReq) (*entity.
 
 // UpdateMe 更新个人信息
 func (s *sUser) UpdateMe(ctx context.Context, req *v1.UpdateMeReq, userID string) (*entity.Users, error) {
-	updateData := do.Users{
-		UpdatedAt: gtime.Now(),
-	}
+	updateData := do.Users{}
 	if req.Nickname != "" {
 		updateData.Nickname = utility.StripHTML(req.Nickname)
 	}
@@ -434,7 +428,6 @@ func (s *sUser) RecordFailedAttempt(ctx context.Context, userID string) error {
 	newFailedAttempts := user.FailedAttempts + 1
 	updateData := do.Users{
 		FailedAttempts: newFailedAttempts,
-		UpdatedAt:      gtime.Now(),
 	}
 
 	// 如果失败次数达到 5 次，锁定 15 分钟
@@ -451,7 +444,6 @@ func (s *sUser) ResetFailedAttempts(ctx context.Context, userID string) error {
 	_, err := dao.Users.Ctx(ctx).Where(dao.Users.Columns().UserId, userID).Data(do.Users{
 		FailedAttempts: 0,
 		LockoutUntil:   nil,
-		UpdatedAt:      gtime.Now(),
 	}).Update()
 	return err
 }
@@ -507,9 +499,8 @@ func (s *sUser) setUserRole(ctx context.Context, _ gdb.TX, userID, roleId string
 		return nil
 	}
 	_, err := dao.UserRoles.Ctx(ctx).Data(do.UserRoles{
-		UserId:    userID,
-		RoleId:    roleId,
-		CreatedAt: gtime.Now(),
+		UserId: userID,
+		RoleId: roleId,
 	}).Insert()
 	return err
 }

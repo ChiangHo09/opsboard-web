@@ -11,7 +11,7 @@ package controller
 import (
 	v1 "opsboard-backend/api/auth/v1"
 	"opsboard-backend/internal/codes"
-	"opsboard-backend/internal/dao"
+	"opsboard-backend/internal/middleware"
 	"opsboard-backend/internal/response"
 	"opsboard-backend/internal/service"
 	"opsboard-backend/utility"
@@ -34,7 +34,7 @@ func Login(r *ghttp.Request) {
 		ChallengeToken:   req.ChallengeToken,
 		ChallengePayload: req.ChallengePayload,
 		PoWNonce:         req.PoWNonce,
-		ClientIP:         r.GetClientIp(),
+		ClientIP:         middleware.ClientIP(r),
 		UserAgent:        r.UserAgent(),
 		AllParams:        r.GetMap(),
 	})
@@ -77,8 +77,8 @@ func RefreshToken(r *ghttp.Request) {
 		return
 	}
 
-	count, err := dao.UserSessions.Ctx(r.Context()).Where(dao.UserSessions.Columns().SessionId, tokenSid).Count()
-	if err != nil || count == 0 {
+	valid, err := service.Auth().ValidateSession(r.Context(), tokenSid)
+	if err != nil || !valid {
 		r.SetError(codes.WithDetail(codes.Unauthorized, "会话已失效，请重新登录"))
 		return
 	}
@@ -179,7 +179,7 @@ func Lock(r *ghttp.Request) {
 	tokenSid, ok := claims["sid"].(string)
 	if ok {
 		// [Security C2] 仅吊销当前设备的 session_id
-		if _, err := dao.UserSessions.Ctx(r.Context()).Where(dao.UserSessions.Columns().SessionId, tokenSid).Delete(); err != nil {
+		if err := service.Auth().RevokeSession(r.Context(), tokenSid); err != nil {
 			g.Log().Warningf(r.Context(), "[Lock] Delete user_session failed for sid %s: %v", tokenSid, err)
 		}
 	}
