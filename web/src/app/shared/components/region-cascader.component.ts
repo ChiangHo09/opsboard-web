@@ -11,6 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { ClrInputModule } from '@clr/angular/forms/input';
+import { ClrIconModule } from '@clr/angular/icon';
 
 export interface Region {
   code: string;
@@ -28,7 +29,7 @@ export interface RegionSelection {
 @Component({
   selector: 'app-region-cascader',
   standalone: true,
-  imports: [ClrInputModule],
+  imports: [ClrInputModule, ClrIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="region-cascader" [class.disabled]="disabled()">
@@ -40,7 +41,9 @@ export interface RegionSelection {
             <input clrInput type="text" autocomplete="off" [disabled]="disabled()" placeholder="搜索省份..." [value]="provinceSearch()" (input)="onProvinceInput($event)" (focus)="onProvinceFocus()" (blur)="onProvinceBlur()" />
           </clr-input-container>
           @if (!disabled() && selectedProvinceId()) {
-            <button type="button" class="search-clear" (click)="clearProvince()" title="清除省份">×</button>
+            <button type="button" class="search-clear" (mousedown)="onClear($event, 'province')" title="清除省份">
+              <cds-icon shape="times" size="16"></cds-icon>
+            </button>
           }
           @if (provinceDropdownOpen() && filteredProvinces().length > 0) {
             <ul class="app-dropdown-menu"
@@ -61,7 +64,9 @@ export interface RegionSelection {
             <input clrInput type="text" autocomplete="off" [disabled]="disabled() || !selectedProvinceId()" placeholder="搜索城市..." [value]="citySearch()" (input)="onCityInput($event)" (focus)="onCityFocus()" (blur)="onCityBlur()" />
           </clr-input-container>
           @if (!disabled() && selectedCityId()) {
-            <button type="button" class="search-clear" (click)="clearCity()" title="清除城市">×</button>
+            <button type="button" class="search-clear" (mousedown)="onClear($event, 'city')" title="清除城市">
+              <cds-icon shape="times" size="16"></cds-icon>
+            </button>
           }
           @if (cityDropdownOpen() && filteredCities().length > 0) {
             <ul class="app-dropdown-menu"
@@ -82,7 +87,9 @@ export interface RegionSelection {
             <input clrInput type="text" autocomplete="off" [disabled]="disabled() || !selectedCityId()" placeholder="搜索区县..." [value]="districtSearch()" (input)="onDistrictInput($event)" (focus)="onDistrictFocus()" (blur)="onDistrictBlur()" />
           </clr-input-container>
           @if (!disabled() && selectedDistrictId()) {
-            <button type="button" class="search-clear" (click)="clearDistrict()" title="清除区县">×</button>
+            <button type="button" class="search-clear" (mousedown)="onClear($event, 'district')" title="清除区县">
+              <cds-icon shape="times" size="16"></cds-icon>
+            </button>
           }
           @if (districtDropdownOpen() && filteredDistricts().length > 0) {
             <ul class="app-dropdown-menu"
@@ -102,16 +109,37 @@ export interface RegionSelection {
   `,
   styles: [
     `
-      .region-cascader { width: 100%; }
+      /* 底部预留 2px：Clarity 的 .clr-input-group 1px 下边框超出 .clr-input-wrapper（24px），
+         预留后父级 overflow:hidden 折叠容器不会裁掉下边框 */
+      .region-cascader { width: 100%; padding-bottom: 2px; }
       .region-cascader.disabled { pointer-events: none; }
       .cascader-row { display: flex; gap: var(--app-spacing-3, 0.75rem); flex-wrap: wrap; }
       .cascader-field { flex: 1; min-width: 160px; }
-      
+
       .searchable-wrapper { position: relative; }
       ::ng-deep .searchable-wrapper .clr-input { padding-right: 28px !important; width: 100% !important; max-width: 100% !important; }
-      .search-clear { position: absolute; right: 6px; bottom: var(--app-spacing-2, 0.5rem); background: none; border: none; cursor: pointer; color: var(--cds-global-color-gray-600, #6a6a6a); font-size: var(--app-h5-font-size, 1rem); line-height: 1; padding: 2px var(--app-spacing-1, 0.25rem); z-index: 10; }
-      .search-clear:hover { color: var(--cds-global-color-gray-800, #313131); }
-      
+      ::ng-deep .cascader-field .clr-input-group:has(input:disabled) {
+        border-bottom-color: var(--clr-forms-border-disabled-color);
+      }
+
+      /* 清除按钮与 SearchableComboboxComponent 的 .combobox-clear 保持完全一致 */
+      .search-clear {
+        position: absolute;
+        right: 6px;
+        bottom: 2px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 2px;
+        color: var(--cds-global-color-gray-600, #6a6a6a);
+        display: flex;
+        line-height: 1;
+        z-index: 10;
+      }
+      .search-clear:hover {
+        color: var(--cds-alias-status-danger, #e62700);
+      }
+
       ::ng-deep .cascader-field clr-input-container { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
       ::ng-deep .cascader-field .clr-control-container, ::ng-deep .cascader-field .clr-input-wrapper { width: 100% !important; max-width: 100% !important; }
     `,
@@ -335,6 +363,20 @@ export class RegionCascaderComponent {
     this.selectedDistrictId.set('');
     this.districtSearch.set('');
     this.emitChange();
+  }
+
+  onClear(event: MouseEvent, field: 'province' | 'city' | 'district'): void {
+    event.preventDefault();
+    if (field === 'province') {
+      this.provinceDropdownOpen.set(false);
+      this.clearProvince();
+    } else if (field === 'city') {
+      this.cityDropdownOpen.set(false);
+      this.clearCity();
+    } else {
+      this.districtDropdownOpen.set(false);
+      this.clearDistrict();
+    }
   }
 
   private updateDropdownPosition(field: 'province' | 'city' | 'district'): void {

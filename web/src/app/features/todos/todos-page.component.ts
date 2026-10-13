@@ -36,9 +36,9 @@ import { GoNullTimePipe } from '../../shared/pipes/go-null-time.pipe';
           ></app-row-action-btn>
 
           <app-row-action-btn
-            [icon]="row.status === '完成' ? 'undo' : 'check'"
-            [title]="row.status === '完成' ? '重置为挂起' : '标记为完成'"
-            [ariaLabel]="row.status === '完成' ? '重置为挂起' : '标记为完成'"
+            [icon]="row.status === '完成' ? 'minus-circle' : 'success-standard'"
+            [title]="row.status === '完成' ? '取消完成' : '标记为完成'"
+            [ariaLabel]="row.status === '完成' ? '取消完成' : '标记为完成'"
             [colorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
             (btnClick)="toggleStatus(row, mutate)"
           ></app-row-action-btn>

@@ -75,4 +75,23 @@ describe('TodosPageComponent 数据源绑定与状态切换', () => {
     expect(toggleStatus).toHaveBeenCalledWith('1', '完成', 1);
     expect(mutate).toHaveBeenCalledTimes(1);
   });
+
+  it('完成/挂起按钮图标与其他模块一致（success-standard / minus-circle）', async () => {
+    const fixture = TestBed.createComponent(TodosPageComponent);
+    await fixture.whenStable();
+
+    const listPage = fixture.debugElement.query(By.directive(BaseListPageComponent))
+      .componentInstance as BaseListPageComponent<TodoRow, Record<string, unknown>>;
+    const tpl = listPage.actionColumnTemplate()!;
+
+    const pendingView = tpl.createEmbeddedView({ $implicit: { ...ROW, status: '挂起' } });
+    pendingView.detectChanges();
+    const pendingIcons = (pendingView.rootNodes[0] as HTMLElement).querySelectorAll('cds-icon');
+    expect(pendingIcons[1]?.getAttribute('shape')).toBe('success-standard');
+
+    const completedView = tpl.createEmbeddedView({ $implicit: { ...ROW, status: '完成' } });
+    completedView.detectChanges();
+    const completedIcons = (completedView.rootNodes[0] as HTMLElement).querySelectorAll('cds-icon');
+    expect(completedIcons[1]?.getAttribute('shape')).toBe('minus-circle');
+  });
 });
