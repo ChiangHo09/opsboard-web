@@ -237,7 +237,7 @@ export class ChangelogDetailContentComponent {
 
   private readonly original = signal<Record<string, string>>({});
   readonly savedItem = signal<ChangelogRow | null>(null);
-  readonly source = computed(() => this.savedItem() ?? this.item());
+  readonly source = computed(() => this.savedItem() ?? this.item() ?? null);
   readonly isNew = computed(() => !this.source());
   readonly isEditing = signal(true);
   readonly canEdit = computed(() => this.isNew() || true);
@@ -307,18 +307,34 @@ export class ChangelogDetailContentComponent {
           this.loadProjects(String(row.customerId));
         }
       } else {
+        // 新建默认值：从字典查询匹配，无硬编码；字典加载完成后 effect 会重跑补齐
+        const typeOpt =
+          this.updateTypes().find((t) => t.codeLabel === '功能优化') ?? this.updateTypes()[0];
+        const statusOpt =
+          this.taskStatuses().find((s) => s.codeLabel === '挂起' || s.codeValue === '挂起') ??
+          this.taskStatuses()[0];
+        const today = this.today();
         this.customerId.set('');
         this.customerName.set('');
         this.projectId.set('');
         this.projectName.set('');
-        this.updateType.set('');
-        this.status.set('');
-        this.updateTime.set('');
+        this.updateType.set(typeOpt?.codeValue ?? '');
+        this.status.set(statusOpt?.codeValue ?? '');
+        this.updateTime.set(today);
         this.updateContent.set('');
         this.version.set(undefined);
-        this.original.set({});
         this.projects.set([]);
         this.regionPath.set({ provinceId: '', cityId: '', districtId: '' });
+        this.original.set({
+          customerId: '',
+          customerName: '',
+          projectId: '',
+          projectName: '',
+          updateType: typeOpt?.codeValue ?? '',
+          status: statusOpt?.codeValue ?? '',
+          updateTime: today,
+          updateContent: '',
+        });
       }
     });
 
@@ -426,6 +442,12 @@ export class ChangelogDetailContentComponent {
   formatDate(dateStr: string): string {
     if (!dateStr) return '';
     return dateStr.replace(/\//g, '-').split(' ')[0].split('T')[0];
+  }
+
+  today(): string {
+    const d = new Date();
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
 
   toVal(e: Event): string {
