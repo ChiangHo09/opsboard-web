@@ -24,7 +24,13 @@ import {
   loadEssentialIconSet,
   loadTechnologyIconSet,
   loadChartIconSet,
-  tasksIcon
+  tasksIcon,
+  boldIcon,
+  italicIcon,
+  strikethroughIcon,
+  bulletListIcon,
+  numberListIcon,
+  blockQuoteIcon,
 } from '@clr/angular/icon';
 import { ClrCommonStringsService } from '@clr/angular';
 
@@ -43,8 +49,16 @@ loadCoreIconSet();
 loadEssentialIconSet();
 loadTechnologyIconSet();
 loadChartIconSet();
-// tasks 属于 SocialIconSet，导航栏与运维日历使用，单独注册避免加载整个集合
-ClarityIcons.addIcons(tasksIcon);
+// tasks 属于 SocialIconSet，富文本编辑图标属于 TextEditIconSet，单独注册避免加载整套集合
+ClarityIcons.addIcons(
+  tasksIcon,
+  boldIcon,
+  italicIcon,
+  strikethroughIcon,
+  bulletListIcon,
+  numberListIcon,
+  blockQuoteIcon,
+);
 
 export const appConfig: ApplicationConfig = {
   providers: [

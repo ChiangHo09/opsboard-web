@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { RichTextEditorComponent } from './rich-text-editor.component';
+import { EditorToolbarComponent } from './editor-toolbar.component';
 
 describe('RichTextEditorComponent 内容同步', () => {
   beforeEach(async () => {
@@ -55,5 +56,60 @@ describe('RichTextEditorComponent 内容同步', () => {
     fixture.componentInstance.editor.commands.insertContent('<p>用户输入</p>');
 
     expect(emitted.length).toBeGreaterThan(0);
+  });
+});
+
+describe('EditorToolbarComponent Clarity 样式与字号选择器', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [RichTextEditorComponent, EditorToolbarComponent],
+    }).compileComponents();
+  });
+
+  it('默认字号为 14px，字号选择器仅保留 px（移除中文提示），且操作按钮使用 Clarity cds-icon', async () => {
+    const editorFixture = TestBed.createComponent(RichTextEditorComponent);
+    await editorFixture.whenStable();
+
+    const toolbarFixture = TestBed.createComponent(EditorToolbarComponent);
+    toolbarFixture.componentInstance.editor = editorFixture.componentInstance.editor;
+    toolbarFixture.detectChanges();
+
+    expect(toolbarFixture.componentInstance.currentFontSize()).toBe('14px');
+
+    const root = toolbarFixture.nativeElement as HTMLElement;
+    const options = Array.from(root.querySelectorAll<HTMLOptionElement>('.font-size-select option'));
+    expect(options.map((o) => o.textContent?.trim())).toEqual([
+      '12px',
+      '14px',
+      '16px',
+      '18px',
+      '24px',
+      '32px',
+    ]);
+
+    const icons = Array.from(root.querySelectorAll('button.tool-btn cds-icon'));
+    expect(icons.map((i) => i.getAttribute('shape'))).toEqual([
+      'minus',
+      'plus',
+      'bold',
+      'italic',
+      'strikethrough',
+      'code',
+      'bullet-list',
+      'number-list',
+      'block-quote',
+      'undo',
+      'redo',
+    ]);
+
+    // 回归：cds-icon 必须挂载为 ClrIcon 组件（修复 ClrIconModule 空指令导致的图标空白）。
+    // ClrIcon 使用 ExperimentalIsolatedShadowDom，渲染内容位于 shadowRoot 内而非 light DOM。
+    for (const icon of icons) {
+      const comp = (icon as unknown as { __ngContext__?: unknown }).__ngContext__;
+      expect(comp, `shape=${icon.getAttribute('shape')} 应挂载 ClrIcon 组件上下文`).toBeTruthy();
+      const shadow = (icon as HTMLElement & { shadowRoot?: ShadowRoot | null }).shadowRoot;
+      expect(shadow, `shape=${icon.getAttribute('shape')} 应创建 shadowRoot`).toBeTruthy();
+      expect(shadow!.textContent, `shape=${icon.getAttribute('shape')} 应渲染图标内容`).toBeTruthy();
+    }
   });
 });

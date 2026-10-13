@@ -98,7 +98,7 @@ import DOMPurify from 'dompurify';
         flex-direction: column;
         min-height: 0;
         overflow-y: auto;
-        padding: 12px 14px;
+        padding: 8px 12px;
         cursor: text;
       }
       .rich-text-editor.readonly .editor-content-wrapper {
@@ -126,8 +126,8 @@ import DOMPurify from 'dompurify';
         outline: none;
         flex-grow: 1;
         min-height: var(--editor-min-height, 150px);
-        line-height: 1.6;
-        font-size: 0.9rem;
+        line-height: 1.5;
+        font-size: var(--app-p0-font-size, 0.875rem);
       }
       ::ng-deep .ProseMirror p.is-editor-empty:first-of-type::before {
         content: attr(data-placeholder);
