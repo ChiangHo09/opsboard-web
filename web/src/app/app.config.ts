@@ -18,20 +18,7 @@ import {
   withNavigationErrorHandler
 } from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import {
-  ClarityIcons,
-  loadCoreIconSet,
-  loadEssentialIconSet,
-  loadTechnologyIconSet,
-  loadChartIconSet,
-  tasksIcon,
-  boldIcon,
-  italicIcon,
-  strikethroughIcon,
-  bulletListIcon,
-  numberListIcon,
-  blockQuoteIcon,
-} from '@clr/angular/icon';
+import { registerAppIcons } from './core/icons/icons';
 import { ClrCommonStringsService } from '@clr/angular';
 
 import { routes } from './app.routes';
@@ -44,21 +31,8 @@ import { authInterceptor } from './core/http/auth.interceptor';
 import { errorInterceptor } from './core/http/error.interceptor';
 import { firstValueFrom } from 'rxjs';
 
-// [Perf Optimization]: 仅按需加载核心系统图标集，避免同步加载未使用的 SocialIconSet 与 MediaIconSet 导致首屏 bundle 冗余
-loadCoreIconSet();
-loadEssentialIconSet();
-loadTechnologyIconSet();
-loadChartIconSet();
-// tasks 属于 SocialIconSet，富文本编辑图标属于 TextEditIconSet，单独注册避免加载整套集合
-ClarityIcons.addIcons(
-  tasksIcon,
-  boldIcon,
-  italicIcon,
-  strikethroughIcon,
-  bulletListIcon,
-  numberListIcon,
-  blockQuoteIcon,
-);
+// [Perf Optimization]: 统一按需注册 Clarity 图标，避免全量图标包产生冗余 bundle
+registerAppIcons();
 
 export const appConfig: ApplicationConfig = {
   providers: [

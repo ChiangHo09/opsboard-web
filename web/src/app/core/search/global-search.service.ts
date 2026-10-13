@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { EnvironmentInjector, Injectable, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import {
   GlobalSearchGroup,
@@ -11,7 +11,8 @@ export const GLOBAL_SEARCH_MIN_KEYWORD_LENGTH = 2;
 @Injectable({ providedIn: 'root' })
 export class GlobalSearchService {
   private readonly auth = inject(AuthService);
-  private readonly registry = createGlobalSearchRegistry();
+  private readonly injector = inject(EnvironmentInjector);
+  private readonly registry = createGlobalSearchRegistry(this.injector);
 
   private readonly _results = signal<GlobalSearchGroup[]>([]);
   private readonly _loading = signal(false);
@@ -68,7 +69,7 @@ export class GlobalSearchService {
 
   private async fetchGroup(def: GlobalSearchModuleDef, keyword: string): Promise<GlobalSearchGroup | null> {
     try {
-      const res = await def.fetch(keyword);
+      const res = await def.fetch(keyword, this.injector);
       return {
         moduleId: def.moduleId,
         label: def.label,

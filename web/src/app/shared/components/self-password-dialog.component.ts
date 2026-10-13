@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { ClrModalModule } from '@clr/angular/modal';
 import { AuthService } from '../../core/auth/auth.service';
-import { UserDetailContentComponent } from '../../features/settings/tabs/user-detail-content.component';
+import type { UserDetailContentComponent } from '../../features/settings/tabs/user-detail-content.component';
 import { UserRow } from '../../features/settings/user-api.service';
 
 interface DetailInstanceShape {
@@ -104,10 +104,16 @@ export class SelfPasswordDialogComponent {
   private detailRef?: ComponentRef<UserDetailContentComponent>;
 
   constructor() {
-    effect(() => {
+    effect(async () => {
       if (!this.open()) return;
       const container = this.detailContainer();
       if (!container) return;
+      if (this.detailRef) return;
+
+      const { UserDetailContentComponent } = await import(
+        '../../features/settings/tabs/user-detail-content.component'
+      );
+      if (!this.open()) return;
       if (this.detailRef) return;
 
       const selfRow = this.buildSelfRow();

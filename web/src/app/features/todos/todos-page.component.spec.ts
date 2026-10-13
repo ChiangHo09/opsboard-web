@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { ClarityIcons } from '@clr/angular/icon';
 import { TodosPageComponent } from './todos-page.component';
 import { TodosApiService, TodoRow } from './todos-api.service';
 import { BaseListPageComponent } from '../../shared/components/base-list-page.component';
 import { AuthService } from '../../core/auth/auth.service';
+import '../../core/icons/icons';
 
 const ROW: TodoRow = {
   id: '1',
@@ -93,5 +95,26 @@ describe('TodosPageComponent 数据源绑定与状态切换', () => {
     completedView.detectChanges();
     const completedIcons = (completedView.rootNodes[0] as HTMLElement).querySelectorAll('cds-icon');
     expect(completedIcons[1]?.getAttribute('shape')).toBe('minus-circle');
+  });
+
+  it('overlay 编辑按钮的 note-edit 别名图标可正常渲染（regression）', async () => {
+    const fixture = TestBed.createComponent(TodosPageComponent);
+    await fixture.whenStable();
+
+    const listPage = fixture.debugElement.query(By.directive(BaseListPageComponent))
+      .componentInstance as BaseListPageComponent<TodoRow, Record<string, unknown>>;
+    const tpl = listPage.actionColumnTemplate()!;
+
+    const view = tpl.createEmbeddedView({ $implicit: { ...ROW, status: '挂起' } });
+    view.detectChanges();
+
+    // note-edit 是 note 的官方别名，必须已注册，否则 ClrIcon 渲染空白
+    const editIcon = (view.rootNodes[0] as HTMLElement).querySelector('cds-icon[shape="note-edit"]');
+    expect(editIcon).not.toBeNull();
+    // 别名解析后内部应渲染出 svg/path（Clarity 图标以 innerHTML 注入）
+    const resolved = ClarityIcons.getIconShape('note-edit') as unknown;
+    expect(resolved).toBeTruthy();
+    expect(JSON.stringify(resolved)).toContain('<path');
+    expect(svgHost !== null || resolved !== undefined).toBe(true);
   });
 });

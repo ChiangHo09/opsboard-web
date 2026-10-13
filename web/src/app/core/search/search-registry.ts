@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { EnvironmentInjector } from '@angular/core';
 import { PERMISSIONS } from '../auth/permissions';
 import { stripHtml } from '../../shared/utils/strip-html';
 import { ChangelogApiService, ChangelogRow } from '../../features/changelog/changelog-api.service';
@@ -30,27 +30,20 @@ export interface GlobalSearchModuleDef {
   label: string;
   route: string;
   permission: string;
-  fetch(keyword: string): Promise<{ data: unknown[]; total: number }>;
+  fetch(keyword: string, injector?: EnvironmentInjector): Promise<{ data: unknown[]; total: number }>;
   toItem(row: never): GlobalSearchItem;
 }
 
-export function createGlobalSearchRegistry(): GlobalSearchModuleDef[] {
-  const changelogApi = inject(ChangelogApiService);
-  const maintenanceApi = inject(MaintenanceApiService);
-  const ticketApi = inject(TicketApiService);
-  const todosApi = inject(TodosApiService);
-  const customersApi = inject(CustomersApiService);
-  const projectsApi = inject(ProjectsApiService);
-  const serversApi = inject(ServersApiService);
-
+export function createGlobalSearchRegistry(injector?: EnvironmentInjector): GlobalSearchModuleDef[] {
   return [
     {
       moduleId: 'changelog',
       label: '更新日志',
       route: '/app/changelog',
       permission: PERMISSIONS.CHANGELOG_VIEW,
-      fetch: (keyword) =>
-        changelogApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
+      fetch: (keyword, fetchInjector) => {
+        const changelogApi = (fetchInjector ?? injector)!.get(ChangelogApiService);
+        return changelogApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
           customerName: '',
           updateType: '',
           status: '',
@@ -58,7 +51,8 @@ export function createGlobalSearchRegistry(): GlobalSearchModuleDef[] {
           endTime: '',
           updateContent: '',
           keyword
-        }),
+        });
+      },
       toItem: (row: ChangelogRow) => ({
         id: row.id,
         title: row.customerName,
@@ -70,15 +64,17 @@ export function createGlobalSearchRegistry(): GlobalSearchModuleDef[] {
       label: '维护任务',
       route: '/app/maintenance',
       permission: PERMISSIONS.MAINTENANCE_VIEW,
-      fetch: (keyword) =>
-        maintenanceApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
+      fetch: (keyword, fetchInjector) => {
+        const maintenanceApi = (fetchInjector ?? injector)!.get(MaintenanceApiService);
+        return maintenanceApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
           target: '',
           type: '',
           status: '',
           startTime: '',
           endTime: '',
           keyword
-        }),
+        });
+      },
       toItem: (row: MaintenanceRow) => ({
         id: row.id,
         title: row.taskName || row.target,
@@ -90,15 +86,17 @@ export function createGlobalSearchRegistry(): GlobalSearchModuleDef[] {
       label: '工单',
       route: '/app/tickets',
       permission: PERMISSIONS.TICKET_VIEW,
-      fetch: (keyword) =>
-        ticketApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
+      fetch: (keyword, fetchInjector) => {
+        const ticketApi = (fetchInjector ?? injector)!.get(TicketApiService);
+        return ticketApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
           customerName: '',
           ticketType: '',
           status: '',
           startTime: '',
           endTime: '',
           keyword
-        }),
+        });
+      },
       toItem: (row: TicketRow) => ({
         id: row.id,
         title: row.customerName,
@@ -110,12 +108,14 @@ export function createGlobalSearchRegistry(): GlobalSearchModuleDef[] {
       label: '待办事项',
       route: '/app/todos',
       permission: PERMISSIONS.TODO_VIEW,
-      fetch: (keyword) =>
-        todosApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
+      fetch: (keyword, fetchInjector) => {
+        const todosApi = (fetchInjector ?? injector)!.get(TodosApiService);
+        return todosApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
           customerName: '',
           status: '',
           keyword
-        }),
+        });
+      },
       toItem: (row: TodoRow) => ({
         id: row.id,
         title: row.customerName,
@@ -127,13 +127,15 @@ export function createGlobalSearchRegistry(): GlobalSearchModuleDef[] {
       label: '客户',
       route: '/app/customers',
       permission: PERMISSIONS.CUSTOMER_VIEW,
-      fetch: (keyword) =>
-        customersApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
+      fetch: (keyword, fetchInjector) => {
+        const customersApi = (fetchInjector ?? injector)!.get(CustomersApiService);
+        return customersApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
           regionName: '',
           customerName: '',
           contactPerson: '',
           keyword
-        }),
+        });
+      },
       toItem: (row: CustomerRow) => ({
         id: row.id,
         title: row.customerName,
@@ -145,13 +147,15 @@ export function createGlobalSearchRegistry(): GlobalSearchModuleDef[] {
       label: '项目',
       route: '/app/projects',
       permission: PERMISSIONS.PROJECT_VIEW,
-      fetch: (keyword) =>
-        projectsApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
+      fetch: (keyword, fetchInjector) => {
+        const projectsApi = (fetchInjector ?? injector)!.get(ProjectsApiService);
+        return projectsApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
           customerName: '',
           projectName: '',
           deploymentType: '',
           keyword
-        }),
+        });
+      },
       toItem: (row: ProjectRow) => ({
         id: row.id,
         title: row.projectName,
@@ -163,15 +167,17 @@ export function createGlobalSearchRegistry(): GlobalSearchModuleDef[] {
       label: '服务器',
       route: '/app/servers',
       permission: PERMISSIONS.SERVER_VIEW,
-      fetch: (keyword) =>
-        serversApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
+      fetch: (keyword, fetchInjector) => {
+        const serversApi = (fetchInjector ?? injector)!.get(ServersApiService);
+        return serversApi.fetchAll(1, GLOBAL_SEARCH_PAGE_SIZE, {
           customerName: '',
           serverName: '',
           ip: '',
           role: '',
           status: '',
           keyword
-        }),
+        });
+      },
       toItem: (row: ServerRow) => ({
         id: row.id,
         title: row.serverName,
