@@ -473,6 +473,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   private readonly route = inject(ActivatedRoute);
   private queryKeyword: string | null = this.route.snapshot.queryParamMap.get('q');
   private queryStatus: string | null = this.route.snapshot.queryParamMap.get('status');
+  private queryStartTime: string | null = this.route.snapshot.queryParamMap.get('startTime');
+  private queryEndTime: string | null = this.route.snapshot.queryParamMap.get('endTime');
   private searchFormRef?: ComponentRef<unknown>;
   private detailRef?: ComponentRef<unknown>;
   detailVersion = 0;
@@ -495,6 +497,12 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
       if (this.queryStatus && Object.prototype.hasOwnProperty.call(params, 'status')) {
         initial = { ...initial, status: this.queryStatus } as TSearchParams;
       }
+      if (this.queryStartTime && Object.prototype.hasOwnProperty.call(params, 'startTime')) {
+        initial = { ...initial, startTime: this.queryStartTime } as TSearchParams;
+      }
+      if (this.queryEndTime && Object.prototype.hasOwnProperty.call(params, 'endTime')) {
+        initial = { ...initial, endTime: this.queryEndTime } as TSearchParams;
+      }
       this.appliedSearchParams.set(initial);
       this.searchFormParams.set(initial);
     });
@@ -507,6 +515,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
       }
       const q = map.get('q');
       const status = map.get('status');
+      const startTime = map.get('startTime');
+      const endTime = map.get('endTime');
       const params = this.initialSearchParams();
       let changed = false;
       let next = { ...this.appliedSearchParams() };
@@ -519,6 +529,16 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
       if (status && status !== this.queryStatus && Object.prototype.hasOwnProperty.call(params, 'status')) {
         this.queryStatus = status;
         next = { ...next, status } as TSearchParams;
+        changed = true;
+      }
+      if (startTime && startTime !== this.queryStartTime && Object.prototype.hasOwnProperty.call(params, 'startTime')) {
+        this.queryStartTime = startTime;
+        next = { ...next, startTime } as TSearchParams;
+        changed = true;
+      }
+      if (endTime && endTime !== this.queryEndTime && Object.prototype.hasOwnProperty.call(params, 'endTime')) {
+        this.queryEndTime = endTime;
+        next = { ...next, endTime } as TSearchParams;
         changed = true;
       }
 
@@ -737,6 +757,8 @@ export class BaseListPageComponent<TRow extends { id: string }, TSearchParams ex
   resetSearch(): void {
     this.queryKeyword = null;
     this.queryStatus = null;
+    this.queryStartTime = null;
+    this.queryEndTime = null;
     window.history.replaceState(null, '', window.location.pathname);
     const initial = this.initialSearchParams();
     this.appliedSearchParams.set(initial);

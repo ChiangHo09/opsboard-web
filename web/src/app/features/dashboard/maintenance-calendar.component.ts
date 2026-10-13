@@ -473,15 +473,13 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
   }
 
   navigateToChangelog(date: Date): void {
-    const start = this.formatDate(date);
-    const end = this.formatDate(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1));
-    void this.router.navigate(['/app/changelog'], { queryParams: { startTime: start, endTime: end } });
+    const day = this.formatDate(date);
+    void this.router.navigate(['/app/changelog'], { queryParams: { startTime: day, endTime: day } });
   }
 
   navigateToMaintenance(date: Date): void {
-    const start = this.formatDate(date);
-    const end = this.formatDate(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1));
-    void this.router.navigate(['/app/maintenance'], { queryParams: { startTime: start, endTime: end } });
+    const day = this.formatDate(date);
+    void this.router.navigate(['/app/maintenance'], { queryParams: { startTime: day, endTime: day } });
   }
 
   private buildCalendar(): void {

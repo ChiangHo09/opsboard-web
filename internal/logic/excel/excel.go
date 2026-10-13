@@ -156,7 +156,7 @@ func (s *sExcel) ExportChangelogs(ctx context.Context, searchParams *model.Chang
 		_ = f.SetColWidth(sheetName, "A", "A", 30)  // 客户名称
 		_ = f.SetColWidth(sheetName, "B", "B", 15)  // 更新类型
 		_ = f.SetColWidth(sheetName, "C", "C", 12)  // 状态
-		_ = f.SetColWidth(sheetName, "D", "D", 22)  // 发布时间
+		_ = f.SetColWidth(sheetName, "D", "D", 15)  // 发布时间
 		_ = f.SetColWidth(sheetName, "E", "E", 100) // 更新内容
 	}
 
@@ -168,7 +168,7 @@ func (s *sExcel) ExportChangelogs(ctx context.Context, searchParams *model.Chang
 
 		updateTime := ""
 		if row.UpdateTime != nil {
-			updateTime = row.UpdateTime.String()
+			updateTime = row.UpdateTime.Format("Y-m-d")
 		}
 		_ = f.SetCellValue(sheetName, fmt.Sprintf("D%d", rowNum), updateTime)
 		_ = f.SetCellValue(sheetName, fmt.Sprintf("E%d", rowNum), utility.StripHTML(row.UpdateContent))
@@ -232,7 +232,7 @@ func (s *sExcel) ExportMaintenanceTasks(ctx context.Context, params model.Mainte
 		_ = f.SetColWidth(sheetName, "A", "A", 80) // 任务名称
 		_ = f.SetColWidth(sheetName, "B", "B", 15) // 类型
 		_ = f.SetColWidth(sheetName, "C", "C", 12) // 状态
-		_ = f.SetColWidth(sheetName, "D", "D", 22) // 发布时间
+		_ = f.SetColWidth(sheetName, "D", "D", 15) // 发布时间
 		_ = f.SetColWidth(sheetName, "E", "E", 60) // 目标对象
 	}
 
@@ -244,7 +244,7 @@ func (s *sExcel) ExportMaintenanceTasks(ctx context.Context, params model.Mainte
 
 		createdAt := ""
 		if row.CreatedAt != nil {
-			createdAt = row.CreatedAt.String()
+			createdAt = row.CreatedAt.Format("Y-m-d")
 		}
 		_ = f.SetCellValue(sheetName, fmt.Sprintf("D%d", rowNum), createdAt)
 		_ = f.SetCellValue(sheetName, fmt.Sprintf("E%d", rowNum), row.TargetNames)

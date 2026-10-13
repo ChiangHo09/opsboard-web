@@ -369,6 +369,58 @@ describe('BaseListPageComponent URL q 参数预置搜索', () => {
     replaceStateSpy.mockRestore();
   });
 
+  it('带 startTime 与 endTime 参数且 initialSearchParams 包含对应字段时，首次请求即携带日期筛选条件', async () => {
+    const fetchPage = vi.fn(() => Promise.resolve({ data: [], total: 0 }));
+    await createHost({
+      fetchPage,
+      initialSearchParams: { startTime: '', endTime: '', status: '' },
+      queryParams: { startTime: '2026-10-13', endTime: '2026-10-13' },
+    });
+
+    expect(fetchPage).toHaveBeenCalledWith(1, 15, {
+      startTime: '2026-10-13',
+      endTime: '2026-10-13',
+      status: '',
+    });
+  });
+
+  it('带 startTime 与 endTime 参数但 initialSearchParams 不含对应字段时，不注入日期参数', async () => {
+    const fetchPage = vi.fn(() => Promise.resolve({ data: [], total: 0 }));
+    await createHost({
+      fetchPage,
+      initialSearchParams: { status: '' },
+      queryParams: { startTime: '2026-10-13', endTime: '2026-10-13' },
+    });
+
+    expect(fetchPage).toHaveBeenCalledWith(1, 15, { status: '' });
+  });
+
+  it('动态推送 startTime 与 endTime 时，触发数据更新与重新加载', async () => {
+    const fetchPage = vi.fn(() => Promise.resolve({ data: [], total: 0 }));
+    const { route } = await createHost({
+      fetchPage,
+      initialSearchParams: { startTime: '', endTime: '', status: '' },
+      queryParams: {},
+    });
+
+    expect(fetchPage).toHaveBeenCalledWith(1, 15, {
+      startTime: '',
+      endTime: '',
+      status: '',
+    });
+
+    route._paramMap$.next(
+      convertToParamMap({ startTime: '2026-10-13', endTime: '2026-10-13' })
+    );
+    await flushMicrotasks();
+
+    expect(fetchPage).toHaveBeenCalledWith(1, 15, {
+      startTime: '2026-10-13',
+      endTime: '2026-10-13',
+      status: '',
+    });
+  });
+
   describe('mergeRows 行差异化合并', () => {
     it('初次加载（旧数组为空）直接返回新数据', async () => {
       const row1: TestRow = { id: '1', name: 'Alpha' };
