@@ -170,4 +170,50 @@ describe('MaintenanceDetailContentComponent 脏检查与关闭行为', () => {
 
     expect(savedCount).toBe(0);
   });
+
+  it('新建态发布日期默认填充当天', async () => {
+    const fixture = await createFixture(null);
+    const component = fixture.componentInstance;
+
+    const today = new Date();
+    const expected = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    expect(component.publicationTime()).toBe(expected);
+  });
+
+  it('编辑态发布日期保留原值，不被当天覆盖', async () => {
+    const fixture = await createFixture(createRow({ publicationTime: '2026/09/20 10:00:00' }));
+    const component = fixture.componentInstance;
+
+    expect(component.publicationTime()).toBe('2026/09/20 10:00:00');
+  });
+
+  it('保存校验通过后直接提交，无需二次确认', async () => {
+    const fixture = await createFixture(null);
+    const component = fixture.componentInstance;
+    const api = TestBed.inject(MaintenanceApiService);
+    const createSpy = vi.spyOn(api, 'create').mockResolvedValue({ id: '9' } as MaintenanceRow);
+
+    component.taskName.set('新任务');
+    component.type.set('巡检');
+    component.targetGroups.set([
+      {
+        _key: 1,
+        provinceId: 'p1',
+        cityId: 'c1',
+        districtId: 'd1',
+        regionCode: 'p1/c1/d1',
+        customerId: '1',
+        customerName: '客户A',
+        regionName: '区域',
+        serverIds: [1],
+        projectIds: [],
+      },
+    ] as never);
+
+    component.onSave();
+    await fixture.whenStable();
+
+    expect(createSpy).toHaveBeenCalledTimes(1);
+    expect(savedCount).toBe(1);
+  });
 });

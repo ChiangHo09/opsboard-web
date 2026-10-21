@@ -66,7 +66,11 @@ func (s *sMaintenance) GetPaginatedMaintenanceTasks(ctx context.Context, page, p
 		m = m.Where(dao.Maintenance.Columns().TaskId+" IN (SELECT "+dao.MaintenanceTargets.Columns().TaskId+" FROM "+dao.MaintenanceTargets.Table()+" mt WHERE mt."+dao.MaintenanceTargets.Columns().TargetName+" LIKE ?)", "%"+params.Target+"%")
 	}
 	if params.Keyword != "" {
-		m = m.Where(dao.Maintenance.Columns().TaskId+" IN (SELECT "+dao.MaintenanceTargets.Columns().TaskId+" FROM "+dao.MaintenanceTargets.Table()+" mt WHERE mt."+dao.MaintenanceTargets.Columns().TargetName+" LIKE ?)", "%"+params.Keyword+"%")
+		// 关键字同时匹配任务名称与关联目标名称，整体用括号包裹，避免破坏其他 AND 条件的语义
+		keyword := "%" + params.Keyword + "%"
+		taskNameHit := dao.Maintenance.Table() + "." + dao.Maintenance.Columns().TaskName + " LIKE ?"
+		targetNameHit := dao.Maintenance.Columns().TaskId + " IN (SELECT " + dao.MaintenanceTargets.Columns().TaskId + " FROM " + dao.MaintenanceTargets.Table() + " mt WHERE mt." + dao.MaintenanceTargets.Columns().TargetName + " LIKE ?)"
+		m = m.Where("("+taskNameHit+" OR "+targetNameHit+")", keyword, keyword)
 	}
 
 	count, err := m.Count()

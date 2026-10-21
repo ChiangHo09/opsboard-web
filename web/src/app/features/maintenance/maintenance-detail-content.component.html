@@ -177,19 +177,4 @@
   (continueEditing)="showUnsavedConfirm.set(false)"
   (discard)="confirmDiscard()"
 />
-@if (showConfirm()) {
-  <clr-modal [clrModalOpen]="showConfirm()" [clrModalClosable]="false" (clrModalOpenChange)="showConfirm.set($event)">
-    <h3 class="modal-title">确认保存</h3>
-    <div class="modal-body">您确认要保存此维护任务吗？</div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-outline" (click)="onCancelConfirm()" [disabled]="saving()">取消</button>
-      <button type="button" class="btn btn-primary" (click)="onConfirmSave()" [disabled]="saving()">
-        @if (saving()) {
-          <span class="spinner spinner-inline"></span>
-        }
-        确认
-      </button>
-    </div>
-  </clr-modal>
-}
 <app-ticket-print-host />

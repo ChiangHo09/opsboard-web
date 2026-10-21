@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ClrInputModule } from '@clr/angular/forms/input';
@@ -28,6 +30,7 @@ import { ClrIconModule } from '@clr/angular/icon';
       <clr-input-container>
         <label>{{ label() }}</label>
         <input
+          #searchInput
           clrInput
           type="text"
           autocomplete="off"
@@ -209,6 +212,8 @@ export class SearchableComboboxComponent {
   readonly displayText = signal('');
   readonly dropdownOpen = signal(false);
 
+  private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+
   readonly hasSelection = computed(() => {
     if (this.multiSelect()) return this.values().length > 0;
     const v = this.value();
@@ -232,36 +237,39 @@ export class SearchableComboboxComponent {
     });
   });
 
+  /** 按当前选中值计算并写入显示文本（多选为逗号分隔标签，单选为单个标签） */
+  private syncDisplayText(multiValues?: string[]): void {
+    if (this.multiSelect()) {
+      const vals = multiValues ?? this.values();
+      if (vals.length === 0) {
+        this.displayText.set('');
+        return;
+      }
+      const lk = this.labelKey();
+      const vk = this.valueKey();
+      const labels = this.items()
+        .filter((item) => vals.includes(String(this.field(item, vk))))
+        .map((item) => String(this.field(item, lk)));
+      this.displayText.set(labels.join(', '));
+      return;
+    }
+
+    const val = this.value();
+    if (!val) {
+      this.displayText.set('');
+      return;
+    }
+    const lk = this.labelKey();
+    const vk = this.valueKey();
+    const item = this.items().find((i) => String(this.field(i, vk)) === String(val));
+    this.displayText.set(item ? String(this.field(item, lk)) : '');
+  }
+
   constructor() {
     // 同步 displayText：当 value/values 从外部变化时更新显示
     effect(() => {
       if (this.dropdownOpen()) return;
-
-      if (this.multiSelect()) {
-        const vals = this.values();
-        if (vals.length === 0) {
-          this.displayText.set('');
-        } else {
-          const lk = this.labelKey();
-          const vk = this.valueKey();
-          const labels = this.items()
-            .filter((item) => vals.includes(String(this.field(item, vk))))
-            .map((item) => String(this.field(item, lk)));
-          this.displayText.set(labels.join(', '));
-        }
-      } else {
-        const val = this.value();
-        if (val) {
-          const lk = this.labelKey();
-          const vk = this.valueKey();
-          const item = this.items().find(
-            (i) => String(this.field(i, vk)) === String(val)
-          );
-          this.displayText.set(item ? String(this.field(item, lk)) : '');
-        } else {
-          this.displayText.set('');
-        }
-      }
+      this.syncDisplayText();
     });
   }
 
@@ -274,8 +282,9 @@ export class SearchableComboboxComponent {
 
   onFocus(): void {
     this.dropdownOpen.set(true);
+    // 聚焦后清空上次搜索词，避免残留过滤条件；显示文本仍由 value/values 决定
+    this.searchText.set('');
     if (this.multiSelect()) {
-      this.searchText.set('');
       this.displayText.set('');
     }
   }
@@ -284,46 +293,22 @@ export class SearchableComboboxComponent {
     setTimeout(() => {
       this.dropdownOpen.set(false);
       this.searchText.set('');
-      // 恢复显示文本
-      if (this.multiSelect()) {
-        const vals = this.values();
-        if (vals.length === 0) {
-          this.displayText.set('');
-        } else {
-          const lk = this.labelKey();
-          const vk = this.valueKey();
-          const labels = this.items()
-            .filter((item) => vals.includes(String(this.field(item, vk))))
-            .map((item) => String(this.field(item, lk)));
-          this.displayText.set(labels.join(', '));
-        }
-      } else {
-        const val = this.value();
-        if (val) {
-          const lk = this.labelKey();
-          const vk = this.valueKey();
-          const item = this.items().find(
-            (i) => String(this.field(i, vk)) === String(val)
-          );
-          this.displayText.set(item ? String(this.field(item, lk)) : '');
-        } else {
-          this.displayText.set('');
-        }
-      }
+      this.syncDisplayText();
     }, 150);
   }
 
   onSelectItem(item: unknown, event: MouseEvent): void {
     event.preventDefault();
+    const val = String(this.field(item, this.valueKey()));
     if (this.multiSelect()) {
-      const val = String(this.field(item, this.valueKey()));
       const current = this.values();
       const next = current.includes(val)
         ? current.filter((v) => v !== val)
         : [...current, val];
       this.valuesChange.emit(next);
+      // 多选时下拉保持打开，effect 不会同步显示文本，需按最新选中值即时回填
+      this.syncDisplayText(next);
     } else {
-      const val = String(this.field(item, this.valueKey()));
       const label = String(this.field(item, this.labelKey()));
       this.searchText.set('');
       this.displayText.set(label);
@@ -342,6 +327,8 @@ export class SearchableComboboxComponent {
     } else {
       this.valueChange.emit(null);
     }
+    // 清除后让输入框保持聚焦，用户可直接键入继续搜索
+    this.inputEl()?.nativeElement.focus();
   }
 
   isSelected(item: unknown): boolean {

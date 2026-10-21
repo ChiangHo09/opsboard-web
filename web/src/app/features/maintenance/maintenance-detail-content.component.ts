@@ -17,7 +17,6 @@ import { ClrTextareaModule } from '@clr/angular/forms/textarea';
 import { ClrDatepickerModule } from '@clr/angular/forms/datepicker';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { ClrIcon } from '@clr/angular/icon';
-import { ClrModalModule } from '@clr/angular/modal';
 
 import { RegionCascaderComponent, type RegionSelection } from '../../shared/components/region-cascader.component';
 import type { Region as ClarityRegion } from '../../shared/components/region-cascader.component';
@@ -66,7 +65,6 @@ interface TargetGroup {
     ClrDatepickerModule,
     ClrFormsModule,
     ClrIcon,
-    ClrModalModule,
     RegionCascaderComponent,
     CustomSelectComponent,
     RichTextEditorComponent,
@@ -104,7 +102,6 @@ export class MaintenanceDetailContentComponent {
   allProjects = signal<ProjectRow[]>([]);
 
   saving = signal(false);
-  showConfirm = signal(false);
   showUnsavedConfirm = signal(false);
   private pendingClose = signal(false);
 
@@ -162,7 +159,8 @@ export class MaintenanceDetailContentComponent {
     this.taskName.set(row.taskName || '');
     this.type.set(row.type || '');
     this.status.set(row.status || '');
-    this.publicationTime.set(row.publicationTime || '');
+    // 新建任务时默认发布日期为当天，编辑时保留原值
+    this.publicationTime.set(row.publicationTime || this.formatDateToIso(new Date()));
     this.taskDetail.set(row.taskDetail || '');
     this.backupStartDate.set(row.backupStartDate || '');
     this.backupEndDate.set(row.backupEndDate || '');
@@ -626,11 +624,6 @@ export class MaintenanceDetailContentComponent {
       this.notification.error('备份类型下请填写完整备份信息');
       return;
     }
-    this.showConfirm.set(true);
-  }
-
-  onConfirmSave() {
-    this.showConfirm.set(false);
     this.saving.set(true);
 
     const payload: Partial<MaintenanceRow> = {
@@ -691,10 +684,6 @@ export class MaintenanceDetailContentComponent {
         this.saving.set(false);
         handleAsyncError(err, this.notification);
       });
-  }
-
-  onCancelConfirm() {
-    this.showConfirm.set(false);
   }
 
   onClose() {

@@ -119,6 +119,38 @@ describe('SearchableComboboxComponent', () => {
     expect(emitSpy).toHaveBeenLastCalledWith(['2']);
   });
 
+  it('多选：点击候选项后立即回填显示文本，无需失焦', () => {
+    fixture.componentRef.setInput('multiSelect', true);
+    openDropdown();
+
+    clickOption(0);
+    fixture.componentRef.setInput('values', ['1']);
+    fixture.detectChanges();
+    expect(input().value).toBe('客户A');
+
+    clickOption(1);
+    expect(input().value).toBe('客户A, 客户B');
+    // 多选保持下拉打开
+    expect(root().querySelector('.app-dropdown-menu')).not.toBeNull();
+  });
+
+  it('清除后输入框重新获得焦点，可直接键入继续搜索', () => {
+    fixture.componentRef.setInput('value', '1');
+    fixture.detectChanges();
+    const focusSpy = vi.spyOn(input(), 'focus');
+
+    const clear = root().querySelector('.combobox-clear') as HTMLElement;
+    clear.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    fixture.componentRef.setInput('value', null);
+    fixture.detectChanges();
+
+    expect(focusSpy).toHaveBeenCalled();
+
+    type('b');
+    expect(options().length).toBe(1);
+    expect(options()[0].textContent).toContain('客户B');
+  });
+
   it('有选中值时显示清除按钮，点击后发 null 并清空', () => {
     fixture.componentRef.setInput('value', '1');
     fixture.detectChanges();

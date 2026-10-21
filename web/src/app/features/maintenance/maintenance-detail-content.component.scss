@@ -54,6 +54,11 @@ app-ticket-print-host {
   width: 100% !important;
   max-width: 100% !important;
 }
+
+/* Clarity 日期指令通过 host binding 写入内联 text-align: right，需用 !important 覆盖 */
+::ng-deep .backup-row clr-date-range-container input {
+  text-align: left !important;
+}
 /* stylelint-enable selector-pseudo-element-no-unknown */
 
 .form-row {

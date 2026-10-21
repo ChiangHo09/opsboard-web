@@ -206,6 +206,7 @@ export class MaintenanceApiService {
     if (params.status) queryParams['status'] = params.status;
     if (params.startTime) queryParams['startTime'] = params.startTime;
     if (params.endTime) queryParams['endTime'] = params.endTime;
+    if (params.keyword) queryParams['keyword'] = params.keyword;
     if (params.id) queryParams['id'] = params.id;
 
     return firstValueFrom(
