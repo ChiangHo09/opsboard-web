@@ -134,6 +134,29 @@ describe('SearchableComboboxComponent', () => {
     expect(root().querySelector('.app-dropdown-menu')).not.toBeNull();
   });
 
+  it('多选（服务器字段 round-trip）：搜索后点击，父组件经 Number/String 转换回填 values 时仍立即回填', async () => {
+    fixture.componentRef.setInput('multiSelect', true);
+    const emitSpy = vi.spyOn(component.valuesChange, 'emit');
+    openDropdown();
+    type('a');
+    clickOption(0);
+
+    // 模拟父组件 onServerSelect: serverIds = values.map(Number)，模板 stringifyIds 回传
+    const emitted = emitSpy.mock.lastCall![0] as string[];
+    fixture.componentRef.setInput('values', emitted.map(Number).map(String));
+    fixture.detectChanges();
+
+    expect(input().value).toBe('客户A');
+    // 下拉保持打开且仍显示过滤结果
+    expect(root().querySelector('.app-dropdown-menu')).not.toBeNull();
+
+    // 模拟失焦恢复路径做对照
+    input().dispatchEvent(new Event('blur'));
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    fixture.detectChanges();
+    expect(input().value).toBe('客户A');
+  });
+
   it('清除后输入框重新获得焦点，可直接键入继续搜索', () => {
     fixture.componentRef.setInput('value', '1');
     fixture.detectChanges();

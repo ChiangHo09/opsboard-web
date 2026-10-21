@@ -459,7 +459,7 @@ export class ChangelogDetailContentComponent {
   }
 
   onPrintTicket(): void {
-    const row = this.item();
+    const row = this.source();
     if (row?.id) {
       void this.printHost()?.print(`C${row.id}`);
     }

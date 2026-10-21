@@ -1,4 +1,5 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MaintenanceDetailContentComponent } from './maintenance-detail-content.component';
 import { MaintenanceApiService, MaintenanceRow } from './maintenance-api.service';
 import { SysCodeApiService } from '../settings/sys-code-api.service';
@@ -7,6 +8,8 @@ import { ServersApiService } from '../servers/servers-api.service';
 import { ProjectsApiService } from '../projects/projects-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/notify/notification.service';
+import { TicketApiService } from '../tickets/ticket-api.service';
+import { TicketPrintHostComponent } from '../tickets/print/ticket-print-host.component';
 
 const TYPE_OPTIONS = [{ codeValue: '巡检', codeLabel: '巡检' }];
 const STATUS_OPTIONS = [{ codeValue: '挂起', codeLabel: '挂起' }];
@@ -28,6 +31,25 @@ function createRow(overrides: Partial<MaintenanceRow> = {}): MaintenanceRow {
   } as MaintenanceRow;
 }
 
+function testDoubleProviders() {
+  return [
+    { provide: MaintenanceApiService, useValue: { create: () => Promise.resolve({}), update: () => Promise.resolve({}) } },
+    { provide: SysCodeApiService, useValue: {
+      getByType: (type: string) => Promise.resolve(type === 'maintenance_type' ? TYPE_OPTIONS : STATUS_OPTIONS),
+      getDistinctTypes: () => Promise.resolve([]),
+    } },
+    { provide: CustomersApiService, useValue: {
+      fetchRegions: () => Promise.resolve([]),
+      fetchAll: () => Promise.resolve({ data: [], total: 0 }),
+    } },
+    { provide: ServersApiService, useValue: { fetchAll: () => Promise.resolve({ data: [], total: 0 }) } },
+    { provide: ProjectsApiService, useValue: { fetchAll: () => Promise.resolve({ data: [], total: 0 }) } },
+    { provide: AuthService, useValue: { hasPermission: () => true } },
+    { provide: NotificationService, useValue: { warning: () => void 0, success: () => void 0, error: () => void 0 } },
+    { provide: TicketApiService, useValue: { fetchById: () => Promise.resolve({}) } },
+  ];
+}
+
 describe('MaintenanceDetailContentComponent 脏检查与关闭行为', () => {
   let closedCount: number;
   let savedCount: number;
@@ -37,21 +59,7 @@ describe('MaintenanceDetailContentComponent 脏检查与关闭行为', () => {
     savedCount = 0;
     await TestBed.configureTestingModule({
       imports: [MaintenanceDetailContentComponent],
-      providers: [
-        { provide: MaintenanceApiService, useValue: { create: () => Promise.resolve({}), update: () => Promise.resolve({}) } },
-        { provide: SysCodeApiService, useValue: {
-          getByType: (type: string) => Promise.resolve(type === 'maintenance_type' ? TYPE_OPTIONS : STATUS_OPTIONS),
-          getDistinctTypes: () => Promise.resolve([]),
-        } },
-        { provide: CustomersApiService, useValue: {
-          fetchRegions: () => Promise.resolve([]),
-          fetchAll: () => Promise.resolve({ data: [], total: 0 }),
-        } },
-        { provide: ServersApiService, useValue: { fetchAll: () => Promise.resolve({ data: [], total: 0 }) } },
-        { provide: ProjectsApiService, useValue: { fetchAll: () => Promise.resolve({ data: [], total: 0 }) } },
-        { provide: AuthService, useValue: { hasPermission: () => true } },
-        { provide: NotificationService, useValue: { warning: () => void 0, success: () => void 0, error: () => void 0 } },
-      ],
+      providers: testDoubleProviders(),
     })
       .overrideComponent(MaintenanceDetailContentComponent, { set: { template: '' } })
       .compileComponents();
@@ -215,5 +223,204 @@ describe('MaintenanceDetailContentComponent 脏检查与关闭行为', () => {
 
     expect(createSpy).toHaveBeenCalledTimes(1);
     expect(savedCount).toBe(1);
+  });
+});
+
+describe('MaintenanceDetailContentComponent 新建保存后打印工单', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [MaintenanceDetailContentComponent],
+      providers: testDoubleProviders(),
+    })
+      .overrideComponent(MaintenanceDetailContentComponent, {
+        set: { template: '<app-ticket-print-host />' },
+      })
+      .compileComponents();
+  });
+
+  it('新建记录保存后点「打印工单」应使用后端返回的新 ID', async () => {
+    const fixture = TestBed.createComponent(MaintenanceDetailContentComponent);
+    fixture.componentRef.setInput('item', null);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    const api = TestBed.inject(MaintenanceApiService);
+    vi.spyOn(api, 'create').mockResolvedValue({ id: '9' } as MaintenanceRow);
+
+    component.taskName.set('新任务');
+    component.type.set('巡检');
+    component.targetGroups.set([
+      {
+        _key: 1,
+        provinceId: 'p1',
+        cityId: 'c1',
+        districtId: 'd1',
+        regionCode: 'p1/c1/d1',
+        customerId: '1',
+        customerName: '客户A',
+        regionName: '区域',
+        serverIds: [1],
+        projectIds: [],
+      },
+    ] as never);
+
+    component.onSave();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.isEditing()).toBe(false);
+    expect(component.isNew()).toBe(false);
+
+    const printHost = fixture.debugElement.query(By.directive(TicketPrintHostComponent))
+      .componentInstance as TicketPrintHostComponent;
+    expect(printHost).toBe(component.printHost());
+    const printSpy = vi.spyOn(printHost, 'print').mockResolvedValue();
+
+    component.onPrintTicket();
+    await fixture.whenStable();
+
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    expect(printSpy).toHaveBeenCalledWith('M9');
+  });
+});
+
+describe('MaintenanceDetailContentComponent 巡检服务器多选搜索回填（真实绑定链路）', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [MaintenanceDetailContentComponent],
+      providers: [
+        { provide: MaintenanceApiService, useValue: { create: () => Promise.resolve({}), update: () => Promise.resolve({}) } },
+        { provide: SysCodeApiService, useValue: {
+          getByType: (type: string) => Promise.resolve(type === 'maintenance_type' ? TYPE_OPTIONS : STATUS_OPTIONS),
+          getDistinctTypes: () => Promise.resolve([]),
+        } },
+        { provide: CustomersApiService, useValue: {
+          fetchRegions: () => Promise.resolve([]),
+          fetchAll: () => Promise.resolve({ data: [{ id: '1', customerName: '客户A', regionCode: '' }], total: 1 }),
+        } },
+        { provide: ServersApiService, useValue: {
+          fetchAll: () => Promise.resolve({
+            data: [{ id: '5', customerId: '1', serverName: 'Web-01', ip: '10.0.0.5', role: '', note: '', status: '', createdAt: '', updatedAt: '', customerName: '客户A' }],
+            total: 1,
+          }),
+        } },
+        { provide: ProjectsApiService, useValue: { fetchAll: () => Promise.resolve({ data: [], total: 0 }) } },
+        { provide: AuthService, useValue: { hasPermission: () => true } },
+        { provide: NotificationService, useValue: { warning: () => void 0, success: () => void 0, error: () => void 0 } },
+        { provide: TicketApiService, useValue: { fetchById: () => Promise.resolve({}) } },
+      ],
+    })
+      .overrideComponent(MaintenanceDetailContentComponent, {
+        set: {
+          template: `
+            @for (group of targetGroups(); track group._key; let idx = $index) {
+              <app-searchable-combobox
+                [items]="getServersForGroup(group)"
+                [values]="stringifyIds(group.serverIds)"
+                (valuesChange)="onServerSelect(idx, $event)"
+                labelKey="serverName"
+                valueKey="id"
+                [secondaryKey]="'ip'"
+                [iconShape]="'server'"
+                label="服务器"
+                [required]="true"
+                [disabled]="!isEditing() || !group.customerId"
+                [placeholder]="!isEditing() ? '' : (!group.customerId ? '请先选择客户' : '搜索服务器')"
+                [multiSelect]="true"
+                emptyText="该客户下无服务器"
+              />
+            }
+          `,
+        },
+      })
+      .compileComponents();
+  });
+
+  async function setupNewInspection(): Promise<ComponentFixture<MaintenanceDetailContentComponent>> {
+    const fixture = TestBed.createComponent(MaintenanceDetailContentComponent);
+    fixture.componentRef.setInput('item', null);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    component.type.set('巡检');
+    component.targetGroups.set([
+      {
+        _key: 0,
+        provinceId: '',
+        cityId: '',
+        districtId: '',
+        regionCode: '',
+        customerId: '1',
+        customerName: '客户A',
+        regionName: '',
+        serverIds: [],
+        projectIds: [],
+      },
+    ]);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function comboboxInput(fixture: ComponentFixture<MaintenanceDetailContentComponent>): HTMLInputElement {
+    return (fixture.nativeElement as HTMLElement).querySelector('.combobox-wrapper input')!;
+  }
+
+  function comboboxOptions(fixture: ComponentFixture<MaintenanceDetailContentComponent>): HTMLElement[] {
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.combobox-option'));
+  }
+
+  it('巡检：搜索后点击服务器搜索结果，文本框应立即回填服务器名（无需失焦）', async () => {
+    const fixture = await setupNewInspection();
+    const inputEl = comboboxInput(fixture);
+    expect(inputEl).toBeTruthy();
+
+    // 真实聚焦触发 onFocus（jsdom 的 focus() 会派发 focus 事件）
+    inputEl.focus();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.app-dropdown-menu')).not.toBeNull();
+
+    // 输入搜索词
+    inputEl.value = 'Web';
+    inputEl.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(comboboxOptions(fixture).length).toBe(1);
+
+    // 点击搜索结果（mousedown，组件内 preventDefault 阻止失焦）
+    comboboxOptions(fixture)[0].dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    );
+    fixture.detectChanges();
+
+    // 预期失败点：点击后 input.value 应立即为所选服务器名
+    expect(inputEl.value).toBe('Web-01');
+    expect(fixture.componentInstance.targetGroups()[0].serverIds).toEqual([5]);
+  });
+
+  it('巡检：点击后立即失焦（模拟 preventDefault 未拦住焦点的真实浏览器时序），文本框仍应显示所选服务器', async () => {
+    const fixture = await setupNewInspection();
+    const inputEl = comboboxInput(fixture);
+
+    inputEl.focus();
+    inputEl.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+
+    inputEl.value = 'Web';
+    inputEl.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    comboboxOptions(fixture)[0].dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    );
+    // 模拟真实浏览器焦点被抢走时的 blur
+    inputEl.dispatchEvent(new Event('blur'));
+    inputEl.blur();
+    fixture.detectChanges();
+    expect(inputEl.value).toBe('Web-01');
+
+    // 等 onBlur 的 150ms 定时器执行完，恢复路径也不应改变结果
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    fixture.detectChanges();
+    expect(inputEl.value).toBe('Web-01');
   });
 });

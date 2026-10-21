@@ -153,9 +153,6 @@ export class DashboardPageComponent implements OnInit, OnDestroy {
   readonly stats = signal<DashboardStats | null>(null);
   readonly loading = signal(true);
 
-  private cache: DashboardStats | null = null;
-  private cacheTime = 0;
-  private readonly CACHE_TTL = 30_000;
   private sub?: Subscription;
 
   ngOnInit(): void {
@@ -171,17 +168,9 @@ export class DashboardPageComponent implements OnInit, OnDestroy {
   }
 
   private fetchStats(): void {
-    if (this.cache && Date.now() - this.cacheTime < this.CACHE_TTL) {
-      this.stats.set(this.cache);
-      this.loading.set(false);
-      return;
-    }
-
     this.loading.set(true);
     this.sub = this.dashboardApi.getStats().subscribe({
       next: (data) => {
-        this.cache = data;
-        this.cacheTime = Date.now();
         this.stats.set(data);
         this.loading.set(false);
         this.cdr.markForCheck();

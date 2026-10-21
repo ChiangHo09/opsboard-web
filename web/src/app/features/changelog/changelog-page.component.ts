@@ -25,11 +25,20 @@ import { RowActionsComponent } from '../../shared/components/row-actions.compone
 import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.component';
 import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service';
+import { TicketPrintHostComponent } from '../tickets/print/ticket-print-host.component';
 
 @Component({
   selector: 'app-changelog-page',
   standalone: true,
-  imports: [BaseListPageComponent, DatePipe, TooltipCellComponent, RowActionsComponent, RowActionButtonComponent, JumpFilterBarComponent],
+  imports: [
+    BaseListPageComponent,
+    DatePipe,
+    TooltipCellComponent,
+    RowActionsComponent,
+    RowActionButtonComponent,
+    JumpFilterBarComponent,
+    TicketPrintHostComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #jumpFilterTpl>
@@ -49,6 +58,16 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
             [colorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
             (btnClick)="toggleStatus(row, mutate)"
           ></app-row-action-btn>
+        }
+        @if (auth.hasPermission('changelog:view_detail')) {
+          <app-row-action-btn
+            icon="printer"
+            title="打印工单"
+            colorClass="row-action-btn--action"
+            (btnClick)="onPrintRow(row)"
+          ></app-row-action-btn>
+        }
+        @if (auth.hasPermission('changelog:update')) {
           <app-row-action-btn
             icon="pencil"
             title="编辑"
@@ -86,6 +105,7 @@ import { SysCodeApiService, SysCodeRow } from '../settings/sys-code-api.service'
       [canViewDetail]="auth.hasPermission('changelog:view_detail')"
       [canExport]="auth.hasPermission('changelog:export')"
     />
+    <app-ticket-print-host />
 
     <ng-template #updateTypeTpl let-row>
       <span class="label" [class]="getUpdateTypeClass(row.updateType)">
@@ -143,11 +163,17 @@ export class ChangelogPageComponent implements AfterViewInit {
     );
   }
 
+  onPrintRow(row: ChangelogRow): void {
+    if (!row.id) return;
+    void this.printHost()?.print(`C${row.id}`);
+  }
+
   @ViewChild('updateTypeTpl', { static: true }) updateTypeTpl!: TemplateRef<{ $implicit: ChangelogRow }>;
   @ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<{ $implicit: ChangelogRow }>;
   @ViewChild('timeTpl', { static: true }) timeTpl!: TemplateRef<{ $implicit: ChangelogRow }>;
   @ViewChild('contentTpl', { static: true }) contentTpl!: TemplateRef<{ $implicit: ChangelogRow }>;
   readonly listPage = viewChild(BaseListPageComponent);
+  readonly printHost = viewChild(TicketPrintHostComponent);
 
   private typeMap = new Map<string, SysCodeRow>();
 

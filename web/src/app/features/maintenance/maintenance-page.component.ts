@@ -23,11 +23,19 @@ import { BaseListPageComponent } from '../../shared/components/base-list-page.co
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
 import { RowActionButtonComponent } from '../../shared/components/row-action-button.component';
 import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.component';
+import { TicketPrintHostComponent } from '../tickets/print/ticket-print-host.component';
 
 @Component({
   selector: 'app-maintenance-page',
   standalone: true,
-  imports: [BaseListPageComponent, DatePipe, RowActionsComponent, RowActionButtonComponent, JumpFilterBarComponent],
+  imports: [
+    BaseListPageComponent,
+    DatePipe,
+    RowActionsComponent,
+    RowActionButtonComponent,
+    JumpFilterBarComponent,
+    TicketPrintHostComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #jumpFilterTpl>
@@ -56,6 +64,7 @@ import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.
       [actionColumnTemplate]="rowActionsTpl"
       [filterBar]="jumpFilterTpl"
     />
+    <app-ticket-print-host />
 
     <ng-template #actionsTpl let-row let-requestDelete="requestDelete" let-mutate="mutate">
       <app-row-actions>
@@ -65,6 +74,14 @@ import { JumpFilterBarComponent } from '../../shared/components/jump-filter-bar.
             [title]="row.status === '完成' ? '取消完成' : '标记为完成'"
             [colorClass]="row.status === '完成' ? 'row-action-btn--warning' : 'row-action-btn--success'"
             (btnClick)="toggleStatus(row, mutate)"
+          ></app-row-action-btn>
+        }
+        @if (auth.hasPermission('maintenance:view_detail')) {
+          <app-row-action-btn
+            icon="printer"
+            title="打印工单"
+            colorClass="row-action-btn--action"
+            (btnClick)="onPrintRow(row)"
           ></app-row-action-btn>
         }
         @if (auth.hasPermission('maintenance:delete')) {
@@ -122,6 +139,7 @@ export class MaintenancePageComponent implements AfterViewInit {
   @ViewChild('typeTpl', { static: true }) rowTypeTpl!: TemplateRef<{ $implicit: MaintenanceRow }>;
   @ViewChild('timeTpl', { static: true }) rowTimeTpl!: TemplateRef<{ $implicit: MaintenanceRow }>;
   readonly listPage = viewChild(BaseListPageComponent);
+  readonly printHost = viewChild(TicketPrintHostComponent);
 
   readonly initialParams: MaintenanceSearchParams = {
     target: '',
@@ -198,5 +216,10 @@ export class MaintenancePageComponent implements AfterViewInit {
         errorMessage: '状态切换失败'
       }
     );
+  }
+
+  onPrintRow(row: MaintenanceRow): void {
+    if (!row.id) return;
+    void this.printHost()?.print(`M${row.id}`);
   }
 }

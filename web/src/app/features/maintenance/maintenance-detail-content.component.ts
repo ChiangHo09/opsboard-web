@@ -527,7 +527,7 @@ export class MaintenanceDetailContentComponent {
   }
 
   onPrintTicket(): void {
-    const row = this.item();
+    const row = this.source();
     if (row?.id) {
       void this.printHost()?.print(`M${row.id}`);
     }
