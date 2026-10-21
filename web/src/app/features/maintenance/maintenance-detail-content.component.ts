@@ -399,6 +399,10 @@ export class MaintenanceDetailContentComponent {
         g.customerId = '';
         g.customerName = '';
         g.regionName = '';
+        g.provinceId = '';
+        g.cityId = '';
+        g.districtId = '';
+        g.regionCode = '';
       }
       g.serverIds = [];
       g.projectIds = [];

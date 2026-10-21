@@ -329,6 +329,8 @@ export class SearchableComboboxComponent {
     }
     // 清除后让输入框保持聚焦，用户可直接键入继续搜索
     this.inputEl()?.nativeElement.focus();
+    // 焦点已在输入框时 focus() 不会触发 onFocus 重开下拉，直接置为打开
+    this.dropdownOpen.set(true);
   }
 
   isSelected(item: unknown): boolean {

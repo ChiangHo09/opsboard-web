@@ -193,6 +193,19 @@ describe('SearchableComboboxComponent', () => {
     expect(input().value).toBe('');
   });
 
+  it('单选：点击清除按钮后下拉立即打开并展示候选列表（无需先键入字符）', () => {
+    fixture.componentRef.setInput('value', '1');
+    fixture.detectChanges();
+
+    const clear = root().querySelector('.combobox-clear') as HTMLElement;
+    clear.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(component.dropdownOpen()).toBe(true);
+    expect(root().querySelector('.app-dropdown-menu')).not.toBeNull();
+    expect(options().length).toBe(ITEMS.length);
+  });
+
   it('失焦后延迟关闭下拉并恢复显示文本', async () => {
     fixture.componentRef.setInput('value', '1');
     fixture.detectChanges();

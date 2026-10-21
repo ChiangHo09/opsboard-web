@@ -60,16 +60,16 @@ app-ticket-print-host {
   text-align: left !important;
 }
 
-/* 时间范围控件整体贴左：全局 .form-row/.form-grid 规则把 .clr-input-group/.clr-input
-   拉伸为 width:100%，两个日期框平分列宽，框内日期值右侧留白把「- 」和结束日期推离，
-   时间范围看起来不紧凑。收缩 group 到内容宽、input 收窄贴合日期值
-   （88px = 日期值实测 69.3px + input 左右 padding 16px + 2px 余量，13px Metropolis） */
+/* 时间范围整体左对齐：文本框保持自然宽度（不缩窄），输入组满列宽且内容靠左排列，
+   「-」分隔符紧跟开始日期，剩余留白收在组内右侧 */
 ::ng-deep .backup-row clr-date-range-container .clr-input-group {
-  width: fit-content !important;
+  width: 100% !important;
+  justify-content: flex-start !important;
 }
 
 ::ng-deep .backup-row clr-date-range-container .clr-input {
-  width: 88px !important;
+  width: auto !important;
+  flex: 0 1 auto !important;
 }
 /* stylelint-enable selector-pseudo-element-no-unknown */
 

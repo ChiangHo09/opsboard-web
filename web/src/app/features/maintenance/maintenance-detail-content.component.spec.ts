@@ -322,7 +322,7 @@ describe('MaintenanceDetailContentComponent 巡检服务器多选搜索回填（
                 labelKey="serverName"
                 valueKey="id"
                 [secondaryKey]="'ip'"
-                [iconShape]="'server'"
+                [iconShape]="'rack-server'"
                 label="服务器"
                 [required]="true"
                 [disabled]="!isEditing() || !group.customerId"
@@ -422,5 +422,84 @@ describe('MaintenanceDetailContentComponent 巡检服务器多选搜索回填（
     await new Promise((resolve) => setTimeout(resolve, 220));
     fixture.detectChanges();
     expect(inputEl.value).toBe('Web-01');
+  });
+});
+
+describe('MaintenanceDetailContentComponent 编辑清除客户后恢复全量候选', () => {
+  const REGIONS = [
+    { regionCode: 'p1', regionName: '广东省', parentCode: '', regionLevel: 1 },
+    { regionCode: 'p1/c1', regionName: '深圳市', parentCode: 'p1', regionLevel: 2 },
+    { regionCode: 'p1/c1/d1', regionName: '南山区', parentCode: 'p1/c1', regionLevel: 3 },
+    { regionCode: 'p2', regionName: '浙江省', parentCode: '', regionLevel: 1 },
+    { regionCode: 'p2/c2', regionName: '杭州市', parentCode: 'p2', regionLevel: 2 },
+    { regionCode: 'p2/c2/d2', regionName: '西湖区', parentCode: 'p2/c2', regionLevel: 3 },
+  ];
+  const CUSTOMERS = [
+    { id: '1', customerName: '广东客户', contactPerson: '', contactPhone: '', note: '', createdAt: '', regionCode: 'p1/c1/d1', regionName: '广东省 深圳市 南山区' },
+    { id: '2', customerName: '浙江客户', contactPerson: '', contactPhone: '', note: '', createdAt: '', regionCode: 'p2/c2/d2', regionName: '浙江省 杭州市 西湖区' },
+  ];
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [MaintenanceDetailContentComponent],
+      providers: [
+        { provide: MaintenanceApiService, useValue: { create: () => Promise.resolve({}), update: () => Promise.resolve({}) } },
+        { provide: SysCodeApiService, useValue: {
+          getByType: (type: string) => Promise.resolve(type === 'maintenance_type' ? TYPE_OPTIONS : STATUS_OPTIONS),
+          getDistinctTypes: () => Promise.resolve([]),
+        } },
+        { provide: CustomersApiService, useValue: {
+          fetchRegions: () => Promise.resolve(REGIONS),
+          fetchAll: () => Promise.resolve({ data: CUSTOMERS, total: CUSTOMERS.length }),
+        } },
+        { provide: ServersApiService, useValue: { fetchAll: () => Promise.resolve({ data: [], total: 0 }) } },
+        { provide: ProjectsApiService, useValue: { fetchAll: () => Promise.resolve({ data: [], total: 0 }) } },
+        { provide: AuthService, useValue: { hasPermission: () => true } },
+        { provide: NotificationService, useValue: { warning: () => void 0, success: () => void 0, error: () => void 0 } },
+        { provide: TicketApiService, useValue: { fetchById: () => Promise.resolve({}) } },
+      ],
+    })
+      .overrideComponent(MaintenanceDetailContentComponent, { set: { template: '' } })
+      .compileComponents();
+  });
+
+  async function createEditingFixture(): Promise<ComponentFixture<MaintenanceDetailContentComponent>> {
+    const fixture = TestBed.createComponent(MaintenanceDetailContentComponent);
+    fixture.componentRef.setInput('item', createRow({
+      targets: [{ targetType: 'CUSTOMER', targetId: '1', targetName: '广东客户' }],
+    }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('编辑态清除客户后应清空地区字段并恢复全量候选（可搜到其他地区客户）', async () => {
+    const fixture = await createEditingFixture();
+    const component = fixture.componentInstance;
+
+    // 前置：编辑模式组已按原客户地区回填，候选被限定在原地区
+    expect(component.targetGroups()[0].customerId).toBe('1');
+    expect(component.targetGroups()[0].districtId).toBe('p1/c1/d1');
+    expect(component.getCustomersForGroup(component.targetGroups()[0]).map(c => c.id)).toEqual(['1']);
+
+    component.onCustomerSelect(0, null);
+    fixture.detectChanges();
+
+    const g = component.targetGroups()[0];
+    expect(g.customerId).toBe('');
+    expect(g.customerName).toBe('');
+    expect(g.regionName).toBe('');
+    expect(g.provinceId).toBe('');
+    expect(g.cityId).toBe('');
+    expect(g.districtId).toBe('');
+    expect(g.regionCode).toBe('');
+    expect(g.serverIds).toEqual([]);
+    expect(g.projectIds).toEqual([]);
+
+    // 清除后候选恢复全量，两个地区的客户均在列
+    const candidates = component.getCustomersForGroup(component.targetGroups()[0]);
+    expect(candidates.map(c => c.id)).toEqual(['1', '2']);
+    // 模拟按关键字继续搜索：另一地区客户可被搜到
+    expect(candidates.filter(c => c.customerName.includes('浙江')).map(c => c.id)).toEqual(['2']);
   });
 });
