@@ -112,3 +112,14 @@ var (
 	ErrorReportInvalid = New(80001, "错误上报参数非法")
 	ErrorLogNotFound   = New(80002, "错误日志不存在")
 )
+
+// SQL 查询工具模块错误码 (90000 - 99999: SQL 工具模块)
+var (
+	SqlToolOnlySelect        = New(90001, "仅允许执行 SELECT / WITH 查询语句")
+	SqlToolStatementRejected = New(90002, "语句包含禁止的关键字或事务语句")
+	SqlToolTableNotAllowed   = New(90003, "目标表不允许执行该操作")
+	SqlToolColumnNotAllowed  = New(90004, "目标列不允许编辑")
+	SqlToolQueryTimeout      = New(90005, "查询超时，已自动终止")
+	SqlToolQueryCancelled    = New(90006, "查询已取消")
+	SqlToolExecutionFailed   = New(90007, "SQL 执行失败，详情请查看服务端日志")
+)

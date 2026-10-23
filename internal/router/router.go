@@ -448,6 +448,31 @@ func RegisterRoutes(group *ghttp.RouterGroup) {
 			})
 		}
 
+		// SQL 查询工具（实验性功能）
+		sqlTool := api.Group("/sql-tool")
+		sqlTool.Middleware(serviceMiddleware.AuthMiddleware)
+		sqlTool.Middleware(middleware.OperationLog)
+		{
+			// 查询/取消/元数据/连接信息
+			sqlTool.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("sql:query"))
+				g.POST("/query", controller.SqlToolQuery)
+				g.POST("/cancel", controller.SqlToolCancel)
+				g.GET("/meta", controller.SqlToolGetMeta)
+				g.GET("/refresh", controller.SqlToolRefreshMeta)
+				g.GET("/connection", controller.SqlToolConnection)
+			})
+			// 数据编辑/批量/导出审计
+			sqlTool.Group("/", func(g *ghttp.RouterGroup) {
+				g.Middleware(middleware.RequiresPermission("sql:edit"))
+				g.POST("/data/insert", controller.SqlToolInsertData)
+				g.POST("/data/update", controller.SqlToolUpdateData)
+				g.POST("/data/delete", controller.SqlToolDeleteData)
+				g.POST("/data/bulk-update", controller.SqlToolBulkUpdate)
+				g.POST("/export-audit", controller.SqlToolExportAudit)
+			})
+		}
+
 		// 数据字典/系统代码
 		api.Group("/sys-codes", func(g *ghttp.RouterGroup) {
 			// [Fix]: GoFrame 严格路由必须挂载内置的响应解析中间件，否则无法向客户端写入 JSON 和 Code Wrapper。

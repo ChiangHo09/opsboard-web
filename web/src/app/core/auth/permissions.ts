@@ -54,7 +54,10 @@ export const PERMISSIONS = {
   TODO_VIEW_DETAIL: 'todo:view_detail',
   TODO_CREATE: 'todo:create',
   TODO_UPDATE: 'todo:update',
-  TODO_DELETE: 'todo:delete'
+  TODO_DELETE: 'todo:delete',
+
+  SQL_QUERY: 'sql:query',
+  SQL_EDIT: 'sql:edit'
 } as const;
 
 /**
@@ -70,6 +73,15 @@ export const SETTINGS_RELATED_PERMISSIONS: readonly string[] = [
   PERMISSIONS.SETTINGS_DEV,
   PERMISSIONS.SETTINGS_VERSION,
   PERMISSIONS.SETTINGS_ABOUT,
+];
+
+/**
+ * 实验性功能（Labs）相关权限集合：
+ * 拥有任一 Labs 权限即可见导航「实验性功能」入口
+ */
+export const LABS_RELATED_PERMISSIONS: readonly string[] = [
+  PERMISSIONS.SQL_QUERY,
+  PERMISSIONS.SQL_EDIT
 ];
 
 /**

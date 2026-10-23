@@ -13,6 +13,7 @@ import (
 
 	baseMiddleware "opsboard-backend/internal/middleware"
 	"opsboard-backend/internal/router"
+	"opsboard-backend/internal/service"
 	"opsboard-backend/internal/service/middleware"
 	"opsboard-backend/utility"
 
@@ -197,6 +198,11 @@ func startHTTPServer(ctx context.Context) *ghttp.Server {
 
 	// 注册业务路由
 	router.RegisterRoutes(group)
+
+	// [New]: SQL 查询工具元数据异步预热（失败仅记录日志，不阻塞启动）
+	utility.GoSafe(func() {
+		service.SqlTool().WarmupMetadata(ctx)
+	})
 
 	// 404 兜底路由：支持 SPA 前端路由
 	s.BindStatusHandler(404, func(r *ghttp.Request) {

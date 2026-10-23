@@ -549,6 +549,12 @@ VALUES
 ('perm-cl-004', 'changelog:delete', '删除更新日志', 'BUTTON', 'perm-m-005', 'changelog_actions', '更新日志 - 操作权',
  null),
 ('perm-cl-005', 'changelog:export', '导出更新日志', 'BUTTON', 'perm-m-005', 'changelog_actions', '更新日志 - 操作权',
+ null),
+
+-- [二级] SQL 查询工具操作
+('perm-sql-001', 'sql:query', 'SQL查询工具 - 查询与元数据', 'BUTTON', 'perm-m-010', 'sql_actions', 'SQL查询工具 - 操作权',
+ null),
+('perm-sql-002', 'sql:edit', 'SQL查询工具 - 数据编辑', 'BUTTON', 'perm-m-010', 'sql_actions', 'SQL查询工具 - 操作权',
  null);
 
 -- 3. 角色-权限关联 (ADMIN 拥有所有权限)

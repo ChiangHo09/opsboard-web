@@ -18,6 +18,7 @@ import (
 	_ "opsboard-backend/internal/logic/project"
 	_ "opsboard-backend/internal/logic/security"
 	_ "opsboard-backend/internal/logic/server"
+	_ "opsboard-backend/internal/logic/sql_tool" // [New] 注册 SQL 查询工具逻辑
 	_ "opsboard-backend/internal/logic/sys_code"
 	_ "opsboard-backend/internal/logic/ticket"
 	_ "opsboard-backend/internal/logic/todo"

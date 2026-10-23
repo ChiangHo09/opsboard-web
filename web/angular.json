@@ -27,7 +27,7 @@
             "stylePreprocessorOptions": {
               "includePaths": ["src"]
             },
-            "allowedCommonJsDependencies": ["crypto-js"],
+            "allowedCommonJsDependencies": ["crypto-js", "nearley"],
             "assets": [
               {
                 "glob": "**/*",
