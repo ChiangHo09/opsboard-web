@@ -12,8 +12,23 @@ import {
   viewChild
 } from '@angular/core';
 import { EditorState, Compartment, Extension } from '@codemirror/state';
-import { EditorView, keymap, placeholder as cmPlaceholder } from '@codemirror/view';
+import {
+  EditorView,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  keymap,
+  placeholder as cmPlaceholder
+} from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { HighlightStyle, bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language';
+import {
+  CompletionContext,
+  CompletionResult,
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap
+} from '@codemirror/autocomplete';
+import { tags } from '@lezer/highlight';
 import { MySQL, sql as sqlLang } from '@codemirror/lang-sql';
 import { format } from 'sql-formatter';
 import { ClrIcon } from '@clr/angular';
@@ -57,20 +72,57 @@ const clarityBaseTheme: Extension = EditorView.theme(
   { dark: false }
 );
 
-/** SQL 语法高亮着色（跟随 --cds-* 变量） */
-const sqlHighlightTheme: Extension = EditorView.theme(
-  {
-    '.cm-keyword': { color: 'var(--cds-global-color-blue-600, #005678)' },
-    '.cm-string': { color: 'var(--cds-global-color-green-700, #1d6b2e)' },
-    '.cm-number': { color: 'var(--cds-global-color-violet-600, #54297b)' },
-    '.cm-comment': {
-      color: 'var(--cds-global-color-gray-500, #6a6a6a)',
-      fontStyle: 'italic'
-    },
-    '.cm-typeName': { color: 'var(--cds-global-color-blue-700, #004f74)' }
-  },
-  { dark: false }
-);
+/** SQL 语法高亮配色（CodeMirror 6 HighlightStyle，跟随 --cds-* 变量） */
+const sqlHighlightStyle = HighlightStyle.define([
+  { tag: tags.keyword, color: 'var(--cds-global-color-blue-600, #005678)', fontWeight: '600' },
+  { tag: tags.string, color: 'var(--cds-global-color-green-700, #1d6b2e)' },
+  { tag: [tags.number, tags.bool, tags.null], color: 'var(--cds-global-color-violet-600, #54297b)' },
+  { tag: tags.comment, color: 'var(--cds-global-color-gray-500, #6a6a6a)', fontStyle: 'italic' },
+  { tag: tags.typeName, color: 'var(--cds-global-color-blue-700, #004f74)' },
+  { tag: tags.operator, color: 'var(--cds-global-color-gray-700, #3b3b3b)' },
+  { tag: tags.punctuation, color: 'var(--cds-global-color-gray-600, #565656)' },
+  { tag: tags.variableName, color: 'var(--cds-global-color-gray-900, #1a1a1a)' }
+]);
+
+/** 语法高亮扩展：HighlightStyle 必须注册进编辑器才会生成着色类 */
+const sqlHighlightTheme: Extension = syntaxHighlighting(sqlHighlightStyle);
+
+/** 编辑器补全/括号等交互扩展 */
+const sqlEditorExtensions: Extension = [
+  autocompletion({ activateOnTyping: true, maxRenderedOptions: 50 }),
+  closeBrackets(),
+  bracketMatching(),
+  indentOnInput(),
+  highlightActiveLine(),
+  highlightActiveLineGutter()
+];
+
+/**
+ * 按当前语句的 FROM/JOIN/UPDATE/INTO 表名推断列名补全。
+ * lang-sql 仅凭语法树无法在未完成语句的 WHERE 等子句中稳定定位当前表，
+ * 这里基于语句文本兜底；表名位置（FROM/JOIN 之后）与点号限定名交给语言自带补全。
+ */
+function columnCompletion(
+  schema: Record<string, string[]>
+): (context: CompletionContext) => CompletionResult | null {
+  return (context) => {
+    const word = context.matchBefore(/[\w$]*/);
+    if (!word || (word.from === word.to && !context.explicit)) return null;
+    const before = context.state.sliceDoc(Math.max(0, context.pos - 300), context.pos);
+    if (/\b(from|join|update|into)\s+$/i.test(before) || /\.\s*$/.test(before)) return null;
+    const docBefore = context.state.sliceDoc(0, context.pos);
+    const table = /\b(?:from|join|update|into)\s+`?([\w$]+)`?/i.exec(
+      docBefore.slice(docBefore.lastIndexOf(';') + 1)
+    );
+    const columns = table ? schema[table[1]] : undefined;
+    if (!columns?.length) return null;
+    return {
+      from: word.from,
+      options: columns.map((name) => ({ label: name, type: 'variable' })),
+      validFor: /^[\w$]*$/
+    };
+  };
+}
 
 /**
  * SQL 编辑器（CodeMirror 6 封装）：
@@ -159,6 +211,8 @@ export class SqlEditorComponent implements AfterViewInit, OnDestroy {
 
   /** SQL 内容（双向同步：外部回填后同步到编辑器，编辑器变更后经 sqlChange 回传） */
   readonly sql = input('');
+  /** 补全用的库内对象结构：表名 -> 列名列表 */
+  readonly schema = input<Record<string, string[]>>({});
   /** 执行中状态（父组件控制按钮显隐） */
   readonly running = input(false);
 
@@ -189,6 +243,32 @@ export class SqlEditorComponent implements AfterViewInit, OnDestroy {
         });
       }
     });
+
+    // 元数据异步就绪后重建语言并注入补全 schema
+    effect(() => {
+      const schema = this.schema();
+      if (!this.view) return;
+      this.view.dispatch({
+        effects: this.langConf.reconfigure(this.buildLangExtensions(schema))
+      });
+    });
+  }
+
+  /** 构建 SQL 语言扩展：MySQL 方言 + 表/列补全数据源 */
+  private buildSqlLang(schema: Record<string, string[]>): Extension {
+    return sqlLang({ dialect: MySQL, schema, upperCaseKeywords: true });
+  }
+
+  /** 语言相关扩展：SQL 方言 + 列名补全 */
+  private buildLangExtensions(schema: Record<string, string[]>): Extension {
+    return [this.buildSqlLang(schema), this.buildColumnData(schema)];
+  }
+
+  /** 构建列名补全扩展（schema 为空时不注册，避免无谓补全） */
+  private buildColumnData(schema: Record<string, string[]>): Extension {
+    if (Object.keys(schema).length === 0) return [];
+    const completion = columnCompletion(schema);
+    return EditorState.languageData.of(() => [{ autocomplete: completion }]);
   }
 
   ngAfterViewInit(): void {
@@ -200,7 +280,7 @@ export class SqlEditorComponent implements AfterViewInit, OnDestroy {
         doc: this.sql(),
         extensions: [
           history(),
-          keymap.of([...defaultKeymap, ...historyKeymap]),
+          keymap.of([...defaultKeymap, ...historyKeymap, ...closeBracketsKeymap]),
           keymap.of([
             {
               key: 'Mod-Enter',
@@ -210,10 +290,11 @@ export class SqlEditorComponent implements AfterViewInit, OnDestroy {
               }
             }
           ]),
-          this.langConf.of(sqlLang({ dialect: MySQL })),
+          this.langConf.of(this.buildLangExtensions(this.schema())),
           this.themeConf.of(clarityBaseTheme),
           sqlHighlightTheme,
-          cmPlaceholder('输入 SQL 语句，仅支持 SELECT / WITH / EXPLAIN 查询…'),
+          sqlEditorExtensions,
+          cmPlaceholder('输入 SQL 语句，支持 SELECT / INSERT / UPDATE / DELETE 等…'),
           EditorView.lineWrapping,
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {

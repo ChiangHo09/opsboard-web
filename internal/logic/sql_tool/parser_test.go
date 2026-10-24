@@ -77,6 +77,21 @@ func TestSplitStatements(t *testing.T) {
 			want:  []string{"SELECT a.b FROM t"},
 		},
 		{
+			name:  "反引号后的逗号不被吞掉",
+			input: "SELECT `id`, `name` FROM `regions`",
+			want:  []string{"SELECT `id` , `name` FROM `regions`"},
+		},
+		{
+			name:  "字符串后的逗号不被吞掉",
+			input: "SELECT 'a', 'b'",
+			want:  []string{"SELECT 'a' , 'b'"},
+		},
+		{
+			name:  "INSERT 列名与 VALUES 的逗号保留",
+			input: "INSERT INTO t (`a`, `b`) VALUES (1, 2)",
+			want:  []string{"INSERT INTO t ( `a` , `b` ) VALUES ( 1 , 2 )"},
+		},
+		{
 			name:  "空输入",
 			input: "  ;  ; ",
 			want:  nil,
@@ -114,6 +129,12 @@ func TestValidateStatements(t *testing.T) {
 		"SELECT * FROM users WHERE remark = 'begin transaction'",
 		// 反引号标识符内的词不误伤
 		"SELECT `set` FROM t",
+		// 数据变更语句（增删改）
+		"INSERT INTO users (name) VALUES ('x')",
+		"UPDATE users SET name = 'x' WHERE id = 1",
+		"UPDATE users SET name = 'x'",
+		"DELETE FROM users WHERE id = 1",
+		"INSERT INTO users (name) VALUES ('x'); SELECT * FROM users",
 		// MySQL 版本注释内的关键词应被检出
 		"",
 	}
@@ -127,19 +148,20 @@ func TestValidateStatements(t *testing.T) {
 	}
 
 	writeRejected := []string{
-		"DELETE FROM users",
-		"INSERT INTO users VALUES (1)",
-		"UPDATE users SET name = 'x'",
 		"DROP TABLE users",
 		"TRUNCATE TABLE users",
 		"CREATE TABLE t (id INT)",
 		"GRANT ALL ON *.* TO 'u'@'%'",
-		"SET @a = 1",
 		"CALL proc()",
 		"KILL 123",
 		"SELECT 1; DROP TABLE users",
 		"SELECT * FROM users INTO OUTFILE '/tmp/x'",
+		"SELECT * FROM users FOR UPDATE",
 		"SELECT * FROM users FOR UPDATE LOCK IN SHARE MODE",
+		// 写操作禁止系统库
+		"UPDATE mysql.user SET host = 'x'",
+		"INSERT INTO sys.config VALUES (1)",
+		"DELETE FROM information_schema.tables WHERE 1 = 1",
 	}
 	for _, sql := range writeRejected {
 		assertBizCode(t, ValidateStatements(sql), 90002)
@@ -162,10 +184,19 @@ func TestValidateStatements(t *testing.T) {
 		"SHOW TABLES",
 		"DESCRIBE users",
 		"USE mysql",
-		"EXPLAIN DELETE FROM users",
 	}
 	for _, sql := range headRejected {
 		assertBizCode(t, ValidateStatements(sql), 90002)
+	}
+
+	invalidHead := []string{
+		// SET 已移出黑名单，但首关键字不在白名单
+		"SET @a = 1",
+		// EXPLAIN 仅支持 SELECT/WITH
+		"EXPLAIN DELETE FROM users",
+	}
+	for _, sql := range invalidHead {
+		assertBizCode(t, ValidateStatements(sql), 90001)
 	}
 
 	// EXPLAIN 缺少 SELECT/WITH 参数

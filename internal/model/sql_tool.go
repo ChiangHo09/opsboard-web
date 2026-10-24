@@ -26,6 +26,10 @@ type ResultSet struct {
 	RowCount  int          `json:"rowCount"`
 	ElapsedMs int64        `json:"elapsedMs"`
 	Truncated bool         `json:"truncated"`
+	// Write 标识该结果集来自 INSERT/UPDATE/DELETE；
+	// 此时 Rows/Columns 为空，AffectedRows 为受影响行数，RowCount 与之一致。
+	Write        bool  `json:"write"`
+	AffectedRows int64 `json:"affectedRows"`
 }
 
 // QueryResponse 查询响应：可能包含多个结果集（多条只读语句）。

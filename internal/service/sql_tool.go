@@ -11,8 +11,11 @@ import (
 
 // ISqlTool SQL 查询工具服务接口。
 type ISqlTool interface {
-	// Query 执行只读查询（仅 SELECT/WITH/EXPLAIN，多条以分号分隔），逐条执行并分别返回结果集。
+	// Query 执行 SQL（SELECT/WITH/EXPLAIN 查询与 INSERT/UPDATE/DELETE 变更，多条以分号分隔），
+	// 逐条执行并分别返回结果集；含变更时整体在一个事务内完成。
 	Query(ctx context.Context, sqlText, requestId string) (*model.QueryResponse, error)
+	// HasWriteStatement 判断输入中是否包含数据变更语句（用于写权限校验）。
+	HasWriteStatement(sqlText string) bool
 	// Cancel 取消执行中的查询（按 requestId），返回是否成功登记取消。
 	Cancel(requestId string) bool
 	// GetMeta 读取元数据缓存（未就绪时触发一次加载）。

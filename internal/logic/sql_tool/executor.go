@@ -46,8 +46,15 @@ func rawDB() (*sql.DB, error) {
 	return rawDBHandle, rawDBErr
 }
 
-// Query 执行只读查询：逐条校验、逐条执行并分别返回结果集，
-// 单条结果强制追加 LIMIT（EXPLAIN 除外），超时/取消返回对应业务错误码。
+// queryExecutor 查询/执行共用的数据库句柄（*sql.DB 与 *sql.Tx 均满足）。
+type queryExecutor interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+// Query 执行 SQL：逐条校验、逐条执行并分别返回结果集。
+// 查询语句强制追加 LIMIT（EXPLAIN 除外）；数据变更语句返回受影响行数。
+// 含数据变更时整体包裹在单个事务中，任一语句失败即回滚，避免部分生效。
 func (s *sSqlTool) Query(ctx context.Context, sqlText, requestId string) (*model.QueryResponse, error) {
 	stmts := SplitStatements(sqlText)
 	if err := ValidateStatements(sqlText); err != nil {
@@ -59,38 +66,81 @@ func (s *sSqlTool) Query(ctx context.Context, sqlText, requestId string) (*model
 	queryRegistry.Register(requestId, cancel)
 	defer queryRegistry.Release(requestId)
 
-	resp := &model.QueryResponse{Results: []model.ResultSet{}}
-	for i, stmt := range stmts {
-		rs, err := execStatement(queryCtx, stmt, i, cfg)
-		if err != nil {
-			return nil, err
-		}
-		resp.Results = append(resp.Results, *rs)
-	}
-
-	// 可编辑性判定：仅当恰好一条语句且命中纯单表 SELECT
-	if len(resp.Results) == 1 && len(stmts) == 1 {
-		s.fillEditableInfo(resp, &resp.Results[0], stmts[0])
-	}
-	return resp, nil
-}
-
-// execStatement 执行单条语句并收集结果集。
-func execStatement(ctx context.Context, stmt string, index int, cfg sqlToolConfig) (*model.ResultSet, error) {
-	start := gtime.TimestampMilli()
-
-	runSql := stmt
-	if !IsExplainStatement(stmt) && !HasLimitToken(stmt) {
-		runSql = stmt + " LIMIT " + itoa(cfg.MaxRows)
-	}
-
 	handle, err := rawDB()
 	if err != nil {
 		g.Log().Errorf(ctx, "[sql-tool] 初始化查询连接失败: %v", err)
 		return nil, codes.SqlToolExecutionFailed
 	}
 
-	rows, err := handle.QueryContext(ctx, runSql)
+	var (
+		exec queryExecutor = handle
+		tx   *sql.Tx
+	)
+	if HasWriteStatement(sqlText) {
+		tx, err = handle.BeginTx(queryCtx, nil)
+		if err != nil {
+			return nil, mapQueryError(ctx, err)
+		}
+		exec = tx
+	}
+
+	resp := &model.QueryResponse{Results: []model.ResultSet{}}
+	for i, stmt := range stmts {
+		rs, execErr := execStatement(queryCtx, exec, stmt, i, cfg)
+		if execErr != nil {
+			if tx != nil {
+				_ = tx.Rollback()
+			}
+			return nil, execErr
+		}
+		resp.Results = append(resp.Results, *rs)
+	}
+	if tx != nil {
+		if commitErr := tx.Commit(); commitErr != nil {
+			return nil, mapQueryError(ctx, commitErr)
+		}
+	}
+
+	// 可编辑性判定：仅当恰好一条只读语句且命中纯单表 SELECT
+	if len(resp.Results) == 1 && len(stmts) == 1 && !resp.Results[0].Write {
+		s.fillEditableInfo(resp, &resp.Results[0], stmts[0])
+	}
+	return resp, nil
+}
+
+// HasWriteStatement 判断输入中是否包含数据变更语句（供控制器做写权限校验）。
+func (s *sSqlTool) HasWriteStatement(sqlText string) bool {
+	return HasWriteStatement(sqlText)
+}
+
+// execStatement 执行单条语句并收集结果集。
+// 数据变更语句返回 Write 结果集（受影响行数），查询语句返回行列数据。
+func execStatement(ctx context.Context, exec queryExecutor, stmt string, index int, cfg sqlToolConfig) (*model.ResultSet, error) {
+	start := gtime.TimestampMilli()
+
+	if IsWriteStatement(stmt) {
+		res, err := exec.ExecContext(ctx, stmt)
+		if err != nil {
+			return nil, mapQueryError(ctx, err)
+		}
+		affected, _ := res.RowsAffected()
+		return &model.ResultSet{
+			Index:        index,
+			Columns:      []model.ColumnMeta{},
+			Rows:         [][]any{},
+			RowCount:     int(affected),
+			AffectedRows: affected,
+			Write:        true,
+			ElapsedMs:    gtime.TimestampMilli() - start,
+		}, nil
+	}
+
+	runSql := stmt
+	if !IsExplainStatement(stmt) && !HasLimitToken(stmt) {
+		runSql = stmt + " LIMIT " + itoa(cfg.MaxRows)
+	}
+
+	rows, err := exec.QueryContext(ctx, runSql)
 	if err != nil {
 		return nil, mapQueryError(ctx, err)
 	}

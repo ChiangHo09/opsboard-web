@@ -14,7 +14,8 @@ import (
 	"github.com/gogf/gf/v2/net/ghttp"
 )
 
-// SqlToolQuery 处理只读 SQL 查询请求（成功与被白名单拒绝均写审计）。
+// SqlToolQuery 处理 SQL 执行请求：查询与数据变更（变更额外要求 sql:edit 权限），
+// 成功与被拒绝均写审计。
 func SqlToolQuery(r *ghttp.Request) {
 	var req *v1.QueryReq
 	if err := r.Parse(&req); err != nil {
@@ -23,10 +24,28 @@ func SqlToolQuery(r *ghttp.Request) {
 	}
 
 	userID := r.GetCtxVar("user_id").String()
+	isWrite := service.SqlTool().HasWriteStatement(req.Sql)
+	if isWrite && !userHasPermission(r, userID, "sql:edit") {
+		if userID != "" {
+			service.Audit().CreateLog(r.Context(), userID, "sql.execute", g.Map{
+				"sql":      req.Sql,
+				"rejected": true,
+				"reason":   "permission denied",
+			})
+		}
+		r.SetError(codes.Forbidden)
+		return
+	}
+
+	action := "sql.query"
+	if isWrite {
+		action = "sql.execute"
+	}
+
 	resp, err := service.SqlTool().Query(r.Context(), req.Sql, req.RequestId)
 	if err != nil {
 		if userID != "" {
-			service.Audit().CreateLog(r.Context(), userID, "sql.query", g.Map{
+			service.Audit().CreateLog(r.Context(), userID, action, g.Map{
 				"sql":      req.Sql,
 				"rejected": true,
 				"reason":   err.Error(),
@@ -40,13 +59,15 @@ func SqlToolQuery(r *ghttp.Request) {
 		results := make(g.List, 0, len(resp.Results))
 		for _, rs := range resp.Results {
 			results = append(results, g.Map{
-				"index":     rs.Index,
-				"rowCount":  rs.RowCount,
-				"elapsedMs": rs.ElapsedMs,
-				"truncated": rs.Truncated,
+				"index":        rs.Index,
+				"rowCount":     rs.RowCount,
+				"affectedRows": rs.AffectedRows,
+				"write":        rs.Write,
+				"elapsedMs":    rs.ElapsedMs,
+				"truncated":    rs.Truncated,
 			})
 		}
-		service.Audit().CreateLog(r.Context(), userID, "sql.query", g.Map{
+		service.Audit().CreateLog(r.Context(), userID, action, g.Map{
 			"sql":      req.Sql,
 			"editable": resp.Editable,
 			"table":    resp.Table,
@@ -54,6 +75,23 @@ func SqlToolQuery(r *ghttp.Request) {
 		})
 	}
 	response.Success(r, &v1.QueryRes{QueryResponse: *resp})
+}
+
+// userHasPermission 校验用户是否拥有指定权限（*:* 视为超级管理员）。
+func userHasPermission(r *ghttp.Request, userID, permission string) bool {
+	if userID == "" {
+		return false
+	}
+	permissions, err := service.Permission().GetUserPermissions(r.Context(), userID)
+	if err != nil {
+		return false
+	}
+	for _, p := range permissions {
+		if p == permission || p == "*:*" {
+			return true
+		}
+	}
+	return false
 }
 
 // SqlToolCancel 处理查询取消请求。

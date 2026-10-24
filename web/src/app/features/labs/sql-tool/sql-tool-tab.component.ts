@@ -119,6 +119,7 @@ function createRequestId(): string {
         <app-sql-editor
           class="editor-pane"
           [sql]="sql()"
+          [schema]="completionSchema()"
           [running]="running()"
           (sqlChange)="onSqlChange($event)"
           (run)="onRun()"
@@ -412,6 +413,17 @@ export class SqlToolTabComponent {
   readonly editable = computed(
     () => this.response()?.editable === true && this.auth.hasPermission(PERMISSIONS.SQL_EDIT)
   );
+
+  /** 编辑器智能补全结构：表名 -> 列名列表（来自元数据缓存） */
+  readonly completionSchema = computed<Record<string, string[]>>(() => {
+    const meta = this.meta();
+    if (!meta) return {};
+    const schema: Record<string, string[]> = {};
+    for (const table of meta.tables) {
+      schema[table.name] = table.columns.map((column) => column.name);
+    }
+    return schema;
+  });
 
   constructor() {
     // 历史按用户隔离：登录用户变化时重新加载

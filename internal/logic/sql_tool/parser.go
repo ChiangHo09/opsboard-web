@@ -25,20 +25,25 @@ type token struct {
 	text string
 }
 
-// allowedHeadKeywords 语句首关键字白名单。
+// allowedHeadKeywords 语句首关键字白名单：查询与单表数据变更。
 var allowedHeadKeywords = map[string]bool{
 	"SELECT":  true,
 	"WITH":    true,
 	"EXPLAIN": true,
+	"INSERT":  true,
+	"UPDATE":  true,
+	"DELETE":  true,
 }
 
 // forbiddenKeywords 黑名单关键字：语句任意位置命中（忽略字符串字面量）即拒绝，
-// 覆盖写操作、事务控制、库对象维护与服务管理类语句。
+// 覆盖事务控制、库对象维护与服务管理类语句。
+// 注意：INSERT/UPDATE/DELETE/SET 已移出黑名单以支持数据变更（SET 是 UPDATE 的必需子句，
+// 独立的 SET 语句会因首关键字不在白名单而被拒绝）。
 var forbiddenKeywords = map[string]struct{}{
-	"INSERT": {}, "UPDATE": {}, "DELETE": {}, "DROP": {}, "ALTER": {},
+	"DROP": {}, "ALTER": {},
 	"TRUNCATE": {}, "CREATE": {}, "RENAME": {}, "GRANT": {}, "REVOKE": {},
 	"BEGIN": {}, "COMMIT": {}, "ROLLBACK": {}, "START": {}, "TRANSACTION": {},
-	"SET": {}, "CALL": {}, "DO": {}, "LOAD": {}, "INFILE": {}, "OUTFILE": {},
+	"CALL": {}, "DO": {}, "LOAD": {}, "INFILE": {}, "OUTFILE": {},
 	"DUMPFILE": {}, "LOCK": {}, "UNLOCK": {}, "FLUSH": {}, "KILL": {},
 	"SHUTDOWN": {}, "HANDLER": {}, "SAVEPOINT": {}, "PREPARE": {}, "EXECUTE": {},
 	"OPTIMIZE": {}, "ANALYZE": {}, "REPAIR": {}, "USE": {}, "DESCRIBE": {},
@@ -116,7 +121,7 @@ func tokenize(stmt string) []token {
 						i += 2
 						continue
 					}
-					i++
+					// 不额外前进：闭引号已写入，外层循环自增后正好停在其后一个字符
 					break
 				}
 				i++
@@ -269,7 +274,8 @@ func ValidateStatements(input string) error {
 	return nil
 }
 
-// validateOneStatement 校验单条语句：黑名单优先（含事务语句），再校验首关键字白名单。
+// validateOneStatement 校验单条语句：黑名单优先（含事务语句），再校验首关键字白名单；
+// 数据变更语句额外限制写入目标必须是当前库。
 func validateOneStatement(stmt string) error {
 	tokens := tokenize(stmt)
 	if len(tokens) == 0 {
@@ -294,8 +300,140 @@ func validateOneStatement(stmt string) error {
 			(!strings.EqualFold(rest[0].text, "SELECT") && !strings.EqualFold(rest[0].text, "WITH")) {
 			return codes.WithDetail(codes.SqlToolOnlySelect, stmt)
 		}
+		return nil
+	}
+	if IsWriteStatement(stmt) {
+		return validateWriteTargets(tokens)
+	}
+	// 只读语句禁止 FOR UPDATE 加锁（会阻塞其他会话）
+	if hasForUpdate(tokens) {
+		return codes.WithDetail(codes.SqlToolStatementRejected, "FOR UPDATE")
 	}
 	return nil
+}
+
+// hasForUpdate 判断语句是否包含 FOR UPDATE 加锁子句。
+func hasForUpdate(tokens []token) bool {
+	compact := compactTokens(tokens)
+	for i := 0; i+1 < len(compact); i++ {
+		if compact[i].kind != tkWord || compact[i+1].kind != tkWord {
+			continue
+		}
+		if strings.EqualFold(compact[i].text, "FOR") && strings.EqualFold(compact[i+1].text, "UPDATE") {
+			return true
+		}
+	}
+	return false
+}
+
+// systemSchemaNames 系统库名集合（用于写目标校验）。
+var systemSchemaNames = map[string]bool{
+	"information_schema": true, "mysql": true, "performance_schema": true, "sys": true,
+}
+
+// validateWriteTargets 限制数据变更语句只能操作当前库：禁止系统库，
+// 且带库前缀的限定名必须与当前连接的库一致（缓存未就绪时仅拦截系统库）。
+func validateWriteTargets(tokens []token) error {
+	tokens = compactTokens(tokens)
+	currentDB := metaCache.DatabaseName()
+	for i := 0; i+2 < len(tokens); i++ {
+		if tokens[i+1].kind != tkSymbol || tokens[i+1].text != "." {
+			continue
+		}
+		schema, ok := identName(tokens[i])
+		if !ok {
+			continue
+		}
+		if _, ok := identName(tokens[i+2]); !ok {
+			continue
+		}
+		lower := strings.ToLower(schema)
+		if isNumericIdent(lower) {
+			continue // 数字字面量（如 1.5）不视为限定名
+		}
+		if systemSchemaNames[lower] {
+			return codes.WithDetail(codes.SqlToolStatementRejected, schema)
+		}
+		if currentDB != "" && !strings.EqualFold(lower, currentDB) {
+			return codes.WithDetail(codes.SqlToolStatementRejected, schema)
+		}
+	}
+	return nil
+}
+
+// identName 提取标识符名称（普通词或反引号标识符），并去除包裹反引号。
+func identName(t token) (string, bool) {
+	switch t.kind {
+	case tkWord:
+		return t.text, true
+	case tkString:
+		if strings.HasPrefix(t.text, "`") && strings.HasSuffix(t.text, "`") && len(t.text) >= 2 {
+			return strings.Trim(t.text, "`"), true
+		}
+	}
+	return "", false
+}
+
+// isNumericIdent 判断标识符是否纯数字（用于排除 1.5 这类小数）。
+func isNumericIdent(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// IsWriteStatement 判断单条语句是否为数据变更语句：
+// 首关键字为 INSERT/UPDATE/DELETE，或 WITH 前缀且顶层出现变更关键字（MySQL 8 支持 WITH ... UPDATE/DELETE）。
+func IsWriteStatement(stmt string) bool {
+	tokens := compactTokens(tokenize(stmt))
+	if len(tokens) == 0 || tokens[0].kind != tkWord {
+		return false
+	}
+	switch strings.ToUpper(tokens[0].text) {
+	case "INSERT", "UPDATE", "DELETE":
+		return true
+	case "WITH":
+		depth := 0
+		for i, t := range tokens {
+			if t.kind == tkSymbol {
+				switch t.text {
+				case "(":
+					depth++
+				case ")":
+					if depth > 0 {
+						depth--
+					}
+				}
+				continue
+			}
+			if t.kind != tkWord || depth > 0 {
+				continue
+			}
+			w := strings.ToUpper(t.text)
+			if w == "INSERT" || w == "DELETE" {
+				return true
+			}
+			if w == "UPDATE" && i > 0 && !strings.EqualFold(tokens[i-1].text, "FOR") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// HasWriteStatement 判断输入中是否包含数据变更语句。
+func HasWriteStatement(input string) bool {
+	for _, stmt := range SplitStatements(input) {
+		if IsWriteStatement(stmt) {
+			return true
+		}
+	}
+	return false
 }
 
 // DetectEditable 判断单条语句是否为「纯单表 SELECT」：

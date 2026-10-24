@@ -186,6 +186,13 @@ func (m *metadataCache) Refresh(ctx context.Context) (*model.MetaResponse, error
 	return resp, nil
 }
 
+// DatabaseName 返回缓存中的当前库名（缓存未就绪时返回空串）。
+func (m *metadataCache) DatabaseName() string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.database
+}
+
 // Connection 返回连接信息；缓存未就绪时现场探测。
 func (m *metadataCache) Connection(ctx context.Context) *model.ConnectionInfo {
 	m.mu.RLock()

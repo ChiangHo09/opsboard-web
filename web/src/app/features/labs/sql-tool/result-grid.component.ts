@@ -84,7 +84,9 @@ interface EditingCell {
           </div>
         }
         @if (current(); as rs) {
-          <span class="meta-chip">{{ rs.rowCount }} 行</span>
+          <span class="meta-chip">
+            {{ rs.write ? '影响 ' + (rs.affectedRows ?? rs.rowCount) + ' 行' : rs.rowCount + ' 行' }}
+          </span>
           <span class="meta-chip">{{ rs.elapsedMs }} ms</span>
           @if (rs.truncated) {
             <span class="meta-chip meta-chip-warn" title="结果超过单次返回上限，仅展示部分数据">
@@ -136,9 +138,34 @@ interface EditingCell {
           <p>查询已取消</p>
         </div>
       } @else if (!current()) {
+        <clr-datagrid class="datagrid-compact sql-result-grid placeholder-grid">
+          @for (col of placeholderColumns; track col) {
+            <clr-dg-column>
+              <span class="col-head">
+                <span class="placeholder-head"></span>
+              </span>
+            </clr-dg-column>
+          }
+          @for (row of placeholderRows; track row) {
+            <clr-dg-row>
+              @for (col of placeholderColumns; track col) {
+                <clr-dg-cell>
+                  <span class="placeholder-bar" [style.width.%]="placeholderWidth(col, row)"></span>
+                </clr-dg-cell>
+              }
+            </clr-dg-row>
+          }
+          <clr-dg-footer>
+            <span class="placeholder-hint">
+              <cds-icon shape="search" size="12"></cds-icon>
+              输入 SQL 并执行，结果将显示在这里
+            </span>
+          </clr-dg-footer>
+        </clr-datagrid>
+      } @else if (current()!.write) {
         <div class="grid-empty">
-          <cds-icon shape="search" size="24"></cds-icon>
-          <p>输入 SQL 并执行，结果将显示在这里</p>
+          <cds-icon shape="success-standard" size="24"></cds-icon>
+          <p>执行成功，影响 {{ current()!.affectedRows ?? current()!.rowCount }} 行</p>
         </div>
       } @else if (current()!.rows.length === 0) {
         <div class="grid-empty">
@@ -431,6 +458,26 @@ interface EditingCell {
         gap: 0.25rem;
         white-space: nowrap;
       }
+      /* 未查询时的占位网格：灰条模拟列头与数据行，避免结果区空白 */
+      .placeholder-head {
+        display: inline-block;
+        width: 3.5rem;
+        height: 0.55rem;
+        border-radius: 0.15rem;
+        background: var(--cds-global-color-gray-300, #b3b3b3);
+      }
+      .placeholder-bar {
+        display: inline-block;
+        height: 0.5rem;
+        border-radius: 0.15rem;
+        background: var(--cds-global-color-gray-100, #ececec);
+      }
+      .placeholder-grid .placeholder-hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        color: var(--cds-global-color-gray-500, #6a6a6a);
+      }
       .col-head-name {
         font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
@@ -576,6 +623,17 @@ export class ResultGridComponent {
   readonly canExport = computed(() => this.auth.hasPermission(PERMISSIONS.SQL_EDIT));
 
   readonly trackByRow = (_index: number, row: GridRow): string => row.key;
+
+  /** 未查询时占位网格的列数（仅用于骨架展示） */
+  readonly placeholderColumns = [0, 1, 2, 3, 4];
+  /** 未查询时占位网格的行数（仅用于骨架展示） */
+  readonly placeholderRows = [0, 1, 2, 3, 4];
+
+  /** 占位灰条宽度：按行列错开，模拟真实数据行的长短不齐 */
+  placeholderWidth(col: number, row: number): number {
+    const widths = [45, 70, 55, 80, 60];
+    return widths[(col + row) % widths.length];
+  }
 
   isCellEditable(col: ColumnMeta): boolean {
     return this.editable() && col.editable;

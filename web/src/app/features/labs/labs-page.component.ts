@@ -44,7 +44,7 @@ interface TabDef {
   template: `
     <section class="labs-page app-page-wrapper">
       <div class="page-header">
-        <h2 class="page-title">实验性功能 (Labs)</h2>
+        <h2 class="page-title">实验性功能</h2>
         <app-page-header-actions>
           @if (activeActionsTemplate(); as tpl) {
             <ng-container *ngTemplateOutlet="tpl"></ng-container>

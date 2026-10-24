@@ -25,9 +25,12 @@ export interface ResultSet {
   rowCount: number;
   elapsedMs: number;
   truncated: boolean;
+  /** 是否为 INSERT/UPDATE/DELETE 的变更结果集（此时 columns/rows 为空，affectedRows 为受影响行数） */
+  write?: boolean;
+  affectedRows?: number;
 }
 
-/** 查询响应：可能包含多个结果集（多条只读语句） */
+/** 查询响应：可能包含多个结果集（混合查询与变更语句） */
 export interface QueryResponse {
   results: ResultSet[];
   editable: boolean;
