@@ -16,6 +16,7 @@ import { NotificationService } from '../../../core/notify/notification.service';
 import { ApiError } from '../../../core/http/api-error';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { DataEditModalComponent } from './data-edit-modal.component';
+import { TooltipCellComponent } from '../../../shared/components/tooltip-cell.component';
 import { SqlToolApiService } from './sql-tool-api.service';
 import {
   CELL_DISPLAY_LIMIT,
@@ -60,7 +61,8 @@ interface EditingCell {
     ClrIcon,
     ClrModalModule,
     ClrSpinnerModule,
-    DataEditModalComponent
+    DataEditModalComponent,
+    TooltipCellComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -180,10 +182,9 @@ interface EditingCell {
           (clrDgSelectedChange)="onSelectionChange($event)"
         >
           @for (col of current()!.columns; track col.name) {
-            <clr-dg-column>
+            <clr-dg-column class="result-col">
               <span class="col-head">
                 <span class="col-head-name">{{ col.name }}</span>
-                <span class="col-head-type">{{ col.type }}</span>
                 @if (col.pk) {
                   <cds-icon shape="key" size="12" solid class="col-head-pk" title="主键"></cds-icon>
                 } @else if (col.key) {
@@ -198,11 +199,7 @@ interface EditingCell {
 
           <clr-dg-row *clrDgItems="let row of gridRows(); trackBy: trackByRow" [clrDgItem]="row">
             @for (col of current()!.columns; track col.name; let ci = $index) {
-              <clr-dg-cell
-                [class.cell-editable]="isCellEditable(col)"
-                (dblclick)="onCellDblClick(row, ci)"
-                [title]="isCellEditable(col) ? '双击编辑' : ''"
-              >
+              <clr-dg-cell class="result-col">
                 @if (isEditing(row.index, ci)) {
                   <input
                     class="cell-editor"
@@ -224,7 +221,13 @@ interface EditingCell {
                     {{ shortValue(row.values[ci]) }}
                   </span>
                 } @else {
-                  <span class="cell-text">{{ row.values[ci] }}</span>
+                  <app-tooltip-cell
+                    [class.cell-editable]="isCellEditable(col)"
+                    [attr.title]="isCellEditable(col) ? '双击编辑' : ''"
+                    (dblclick)="onCellDblClick(row, ci)"
+                  >
+                    <span class="cell-text">{{ row.values[ci] }}</span>
+                  </app-tooltip-cell>
                 }
               </clr-dg-cell>
             }
@@ -481,10 +484,6 @@ interface EditingCell {
       .col-head-name {
         font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
-      .col-head-type {
-        font-size: var(--app-caption-font-size, 0.6rem);
-        color: var(--cds-global-color-gray-500, #6a6a6a);
-      }
       .col-head-pk {
         color: var(--cds-global-color-yellow-700, #b98b00);
       }
@@ -499,11 +498,27 @@ interface EditingCell {
         min-width: 0;
         overflow: hidden;
       }
+      /* 列宽：以 Clarity 计算出的内容宽度为准（flex-grow: 0），超长列用 max-width 封顶，配合 TooltipCell 溢出省略 + tooltip */
+      :host ::ng-deep .sql-result-grid .result-col {
+        flex: 0 1 auto;
+        max-width: 320px;
+      }
+      :host ::ng-deep .sql-result-grid .result-col .tooltip-cell,
+      :host ::ng-deep .sql-result-grid .result-col .cell-text {
+        display: flex;
+        align-items: center;
+        height: 100%;
+        min-width: 0;
+      }
       .cell-null {
         color: var(--cds-global-color-gray-500, #6a6a6a);
         font-style: italic;
       }
       .cell-long {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         cursor: pointer;
         text-decoration: underline dotted;
         color: var(--cds-global-color-blue-700, #004f74);
