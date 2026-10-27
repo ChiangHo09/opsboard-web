@@ -13,6 +13,8 @@
     "format:check": "prettier --check ."
   },
   "private": true,
+  "license": "MIT",
+  "author": "Jiang He <chiangho.top@outlook.com>",
   "packageManager": "npm@11.12.1",
   "dependencies": {
     "@angular/animations": "^21.2.22",

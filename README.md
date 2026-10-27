@@ -335,7 +335,7 @@ opsboard-web/
 
 ## 许可证
 
-本项目 `不知道用什么` 许可证。
+本项目采用 [MIT License](LICENSE)。
 
 ## 联系方式
 
