@@ -63,7 +63,17 @@ func (s *sMaintenance) GetPaginatedMaintenanceTasks(ctx context.Context, page, p
 	}
 
 	if params.Target != "" {
-		m = m.Where(dao.Maintenance.Columns().TaskId+" IN (SELECT "+dao.MaintenanceTargets.Columns().TaskId+" FROM "+dao.MaintenanceTargets.Table()+" mt WHERE mt."+dao.MaintenanceTargets.Columns().TargetName+" LIKE ?)", "%"+params.Target+"%")
+		// 目标对象匹配目标名称或目标关联的客户名称。
+		// 备份任务强制关联项目，而项目名通常是通用平台名（如「天津市机关事业单位工资管理云平台」，不含区名），
+		// 仅匹配目标名称会导致按客户/区名检索时漏掉全部备份任务。
+		kw := "%" + params.Target + "%"
+		targetWithCustomer := "SELECT mt." + dao.MaintenanceTargets.Columns().TaskId +
+			" FROM " + dao.MaintenanceTargets.Table() + " mt" +
+			" LEFT JOIN " + dao.Servers.Table() + " s ON mt." + dao.MaintenanceTargets.Columns().TargetType + " = 'SERVER' AND TRIM(mt." + dao.MaintenanceTargets.Columns().TargetId + ") = CAST(s." + dao.Servers.Columns().ServerId + " AS CHAR(50))" +
+			" LEFT JOIN " + dao.Projects.Table() + " p ON mt." + dao.MaintenanceTargets.Columns().TargetType + " = 'PROJECT' AND TRIM(mt." + dao.MaintenanceTargets.Columns().TargetId + ") = CAST(p." + dao.Projects.Columns().ProjectId + " AS CHAR(50))" +
+			" LEFT JOIN " + dao.Customers.Table() + " c ON (mt." + dao.MaintenanceTargets.Columns().TargetType + " = 'CUSTOMER' AND TRIM(mt." + dao.MaintenanceTargets.Columns().TargetId + ") = CAST(c." + dao.Customers.Columns().CustomerId + " AS CHAR(50))) OR (mt." + dao.MaintenanceTargets.Columns().TargetType + " = 'SERVER' AND s." + dao.Servers.Columns().CustomerId + " = c." + dao.Customers.Columns().CustomerId + ") OR (mt." + dao.MaintenanceTargets.Columns().TargetType + " = 'PROJECT' AND p." + dao.Projects.Columns().CustomerId + " = c." + dao.Customers.Columns().CustomerId + ")" +
+			" WHERE mt." + dao.MaintenanceTargets.Columns().TargetName + " LIKE ? OR c." + dao.Customers.Columns().CustomerName + " LIKE ?"
+		m = m.Where(dao.Maintenance.Columns().TaskId+" IN ("+targetWithCustomer+")", kw, kw)
 	}
 	if params.Keyword != "" {
 		// 关键字同时匹配任务名称与关联目标名称，整体用括号包裹，避免破坏其他 AND 条件的语义
