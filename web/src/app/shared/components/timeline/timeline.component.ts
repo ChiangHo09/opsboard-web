@@ -164,11 +164,11 @@ interface TimelineGroup {
         overflow-x: hidden;
         padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem);
       }
-      /* 日期组头：与条目内容列左对齐（圆点列 0.5rem + 0.625rem + 间距 0.75rem）；
+      /* 日期组头：与圆点左对齐（圆点 margin-left 0.5rem）；
          padding-bottom 收紧以缩小日期与组内首个条目的间隙，组间间隙由条目 padding-bottom + 组头 padding-top 保持不变 */
       .group-label {
         margin: 0;
-        padding: var(--app-spacing-2, 0.5rem) 0 0 1.875rem;
+        padding: var(--app-spacing-2, 0.5rem) 0 0 0.5rem;
         font-family: var(--app-font-sans);
         font-size: var(--app-p2-font-size, 0.75rem);
         font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
