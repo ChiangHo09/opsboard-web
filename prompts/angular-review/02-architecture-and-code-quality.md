@@ -21,6 +21,7 @@
   - **铁律**：必须优先遵循项目既有命名约定，不得在已有标准后缀的项目中强行去后缀，同一模块内禁止混用。
 - [ ] **文件结构**：按 feature module 组织，`core/`（单例服务）、`shared/`（复用）、`features/`（业务）边界清晰。
 - [ ] **纯 Standalone 架构**：Angular ≥ 21 必须采用纯 **Standalone Components** 架构（默认 `standalone: true`，按需 `imports`；禁止不必要的 `NgModule` 包装），仅在兼容遗留老旧库时隔离保留 `NgModule`。
+- [ ] **原生 `<button>` 显式 `type`**：浏览器默认 `type="submit"`，非表单提交按钮必须显式 `type="button"`；漏写会导致表单外点击按钮意外触发提交。
 - [ ] **组件规范与现代 Signal APIs**：
   - 一个文件一个组件；`public` / `private` 可见性明确。
   - 全面推荐使用 Signal-based `input()` / `input.required()`、`output()` 以及双向 `model()`，作为传统装饰器 `@Input()` / `@Output()` 的现代化升级路径。

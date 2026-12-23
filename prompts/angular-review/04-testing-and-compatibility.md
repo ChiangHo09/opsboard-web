@@ -96,6 +96,7 @@ it('should update view', () => {
 - [ ] **键盘导航**：所有交互可 Tab 到达，Enter / Space 激活；模态框 **focus trap**、Esc 关闭；`tabindex` 合理（🚫 `tabindex > 0`）。
 - [ ] **焦点管理**：focus 可见（配合 `01-H` focus 环令牌）、动态内容 `aria-live` 通知、跳转链接。
 - [ ] **替代文本**：装饰图 `alt=""`，信息图有意义 `alt`；图标按钮有可访问名。
+- [ ] **Clarity 图标可访问性**：`clr-icon` 默认对屏幕阅读器不可见（inert）——纯图标控件（`.btn-icon` / 图标按钮）必须给**控件本身**加 `aria-label`；有含义的独立状态图标用 `role="img"` + `aria-label`；🚫 仅靠图标 `status` 颜色传达信息（配合形状 / 文字，见 `01-H`）。
 - [ ] **表单可访问**：`<label>` 关联、错误信息 `aria-describedby`、必填 `aria-required`。
 - [ ] **Clarity v18 语义规范**：遵循 Clarity v18 新规范，如 Stack View 等组件采用 `role` + `aria-level` 等语义化支持，不绕过组件语义结构自行拼装。
 - [ ] **自动化 a11y 扫描**：CI 中集成 `axe-playwright` / `cypress-axe` / `axe-core` 自动化扫描；辅以 Lighthouse / WAVE 人工复查。
@@ -129,6 +130,7 @@ it('should update view', () => {
 | Protractor 残留 | `protractor`、`browser.`、`./e2e/` 旧配置 |
 | 硬编码文案 | 模板中裸中文 / 英文（疑似未走 i18n） |
 | a11y 隐患 | `div (click)` 无 `role` / `tabindex`、缺 `alt`、缺 `<label>`、无 axe 扫描集成 |
+| 图标按钮无名 | `btn-icon` / 图标按钮内 `clr-icon` 但按钮无 `aria-label`（N-4） |
 
 ---
 

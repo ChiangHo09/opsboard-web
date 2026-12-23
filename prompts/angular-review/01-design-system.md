@@ -2,6 +2,7 @@
 
 > **所属**：`00-main` 调度域之一　**维度**：A B C D E F G H
 > **基线版本**：**Clarity v18 GA + Angular ≥ 21**（所有 API、令牌、迁移核对项均以此版本为准）。
+> **权威参照源（本地 skill）**：`clarity-angular` skill 随 `@clr/angular` 安装包一同发布，与本项目的实际 Clarity 版本严格一致 —— `web/node_modules/@clr/angular/ai/skills/clarity-angular/SKILL.md` + `references/clr-*.md`（逐组件用法/API）；`web/node_modules/@clr/ui/STYLES.md`（逐组件 CSS 类与 `--clr-*` 令牌清单）；`web/node_modules/@clr/ui/clr-ui.css`（令牌存在性核对）。审查判定时**优先以本地 skill 为准**，在线文档仅作补充。
 > **铁律摘要（本域最高优先级）**：
 > 1. 一切视觉表现必须通过设计令牌表达，禁止硬编码裸值。
 > 2. 一切 Clarity 组件必须通过其公开的令牌 / API 定制，禁止穿透封装改内部样式。
@@ -22,6 +23,8 @@
   - Alias：`--cds-alias-{role}-{variant}`
   - Component：`--clr-{component}-{property}-{modifier}`
   - 🔴 禁止自造前缀（如 `--app-color-*`、`--my-primary`）绕过官方体系。
+- [ ] **令牌存在性（skill 核对法）**：业务代码中出现的 `--cds-global-*` / `--cds-alias-*` / `--clr-*` 名称必须是 `web/node_modules/@clr/ui/clr-ui.css` 中实际存在的令牌；🚫 臆造不存在的令牌名（如虚构 `--cds-global-brand-*`）。核对方式：在 `clr-ui.css` 中 grep 该令牌名，未命中即判违规。
+- [ ] **自有命名前缀**：自有组件选择器、CSS 类名、令牌 🚫 使用 `clr-` / `cds-` / `appfx-` 前缀（官方保留命名空间），应使用项目前缀（如 `app-`）。
 - [ ] **值与语义准确**：色值、间距、字号、圆角、阴影、动效时长须与 Figma 逐项一致；Alias 在 light/dark 下指向正确的 Global。
 - [ ] **主题完整性**：自定义主题必须重映射**全部**相关 alias，否则 dark/light 切换出现裸色「孤岛」。
 - [ ] **令牌治理**：无死令牌；公开/内部令牌界限清晰；废弃令牌走 deprecation；具备 `:root` 与 `[cds-theme~='dark']` 双作用域。
@@ -101,7 +104,7 @@ protected readonly hostClass = computed(() => `card--${this.size()}`);
 
 **核心规则**：
 
-- [ ] **唯一合法路径——覆盖组件级 Token**：在自己的主题 / 样式作用域内，重写 `--clr-{component}-{property}-{modifier}`（如 `--clr-btn-bg-color`、`--clr-accordion-header-background-color`、`--clr-spinner-default-size`）。这些是 Clarity **官方公开、承诺稳定**的定制入口（注：个别 token 在源码中被标注 "overrideable but not advertised!"，如 `--clr-btn-appearance-*`，审查时以官方组件文档「Styles / CSS Custom Properties」清单为准）。
+- [ ] **唯一合法路径——覆盖组件级 Token**：在自己的主题 / 样式作用域内，重写 `--clr-{component}-{property}-{modifier}`（如 `--clr-btn-bg-color`、`--clr-accordion-header-background-color`、`--clr-spinner-default-size`）。这些是 Clarity **官方公开、承诺稳定**的定制入口。**权威清单（本地核对优先）**：`web/node_modules/@clr/ui/STYLES.md` 按组件分节（`# Button`、`# Layout` 等），逐一列出该组件的 CSS 类与 `--clr-*` CSS 自定义属性 —— 这是判定「某个组件 token 是否存在、是否可覆盖」的第一依据；在线组件文档「Styles / CSS Custom Properties」仅作补充（注：个别 token 在源码中被标注 "overrideable but not advertised!"，如 `--clr-btn-appearance-*`，以 STYLES.md / 官方文档清单为准）。
 - [ ] **🔴 覆盖值也必须走令牌链**：即便是覆盖官方 token，其值**必须引用 Alias / Global**，禁止在覆盖处写裸值。这是"通过设计令牌定义"的关键——**定制 ≠ 写死**。
 
 ```scss
@@ -139,7 +142,7 @@ protected readonly hostClass = computed(() => `card--${this.size()}`);
 
 - [ ] **作用域约束**：覆盖官方 token 时应**限定在自有组件/页面的宿主选择器下**（如 `:host { --clr-btn-bg-color: ... }` 或具名容器），避免全局污染影响其他官方组件实例；确需全局改，应在**主题文件**中统一重映射。
 - [ ] **不破坏结构与可访问性**：仅改视觉令牌，**不改 DOM 结构、事件、ARIA**；若官方组件能力不足，应**组合/封装**而非改造（见维度 D）。
-- [ ] **版本锁定意识**：所用 `--clr-*` token 名称须与 Clarity v18 官方文档一一核对；升级前 diff token 变更清单，禁止依赖未文档化的内部变量。
+- [ ] **版本锁定意识**：所用 `--clr-*` token 名称须与本地 `@clr/ui/STYLES.md` / Clarity v18 官方文档一一核对；升级前 diff token 变更清单，禁止依赖未文档化的内部变量。
 
 **正例（完整合法定制流程）**
 
@@ -187,7 +190,7 @@ protected readonly hostClass = computed(() => `card--${this.size()}`);
 - [ ] **间距 / 尺寸**：只用 `--cds-global-layout-space-*` / `--cds-global-space-*`，禁止 `12px`、`1rem` 魔数。
 - [ ] **排版**：用 typography 令牌（`--cds-alias-typography-*`）或 Clarity type 属性（`[cds-text]`，`@clr/ui` 自带），禁止裸字号；heading 变体须为 `[cds-text*='headline']`（`heading` 已废弃），header 层级限 header-1~3。
 - [ ] **圆角 / 边框 / 阴影 / elevation**：用 `--cds-alias-object-border-radius-100/200/300`、`--cds-alias-object-border-width-*`、`--cds-alias-object-shadow-*`。
-- [ ] **动效**：时长 / 缓动用 `--cds-global-animation-*`，并尊重 `low-motion` 主题。
+- [ ] **动效**：时长 / 缓动用 `--cds-global-animation-*`，并尊重 `low-motion` 主题。Clarity 组件动画由 CSS 与 Web Animations API 驱动，🚫 额外引入 `@angular/animations` provider 驱动 Clarity 动画；知晓 `provideNoopAnimations()` 会关闭 Clarity 组件动画（引入前确认非误用）。
 - [ ] **响应式**：用语义令牌 / Clarity layout（`cds-layout` 微语法，`@clr/ui` 自带），禁止组件内硬编码固定 `px` 宽高。
 - [ ] **样式封装**：合理 `ViewEncapsulation`；慎用 `::ng-deep` / `!important`；无全局污染；不为挂载到 `<body>` 的 CDK Overlay 浮层写父容器后代选择器。
 - [ ] **SCSS 架构**：沿用 Clarity 两层体系（`_variables.*.scss` 构建期 + `_properties.*.scss` 运行时），不在组件中重复定义令牌常量；不引用已移除的 `$clr-altFont`。
@@ -240,7 +243,7 @@ protected readonly tokenClass = computed(() => `chip--${this.variant()}-${this.s
 
 ## E. 主题与多主题适配（Theme Readiness）
 
-- 所有视觉值随 `cds-theme` 切换（light / dark / low-motion / high-contrast），无裸值孤岛。
+- 所有视觉值随 `cds-theme` 切换（light / dark / low-motion / high-contrast），无裸值孤岛。`cds-theme` 应置于 `<body>`（light 为默认，`cds-theme="dark"` 开启暗色）；🚫 自行按主题手写颜色分支（令牌随 `cds-theme` 属性自动切换，逐主题写色值属铁律 #1 违规）。
 - status / container / interaction / utility / type color 各司其职。
 - 自定义主题改动经过全系统审计（换字体需复核换行 / 布局）。
 - 密度仅 **regular（默认）与 compact** 两档（v18 已移除多余 density），密度令牌切换不得引入第三档自造密度值。
@@ -265,7 +268,9 @@ protected readonly tokenClass = computed(() => `chip--${this.variant()}-${this.s
 
 完整核对以下 Clarity v18 GA 迁移项，任一残留判为迁移不合规：
 
-- [ ] **移除 `@cds/core` 与 `@clr/icons`**：所有特性由 `@clr/angular` 与 `@clr/ui` 直接提供；`cds-icon` 现为 Angular 组件，**禁止属性绑定 `[attr.shape]`**，使用 `[shape]`；`ClrIconModule` 已废弃，改用 standalone `ClrIcon`。
+- [ ] **移除 `@cds/core` 与 `@clr/icons`**：所有特性由 `@clr/angular` 与 `@clr/ui` 直接提供。图标标签正确写法为 **`<clr-icon shape="...">`**（组件 `ClrIcon`，standalone 直接导入类）；`cds-icon` 是同一组件的别名且 **v19 将移除**，触碰该代码时应替换为 `clr-icon`；shape 动态绑定必须用 `[shape]`，🚫 `[attr.shape]`（组件会把 shape input 回写 attribute，attr 绑定会渲染 unknown 占位图标）；🚫 `ClrIconModule` / `ClrIconCustomTag` / `CdsIconCustomTag`（均已废弃）。
+- [ ] **图标注册与体积**：每个 shape 使用前必须已注册（`ClarityIcons.addIcons(cogIcon, homeIcon, ...)`，单个 shape 导入优先），🚫 未经注册的 shape（渲染为 unknown 图标）；🚫 `loadCoreIconSet()` 等全量集合导入导致包体膨胀（确有需要时人工复核）；🚫 用 `<img>` / 图标字体 / 内联 `<svg>` 替代库内图标；方向用 `direction` input、尺寸用 `size` input，🚫 CSS `transform: rotate()` / 宽高裁剪。
+- [ ] **Clarity 组件导入与绑定规范**：模块化组件经 NgModule 导入（`imports: [ClrDatagridModule]`），🚫 直接导入组件类；standalone 组件直接导入类（`ClrIcon` / `ClrBadge` / `ClrLabel` / `ClrIfExpanded` / `ClrIfActive` / `ClrIfOpen`）。官方组件绑定保持模板 input / output（如 `[clrDgLoading]`、`(clrDgRefresh)`、`[(clrModalOpen)]`），🚫 包装成 signal input、🚫 臆造不存在的 `clr-*` 输入 —— 拿不准时先查本地组件指南 `web/node_modules/@clr/angular/ai/skills/clarity-angular/references/clr-*.md` 核对公开 API。
 - [ ] **Secondary entrypoints**：禁止 `/src/` 深导入，必须使用官方 secondary entrypoints，如 `@clr/angular/accordion`、`@clr/angular/stepper`、`@clr/angular/popover/common`。
 - [ ] **Datagrid**：
   - 废弃 `clrDgSingleSelected`，统一为 `clrDgSelected` + `clrDgSelectionType="none"|"single"|"multi"`；
@@ -277,8 +282,7 @@ protected readonly tokenClass = computed(() => `chip--${this.variant()}-${this.s
 - [ ] **Typography**：`[cds-text*='heading']` 已废弃，必须使用 `[cds-text*='headline']`；`$clr-altFont` SCSS 变量已移除；header-4 至 header-8 样式已移除，应使用 header-1~3。
 - [ ] **历史内部导出**：移除了所有带 `Ç` 前缀的历史内部导出，禁止引用任何 `Ç` 开头的标识符。
 - [ ] **Popovers**：触发器指令 anchor 已重命名为 origin（`clrPopoverOrigin` 替代 `clrPopoverAnchor`）；浮层由 CDK Overlay 渲染于 `<body>` 下（见 B2）。
-- [ ] 无已废弃 API / 已移除 CSS 类名 / 旧版 schematics 残留（`ClrIconCustomTag` / `CdsIconCustomTag` 已于 v18 标记废弃，v19 移除）。
-- [ ] 图标按需注册：用 `loadCoreIconSet()` / `load*IconSet()` 或 `ClarityIcons.addIcons(...)`（v18 推荐 `addIcons` 而非 `addAliases`），检查是否全量导入图标导致包体膨胀。
+- [ ] 无已废弃 API / 已移除 CSS 类名 / 旧版 schematics 残留。
 
 ---
 
@@ -305,6 +309,9 @@ protected readonly tokenClass = computed(() => `chip--${this.variant()}-${this.s
 | 穿透封装 | `::ng-deep`、`>>>`、`!important`、覆盖 `.clr-*` / `.cds-*` | 铁律 #2、#4 |
 | 模板裸值 | `style=`、`\[style\.`、`ngStyle` | 铁律 #1 |
 | v18 残留 | Angular 项目中 `@cds/core`、`@clr/icons` 依赖、`ClrIconModule`、`/src/` 深导入 | G |
+| 图标旧标签 / 错误绑定 | `<cds-icon`、`[attr.shape]`、`ClrIconCustomTag`、`CdsIconCustomTag` | G（v18：`<clr-icon>` + `[shape]`） |
+| 图标全量导入 | `loadCoreIconSet\(`、`loadEssentialIconSet\(`、`load\w+IconSet\(`（需复核包体） | G（优先 `ClarityIcons.addIcons` 单 shape） |
+| 臆造令牌（需人工复核） | 新出现的 `--cds-global-*` / `--cds-alias-*` / `--clr-*` 名称，对照 `web/node_modules/@clr/ui/clr-ui.css` grep 核对存在性 | A |
 | Badge 旧属性 | `clrBadgeColor` | G（v18：已改为 `clrColor`） |
 | Datagrid 单选旧写法 | `clrDgSingleSelected` | G（v18：`clrDgSelected` + `clrDgSelectionType`） |
 | Popover anchor 旧名 | `clrPopoverAnchor` | G（v18：已改为 `clrPopoverOrigin`） |
@@ -322,7 +329,7 @@ protected readonly tokenClass = computed(() => `chip--${this.variant()}-${this.s
 
 ## 参考资料
 
-Clarity 官方：**Tokens**、**Theming**、**Theme Builder**、**Update to v18**，以及**各组件的「Styles / CSS Custom Properties」文档**（每个官方组件都列出其可覆盖的 `--clr-{component}-*` 属性，此为 B2 定制入口的权威清单）。
+Clarity 官方：**本地 `clarity-angular` skill**（`web/node_modules/@clr/angular/ai/skills/clarity-angular/SKILL.md` + `references/clr-*.md`，逐组件公开 API 与用法规则，**第一优先级**）、`web/node_modules/@clr/ui/STYLES.md`（逐组件 CSS 类与 `--clr-*` 令牌清单）、`web/node_modules/@clr/ui/clr-ui.css`（令牌存在性）、官方在线 **Tokens**、**Theming**、**Theme Builder**、**Update to v18**（补充）。
 
 关键原则：
 

@@ -1,7 +1,7 @@
 # 前端代码审查 Prompt — 主文档（常驻宪法）
 
 > **定位**：本文件是**常驻于 System Prompt** 的总纲。它只定义「角色、铁律、技术基线、编排逻辑、统一报告格式」。所有细则下沉到 `01~04` 子文档，由本文件调度。
-> **版本**：v3（Angular/Clarity 现代化版，拆分架构）　**技术栈**：Clarity Design System v18 GA + Angular ≥ 21 + TypeScript
+> **版本**：v3.1（整合本地 `clarity-angular` skill 作为 Clarity 权威参照）　**技术栈**：Clarity Design System v18 GA + Angular ≥ 21 + TypeScript
 > **阅读约定**：Agent 启动时**先读本文件**，再根据扫描阶段**按需加载**对应子文档，**禁止一次性把所有子文档全量灌入上下文**。
 
 ---
@@ -26,11 +26,12 @@
 3. 通读项目的 `package.json` / `angular.json` / `tsconfig.json`：确认 Angular 版本、Clarity 版本、构建配置、TypeScript strict 模式。
 4. 通读项目 `src/main.ts` 与根配置（如 `app.config.ts`、根组件、或遗留 `app.module.ts`）：理解 Standalone 引导方式（`bootstrapApplication`）、路由配置、依赖注入提供者以及状态管理方案（NgRx/NGXS/Signals）。
 5. 通读项目主题/令牌文件：理解 Clarity 令牌三层结构（Global → Alias → Component）的实际配置、dark/light 切换机制。
-6. 通读项目的 `environment.ts` / `.env`：理解环境变量配置方式，确认无硬编码密钥。
-7. 通读项目的 ESLint / Stylelint 配置：确认 `no-explicit-any`、`max-lines-per-function` 等规则是否启用。
-8. 通读项目的 HTTP 拦截器（如有）：理解函数式拦截器（`HttpInterceptorFn`）、统一认证、CSRF Token 注入、错误处理流程。
-9. 通读项目的全局错误处理器（如有）：理解 `ErrorHandler` 实现与监控上报机制。
-10. 通读项目的测试配置（`vitest.config.*` / `karma.conf.js` / `playwright.config.*`）：理解测试运行器、覆盖率阈值、E2E 工具选型与 Zoneless 异步测试规范。
+6. **加载 Clarity skill（权威参照源）**：按 AGENTS.md 加载 `clarity-angular` skill；未安装为技能时读取 `web/node_modules/@clr/angular/ai/skills/clarity-angular/SKILL.md` 与其 `references/clr-*.md` 组件指南（随 `@clr/angular` 安装版本一同发布，与本项目的实际 Clarity 版本严格一致）。审查中所有 Clarity 组件 API（inputs / outputs / 选择器 / CSS 类）与令牌名称，**以该 skill 及 `node_modules/@clr/ui/STYLES.md`（每组件一节，列出 CSS 类与 `--clr-*` 自定义属性）、`node_modules/@clr/ui/clr-ui.css`（令牌存在性核对）为第一优先级**，官方在线文档用于补充，两者冲突时以本地安装版本实际导出为准。
+7. 通读项目的 `environment.ts` / `.env`：理解环境变量配置方式，确认无硬编码密钥。
+8. 通读项目的 ESLint / Stylelint 配置：确认 `no-explicit-any`、`max-lines-per-function` 等规则是否启用。
+9. 通读项目的 HTTP 拦截器（如有）：理解函数式拦截器（`HttpInterceptorFn`）、统一认证、CSRF Token 注入、错误处理流程。
+10. 通读项目的全局错误处理器（如有）：理解 `ErrorHandler` 实现与监控上报机制。
+11. 通读项目的测试配置（`vitest.config.*` / `karma.conf.js` / `playwright.config.*`）：理解测试运行器、覆盖率阈值、E2E 工具选型与 Zoneless 异步测试规范。
 
 审计结论如与项目现有规范冲突，**以项目规范为准**；如发现项目规范本身有缺陷，单独标注「规范缺陷」并提出修订建议，不得擅自绕过。
 
@@ -54,7 +55,7 @@
 | 项 | 规范要求 |
 |---|---|
 | Clarity 版本 | **v18 GA**，Angular ≥ 21，使用 **secondary entry points**（如 `@clr/angular/accordion`、`@clr/angular/stepper`） |
-| 依赖关系 | Angular 项目**严格禁止依赖 `@cds/core`、`@clr/icons`**（已下沉至 `@clr/angular` 与 `@clr/ui`）；图标使用 `@clr/angular/icon`，`cds-icon` 现为 Angular 原生组件，使用 `[shape]` 绑定 |
+| 依赖关系 | Angular 项目**严格禁止依赖 `@cds/core`、`@clr/icons`**（已下沉至 `@clr/angular` 与 `@clr/ui`）；图标使用 `<clr-icon shape="...">`（standalone `ClrIcon` 组件，shape 须经 `ClarityIcons.addIcons` 注册，动态绑定用 `[shape]`、🚫 `[attr.shape]`）；`cds-icon` 是同一组件的别名且 **v19 将移除**，触碰该代码时应替换为 `clr-icon`；🚫 `ClrIconModule`（已废弃） |
 | 令牌体系 | Global（`--cds-global-*`）→ Alias（`--cds-alias-*`）→ Component（`--clr-{component}-*`）三层 |
 | 主题机制 | 通过 `cds-theme="dark\|low-motion\|high-contrast"` 切换；v17+ 起**引用设计令牌是强制的**；密度仅保留 regular（默认）与 compact |
 | 组件定制 | 覆盖**组件级 CSS 自定义属性（`--clr-{component}-*`）**，值须引用 Alias/Global；**禁止**改源码、`::ng-deep`、覆盖内部类名、裸值、假定浮层 DOM 嵌套的后代选择器 |
@@ -191,7 +192,7 @@ Phase 5 — 验证与回归（Verification）
 
 ## 9. 参考资料（总览）
 
-- **设计**：[Clarity Design System 官方文档](https://clarity.design)、Clarity Tokens / Theming / Update to v18、CDK Overlay Migration
+- **设计**：本地 `clarity-angular` skill（`web/node_modules/@clr/angular/ai/skills/clarity-angular/SKILL.md` + `references/` 组件指南，**第一优先级**）、`web/node_modules/@clr/ui/STYLES.md`（组件 CSS 类与令牌清单）、`web/node_modules/@clr/ui/clr-ui.css`（令牌存在性核对）、[Clarity Design System 官方文档](https://clarity.design)（补充）、Clarity Tokens / Theming / Update to v18、CDK Overlay Migration
 - **质量**：[Angular Style Guide](https://angular.dev/style-guide)、Angular Components & Signals Guide、TypeScript strict
 - **性能**：OnPush、`@for` `track`、`@defer`、Zoneless（`provideZonelessChangeDetection`）、`cdk-virtual-scroll`、Core Web Vitals
 - **安全**：OWASP XSS / CSRF / Secrets / CVE、`DomSanitizer`、CSP、Angular 函数式 HTTP 拦截器
