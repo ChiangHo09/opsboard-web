@@ -27,6 +27,17 @@ const STATS: DashboardStats = {
 describe('DashboardPageComponent 统计加载与权限按钮', () => {
   let getStats: ReturnType<typeof vi.fn>;
 
+  // stats-overview 依赖 ResizeObserver，jsdom 未提供时以空实现兜底（与项目其他 spec 一致）
+  beforeAll(() => {
+    if (typeof globalThis.ResizeObserver === 'undefined') {
+      globalThis.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      };
+    }
+  });
+
   beforeEach(async () => {
     getStats = vi.fn(() => ({ subscribe: (handlers: { next: (v: DashboardStats) => void }) => {
       handlers.next(STATS);
