@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { DashboardActivity } from './dashboard-api.service';
-import { AppTimelineComponent, TimelineItem, TimelineItemStatus } from '../../shared/components/timeline/timeline.component';
+import { AppTimelineComponent, TimelineItem } from '../../shared/components/timeline/timeline.component';
 import { NoDataMessageComponent } from '../../shared/components/no-data-message.component';
 import { formatDate } from '../../shared/utils/formatters';
 
@@ -35,7 +35,7 @@ import { formatDate } from '../../shared/utils/formatters';
       @if (activities().length === 0) {
         <app-no-data-message message="暂无最近活动" />
       } @else {
-        <app-timeline [items]="timelineItems()" colorMode="status" [enablePagination]="true" (itemSelect)="onTimelineItemSelect($event)" />
+        <app-timeline [items]="timelineItems()" colorMode="accent" [enablePagination]="true" (itemSelect)="onTimelineItemSelect($event)" />
       }
     </div>
   `
@@ -47,25 +47,20 @@ export class RecentActivitiesComponent {
   readonly timelineItems = computed<TimelineItem[]>(() =>
     this.activities().map((activity) => ({
       group: formatDate(activity.updateTime, '-'),
-      status: this.statusKind(activity.status),
       title: activity.customerName,
       description: activity.updateContent,
-      meta: { text: activity.status, class: this.chipClass(activity.status) },
+      meta: this.metaFor(activity.status),
       data: activity
     }))
   );
 
   private readonly router = inject(Router);
 
-  /** 状态 → 语义色，时间线圆点与状态 chip 共用同一套映射 */
-  statusKind(status: string): TimelineItemStatus {
-    if (status === '完成') return 'success';
-    if (status === '挂起') return 'warning';
-    return 'default';
-  }
-
-  chipClass(status: string): string {
-    return `chip-${this.statusKind(status)}`;
+  /** 状态标签：完成不展示；挂起用主题色；其余保持中性灰 */
+  metaFor(status: string): { text: string; class: string } | undefined {
+    if (status === '完成') return undefined;
+    if (status === '挂起') return { text: status, class: 'chip-brand' };
+    return { text: status, class: 'chip-default' };
   }
 
   onTimelineItemSelect(item: TimelineItem): void {

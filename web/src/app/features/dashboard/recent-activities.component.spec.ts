@@ -33,7 +33,7 @@ describe('RecentActivitiesComponent 最近活动时间线', () => {
     fixture.detectChanges();
   }
 
-  it('按日期分组渲染时间线，并按状态映射圆点与 chip', async () => {
+  it('按日期分组渲染时间线：圆点用主题色，完成不显示标签、挂起用主题色标签', async () => {
     await create(SAMPLE);
     const host: HTMLElement = fixture.nativeElement;
 
@@ -45,13 +45,24 @@ describe('RecentActivitiesComponent 最近活动时间线', () => {
     expect(host.querySelector('.timeline-item .item-title')?.textContent?.trim()).toBe('客户A');
     expect(host.querySelector('.timeline-item .item-description')?.textContent?.trim()).toBe('维护任务内容');
 
+    /* accent 模式：圆点统一主题色，不再带状态色类 */
     const nodes = Array.from<HTMLElement>(host.querySelectorAll('.node'));
-    expect(nodes[0].classList).toContain('status-success');
-    expect(nodes[1].classList).toContain('status-warning');
-    expect(nodes[2].classList).toContain('status-default');
-    expect(host.querySelectorAll('.chip-success').length).toBe(1);
-    expect(host.querySelectorAll('.chip-warning').length).toBe(1);
+    for (const node of nodes) {
+      expect(Array.from(node.classList).some((cls) => cls.startsWith('status-'))).toBe(false);
+    }
+
+    /* 完成（第 1 条）不显示标签；挂起（第 2 条）用主题色；其余保持中性灰 */
+    const items = Array.from<HTMLElement>(host.querySelectorAll('.timeline-item'));
+    expect(items[0].querySelector('.item-meta')).toBeNull();
+    const suspended = items[1].querySelector<HTMLElement>('.item-meta')!;
+    expect(suspended.textContent?.trim()).toBe('挂起');
+    expect(suspended.classList).toContain('chip-brand');
+    expect(suspended.classList).toContain('label-brand');
+    expect(items[2].querySelector<HTMLElement>('.item-meta')?.textContent?.trim()).toBe('待处理');
+    expect(host.querySelectorAll('.chip-brand').length).toBe(1);
     expect(host.querySelectorAll('.chip-default').length).toBe(1);
+    expect(host.querySelectorAll('.chip-success').length).toBe(0);
+    expect(host.querySelectorAll('.chip-warning').length).toBe(0);
   });
 
   it('默认每页 15 条，翻页后文案与禁用状态正确', async () => {

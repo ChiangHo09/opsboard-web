@@ -24,7 +24,6 @@ import { DetailFooterButton } from '../../../shared/components/base-list-page.co
 import { VersionLogApiService, VersionLogRow } from '../version-log-api.service';
 import { VersionLogSearchFormComponent, VersionLogSearchParams } from './version-log-search-form.component';
 import { VersionLogDetailContentComponent } from './version-log-detail-content.component';
-import { GoNullTimePipe } from '../../../shared/pipes/go-null-time.pipe';
 import { SearchPanelActionsComponent } from '../../../shared/components/search-panel-actions.component';
 import { SearchFilterBarComponent } from '../../../shared/components/search-filter-bar.component';
 import { TabActionsDirective } from '../../../shared/components/tab-actions.directive';
@@ -54,7 +53,6 @@ interface DetailInstanceShape {
     AppTimelineComponent,
     NoDataMessageComponent,
     ClrModalModule,
-    GoNullTimePipe,
     SearchPanelActionsComponent,
     SearchFilterBarComponent,
     TabActionsDirective,
@@ -70,39 +68,6 @@ interface DetailInstanceShape {
         flex: 1;
         min-height: 0;
         overflow: hidden;
-        gap: var(--app-spacing-4, 1rem);
-      }
-      .overview-cards {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: var(--app-spacing-4, 1rem);
-        flex-shrink: 0;
-      }
-      .stat-card {
-        background: white;
-        border: 1px solid var(--cds-global-color-gray-200, #cccccc);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        padding: var(--app-spacing-4, 1rem);
-        display: flex;
-        flex-direction: column;
-        gap: var(--app-spacing-2, 0.5rem);
-      }
-      .stat-title {
-        color: var(--cds-global-color-gray-600, #555555);
-        font-size: 0.75rem;
-        font-weight: 500;
-        text-transform: uppercase;
-        line-height: 1.667;
-      }
-      .stat-value {
-        font-family: var(--app-font-mono);
-        font-size: var(--app-h3-font-size, 1.25rem);
-        font-weight: 600;
-        color: var(--cds-global-color-gray-900, #000000);
-        line-height: 1.4;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
       }
       .search-panel-overlay {
         position: fixed;
@@ -195,21 +160,6 @@ interface DetailInstanceShape {
     </ng-template>
 
     <div class="version-log-tab">
-      <div class="overview-cards">
-        <div class="stat-card">
-          <span class="stat-title">当前版本</span>
-          <span class="stat-value">{{ latestVersion() || '暂无' }}</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-title">最近更新时间</span>
-          <span class="stat-value">{{ (latestBuildDate() | goNullTime) || '暂无' }}</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-title">总更新记录数</span>
-          <span class="stat-value">{{ totalItems() }}</span>
-        </div>
-      </div>
-
       @if (showSearchPanel()) {
         <div class="search-panel-overlay" (click)="toggleSearchPanel()"></div>
         <div class="search-panel">
@@ -330,10 +280,7 @@ export class VersionLogTabComponent {
     Object.values(this.searchParams()).filter((v) => v !== '' && v != null).length
   );
   readonly showSearchPanel = signal(false);
-  
-  readonly latestVersion = signal('');
-  readonly latestBuildDate = signal('');
-  
+
   readonly showDeleteConfirm = signal(false);
   readonly itemToDelete = signal<VersionLogRowWithId | null>(null);
   readonly selectedRow = signal<VersionLogRowWithId | null>(null);
@@ -400,14 +347,6 @@ export class VersionLogTabComponent {
         }));
         this.rows.update((old) => mergeRowsById<VersionLogRowWithId>(old, mapped));
         this.totalItems.set(result.total);
-
-        if (currentPage === 1 && mapped.length > 0) {
-          this.latestVersion.set(mapped[0].version);
-          this.latestBuildDate.set(mapped[0].buildDate);
-        } else if (currentPage === 1) {
-          this.latestVersion.set('');
-          this.latestBuildDate.set('');
-        }
 
         this.loading.set(false);
       })

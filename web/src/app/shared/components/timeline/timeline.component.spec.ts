@@ -122,4 +122,66 @@ describe('AppTimelineComponent 公共时间线', () => {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.timeline-item')?.click();
     expect((emitted as { data?: unknown } | undefined)?.data).toEqual({ id: 0 });
   });
+
+  it('节点为实心小圆点，不再包含图标元素', () => {
+    create({ items: makeItems(3), colorMode: 'status' });
+    const host: HTMLElement = fixture.nativeElement;
+    const nodes = Array.from(host.querySelectorAll<HTMLElement>('.node'));
+    expect(nodes.length).toBe(3);
+    for (const node of nodes) {
+      expect(node.querySelector('cds-icon')).toBeNull();
+    }
+  });
+
+  it('accent 模式节点不带状态色类（使用主题色）', () => {
+    create({ items: makeItems(3), colorMode: 'accent' });
+    const nodes = Array.from<HTMLElement>((fixture.nativeElement as HTMLElement).querySelectorAll('.node'));
+    expect(nodes.length).toBe(3);
+    for (const node of nodes) {
+      expect(node.classList.contains('status-success')).toBe(false);
+    }
+  });
+
+  it('分组为空字符串时不渲染日期组头，条目仍完整渲染', () => {
+    create({ items: makeItems(3).map((item) => ({ ...item, group: '' })) });
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelectorAll('.group-label').length).toBe(0);
+    expect(host.querySelectorAll('.timeline-item').length).toBe(3);
+  });
+
+  it('状态标签同时带业务 chip 类与 Clarity label 配色类', () => {
+    create({ items: makeItems(3), colorMode: 'status' });
+    const meta = (fixture.nativeElement as HTMLElement).querySelector('.item-meta')!;
+    expect(meta.classList).toContain('chip-success');
+    expect(meta.classList).toContain('label');
+    expect(meta.classList).toContain('label-success');
+  });
+
+  it('chip-brand 映射为主题的 label-brand 标签', () => {
+    create({ items: [{ title: '挂起任务', meta: { text: '挂起', class: 'chip-brand' } }] });
+    const meta = (fixture.nativeElement as HTMLElement).querySelector('.item-meta')!;
+    expect(meta.classList).toContain('chip-brand');
+    expect(meta.classList).toContain('label-brand');
+    expect(meta.textContent?.trim()).toBe('挂起');
+  });
+
+  it('条目内部为真实 button，激活时冒泡到 li 只发出一次 itemSelect', () => {
+    create({ items: makeItems(1) });
+    const host: HTMLElement = fixture.nativeElement;
+    const button = host.querySelector<HTMLButtonElement>('.timeline-item .item-trigger')!;
+    expect(button).not.toBeNull();
+    expect(button.type).toBe('button');
+
+    const emitted: TimelineItem[] = [];
+    fixture.componentInstance.itemSelect.subscribe((item) => emitted.push(item));
+    button.click();
+    expect(emitted.length).toBe(1);
+    expect((emitted[0].data as { id?: number }).id).toBe(0);
+  });
+
+  it('分页 footer 使用 nav 语义并提供可访问名称', () => {
+    create({ items: makeItems(20), enablePagination: true });
+    const footer = (fixture.nativeElement as HTMLElement).querySelector('nav.datagrid-footer');
+    expect(footer?.getAttribute('aria-label')).toBe('时间线分页');
+  });
 });

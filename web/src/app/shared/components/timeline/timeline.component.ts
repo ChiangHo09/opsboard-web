@@ -34,7 +34,7 @@ interface TimelineGroup {
 }
 
 /**
- * 公共垂直时间线组件（GitHub 提交列表风格）+ 内置分页器
+ * 公共垂直时间线组件（连续轨道 + 实心状态圆点）+ 内置分页器
  * 数据流：使用方传入扁平 items（按预期顺序），组件负责按 group 分组渲染。
  * 分页：enablePagination 开启后渲染 Clarity datagrid footer 风格的分页器——
  *   client 模式组件内部切片消化翻页；server 模式只发 pageChange/pageSizeChange 事件，
@@ -49,31 +49,34 @@ interface TimelineGroup {
     <div class="timeline">
       @for (group of viewGroups(); track group.label) {
         <section class="timeline-group">
-          <h3 class="group-label">{{ group.label }}</h3>
+          @if (group.label) {
+            <h3 class="group-label">
+              <span>{{ group.label }}</span>
+              <span class="group-rule" aria-hidden="true"></span>
+            </h3>
+          }
           <ol class="timeline-items">
             @for (item of group.items; track $index) {
-              <li
-                class="timeline-item"
-                role="button"
-                tabindex="0"
-                (click)="onItemSelect(item)"
-                (keydown.enter)="onItemSelect(item)"
-              >
-                <span class="node" [class]="nodeClass(item)"></span>
-                <div class="content">
-                  <div class="content-header">
+              <!-- 点击处理留在 li：内部 button 的原生 click 冒泡到这里，键盘与鼠标都只触发一次 -->
+              <li class="timeline-item" (click)="onItemSelect(item)">
+                <span class="node" [class]="nodeClass(item)" aria-hidden="true"></span>
+                <button type="button" class="item-trigger">
+                  <span class="item-content">
                     <span class="item-title" [title]="item.title">{{ item.title }}</span>
+                    @if (item.description) {
+                      <span class="item-description" [title]="item.description">{{ item.description }}</span>
+                    }
+                  </span>
+                  <span class="item-aside">
                     @if (item.meta) {
-                      <span class="item-meta" [class]="item.meta.class">{{ item.meta.text }}</span>
+                      <span class="item-meta" [class]="metaClass(item)">{{ item.meta.text }}</span>
                     }
                     @if (item.time) {
                       <span class="item-time">{{ item.time }}</span>
                     }
-                  </div>
-                  @if (item.description) {
-                    <div class="item-description" [title]="item.description">{{ item.description }}</div>
-                  }
-                </div>
+                    <cds-icon class="item-chevron" shape="angle" direction="right" size="12" aria-hidden="true"></cds-icon>
+                  </span>
+                </button>
               </li>
             }
           </ol>
@@ -81,8 +84,8 @@ interface TimelineGroup {
       }
     </div>
     @if (enablePagination()) {
-      <!-- 分页 footer：复用 Clarity datagrid footer 结构与样式，覆盖为无背景无边框、整体靠右 -->
-      <div class="datagrid-footer">
+      <!-- 分页 footer：复用 Clarity datagrid footer 结构与样式，覆盖为无背景、仅保留顶部分割线 -->
+      <nav class="datagrid-footer" aria-label="时间线分页">
         <div class="pagination">
           <div class="pagination-size">
             <label for="app-timeline-page-size">每页行数</label>
@@ -146,7 +149,7 @@ interface TimelineGroup {
             </button>
           </div>
         </div>
-      </div>
+      </nav>
     }
   `,
   styles: [
@@ -162,137 +165,201 @@ interface TimelineGroup {
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
-        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem);
+        /* 顶部不留内边距：sticky 组头贴住滚动视口上沿，避免内容从组头上方透出 */
+        padding: 0 0 var(--app-spacing-2, 0.5rem);
       }
-      /* 日期组头：与圆点左对齐（圆点 margin-left 0.5rem）；
-         padding-bottom 收紧以缩小日期与组内首个条目的间隙，组间间隙由条目 padding-bottom + 组头 padding-top 保持不变 */
-      .group-label {
+      .timeline-group + .timeline-group {
+        margin-top: var(--app-spacing-1, 0.25rem);
+      }
+      /* 日期组头：粘性分隔行，左侧与条目标题列对齐，右侧细线延伸到容器边缘。
+         选择器带上 .timeline 前缀以压过 Clarity 全局 h3:not([cds-text]) 排版规则 */
+      .timeline .group-label {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: var(--app-spacing-2, 0.5rem);
         margin: 0;
-        padding: var(--app-spacing-2, 0.5rem) 0 0 0.5rem;
+        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem) var(--app-spacing-1, 0.25rem);
+        /* 与页面底色一致：滚动时直接遮盖下方内容，不出现白色横条 */
+        background: var(--cds-alias-object-app-background, #fafafa);
         font-family: var(--app-font-sans);
         font-size: var(--app-p2-font-size, 0.75rem);
         font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
-        color: var(--cds-global-color-gray-800, #313131);
+        line-height: 1.4;
+        letter-spacing: 0.01em;
+        color: var(--cds-global-color-gray-700, #313131);
+      }
+      .group-rule {
+        flex: 1;
+        height: 1px;
+        background: var(--cds-global-color-gray-200, #cccccc);
       }
       .timeline-items {
         margin: 0;
         padding: 0;
         list-style: none;
       }
-      /* 实心圆点独立展示，条目之间不画连接线 */
+      /* 条目：左节点 / 中内容 / 右元信息；连接线由非末条目伪元素绘制到下一节点中心 */
       .timeline-item {
+        position: relative;
         display: flex;
+        align-items: flex-start;
         gap: var(--app-spacing-3, 0.75rem);
-        padding: var(--app-spacing-1, 0.25rem) var(--app-spacing-2, 0.5rem) 0.625rem 0;
+        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem);
         border-radius: var(--cds-alias-object-border-radius-100, 4px);
         cursor: pointer;
+        transition: background-color 0.12s ease;
+      }
+      .timeline-item:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        left: calc(var(--app-spacing-3, 0.75rem) + 0.3125rem - 0.5px);
+        top: 1.125rem;
+        bottom: -1.125rem;
+        width: 1px;
+        background: var(--clr-timeline-line-color);
       }
       .timeline-item:hover,
-      .timeline-item:focus-visible {
-        background: var(--cds-global-color-gray-100, #f2f2f2);
-        outline: none;
+      .timeline-item:has(.item-trigger:focus-visible) {
+        background: var(--cds-alias-object-interaction-background-hover, var(--cds-global-color-gray-100, #f0f0f0));
       }
-      /* 实心圆节点：默认 accent 模式用项目主题色 */
+      .timeline-item:has(.item-trigger:focus-visible) {
+        outline: var(--cds-alias-object-interaction-outline, 2px solid var(--app-brand-color, #1d73a6));
+        outline-offset: var(--cds-alias-object-interaction-outline-offset, 1px);
+      }
+      /* 节点：实心小圆点压在轨道线上，hover 时以同色光晕强调 */
       .node {
         position: relative;
         z-index: 1;
-        flex-shrink: 0;
+        flex: 0 0 auto;
+        box-sizing: border-box;
         width: 0.625rem;
         height: 0.625rem;
-        margin: 0.3125rem 0 0 0.5rem;
+        margin-top: 0.3125rem;
         border-radius: 50%;
-        background: var(--app-brand-color, #1d73a6);
+        background: var(--node-color, var(--app-brand-color));
+        transition: box-shadow 0.12s ease;
       }
-      /* status 模式：圆点颜色与状态标签保持一致 */
+      .timeline-item:hover .node,
+      .timeline-item:has(.item-trigger:focus-visible) .node {
+        box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--node-color) 18%, transparent);
+      }
+      /* status 模式：圆点颜色跟随状态；accent 模式回落品牌色 */
       .node.status-success {
-        background: var(--cds-alias-status-success-shade, #266900);
+        --node-color: var(--clr-timeline-success-step-color, #266900);
       }
       .node.status-warning {
-        background: var(--cds-alias-status-warning-shade, #8a6d00);
+        --node-color: var(--cds-alias-status-warning-shade, #8a6d00);
       }
       .node.status-danger {
-        background: var(--cds-alias-status-danger-shade, #a11800);
+        --node-color: var(--clr-timeline-error-step-color, #a11800);
       }
       .node.status-info {
-        background: var(--cds-alias-status-info-shade, #003e70);
+        --node-color: var(--cds-alias-status-info-shade, #283593);
       }
       .node.status-default {
-        background: var(--cds-global-color-gray-600, #565656);
+        --node-color: var(--cds-global-color-gray-500, #6a6a6a);
       }
-      .content {
-        flex: 1;
-        min-width: 0;
-      }
-      .content-header {
+      /* 条目按钮：铺满内容区，承载键盘焦点与可访问名称 */
+      .item-trigger {
         display: flex;
-        align-items: center;
+        flex: 1;
+        align-items: flex-start;
         gap: var(--app-spacing-2, 0.5rem);
         min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
       }
-      .item-time {
-        flex-shrink: 0;
-        font-family: var(--app-font-mono);
-        font-size: var(--app-p3-font-size, 0.6875rem);
-        color: var(--cds-global-color-gray-500, #6a6a6a);
+      .item-trigger:focus {
+        outline: none;
+      }
+      .item-content {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: var(--app-spacing-1, 0.25rem);
+        min-width: 0;
       }
       .item-title {
-        flex: 1;
-        min-width: 0;
-        font-family: var(--app-font-sans);
         font-size: var(--app-p1-font-size, 0.8125rem);
-        font-weight: var(--cds-alias-typography-font-weight-medium, 500);
-        color: var(--cds-global-color-gray-900, #1b1b1b);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
+        line-height: 1.25rem;
+        color: var(--cds-global-color-gray-800, #1a1a1a);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .item-description {
-        margin-top: 2px;
-        font-family: var(--app-font-sans);
         font-size: var(--app-p2-font-size, 0.75rem);
+        line-height: 1.45;
         color: var(--cds-global-color-gray-600, #565656);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      /* 右侧状态 chip（配色沿用原 recent-activities 的 success/warning/default） */
-      .item-meta {
-        flex-shrink: 0;
-        display: inline-flex;
+      .item-aside {
+        display: flex;
+        flex: 0 0 auto;
         align-items: center;
-        height: 20px;
+        gap: var(--app-spacing-2, 0.5rem);
+        height: 1.25rem;
+      }
+      .item-time {
+        font-family: var(--app-font-mono);
+        font-size: var(--app-p3-font-size, 0.6875rem);
+        font-variant-numeric: tabular-nums;
+        color: var(--cds-global-color-gray-500, #6a6a6a);
+      }
+      /* 状态标签：Clarity .label 语义色样式（非交互），chip-* 保留为业务语义标记 */
+      .item-meta {
+        min-height: 1.125rem;
+        margin: 0;
         padding: 0 var(--app-spacing-2, 0.5rem);
-        border-radius: 10px;
+        border-radius: 999px;
         /* 状态文字为中文，必须用项目 sans 字体（mono 不含中文字形，会回退到系统宋体） */
         font-family: var(--app-font-sans);
         font-size: var(--app-p3-font-size, 0.6875rem);
-        white-space: nowrap;
+        letter-spacing: normal;
       }
-      .item-meta.chip-success {
-        background: var(--cds-alias-status-success-tint, #2669000d);
-        color: var(--cds-alias-status-success-shade, #266900);
+      /* 主题色标签：沿用 Clarity label 结构，配色取项目品牌色 */
+      .item-meta.label-brand {
+        color: var(--app-brand-color);
+        border-color: var(--app-brand-color);
       }
-      .item-meta.chip-warning {
-        background: var(--cds-alias-status-warning-tint, #edcb000d);
-        color: var(--cds-alias-status-warning-shade, #8a6d00);
+      .item-chevron {
+        color: var(--cds-global-color-gray-400, #9a9a9a);
+        opacity: 0;
+        transform: translateX(-2px);
+        transition: opacity 0.12s ease, transform 0.12s ease;
       }
-      .item-meta.chip-default {
-        background: var(--cds-global-color-gray-200, #d9d9d9);
-        color: var(--cds-global-color-gray-600, #565656);
+      .timeline-item:hover .item-chevron,
+      .timeline-item:has(.item-trigger:focus-visible) .item-chevron {
+        opacity: 1;
+        transform: translateX(0);
       }
-      /* 内置分页 footer：复用 Clarity .datagrid-footer 结构与字体；
-         覆盖为无背景无边框、内容整体靠右。
-         Clarity 的 space-between 对唯一子元素 .pagination 等同 flex-start，
-         必须显式改 flex-end 才能靠右 */
+      /* 内置分页 footer：复用 Clarity datagrid footer 结构与字体，
+         覆盖为无背景、仅保留顶部分割线，内容整体靠右 */
       .datagrid-footer {
         flex-shrink: 0;
-        /* 分割线上方留白，与时间线内容拉开一点距离 */
         margin-top: var(--app-spacing-1, 0.25rem);
+        padding: 0 var(--app-spacing-3, 0.75rem);
         background-color: transparent;
         border: none;
-        /* 分割线：分隔时间线内容区与分页器（沿用 Clarity footer 分隔线色） */
-        border-top: 1px solid var(--clr-table-footer-border-top-color, var(--cds-global-color-gray-200, #d9d9d9));
+        border-top: 1px solid var(--clr-table-footer-border-top-color, var(--cds-global-color-gray-200, #cccccc));
+        border-radius: 0;
         justify-content: flex-end;
+      }
+      .datagrid-footer .pagination {
+        justify-content: flex-end;
+        gap: var(--app-spacing-3, 0.75rem);
+        padding: 0;
       }
       .datagrid-footer .pagination-size {
         flex: 0 0 auto;
@@ -300,18 +367,38 @@ interface TimelineGroup {
         align-items: center;
         gap: var(--clr-base-gap-m);
       }
+      .datagrid-footer .pagination-size label {
+        margin: 0;
+        color: var(--cds-global-color-gray-600, #565656);
+      }
       .pagination-list-persistent {
         display: inline-flex;
         align-items: center;
         vertical-align: middle;
       }
+      .pagination-list-persistent button:focus-visible {
+        outline: var(--cds-alias-object-interaction-outline, 2px solid var(--app-brand-color, #1d73a6));
+        outline-offset: var(--cds-alias-object-interaction-outline-offset, 1px);
+      }
       .pagination-current-page {
         margin: 0 var(--clr-base-gap-xs, 0.25rem);
-        font-size: var(--clr-base-typography-font-size-default, 0.65rem);
-        color: var(--cds-global-color-gray-700, #555555);
+        font-size: var(--app-p3-font-size, 0.6875rem);
+        font-variant-numeric: tabular-nums;
+        color: var(--cds-global-color-gray-600, #565656);
         display: inline-flex;
         align-items: center;
         gap: 0.15rem;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .timeline-item,
+        .node,
+        .item-chevron {
+          transition: none;
+        }
+        .timeline-item:hover .item-chevron,
+        .timeline-item:has(.item-trigger:focus-visible) .item-chevron {
+          transform: none;
+        }
       }
     `
   ]
@@ -384,6 +471,23 @@ export class AppTimelineComponent {
 
   nodeClass(item: TimelineItem): string {
     return this.colorMode() === 'status' ? `status-${item.status ?? 'default'}` : '';
+  }
+
+  /** 状态标签类：chip-* 保留业务语义，label-* 提供 Clarity 官方标签配色 */
+  metaClass(item: TimelineItem): string {
+    const chip = item.meta?.class ?? '';
+    const color = chip.includes('brand')
+      ? 'brand'
+      : chip.includes('success')
+        ? 'success'
+        : chip.includes('warning')
+          ? 'warning'
+          : chip.includes('danger')
+            ? 'danger'
+            : chip.includes('info')
+              ? 'info'
+              : 'gray';
+    return `${chip} label label-${color}`.trim();
   }
 
   onItemSelect(item: TimelineItem): void {
