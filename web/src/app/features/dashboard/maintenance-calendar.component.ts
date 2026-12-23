@@ -6,19 +6,18 @@ import {
   HostListener,
   OnDestroy,
   OnInit,
+  computed,
   inject,
-  signal,
-  CUSTOM_ELEMENTS_SCHEMA
+  signal
 } from '@angular/core';
 
 import { Router } from "@angular/router";
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
-import { ClrIcon } from '@clr/angular/icon';
+import { ClrIcon } from '@clr/angular';
 import { ENVIRONMENT } from '../../../environments/environment';
 import { ApiResponse } from '../../shared/models/api';
 import { SKIP_TOKEN_REFRESH } from '../../core/http/api-error';
-import { MAIN_NAV_ITEMS } from '../../core/layout/app-shell.component';
 
 interface DayCount {
   date: string;
@@ -42,80 +41,120 @@ interface CalendarDay {
   selector: 'app-maintenance-calendar',
   standalone: true,
   imports: [DecimalPipe, ClrIcon],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
-      @use 'styles/responsive' as r;
-
       :host {
         display: flex;
         flex-direction: column;
         flex: 1 1 auto;
         min-height: 0;
       }
-      .calendar-container {
+      /* 与统计卡统一的白底面板：细边框 + 4px 圆角 */
+      .calendar-panel {
         display: flex;
+        flex: 1;
         flex-direction: column;
-        height: 100%;
         min-height: 0;
+        padding: var(--app-spacing-4, 1rem);
+        background: var(--cds-alias-object-container-background, #ffffff);
+        border: 1px solid var(--cds-alias-object-border-color, #cccccc);
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
       }
-      .calendar-nav {
+      .calendar-header {
         display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        margin-bottom: var(--app-spacing-4, 1rem);
-        /* Responsive bottom margin (equivalent to mb: { xs: 2, md: 3 } in MUI) */
-        @include r.calendar-wide {
-          margin-bottom: var(--app-spacing-5, 1.5rem);
-        }
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem);
+        margin-bottom: var(--app-spacing-3, 0.75rem);
         flex-shrink: 0;
       }
-      .nav-left {
+      .calendar-heading {
         display: flex;
-        align-items: center;
-        gap: var(--app-spacing-3, 0.75rem);
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
       }
-      .nav-btn {
+      /* 前缀 .calendar-panel 以压过 Clarity 全局 h3:not([cds-text]) 排版规则 */
+      .calendar-panel .calendar-title {
         margin: 0;
-        height: 32px;
-        line-height: 30px;
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        background: var(--cds-global-color-gray-100, #f0f0f0);
-        color: var(--cds-global-color-gray-900, #313131);
-        border: 1px solid transparent;
-        box-shadow: none;
-        padding: 0 var(--app-spacing-4, 1rem);
-        cursor: pointer;
+        font-family: var(--app-font-sans);
+        font-size: var(--app-p1-font-size, 0.8125rem);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
+        line-height: 1.3;
+        color: var(--cds-global-color-gray-800, #1a1a1a);
+      }
+      .calendar-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--app-spacing-2, 0.5rem);
+        font-size: var(--app-p4-font-size, 0.625rem);
+        color: var(--cds-global-color-gray-500, #6a6a6a);
+      }
+      .legend-item {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        transition: background 0.15s;
+        gap: 4px;
       }
-      .nav-btn:hover {
-        background: var(--cds-global-color-gray-200, #e0e0e0);
+      .legend-dot {
+        width: 0.3125rem;
+        height: 0.3125rem;
+        border-radius: 50%;
+        background: var(--app-brand-color, #1d73a6);
       }
-      .month-btn {
-        font-weight: bold;
-        font-size: var(--app-p0-font-size, 0.875rem);
-        padding: 0 var(--app-spacing-5, 1.25rem);
-        min-width: 110px;
+      .legend-dot.task {
+        border-radius: 1px;
+        background: var(--cds-global-color-gray-500, #6a6a6a);
+      }
+      .calendar-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--app-spacing-1, 0.25rem);
+        flex-shrink: 0;
+      }
+      .calendar-actions .btn {
+        margin: 0;
       }
       .month-picker-root {
         position: relative;
         display: inline-flex;
       }
+      .month-trigger {
+        height: 1.5rem;
+        padding: 0 var(--app-spacing-2, 0.5rem);
+        border: 1px solid transparent;
+        border-radius: var(--clr-basemap-border-radius, 0.25rem);
+        background: transparent;
+        color: var(--cds-global-color-gray-800, #1a1a1a);
+        font-family: var(--app-font-sans);
+        font-size: var(--app-p1-font-size, 0.8125rem);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
+        line-height: 1.4;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 0.12s ease;
+      }
+      .month-trigger:hover {
+        background: var(--cds-alias-object-interaction-background-hover, #f0f0f0);
+      }
+      .month-trigger:focus-visible,
+      .today-btn:focus-visible {
+        outline: var(--cds-alias-object-interaction-outline, 2px solid var(--app-brand-color, #1d73a6));
+        outline-offset: var(--cds-alias-object-interaction-outline-offset, 1px);
+      }
       .month-picker {
         position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
+        top: calc(100% + 4px);
+        left: 50%;
         z-index: 1000;
-        width: 232px;
-        padding: var(--app-spacing-3, 0.75rem);
+        width: 13rem;
+        padding: var(--app-spacing-2, 0.5rem);
         background: var(--cds-alias-object-container-background, #ffffff);
-        border: 1px solid var(--cds-global-color-gray-300, #b3b3b3);
+        border: 1px solid var(--cds-alias-object-border-color, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        box-shadow: 0 4px 12px var(--clr-popover-box-shadow-color, rgba(140, 140, 140, 0.25));
+        transform: translateX(-50%);
       }
       .picker-header {
         display: flex;
@@ -124,187 +163,196 @@ interface CalendarDay {
         margin-bottom: var(--app-spacing-2, 0.5rem);
       }
       .picker-year {
-        font-size: var(--app-p1-font-size, 0.8125rem);
-        font-weight: var(--cds-alias-typography-font-weight-semibold);
-        color: var(--cds-global-color-gray-900, #313131);
+        font-family: var(--app-font-sans);
+        font-size: var(--app-p2-font-size, 0.75rem);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
+        color: var(--cds-global-color-gray-800, #1a1a1a);
       }
       .picker-arrow {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
+        width: 1.5rem;
+        height: 1.5rem;
         padding: 0;
         border: none;
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         background: transparent;
         color: var(--cds-global-color-gray-700, #313131);
-        font-size: 1.1rem;
-        line-height: 1;
         cursor: pointer;
       }
       .picker-arrow:hover {
-        background: var(--cds-global-color-gray-200, #e0e0e0);
+        background: var(--cds-alias-object-interaction-background-hover, #f0f0f0);
+      }
+      .picker-arrow:focus-visible,
+      .picker-month:focus-visible {
+        outline: var(--cds-alias-object-interaction-outline, 2px solid var(--app-brand-color, #1d73a6));
+        outline-offset: var(--cds-alias-object-interaction-outline-offset, 1px);
       }
       .picker-months {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 4px;
+        gap: 2px;
       }
       .picker-month {
-        height: 30px;
+        height: 1.75rem;
         border: 1px solid transparent;
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        background: var(--cds-global-color-gray-100, #f0f0f0);
-        color: var(--cds-global-color-gray-900, #313131);
+        background: transparent;
+        color: var(--cds-global-color-gray-700, #313131);
+        font-family: var(--app-font-sans);
         font-size: var(--app-p2-font-size, 0.75rem);
         cursor: pointer;
       }
       .picker-month:hover {
-        background: var(--cds-global-color-gray-200, #e0e0e0);
+        background: var(--cds-alias-object-interaction-background-hover, #f0f0f0);
       }
       .picker-month.selected {
-        background: color-mix(in srgb, var(--app-color-action-600) 15%, transparent);
-        border-color: color-mix(in srgb, var(--app-color-action-600) 30%, transparent);
-        color: var(--cds-alias-status-info, #0072a3);
-        font-weight: var(--cds-alias-typography-font-weight-semibold);
-      }
-      .today-btn {
-        font-weight: 600;
-        padding: 0 var(--app-spacing-3, 0.75rem);
-        font-size: var(--app-p1-font-size, 0.8125rem);
-        gap: 4px;
-      }
-      .today-btn clr-icon {
-        margin-top: -1px;
-      }
-      .nav-arrows {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        margin-left: var(--app-spacing-3, 0.75rem);
-      }
-      .nav-arrows .nav-btn {
-        width: 32px;
-        font-size: 1.25rem;
-        padding: 0;
+        background: color-mix(in srgb, var(--app-brand-color) 12%, transparent);
+        border-color: color-mix(in srgb, var(--app-brand-color) 35%, transparent);
+        color: var(--app-brand-color, #1d73a6);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
       .calendar-grid-wrapper {
-        flex: 1;
-        min-height: 0;
         display: flex;
+        flex: 1;
         flex-direction: column;
+        min-height: 0;
       }
       .weekday-row {
         display: grid;
         grid-template-columns: repeat(7, 1fr);
-        gap: 8px;
-        margin-bottom: 4px;
+        gap: 2px;
+        margin-bottom: 2px;
       }
       .weekday-cell {
-        text-align: center;
-        font-size: 0.75rem;
-        font-weight: var(--cds-alias-typography-font-weight-semibold);
-        color: var(--cds-global-color-gray-600, #565656);
         padding-bottom: 4px;
+        text-align: center;
+        font-size: var(--app-p3-font-size, 0.6875rem);
+        font-weight: var(--cds-alias-typography-font-weight-medium, 500);
+        color: var(--cds-global-color-gray-500, #6a6a6a);
+      }
+      .weekday-cell.weekend {
+        color: var(--cds-global-color-gray-700, #313131);
       }
       .days-grid {
-        flex: 1;
-        min-height: 0;
         display: grid;
+        flex: 1;
         grid-template-columns: repeat(7, 1fr);
-        grid-template-rows: repeat(6, minmax(48px, 1fr));
-        gap: 8px;
+        gap: 2px;
+        min-height: 0;
       }
       .day-cell {
         display: flex;
         flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-height: 2.75rem;
+        padding: 4px 2px 6px;
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        position: relative;
-        overflow: hidden;
-        background: var(--cds-global-color-gray-100, #f0f0f0);
-        border: 1px solid transparent;
-        transition: background 0.15s;
-        height: 100%;
-        min-height: 0;
+        transition: background-color 0.12s ease;
       }
       .day-cell:not(.other-month):hover {
-        background: var(--cds-global-color-gray-200, #e0e0e0);
-      }
-      .day-cell.other-month {
-        background: var(--cds-global-color-gray-100, #f0f0f0);
-      }
-      .day-cell.today {
-        background: color-mix(in srgb, var(--app-color-action-600) 15%, transparent);
-        border-color: color-mix(in srgb, var(--app-color-action-600) 30%, transparent);
-      }
-      .day-cell.today:hover {
-        background: color-mix(in srgb, var(--app-color-action-600) 20%, transparent);
-      }
-      .day-top {
-        flex: 2;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: padding 0.15s;
-      }
-      .day-cell.has-records .day-top {
-        padding-top: 12px;
-      }
-      .day-number {
-        font-size: clamp(0.85rem, 1.2vw, 1.25rem);
-        line-height: 1;
-        color: var(--cds-global-color-gray-900, #313131);
-      }
-      .day-cell.today .day-number {
-        font-weight: bold;
-        color: var(--cds-alias-status-info, #0072a3);
-      }
-      .day-bottom {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: space-evenly;
-        min-height: 24px;
-        border-top: 1px solid rgba(0, 0, 0, 0.05);
-      
         background: var(--cds-alias-object-container-background-tint, #fafafa);
       }
-                  
-      
-      .record-btn {
-        flex: 0 0 auto;
-        height: 20px;
-        width: 20px;
-        border: none;
-        padding: 0;
-        display: flex;
+      .day-number {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        cursor: pointer;
-        background: transparent;
-        color: var(--cds-alias-status-info, #0072a3);
+        box-sizing: border-box;
+        min-width: 1.5rem;
+        height: 1.5rem;
+        font-size: var(--app-p3-font-size, 0.6875rem);
+        font-variant-numeric: tabular-nums;
+        color: var(--cds-global-color-gray-800, #1a1a1a);
       }
-      
+      /* 今日只强调日号：品牌色圆环，不给整格上色 */
+      .day-cell.today .day-number {
+        border: 1.5px solid var(--app-brand-color, #1d73a6);
+        border-radius: 50%;
+        color: var(--app-brand-color, #1d73a6);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
+      }
+      .day-events {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 1.125rem;
+      }
+      /* 事件标记：圆点 + 数量，命中区不小于 24×20px */
+      .event-marker {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        height: 1.125rem;
+        min-width: 1.375rem;
+        padding: 0 0.25rem;
+        border: none;
+        border-radius: 999px;
+        background: transparent;
+        font-family: var(--app-font-sans);
+        font-size: var(--app-p4-font-size, 0.625rem);
+        color: var(--cds-global-color-gray-600, #565656);
+        cursor: pointer;
+        transition: background-color 0.12s ease;
+      }
+      .event-marker:hover {
+        background: var(--cds-alias-object-interaction-background-hover, #f0f0f0);
+      }
+      .event-marker:focus-visible {
+        outline: var(--cds-alias-object-interaction-outline, 2px solid var(--app-brand-color, #1d73a6));
+        outline-offset: 1px;
+      }
+      .event-dot {
+        width: 0.3125rem;
+        height: 0.3125rem;
+        border-radius: 50%;
+        background: var(--app-brand-color, #1d73a6);
+      }
+      .event-marker.task .event-dot {
+        border-radius: 1px;
+        background: var(--cds-global-color-gray-500, #6a6a6a);
+      }
+      .event-count {
+        font-variant-numeric: tabular-nums;
+      }
     `
   ],
   template: `
-    <div class="calendar-container">
-      <div class="calendar-nav">
-        <div class="nav-left">
+    <div class="calendar-panel">
+      <div class="calendar-header">
+        <div class="calendar-heading">
+          <h3 class="calendar-title">活动日历</h3>
+          <div class="calendar-legend">
+            <span class="legend-item"><span class="legend-dot"></span>更新记录</span>
+            <span class="legend-item"><span class="legend-dot task"></span>运维任务</span>
+          </div>
+        </div>
+        <div class="calendar-actions">
+          <button type="button" class="btn btn-sm btn-icon" aria-label="上个月" (click)="prevMonth()">
+            <cds-icon shape="angle" direction="left" size="14"></cds-icon>
+          </button>
           <div class="month-picker-root">
-            <button type="button" class="nav-btn month-btn" (click)="toggleMonthPicker()">
+            <button
+              type="button"
+              class="month-trigger"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="monthPanelOpen()"
+              (click)="toggleMonthPicker()"
+            >
               {{ year() }}年 {{ month() + 1 | number:'2.0' }}月
             </button>
             @if (monthPanelOpen()) {
-              <div class="month-picker">
+              <div class="month-picker" role="dialog" aria-label="选择月份">
                 <div class="picker-header">
-                  <button type="button" class="picker-arrow" (click)="shiftPickerYear(-1)">
-                    ‹
+                  <button type="button" class="picker-arrow" aria-label="上一年" (click)="shiftPickerYear(-1)">
+                    <cds-icon shape="angle" direction="left" size="12"></cds-icon>
                   </button>
                   <span class="picker-year">{{ pickerYear() }}年</span>
-                  <button type="button" class="picker-arrow" (click)="shiftPickerYear(1)">
-                    ›
+                  <button type="button" class="picker-arrow" aria-label="下一年" (click)="shiftPickerYear(1)">
+                    <cds-icon shape="angle" direction="right" size="12"></cds-icon>
                   </button>
                 </div>
                 <div class="picker-months">
@@ -313,6 +361,7 @@ interface CalendarDay {
                       type="button"
                       class="picker-month"
                       [class.selected]="isSelectedMonth(m.value)"
+                      [attr.aria-pressed]="isSelectedMonth(m.value)"
                       (click)="selectMonth(m.value)"
                     >
                       {{ m.label }}
@@ -322,59 +371,48 @@ interface CalendarDay {
               </div>
             }
           </div>
-          <button type="button" class="nav-btn today-btn" (click)="goToToday()">
-            <clr-icon shape="calendar" size="16"></clr-icon>
-            <span class="today-text">今天</span>
+          <button type="button" class="btn btn-sm btn-icon" aria-label="下个月" (click)="nextMonth()">
+            <cds-icon shape="angle" direction="right" size="14"></cds-icon>
           </button>
-          <div class="nav-arrows">
-            <button type="button" class="nav-btn" (click)="prevMonth()">
-              ‹
-            </button>
-            <button type="button" class="nav-btn" (click)="nextMonth()">
-              ›
-            </button>
-          </div>
+          <button type="button" class="btn btn-sm btn-outline today-btn" (click)="goToToday()">今天</button>
         </div>
       </div>
-      
+
       <div class="calendar-grid-wrapper">
         <div class="weekday-row">
-          @for (day of weekdays; track day) {
-            <div class="weekday-cell">{{ day }}</div>
+          @for (day of weekdays; track day; let i = $index) {
+            <div class="weekday-cell" [class.weekend]="i === 0 || i === 6">{{ day }}</div>
           }
         </div>
-        <div class="days-grid">
+        <div class="days-grid" [style.grid-template-rows]="gridRows()">
           @for (day of days(); track day.date.toISOString()) {
-            <div
-              class="day-cell"
-              [class.other-month]="!day.isCurrentMonth"
-              [class.today]="day.isToday"
-              [class.has-records]="day.isCurrentMonth && (day.taskCount > 0 || day.logCount > 0)"
-            >
+            <div class="day-cell" [class.other-month]="!day.isCurrentMonth" [class.today]="day.isToday">
               @if (day.isCurrentMonth) {
-                <div class="day-top">
-                  <span class="day-number">{{ day.dayOfMonth }}</span>
-                </div>
+                <span class="day-number">{{ day.dayOfMonth }}</span>
                 @if (day.taskCount > 0 || day.logCount > 0) {
-                  <div class="day-bottom">
+                  <div class="day-events">
                     @if (day.logCount > 0) {
                       <button
                         type="button"
-                        class="record-btn log-btn"
-                        title="更新记录: {{ day.logCount }}条"
+                        class="event-marker log"
+                        [attr.title]="'更新记录: ' + day.logCount + '条'"
+                        [attr.aria-label]="day.dayOfMonth + ' 日更新记录 ' + day.logCount + ' 条'"
                         (click)="navigateToChangelog(day.date); $event.stopPropagation()"
                       >
-                        <clr-icon [shape]="changelogIcon" size="14"></clr-icon>
+                        <span class="event-dot" aria-hidden="true"></span>
+                        <span class="event-count">{{ day.logCount }}</span>
                       </button>
                     }
                     @if (day.taskCount > 0) {
                       <button
                         type="button"
-                        class="record-btn task-btn"
-                        title="运维任务: {{ day.taskCount }}条"
+                        class="event-marker task"
+                        [attr.title]="'运维任务: ' + day.taskCount + '条'"
+                        [attr.aria-label]="day.dayOfMonth + ' 日运维任务 ' + day.taskCount + ' 条'"
                         (click)="navigateToMaintenance(day.date); $event.stopPropagation()"
                       >
-                        <clr-icon [shape]="maintenanceIcon" size="14"></clr-icon>
+                        <span class="event-dot" aria-hidden="true"></span>
+                        <span class="event-count">{{ day.taskCount }}</span>
                       </button>
                     }
                   </div>
@@ -397,12 +435,11 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
   readonly weekdays = ['日', '一', '二', '三', '四', '五', '六'];
   readonly months = Array.from({ length: 12 }, (_, i) => ({ value: i, label: `${i + 1}月` }));
 
-  readonly changelogIcon = MAIN_NAV_ITEMS.find(i => i.path === '/app/changelog')?.icon || 'history';
-  readonly maintenanceIcon = MAIN_NAV_ITEMS.find(i => i.path === '/app/maintenance')?.icon || 'tasks';
-
   readonly year = signal(new Date().getFullYear());
   readonly month = signal(new Date().getMonth());
   readonly days = signal<CalendarDay[]>([]);
+  /** 按实际周数渲染行，避免 5 周月份底部多出一整行空格 */
+  readonly gridRows = computed(() => `repeat(${Math.max(5, this.days().length / 7)}, minmax(2.75rem, 1fr))`);
   readonly monthPanelOpen = signal(false);
   readonly pickerYear = signal(new Date().getFullYear());
 
@@ -492,7 +529,10 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
     const start = new Date(firstDay);
     start.setDate(start.getDate() - startDay);
 
-    for (let i = 0; i < 42; i++) {
+    const daysInMonth = new Date(this.year(), this.month() + 1, 0).getDate();
+    const totalCells = Math.ceil((startDay + daysInMonth) / 7) * 7;
+
+    for (let i = 0; i < totalCells; i++) {
       const d = new Date(start);
       d.setDate(d.getDate() + i);
       const dateStr = this.formatDate(d);
@@ -574,6 +614,13 @@ export class MaintenanceCalendarComponent implements OnInit, OnDestroy {
     }
     const target = event.target as HTMLElement;
     if (!target.closest('.month-picker-root')) {
+      this.monthPanelOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.monthPanelOpen()) {
       this.monthPanelOpen.set(false);
     }
   }

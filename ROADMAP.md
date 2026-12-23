@@ -16,6 +16,8 @@
 
 ## 最近完成
 
+* 2026-12-24 00:01 概览页左栏统计卡与日历样式重构：① **统计卡** -- 去掉灰底与黑色描边图标方框，改白底 + `--cds-alias-object-border-color` 细边框 + 4px 圆角；图标改 18px 品牌色置于标题行右侧；数值用 `--app-h3-font-size` 600 + `tabular-nums`，「未完成」降为 12px 灰字，形成清晰层级；hover 改浅底 + 边框加深，补 `:focus-visible` 焦点环与 `aria-label`；删除 ResizeObserver 动态字号逻辑，`items` 改为 `computed` 派生。② **日历** -- 外包白底面板（细边框 + 4px 圆角 + 1rem 内边距），新增「活动日历」标题与「更新记录 / 运维任务」图例；导航改用 Clarity `btn btn-sm btn-icon` 图标按钮（`cds-icon angle` + aria-label）与 `month-trigger`（`aria-haspopup`/`aria-expanded`），「今天」用 `btn-sm btn-outline`；月选择浮层改用 token 边框/阴影、品牌色选中态、焦点环，补 Esc 关闭；网格由固定 42 格 6 行改为按实际周数渲染（`gridRows()`），间距 8px→2px，非本月格透明、普通格仅 hover 浅底；今日由整格蓝底改为日号品牌色圆环；事件标记由 20×20 图标按钮改为「圆点 + 数量」胶囊（品牌色圆点=更新记录、灰色方点=运维任务），带 title/aria-label，命中区 ≥24×20px；`clr-icon` 统一为 `cds-icon`（v18 弃用自定义标签）。**验证**=`npx ng test --watch=false` 312 用例通过；`npm run lint` 0 error；`check-tokens` PASS 145；`npx ng build` exit 0；Chrome headless 截图核对统计卡、日历网格、今日圆环与月选择浮层。
+
 * 2026-12-23 23:46 概览页最近活动时间线配色调整：按用户要求 ① 圆点改用主题色 -- `recent-activities` 的 `app-timeline` 由 `colorMode="status"` 改为 `accent`（品牌色 `--app-brand-color`，不再按状态变色）；② 「挂起」状态标签改用主题色 -- 新增 `chip-brand` → `label label-brand` 映射与 `.item-meta.label-brand` 品牌色描边样式（沿用 Clarity label 结构）；③ 「完成」状态不再显示标签 -- `metaFor()` 对完成返回 `undefined`，其余状态保留中性灰标签；同时移除不再需要的 `statusKind` / `chipClass` 方法与 `TimelineItemStatus` 依赖。**验证**=`npx ng test --watch=false` 312 用例通过（recent-activities spec 断言圆点无状态类、完成无标签、挂起 chip-brand/label-brand）；`check-tokens` PASS 144；`npm run lint` 0 error；`npx ng build` exit 0；Chrome headless 截图确认配色。
 
 * 2026-12-23 23:38 设置页「版本变更」标签页移除顶部三张统计卡片：按用户要求删除「当前版本 / 最近更新时间 / 总更新记录数」overview-cards 区块及其 `.stat-*` 样式、`latestVersion` / `latestBuildDate` 信号与 `loadData` 中的赋值逻辑、仅卡片使用的 `GoNullTimePipe` 依赖，时间线列表直接占满标签页高度（构建信息仍由设置页顶层预取供「关于」页使用）。**验证**=`npx ng test --watch=false` 311 用例通过；`npm run lint` 0 error；`npx ng build` exit 0。
@@ -74,6 +76,8 @@
 * 全局搜索端到端完整链路联调走查。
 
 ## 最近验证
+
+* 2026-12-24 00:01 概览页左栏统计卡与日历重构验证。**验证对象**=`web/src/app/features/dashboard/stats-overview.component.ts`、`web/src/app/features/dashboard/maintenance-calendar.component.ts`。**方式**=① Chrome headless 使用两组件真实样式渲染（760px 栏宽）：统计卡白底细边框、数值 25px/600 与「未完成」灰字层级清晰、品牌色图标；日历面板标题/图例/导航对齐，5 周月份只渲染 5 行、非本月格透明，今日为品牌色圆环，事件为「圆点 + 数量」，展开月选择浮层居中且选中月品牌色；② `npx ng test --watch=false` 59 文件 / 312 用例通过；③ `npm run lint` 0 error；④ `check-tokens` PASS 145；⑤ `npx ng build` exit 0。**结果**=左栏视觉与层级统一为白底面板，交互状态与无障碍属性补齐；登录态实机走查仍建议在仪表盘确认一次。
 
 * 2026-12-23 23:46 概览页时间线配色调整验证。**验证对象**=`web/src/app/features/dashboard/recent-activities.component.ts`（accent 模式、meta 显示规则）与 `web/src/app/shared/components/timeline/timeline.component.ts`（chip-brand → label-brand）。**方式**=① Chrome headless 使用组件真实样式渲染：4 个条目圆点统一品牌蓝，完成行无标签、挂起行为品牌蓝描边标签、待处理行为灰色标签；② `npx ng test --watch=false` 59 文件 / 312 用例通过；③ `check-tokens` PASS 144；④ `npm run lint` 0 error；⑤ `npx ng build` exit 0。**结果**=配色与标签显示规则符合要求。
 

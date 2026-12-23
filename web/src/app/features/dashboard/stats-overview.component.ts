@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  OnDestroy,
-  effect,
-  inject,
-  input
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { ClrIcon } from '@clr/angular';
@@ -33,155 +25,127 @@ interface StatItem {
         display: flex;
         gap: var(--app-spacing-2, 0.5rem);
       }
+      /* 与数据表格/表单一致的白底面板：细边框 + 4px 圆角，hover 只变边框与浅底 */
       .stat-card {
-        position: relative;
-        flex: 1 1 0;
-        min-width: 0;
         display: flex;
-        align-items: center;
-        gap: var(--app-spacing-3, 0.75rem);
-        padding: calc(var(--app-p3-font-size) + var(--app-spacing-3, 0.75rem) * 2)
-          var(--app-spacing-4, 1rem) var(--app-spacing-3, 0.75rem) var(--app-spacing-4, 1rem);
-        background: var(--cds-global-color-gray-100, #f0f0f0);
+        flex: 1 1 0;
+        flex-direction: column;
+        gap: var(--app-spacing-2, 0.5rem);
+        min-width: 0;
+        min-height: 4.75rem;
+        padding: var(--app-spacing-3, 0.75rem) var(--app-spacing-4, 1rem);
+        background: var(--cds-alias-object-container-background, #ffffff);
+        border: 1px solid var(--cds-alias-object-border-color, #cccccc);
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         text-decoration: none;
         color: inherit;
-        transition: background 0.15s;
+        transition: background-color 0.12s ease, border-color 0.12s ease;
       }
       .stat-card:hover {
-        background: var(--cds-global-color-gray-200, #e0e0e0);
+        background: var(--cds-alias-object-container-background-tint, #fafafa);
+        border-color: var(--cds-global-color-gray-400, #9a9a9a);
       }
-      .stat-module-title {
-        position: absolute;
-        top: var(--app-spacing-3, 0.75rem);
-        left: var(--app-spacing-4, 1rem);
-        font-size: var(--app-p3-font-size);
-        font-weight: var(--cds-alias-typography-font-weight-medium);
-        color: var(--cds-global-color-gray-600, #565656);
-        white-space: nowrap;
+      .stat-card:focus-visible {
+        outline: var(--cds-alias-object-interaction-outline, 2px solid var(--app-brand-color, #1d73a6));
+        outline-offset: var(--cds-alias-object-interaction-outline-offset, 1px);
       }
-      .stat-icon {
-        position: absolute;
-        right: var(--app-spacing-4, 1rem);
-        top: 50%;
-        transform: translateY(-50%);
-        width: 1.9em;
-        height: 1.9em;
-        flex-shrink: 0;
-        color: var(--cds-global-color-gray-900, #1b1b1b);
-        border: 1px solid var(--cds-global-color-gray-900, #1b1b1b);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        padding: 4px;
-        box-sizing: content-box;
-      }
-      .stat-text {
-        min-width: 0;
+      .stat-head {
         display: flex;
         align-items: center;
+        justify-content: space-between;
+        gap: var(--app-spacing-2, 0.5rem);
+        min-width: 0;
+      }
+      .stat-module-title {
+        min-width: 0;
+        font-size: var(--app-p3-font-size, 0.6875rem);
+        font-weight: var(--cds-alias-typography-font-weight-medium, 500);
+        color: var(--cds-global-color-gray-600, #565656);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .stat-icon {
+        flex: 0 0 auto;
+        color: var(--app-brand-color, #1d73a6);
+      }
+      .stat-text {
+        display: flex;
+        align-items: baseline;
         gap: var(--app-spacing-1, 0.25rem);
-        flex-wrap: nowrap;
-        flex: 1;
-        padding-right: calc(1.9em + 10px + var(--app-spacing-3, 0.75rem));
+        min-width: 0;
       }
       .stat-value {
-        font-size: 1.4em;
-        font-weight: var(--cds-alias-typography-font-weight-medium);
+        font-size: var(--app-h3-font-size, 1.25rem);
+        font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
         line-height: 1.2;
-        color: var(--cds-global-color-gray-900, #1b1b1b);
-        white-space: nowrap;
+        color: var(--cds-global-color-gray-800, #1a1a1a);
+        font-variant-numeric: tabular-nums;
       }
       .stat-pending-label {
-        font-size: 1.25em;
-        font-weight: var(--cds-alias-typography-font-weight-medium);
-        line-height: 1.2;
-        color: var(--cds-global-color-gray-900, #1b1b1b);
+        font-size: var(--app-p3-font-size, 0.6875rem);
+        color: var(--cds-global-color-gray-500, #6a6a6a);
         white-space: nowrap;
       }
     `
   ],
   template: `
     <div class="stats-row">
-      @for (item of items; track item.key) {
-        <a class="stat-card" [routerLink]="item.routerLink" [queryParams]="item.queryParams">
-          <span class="stat-module-title">{{ item.moduleTitle }}</span>
-          <div class="stat-text">
-            <div class="stat-value">{{ item.value | number }}</div>
-            <div class="stat-pending-label">{{ item.pendingLabel }}</div>
-          </div>
-          <cds-icon class="stat-icon" [shape]="item.icon"></cds-icon>
+      @for (item of items(); track item.key) {
+        <a
+          class="stat-card"
+          [routerLink]="item.routerLink"
+          [queryParams]="item.queryParams"
+          [attr.aria-label]="item.moduleTitle + ' ' + item.value + ' 条' + item.pendingLabel + '，查看列表'"
+        >
+          <span class="stat-head">
+            <span class="stat-module-title">{{ item.moduleTitle }}</span>
+            <cds-icon class="stat-icon" [shape]="item.icon" size="18"></cds-icon>
+          </span>
+          <span class="stat-text">
+            <span class="stat-value">{{ item.value | number }}</span>
+            <span class="stat-pending-label">{{ item.pendingLabel }}</span>
+          </span>
         </a>
       }
     </div>
   `
 })
-export class StatsOverviewComponent implements OnDestroy {
+export class StatsOverviewComponent {
   readonly stats = input.required<DashboardStats | null>();
 
-  items: StatItem[] = [];
-
-  private readonly hostRef = inject(ElementRef);
-  private resizeObserver?: ResizeObserver;
-  private pendingRafId?: number;
-
-  constructor() {
-    effect(() => {
-      const s = this.stats();
-      this.items = [];
-      if (!s) return;
-      this.items = [
-        {
-          key: 'pendingChangelogs',
-          moduleTitle: '更新任务',
-          pendingLabel: '未完成',
-          value: s.pendingChangelogs,
-          routerLink: '/app/changelog',
-          queryParams: { status: '挂起' },
-          icon: 'history'
-        },
-        {
-          key: 'pendingMaintenanceTasks',
-          moduleTitle: '维护任务',
-          pendingLabel: '未完成',
-          value: s.pendingMaintenanceTasks,
-          routerLink: '/app/maintenance',
-          queryParams: { status: '挂起' },
-          icon: 'tasks'
-        },
-        {
-          key: 'pendingTodos',
-          moduleTitle: '待办事项',
-          pendingLabel: '未完成',
-          value: s.pendingTodos,
-          routerLink: '/app/todos',
-          queryParams: { status: '挂起' },
-          icon: 'script-schedule'
-        }
-      ];
-    });
-
-    queueMicrotask(() => {
-      const el = this.hostRef.nativeElement as HTMLElement;
-      this.resizeObserver = new ResizeObserver(() => {
-        const width = el.offsetWidth;
-        const height = el.offsetHeight;
-        const size = Math.min(16, Math.max(11, Math.round(Math.sqrt(width * height) * 0.11)));
-        if (this.pendingRafId !== undefined) {
-          cancelAnimationFrame(this.pendingRafId);
-        }
-        this.pendingRafId = requestAnimationFrame(() => {
-          this.pendingRafId = undefined;
-          el.style.fontSize = `${size}px`;
-        });
-      });
-      this.resizeObserver.observe(el);
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.resizeObserver?.disconnect();
-    if (this.pendingRafId !== undefined) {
-      cancelAnimationFrame(this.pendingRafId);
-      this.pendingRafId = undefined;
-    }
-  }
+  /** 统计项由后端数据直接派生，避免 effect 内改写普通属性导致的渲染时机问题 */
+  readonly items = computed<StatItem[]>(() => {
+    const s = this.stats();
+    if (!s) return [];
+    return [
+      {
+        key: 'pendingChangelogs',
+        moduleTitle: '更新任务',
+        pendingLabel: '未完成',
+        value: s.pendingChangelogs,
+        routerLink: '/app/changelog',
+        queryParams: { status: '挂起' },
+        icon: 'history'
+      },
+      {
+        key: 'pendingMaintenanceTasks',
+        moduleTitle: '维护任务',
+        pendingLabel: '未完成',
+        value: s.pendingMaintenanceTasks,
+        routerLink: '/app/maintenance',
+        queryParams: { status: '挂起' },
+        icon: 'tasks'
+      },
+      {
+        key: 'pendingTodos',
+        moduleTitle: '待办事项',
+        pendingLabel: '未完成',
+        value: s.pendingTodos,
+        routerLink: '/app/todos',
+        queryParams: { status: '挂起' },
+        icon: 'script-schedule'
+      }
+    ];
+  });
 }
