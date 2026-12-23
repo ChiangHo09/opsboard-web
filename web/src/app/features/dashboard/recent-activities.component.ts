@@ -40,37 +40,20 @@ const PAGE_SIZE_OPTIONS = [15, 25, 50] as const;
         overflow-y: auto;
         overflow-x: hidden;
       }
-      .pagination-footer {
-        flex-shrink: 0;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: var(--app-spacing-2, 0.5rem);
-        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem);
-        border-top: 1px solid var(--cds-global-color-gray-200, #d9d9d9);
-        font-size: var(--app-p2-font-size, 0.75rem);
-        color: var(--cds-global-color-gray-600, #565656);
+      /* 分页 footer 复用 Clarity .datagrid-footer 结构与字体；
+         覆盖为无背景无边框、内容整体靠右（.pagination-size 不再占满左侧）。
+         Clarity 的 space-between 对唯一子元素 .pagination 等同 flex-start，
+         必须显式改 flex-end 才能靠右 */
+      .datagrid-footer {
+        background-color: transparent;
+        border: none;
+        justify-content: flex-end;
       }
-      .footer-left {
+      .datagrid-footer .pagination-size {
+        flex: 0 0 auto;
         display: flex;
         align-items: center;
-        gap: var(--app-spacing-3, 0.75rem);
-        min-width: 0;
-      }
-      .page-size-label {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--app-spacing-2, 0.5rem);
-        white-space: nowrap;
-      }
-      .page-size-select {
-        font-size: var(--app-p2-font-size, 0.75rem);
-        color: var(--cds-global-color-gray-700, #313131);
-        border: 1px solid var(--cds-global-color-gray-300, #b3b3b3);
-        border-radius: var(--cds-alias-object-border-radius-100, 4px);
-        padding: 2px var(--app-spacing-1, 0.25rem);
-        background: var(--cds-global-color-white, #ffffff);
+        gap: var(--clr-base-gap-m);
       }
       /* 分页按钮组：与数据网格（DataTableComponent）分页器表现保持一致 */
       .pagination-list-persistent {
@@ -96,62 +79,70 @@ const PAGE_SIZE_OPTIONS = [15, 25, 50] as const;
         <div class="timeline-wrapper">
           <app-timeline [groups]="groups()" colorMode="status" (itemSelect)="onTimelineItemSelect($event)" />
         </div>
-        <div class="pagination-footer">
-          <div class="footer-left">
-            <label class="page-size-label">
-              每页条数
-              <select class="page-size-select" [value]="pageSize()" (change)="onPageSizeChange($event)">
-                @for (size of pageSizeOptions; track size) {
-                  <option [value]="size">{{ size }}</option>
-                }
-              </select>
-            </label>
-            <span>{{ rangeStart() }} - {{ rangeEnd() }} 共 {{ total() }} 条</span>
-          </div>
-          <div class="pagination-list pagination-list-persistent">
-            <button
-              type="button"
-              class="pagination-first"
-              [disabled]="safePage() <= 1"
-              (click)="goToPage(1)"
-              aria-label="首页"
-            >
-              <span class="clr-sr-only">首页</span>
-              <cds-icon shape="step-forward-2" direction="down"></cds-icon>
-            </button>
-            <button
-              type="button"
-              class="pagination-previous"
-              [disabled]="safePage() <= 1"
-              (click)="goToPage(safePage() - 1)"
-              aria-label="上一页"
-            >
-              <span class="clr-sr-only">上一页</span>
-              <cds-icon shape="angle" direction="left"></cds-icon>
-            </button>
-            <div class="pagination-current-page">
-              <span>{{ safePage() }}</span> / <span>{{ lastPage() }}</span>
+        <!-- 分页 footer：复用 Clarity datagrid footer 结构与样式，与 DataTableComponent 保持一致 -->
+        <div class="datagrid-footer">
+          <div class="pagination">
+            <div class="pagination-size">
+              <label for="recent-activities-page-size">每页行数</label>
+              <div class="clr-select-wrapper">
+                <select
+                  id="recent-activities-page-size"
+                  class="clr-page-size-select"
+                  [value]="pageSize()"
+                  (change)="onPageSizeChange($event)"
+                >
+                  @for (size of pageSizeOptions; track size) {
+                    <option [value]="size">{{ size }}</option>
+                  }
+                </select>
+              </div>
             </div>
-            <button
-              type="button"
-              class="pagination-next"
-              [disabled]="safePage() >= lastPage()"
-              (click)="goToPage(safePage() + 1)"
-              aria-label="下一页"
-            >
-              <span class="clr-sr-only">下一页</span>
-              <cds-icon shape="angle" direction="right"></cds-icon>
-            </button>
-            <button
-              type="button"
-              class="pagination-last"
-              [disabled]="safePage() >= lastPage()"
-              (click)="goToPage(lastPage())"
-              aria-label="末页"
-            >
-              <span class="clr-sr-only">末页</span>
-              <cds-icon shape="step-forward-2" direction="up"></cds-icon>
-            </button>
+            <div class="pagination-description">{{ rangeStart() }} - {{ rangeEnd() }} 共 {{ total() }} 条</div>
+            <div class="pagination-list pagination-list-persistent">
+              <button
+                type="button"
+                class="pagination-first"
+                [disabled]="safePage() <= 1"
+                (click)="goToPage(1)"
+                aria-label="首页"
+              >
+                <span class="clr-sr-only">首页</span>
+                <cds-icon shape="step-forward-2" direction="down"></cds-icon>
+              </button>
+              <button
+                type="button"
+                class="pagination-previous"
+                [disabled]="safePage() <= 1"
+                (click)="goToPage(safePage() - 1)"
+                aria-label="上一页"
+              >
+                <span class="clr-sr-only">上一页</span>
+                <cds-icon shape="angle" direction="left"></cds-icon>
+              </button>
+              <div class="pagination-current-page">
+                <span>{{ safePage() }}</span> / <span>{{ lastPage() }}</span>
+              </div>
+              <button
+                type="button"
+                class="pagination-next"
+                [disabled]="safePage() >= lastPage()"
+                (click)="goToPage(safePage() + 1)"
+                aria-label="下一页"
+              >
+                <span class="clr-sr-only">下一页</span>
+                <cds-icon shape="angle" direction="right"></cds-icon>
+              </button>
+              <button
+                type="button"
+                class="pagination-last"
+                [disabled]="safePage() >= lastPage()"
+                (click)="goToPage(lastPage())"
+                aria-label="末页"
+              >
+                <span class="clr-sr-only">末页</span>
+                <cds-icon shape="step-forward-2" direction="up"></cds-icon>
+              </button>
+            </div>
           </div>
         </div>
       }

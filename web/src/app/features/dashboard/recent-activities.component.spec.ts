@@ -60,6 +60,10 @@ describe('RecentActivitiesComponent 最近活动时间线', () => {
 
     expect(host.querySelectorAll('.timeline-item').length).toBe(15);
     expect(host.textContent).toContain('1 - 15 共 20 条');
+    /* 分页器 DOM 结构与数据网格（Clarity datagrid footer）一致 */
+    expect(host.querySelector('.datagrid-footer .pagination')).not.toBeNull();
+    expect(host.querySelector('.pagination-size .clr-select-wrapper select.clr-page-size-select')).not.toBeNull();
+    expect(host.querySelector('.pagination-description')?.textContent?.trim()).toBe('1 - 15 共 20 条');
     expect(host.querySelector('.pagination-current-page')?.textContent?.trim()).toBe('1 / 2');
     const first = host.querySelector<HTMLButtonElement>('.pagination-first')!;
     const previous = host.querySelector<HTMLButtonElement>('.pagination-previous')!;
@@ -92,7 +96,7 @@ describe('RecentActivitiesComponent 最近活动时间线', () => {
     fixture.detectChanges();
     expect(host.textContent).toContain('16 - 20 共 20 条');
 
-    const select = host.querySelector<HTMLSelectElement>('.page-size-select')!;
+    const select = host.querySelector<HTMLSelectElement>('.clr-page-size-select')!;
     select.value = '25';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();

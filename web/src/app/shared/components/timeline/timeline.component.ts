@@ -95,35 +95,13 @@ export interface TimelineGroup {
         padding: 0;
         list-style: none;
       }
+      /* 实心圆点独立展示，条目之间不画连接线 */
       .timeline-item {
-        position: relative;
         display: flex;
         gap: var(--app-spacing-3, 0.75rem);
         padding: var(--app-spacing-1, 0.25rem) var(--app-spacing-2, 0.5rem) 0.625rem 0;
         border-radius: var(--cds-alias-object-border-radius-100, 4px);
         cursor: pointer;
-      }
-      /* 相邻条目间的连续轨道连线（对齐圆点中心 x = 0.5rem + 0.3125rem） */
-      .timeline-item::before {
-        content: '';
-        position: absolute;
-        left: calc(var(--app-spacing-2, 0.5rem) + 0.3125rem - 1px);
-        top: 0;
-        bottom: 0;
-        width: 2px;
-        background: var(--cds-global-color-gray-200, #d9d9d9);
-      }
-      /* 首条目轨道始于圆点中心；末条目轨道止于圆点中心 */
-      .timeline-item:first-child::before {
-        top: 0.875rem;
-      }
-      .timeline-item:last-child::before {
-        bottom: auto;
-        height: 0.875rem;
-      }
-      /* 组内仅一条时不需要轨道 */
-      .timeline-item:first-child:last-child::before {
-        display: none;
       }
       .timeline-item:hover,
       .timeline-item:focus-visible {
