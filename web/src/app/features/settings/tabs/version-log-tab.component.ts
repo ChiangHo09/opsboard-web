@@ -1,10 +1,7 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
-  TemplateRef,
-  ViewChild,
   computed,
   effect,
   inject,
@@ -19,9 +16,11 @@ import { PERMISSIONS } from '../../../core/auth/permissions';
 import { NotificationService } from '../../../core/notify/notification.service';
 import { handleAsyncError } from '../../../shared/utils/error-handler';
 import { mergeRowsById } from '../../../shared/utils/row-merge';
-import { DataTableComponent, DataGridColumn } from '../../../shared/components/data-table.component';
+import { stripHtml } from '../../../shared/utils/strip-html';
+import { formatDate } from '../../../shared/utils/formatters';
+import { AppTimelineComponent, TimelineItem } from '../../../shared/components/timeline/timeline.component';
+import { NoDataMessageComponent } from '../../../shared/components/no-data-message.component';
 import { DetailFooterButton } from '../../../shared/components/base-list-page.component';
-import { TooltipCellComponent } from '../../../shared/components/tooltip-cell.component';
 import { VersionLogApiService, VersionLogRow } from '../version-log-api.service';
 import { VersionLogSearchFormComponent, VersionLogSearchParams } from './version-log-search-form.component';
 import { VersionLogDetailContentComponent } from './version-log-detail-content.component';
@@ -52,12 +51,12 @@ interface DetailInstanceShape {
   standalone: true,
   imports: [
     ClrIcon,
-    DataTableComponent,
+    AppTimelineComponent,
+    NoDataMessageComponent,
     ClrModalModule,
     GoNullTimePipe,
     SearchPanelActionsComponent,
     SearchFilterBarComponent,
-    TooltipCellComponent,
     TabActionsDirective,
     VersionLogSearchFormComponent,
   ],
@@ -237,19 +236,21 @@ interface DetailInstanceShape {
 
       <div class="table-container">
         <app-search-filter-bar [activeCount]="activeSearchFilterCount()" (clearAll)="resetSearch()" />
-        <app-data-table
-          [columns]="columns"
-          [data]="rows()"
-          [totalItems]="totalItems()"
-          [page]="page()"
-          [rowsPerPage]="rowsPerPage()"
-          [loading]="loading()"
-          [placeholder]="'暂无版本记录'"
-          [selectionType]="'none'"
-          (pageChange)="onPageChange($event)"
-          (rowsPerPageChange)="onRowsPerPageChange($event)"
-          (rowClick)="onRowClick($event)"
-        ></app-data-table>
+        @if (rows().length === 0 && !loading()) {
+          <app-no-data-message message="暂无版本记录" />
+        } @else {
+          <app-timeline
+            [items]="timelineItems()"
+            [enablePagination]="true"
+            paginationMode="server"
+            [page]="page()"
+            [pageSize]="rowsPerPage()"
+            [total]="totalItems()"
+            (pageChange)="onPageChange($event)"
+            (pageSizeChange)="onRowsPerPageChange($event)"
+            (itemSelect)="onTimelineItemSelect($event)"
+          />
+        }
       </div>
 
       @if (showDeleteConfirm()) {
@@ -306,25 +307,15 @@ interface DetailInstanceShape {
         </clr-modal>
       }
     </div>
-
-    <ng-template #logContentTpl let-row>
-      <app-tooltip-cell [content]="row.logContent" [isHtml]="true"></app-tooltip-cell>
-    </ng-template>
-
-    <ng-template #buildDateTpl let-row>
-      <span>{{ row.buildDate | goNullTime }}</span>
-    </ng-template>
   `,
 })
-export class VersionLogTabComponent implements AfterViewInit {
+export class VersionLogTabComponent {
   readonly PERMISSIONS = PERMISSIONS;
   readonly auth = inject(AuthService);
   private readonly api = inject(VersionLogApiService);
   private readonly notification = inject(NotificationService);
 
   readonly detailContainer = viewChild('detailContainer', { read: ViewContainerRef });
-  @ViewChild('logContentTpl', { static: true }) logContentTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
-  @ViewChild('buildDateTpl', { static: true }) buildDateTpl!: TemplateRef<{ $implicit: VersionLogRowWithId }>;
 
   readonly rows = signal<VersionLogRowWithId[]>([]);
   readonly totalItems = signal(0);
@@ -353,7 +344,15 @@ export class VersionLogTabComponent implements AfterViewInit {
   private detailSub: Subscription | null = null;
   private loadToken = 0;
 
-  columns: DataGridColumn<VersionLogRowWithId>[] = [];
+  /** 当前行映射为时间线条目；分页 UI 由时间线组件内置（server 模式，翻页发事件回这里加载） */
+  readonly timelineItems = computed<TimelineItem[]>(() =>
+    this.rows().map((row) => ({
+      group: formatDate(row.buildDate, '-'),
+      title: row.version,
+      description: stripHtml(row.logContent),
+      data: row
+    }))
+  );
 
   constructor() {
     this.loadData();
@@ -430,6 +429,13 @@ export class VersionLogTabComponent implements AfterViewInit {
     this.loadData();
   }
 
+  onTimelineItemSelect(item: TimelineItem): void {
+    const row = item.data as VersionLogRowWithId | undefined;
+    if (row) {
+      this.onRowClick(row);
+    }
+  }
+
   onRowClick(row: VersionLogRowWithId): void {
     if (this.auth.hasPermission(PERMISSIONS.VERSION_LOG_VIEW_DETAIL)) {
       this.selectedRow.set(row);
@@ -499,13 +505,5 @@ export class VersionLogTabComponent implements AfterViewInit {
   cancelDelete(): void {
     this.showDeleteConfirm.set(false);
     this.itemToDelete.set(null);
-  }
-
-  ngAfterViewInit(): void {
-    this.columns = [
-      { id: 'version', label: '版本号', field: 'version', width: '20%' },
-      { id: 'buildDate', label: '构建日期', template: this.buildDateTpl, width: '20%' },
-      { id: 'logContent', label: '日志', template: this.logContentTpl, width: '60%' },
-    ];
   }
 }
