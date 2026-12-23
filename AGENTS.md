@@ -285,7 +285,7 @@ cleanCurrentTask(taskSlug);
 
 <!-- clarity:start — 由 Clarity 管理；在此块内的编辑将被覆盖 -->
 ## Clarity 设计系统 (`@clr/angular`)
-本应用使用 Clarity 作为 UI 框架。在添加或修改 Clarity UI 之前，请先加载 `clarity-angular` 技能（skill）。如果尚未将其安装为技能，请阅读 `node_modules/@clr/angular/ai/skills/clarity-angular/SKILL.md` 以及该文件中指向的组件指南。
+本应用使用 Clarity 作为 UI 框架。在添加或修改 Clarity UI 之前，请先加载 `clarity-angular` 技能（skill）。如果尚未将其安装为技能，请阅读 `web/node_modules/@clr/angular/ai/skills/clarity-angular/SKILL.md` 以及该文件中指向的组件指南。
 <!-- clarity:end -->
 
 ## 代码编写与实现
