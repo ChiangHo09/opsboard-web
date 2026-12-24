@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { ClrIcon } from '@clr/angular';
 import { DashboardStats } from './dashboard-api.service';
 
 interface StatItem {
@@ -11,67 +10,64 @@ interface StatItem {
   value: number;
   routerLink: string;
   queryParams: { status: string };
-  icon: string;
 }
 
 @Component({
   selector: 'app-stats-overview',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, ClrIcon],
+  imports: [RouterLink, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
+      /* 与右侧时间线一致的扁平统计条：无卡片外框，仅项间细分隔线与 hover 底色 */
       .stats-row {
-        display: flex;
-        gap: var(--app-spacing-2, 0.5rem);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: var(--app-spacing-3, 0.75rem);
       }
-      /* 与数据表格/表单一致的白底面板：细边框 + 4px 圆角，hover 只变边框与浅底 */
       .stat-card {
         display: flex;
-        flex: 1 1 0;
-        flex-direction: column;
-        gap: var(--app-spacing-2, 0.5rem);
+        /* 文字整组在卡片内水平居中 */
+        align-items: center;
+        justify-content: center;
         min-width: 0;
-        min-height: 4.75rem;
-        padding: var(--app-spacing-3, 0.75rem) var(--app-spacing-4, 1rem);
-        background: var(--cds-alias-object-container-background, #ffffff);
-        border: 1px solid var(--cds-alias-object-border-color, #cccccc);
-        border-radius: var(--clr-basemap-border-radius, 0.25rem);
-        text-decoration: none;
+        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem);
+        border-radius: var(--cds-alias-object-border-radius-100, 0.25rem);
         color: inherit;
-        transition: background-color 0.12s ease, border-color 0.12s ease;
+        text-decoration: none;
+        transition: background-color 0.12s ease;
+      }
+      /* 分隔线用内阴影：hover 底色铺满整格时仍保留，且不占布局宽度 */
+      .stat-card + .stat-card {
+        box-shadow: inset 1px 0 0 var(--cds-alias-object-border-color, #cccccc);
       }
       .stat-card:hover {
-        background: var(--cds-alias-object-container-background-tint, #fafafa);
-        border-color: var(--cds-global-color-gray-400, #9a9a9a);
+        background: var(--cds-alias-object-interaction-background-hover, #f0f0f0);
       }
       .stat-card:focus-visible {
         outline: var(--cds-alias-object-interaction-outline, 2px solid var(--app-brand-color, #1d73a6));
         outline-offset: var(--cds-alias-object-interaction-outline-offset, 1px);
       }
-      .stat-head {
+      /* 文字区：标题在上、数值在下，两行共用卡片垂直中轴（各自居中） */
+      .stat-body {
         display: flex;
+        flex-direction: column;
         align-items: center;
-        justify-content: space-between;
-        gap: var(--app-spacing-2, 0.5rem);
+        gap: var(--app-spacing-1, 0.25rem);
         min-width: 0;
       }
       .stat-module-title {
         min-width: 0;
-        font-size: var(--app-p3-font-size, 0.6875rem);
+        font-size: var(--app-p2-font-size, 0.75rem);
         font-weight: var(--cds-alias-typography-font-weight-medium, 500);
         color: var(--cds-global-color-gray-600, #565656);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .stat-icon {
-        flex: 0 0 auto;
-        color: var(--app-brand-color, #1d73a6);
-      }
       .stat-text {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         gap: var(--app-spacing-1, 0.25rem);
         min-width: 0;
       }
@@ -98,13 +94,12 @@ interface StatItem {
           [queryParams]="item.queryParams"
           [attr.aria-label]="item.moduleTitle + ' ' + item.value + ' 条' + item.pendingLabel + '，查看列表'"
         >
-          <span class="stat-head">
+          <span class="stat-body">
             <span class="stat-module-title">{{ item.moduleTitle }}</span>
-            <cds-icon class="stat-icon" [shape]="item.icon" size="18"></cds-icon>
-          </span>
-          <span class="stat-text">
-            <span class="stat-value">{{ item.value | number }}</span>
-            <span class="stat-pending-label">{{ item.pendingLabel }}</span>
+            <span class="stat-text">
+              <span class="stat-value">{{ item.value | number }}</span>
+              <span class="stat-pending-label">{{ item.pendingLabel }}</span>
+            </span>
           </span>
         </a>
       }
@@ -125,8 +120,7 @@ export class StatsOverviewComponent {
         pendingLabel: '未完成',
         value: s.pendingChangelogs,
         routerLink: '/app/changelog',
-        queryParams: { status: '挂起' },
-        icon: 'history'
+        queryParams: { status: '挂起' }
       },
       {
         key: 'pendingMaintenanceTasks',
@@ -134,8 +128,7 @@ export class StatsOverviewComponent {
         pendingLabel: '未完成',
         value: s.pendingMaintenanceTasks,
         routerLink: '/app/maintenance',
-        queryParams: { status: '挂起' },
-        icon: 'tasks'
+        queryParams: { status: '挂起' }
       },
       {
         key: 'pendingTodos',
@@ -143,8 +136,7 @@ export class StatsOverviewComponent {
         pendingLabel: '未完成',
         value: s.pendingTodos,
         routerLink: '/app/todos',
-        queryParams: { status: '挂起' },
-        icon: 'script-schedule'
+        queryParams: { status: '挂起' }
       }
     ];
   });
