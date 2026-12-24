@@ -57,6 +57,11 @@ interface StatItem {
         text-decoration: none;
         transition: background-color 0.12s ease;
       }
+      /* 卡片间竖分隔线用内阴影：hover 底色铺满整格时仍保留，且不占布局宽度；
+         颜色与日历网格线一致（gray-100） */
+      .stat-card + .stat-card {
+        box-shadow: inset 1px 0 0 var(--cds-global-color-gray-100, #f0f0f0);
+      }
       .stat-card:hover {
         background: var(--cds-alias-object-interaction-background-hover, #f0f0f0);
       }

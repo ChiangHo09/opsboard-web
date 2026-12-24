@@ -259,7 +259,7 @@ interface CalendarDay {
       .weekday-row {
         display: grid;
         grid-template-columns: repeat(7, 1fr);
-        gap: 0 2px;
+        gap: 0;
         margin-bottom: 2px;
       }
       .weekday-cell {
@@ -276,20 +276,25 @@ interface CalendarDay {
         display: grid;
         flex: 1;
         grid-template-columns: repeat(7, 1fr);
-        gap: 0 2px;
+        gap: 0;
         min-height: 0;
       }
-      /* 行间细线沿周分隔，替代卡片外框给日历提供结构；列间距保留 2px 使 hover 块不粘连 */
+      /* 完整细线网格：每格右/下描边拼成整月表格，把高格的留白读成「日历格」而不是空白；
+         最后一列不描右边线，避免与外框重叠 */
       .day-cell {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 2px;
         min-height: 2.75rem;
         padding: 6px 2px;
+        border-right: 1px solid var(--cds-global-color-gray-100, #f0f0f0);
         border-bottom: 1px solid var(--cds-global-color-gray-100, #f0f0f0);
         transition: background-color 0.12s ease;
+      }
+      .day-cell:nth-child(7n) {
+        border-right: 0;
       }
       .day-cell:not(.other-month):hover {
         background: var(--cds-alias-object-interaction-background-hover, #f0f0f0);
@@ -305,7 +310,13 @@ interface CalendarDay {
         font-variant-numeric: tabular-nums;
         color: var(--cds-global-color-gray-800, #1a1a1a);
       }
-      /* 今日：品牌色实心圆 + 反白日号，比描边圆环更有分量 */
+      /* 今日：整格淡品牌底色 + 实心圆日号，在全月网格里形成唯一焦点 */
+      .day-cell.today {
+        background: color-mix(in srgb, var(--app-brand-color) 7%, transparent);
+      }
+      .day-cell.today:hover {
+        background: color-mix(in srgb, var(--app-brand-color) 12%, transparent);
+      }
       .day-cell.today .day-number {
         min-width: 1.75rem;
         height: 1.75rem;
@@ -314,19 +325,19 @@ interface CalendarDay {
         color: var(--cds-global-color-gray-0, #ffffff);
         font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
       }
-      /* 无任务日期没有事件行，日号独占整格垂直居中，并放大一号填补空白 */
-      .day-cell.empty .day-number {
-        font-size: var(--app-h5-font-size, 1rem);
-      }
+      /* 无任务日期与有任务日期共用同一字号与位置：日号始终居中于格子 */
       .day-events {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: var(--app-spacing-2, 0.5rem);
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: center;
         gap: 2px;
-        min-height: 1.125rem;
       }
-      /* 事件标记：圆点 + 数量，命中区不小于 24×20px */
+      /* 事件标记：圆点 + 数量，浅色药丸底让有数据的日期在网格里更有分量 */
       .event-marker {
         display: inline-flex;
         align-items: center;
@@ -336,15 +347,22 @@ interface CalendarDay {
         padding: 0 0.25rem;
         border: none;
         border-radius: 999px;
-        background: transparent;
+        background: var(--cds-global-color-gray-100, #f0f0f0);
         font-family: var(--app-font-sans);
         font-size: var(--app-p3-font-size, 0.6875rem);
         color: var(--cds-global-color-gray-600, #565656);
         cursor: pointer;
         transition: background-color 0.12s ease;
       }
-      /* hover 底比单元格 hover 深一档，保证在已高亮的日期格内仍可辨识 */
-      .event-marker:hover {
+      /* 更新记录用品牌色系药丸，与图例圆点呼应 */
+      .event-marker.log {
+        background: color-mix(in srgb, var(--app-brand-color) 12%, transparent);
+        color: var(--app-brand-color, #1d73a6);
+      }
+      .event-marker.log:hover {
+        background: color-mix(in srgb, var(--app-brand-color) 22%, transparent);
+      }
+      .event-marker.task:hover {
         background: var(--cds-global-color-gray-200, #cccccc);
       }
       .event-marker:focus-visible {
@@ -437,11 +455,10 @@ interface CalendarDay {
               class="day-cell"
               [class.other-month]="!day.isCurrentMonth"
               [class.today]="day.isToday"
-              [class.empty]="day.isCurrentMonth && day.taskCount === 0 && day.logCount === 0"
             >
               @if (day.isCurrentMonth) {
                 <span class="day-number">{{ day.dayOfMonth }}</span>
-                <!-- 无任务日期不渲染事件行，日号单独在格内垂直居中 -->
+                <!-- 事件标记绝对定位贴格底，日号无论有无任务都居中于格子 -->
                 @if (day.taskCount > 0 || day.logCount > 0) {
                   <div class="day-events">
                     @if (day.logCount > 0) {
