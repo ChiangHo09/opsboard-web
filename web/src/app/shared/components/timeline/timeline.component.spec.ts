@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { AppTimelineComponent, TimelineItem } from './timeline.component';
 
 function makeItems(count: number): TimelineItem[] {
@@ -183,5 +184,31 @@ describe('AppTimelineComponent 公共时间线', () => {
     create({ items: makeItems(20), enablePagination: true });
     const footer = (fixture.nativeElement as HTMLElement).querySelector('nav.datagrid-footer');
     expect(footer?.getAttribute('aria-label')).toBe('时间线分页');
+  });
+
+  it('浮层滚动条默认隐藏，滚动时显示并在停止后隐藏', () => {
+    vi.useFakeTimers();
+    try {
+      create({ items: makeItems(20), enablePagination: true });
+      const host: HTMLElement = fixture.nativeElement;
+      const scroller = host.querySelector<HTMLElement>('.timeline')!;
+      const rail = host.querySelector<HTMLElement>('.scrollbar-rail')!;
+      expect(rail).not.toBeNull();
+      expect(rail.classList.contains('visible')).toBe(false);
+
+      // jsdom 无布局，手动给出可视高度与内容高度，模拟可滚动状态
+      Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 200 });
+      Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 800 });
+
+      scroller.dispatchEvent(new Event('scroll'));
+      fixture.detectChanges();
+      expect(rail.classList.contains('visible')).toBe(true);
+
+      vi.advanceTimersByTime(800);
+      fixture.detectChanges();
+      expect(rail.classList.contains('visible')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

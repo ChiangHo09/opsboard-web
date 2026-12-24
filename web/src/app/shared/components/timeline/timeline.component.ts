@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild
+} from '@angular/core';
 import { ClrIcon } from '@clr/angular';
 
 /** 条目状态语义（status 模式下圆点颜色与状态标签一致） */
@@ -46,42 +58,55 @@ interface TimelineGroup {
   imports: [ClrIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="timeline">
-      @for (group of viewGroups(); track group.label) {
-        <section class="timeline-group">
-          @if (group.label) {
-            <h3 class="group-label">
-              <span>{{ group.label }}</span>
-              <span class="group-rule" aria-hidden="true"></span>
-            </h3>
+    <div class="timeline-shell" (pointermove)="onPointerMove($event)" (pointerleave)="onPointerLeave()">
+      <div class="timeline" #scroller (scroll)="onScroll()">
+        <div class="timeline-inner" #content>
+          @for (group of viewGroups(); track group.label) {
+            <section class="timeline-group">
+              @if (group.label) {
+                <h3 class="group-label">
+                  <span>{{ group.label }}</span>
+                  <span class="group-rule" aria-hidden="true"></span>
+                </h3>
+              }
+              <ol class="timeline-items">
+                @for (item of group.items; track $index) {
+                  <!-- 点击处理留在 li：内部 button 的原生 click 冒泡到这里，键盘与鼠标都只触发一次 -->
+                  <li class="timeline-item" (click)="onItemSelect(item)">
+                    <span class="node" [class]="nodeClass(item)" aria-hidden="true"></span>
+                    <button type="button" class="item-trigger">
+                      <span class="item-content">
+                        <span class="item-title" [title]="item.title">{{ item.title }}</span>
+                        @if (item.description) {
+                          <span class="item-description" [title]="item.description">{{ item.description }}</span>
+                        }
+                      </span>
+                      <span class="item-aside">
+                        @if (item.meta) {
+                          <span class="item-meta" [class]="metaClass(item)">{{ item.meta.text }}</span>
+                        }
+                        @if (item.time) {
+                          <span class="item-time">{{ item.time }}</span>
+                        }
+                        <cds-icon class="item-chevron" shape="angle" direction="right" size="12" aria-hidden="true"></cds-icon>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ol>
+            </section>
           }
-          <ol class="timeline-items">
-            @for (item of group.items; track $index) {
-              <!-- 点击处理留在 li：内部 button 的原生 click 冒泡到这里，键盘与鼠标都只触发一次 -->
-              <li class="timeline-item" (click)="onItemSelect(item)">
-                <span class="node" [class]="nodeClass(item)" aria-hidden="true"></span>
-                <button type="button" class="item-trigger">
-                  <span class="item-content">
-                    <span class="item-title" [title]="item.title">{{ item.title }}</span>
-                    @if (item.description) {
-                      <span class="item-description" [title]="item.description">{{ item.description }}</span>
-                    }
-                  </span>
-                  <span class="item-aside">
-                    @if (item.meta) {
-                      <span class="item-meta" [class]="metaClass(item)">{{ item.meta.text }}</span>
-                    }
-                    @if (item.time) {
-                      <span class="item-time">{{ item.time }}</span>
-                    }
-                    <cds-icon class="item-chevron" shape="angle" direction="right" size="12" aria-hidden="true"></cds-icon>
-                  </span>
-                </button>
-              </li>
-            }
-          </ol>
-        </section>
-      }
+        </div>
+      </div>
+      <!-- 自绘浮层滚动条：各平台统一（原生滚动条已隐藏），仅悬停右侧区域或滚动时显示 -->
+      <div class="scrollbar-rail" [class.visible]="scrollbarVisible()" aria-hidden="true">
+        <div
+          class="scrollbar-thumb"
+          [style.height.px]="thumbHeight()"
+          [style.transform]="'translateY(' + thumbOffset() + 'px)'"
+          (pointerdown)="onThumbPointerDown($event)"
+        ></div>
+      </div>
     </div>
     @if (enablePagination()) {
       <!-- 分页 footer：复用 Clarity datagrid footer 结构与样式，覆盖为无背景、仅保留顶部分割线 -->
@@ -160,6 +185,14 @@ interface TimelineGroup {
         min-height: 0;
         font-family: var(--app-font-sans);
       }
+      /* 滚动视口 + 自绘滚动条的定位容器 */
+      .timeline-shell {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+      }
       .timeline {
         flex: 1;
         min-height: 0;
@@ -167,6 +200,47 @@ interface TimelineGroup {
         overflow-x: hidden;
         /* 顶部不留内边距：sticky 组头贴住滚动视口上沿，避免内容从组头上方透出 */
         padding: 0 0 var(--app-spacing-2, 0.5rem);
+        /* 隐藏原生滚动条（Firefox / 旧 Edge / WebKit 三条规则），统一改用组件自绘滚动条 */
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .timeline::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+      }
+      /* 浮层滚动条：默认透明，悬停右侧区域、滚动中或拖动时淡入。
+         z-index 必须高于日期组头（sticky + z-index: 2），否则日期行整条底色会压在浮层上，
+         滚动条在每一条日期行位置都被截断 */
+      .scrollbar-rail {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        bottom: 2px;
+        z-index: 3;
+        width: 0.5rem;
+        border-radius: 999px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.16s ease;
+      }
+      .scrollbar-rail.visible {
+        opacity: 1;
+      }
+      .scrollbar-thumb {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        border-radius: 999px;
+        background: var(--cds-global-color-gray-400, #9a9a9a);
+        cursor: default;
+      }
+      /* 仅在滚动条可见时接管指针事件，避免透明条挡住滚动区域内的条目点击 */
+      .scrollbar-rail.visible .scrollbar-thumb {
+        pointer-events: auto;
+      }
+      .scrollbar-thumb:hover {
+        background: var(--cds-global-color-gray-600, #565656);
       }
       .timeline-group + .timeline-group {
         margin-top: var(--app-spacing-1, 0.25rem);
@@ -436,6 +510,110 @@ export class AppTimelineComponent {
   /** client 模式内部页码/页容量状态 */
   private readonly internalPage = signal(1);
   private readonly internalPageSize = signal(15);
+
+  /* ── 自绘浮层滚动条：原生滚动条已隐藏，各平台与浏览器表现一致 ── */
+  private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
+  private readonly contentEl = viewChild.required<ElementRef<HTMLElement>>('content');
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** 由 scroll 事件与 ResizeObserver 同步的尺寸快照 */
+  private readonly trackHeight = signal(0);
+  private readonly contentHeight = signal(0);
+  private readonly scrollTop = signal(0);
+
+  private readonly hoverRail = signal(false);
+  private readonly scrolling = signal(false);
+  private readonly dragging = signal(false);
+  private scrollIdleTimer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly scrollable = computed(() => this.contentHeight() > this.trackHeight() + 1);
+  /** 仅在悬停右侧滚动条区域、滚动中或拖动滑杆时显示 */
+  readonly scrollbarVisible = computed(
+    () => this.scrollable() && (this.hoverRail() || this.scrolling() || this.dragging())
+  );
+  /** 滑杆高度按可视比例缩放，最矮 1.5rem 保证可抓取 */
+  readonly thumbHeight = computed(() => {
+    const track = this.trackHeight();
+    if (!this.scrollable() || track <= 0) return 0;
+    return Math.max(24, Math.round((track / this.contentHeight()) * track));
+  });
+  readonly thumbOffset = computed(() => {
+    const travel = this.trackHeight() - this.thumbHeight();
+    const maxScroll = this.contentHeight() - this.trackHeight();
+    if (travel <= 0 || maxScroll <= 0) return 0;
+    return Math.round((this.scrollTop() / maxScroll) * travel);
+  });
+
+  constructor() {
+    afterNextRender(() => {
+      this.measure();
+      // jsdom 等无 ResizeObserver 的环境直接跳过监听，仅保留 scroll 驱动
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => this.measure());
+      observer.observe(this.scroller().nativeElement);
+      observer.observe(this.contentEl().nativeElement);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
+    this.destroyRef.onDestroy(() => this.clearScrollIdleTimer());
+  }
+
+  onScroll(): void {
+    this.measure();
+    this.scrolling.set(true);
+    this.clearScrollIdleTimer();
+    this.scrollIdleTimer = setTimeout(() => this.scrolling.set(false), 700);
+  }
+
+  /** 指针进入右侧 14px 视为指向滚动条区域（触摸不参与） */
+  onPointerMove(event: PointerEvent): void {
+    if (event.pointerType === 'touch') return;
+    const rect = this.scroller().nativeElement.getBoundingClientRect();
+    this.hoverRail.set(event.clientX >= rect.right - 14);
+  }
+
+  onPointerLeave(): void {
+    this.hoverRail.set(false);
+  }
+
+  onThumbPointerDown(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const el = this.scroller().nativeElement;
+    const startY = event.clientY;
+    const startScroll = el.scrollTop;
+    const travel = this.trackHeight() - this.thumbHeight();
+    const maxScroll = this.contentHeight() - this.trackHeight();
+    this.dragging.set(true);
+    this.scrolling.set(true);
+
+    const onMove = (moveEvent: PointerEvent): void => {
+      if (travel <= 0 || maxScroll <= 0) return;
+      el.scrollTop = startScroll + ((moveEvent.clientY - startY) / travel) * maxScroll;
+    };
+    const onUp = (): void => {
+      this.dragging.set(false);
+      this.scrolling.set(false);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  }
+
+  private measure(): void {
+    const el = this.scroller().nativeElement;
+    this.trackHeight.set(el.clientHeight);
+    this.contentHeight.set(el.scrollHeight);
+    this.scrollTop.set(el.scrollTop);
+  }
+
+  private clearScrollIdleTimer(): void {
+    if (this.scrollIdleTimer === null) return;
+    clearTimeout(this.scrollIdleTimer);
+    this.scrollIdleTimer = null;
+  }
 
   readonly totalItems = computed(() => this.total() ?? this.items().length);
   readonly activePageSize = computed(() => (this.paginationMode() === 'server' ? this.pageSize() : this.internalPageSize()));
