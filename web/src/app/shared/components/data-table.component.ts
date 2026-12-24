@@ -296,6 +296,16 @@ export type SelectionType = 'single' | 'multi' | 'none';
         display: flex;
         align-items: center;
       }
+      /* 表头行与分页 footer 默认被 Clarity 用 --clr-thead-bgcolor 填充，这里统一置为透明；
+         footer 渲染在 .datagrid 之外（clr-datagrid 的直接子节点），选择器不能带 .datagrid 前缀 */
+      :host ::ng-deep .datagrid .datagrid-header .datagrid-row,
+      :host ::ng-deep .datagrid .datagrid-header .datagrid-row:hover,
+      :host ::ng-deep .datagrid .datagrid-header .datagrid-column,
+      :host ::ng-deep .datagrid .datagrid-header .datagrid-row .datagrid-row-sticky,
+      :host ::ng-deep .datagrid .datagrid-header .datagrid-row .datagrid-pinned-cells,
+      :host ::ng-deep .datagrid-footer {
+        background-color: transparent;
+      }
       :host ::ng-deep clr-dg-pagination > .pagination-list {
         display: none;
       }

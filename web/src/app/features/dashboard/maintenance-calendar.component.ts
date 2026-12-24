@@ -62,7 +62,7 @@ interface CalendarDay {
         flex-wrap: wrap;
         align-items: center;
         gap: var(--app-spacing-2, 0.5rem);
-        padding: var(--app-spacing-2, 0.5rem) var(--app-spacing-3, 0.75rem) var(--app-spacing-1, 0.25rem);
+        padding: var(--app-spacing-1, 0.25rem) var(--app-spacing-3, 0.75rem) var(--app-spacing-1, 0.25rem);
         flex-shrink: 0;
       }
       .calendar-heading {
@@ -80,9 +80,10 @@ interface CalendarDay {
         line-height: 1.3;
         color: var(--cds-global-color-gray-800, #1a1a1a);
       }
-      /* 标题后的细分隔线：沿用时间线日期组头「文字 + 细线」的排版语言 */
+      /* 标题后的细分隔线：沿用时间线日期组头「文字 + 细线」的排版语言；
+         flex-basis 取 0，避免基础宽度把右侧按钮组挤到第二行 */
       .calendar-rule {
-        flex: 1 1 2rem;
+        flex: 1 1 0;
         height: 1px;
         min-width: 1rem;
         background: var(--cds-global-color-gray-200, #cccccc);
@@ -116,13 +117,13 @@ interface CalendarDay {
         margin-left: auto;
         flex-shrink: 0;
       }
-      /* 扁平图标按钮：24px 命中区，hover 仅铺浅底，不与右侧时间线争抢视觉重量 */
+      /* 导航图标按钮：28px 命中区、4px 圆角，hover 仅铺浅底，不与右侧时间线争抢视觉重量 */
       .nav-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 1.5rem;
-        height: 1.5rem;
+        width: 1.75rem;
+        height: 1.75rem;
         padding: 0;
         border: none;
         border-radius: var(--cds-alias-object-border-radius-100, 0.25rem);
@@ -135,20 +136,22 @@ interface CalendarDay {
         background: var(--cds-alias-object-interaction-background-hover, #f0f0f0);
         color: var(--cds-global-color-gray-800, #1a1a1a);
       }
+      /* 今天：描边小按钮，与纯图标按钮区分成可点击的「动作」 */
       .today-btn {
-        height: 1.5rem;
+        height: 1.75rem;
         padding: 0 var(--app-spacing-2, 0.5rem);
-        border: none;
+        border: 1px solid var(--cds-alias-object-border-color, #cccccc);
         border-radius: var(--cds-alias-object-border-radius-100, 0.25rem);
         background: transparent;
         font-family: var(--app-font-sans);
-        font-size: var(--app-p3-font-size, 0.6875rem);
-        color: var(--cds-global-color-gray-600, #565656);
+        font-size: var(--app-p2-font-size, 0.75rem);
+        color: var(--cds-global-color-gray-700, #313131);
         cursor: pointer;
-        transition: background-color 0.12s ease, color 0.12s ease;
+        transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
       }
       .today-btn:hover {
         background: var(--cds-alias-object-interaction-background-hover, #f0f0f0);
+        border-color: var(--cds-global-color-gray-400, #9a9a9a);
         color: var(--cds-global-color-gray-800, #1a1a1a);
       }
       .month-picker-root {
@@ -156,8 +159,8 @@ interface CalendarDay {
         display: inline-flex;
       }
       .month-trigger {
-        height: 1.5rem;
-        padding: 0 0.375rem;
+        height: 1.75rem;
+        padding: 0 var(--app-spacing-2, 0.5rem);
         border: 1px solid transparent;
         border-radius: var(--clr-basemap-border-radius, 0.25rem);
         background: transparent;
@@ -280,7 +283,8 @@ interface CalendarDay {
         min-height: 0;
       }
       /* 完整细线网格：每格右/下描边拼成整月表格，把高格的留白读成「日历格」而不是空白；
-         最后一列不描右边线，避免与外框重叠 */
+         最后一列不描右边线、最后一行不描下边线，保证日历四周无外框；
+         上下内边距做成「上小下大」，让日号在格内略微上移 */
       .day-cell {
         position: relative;
         display: flex;
@@ -288,13 +292,16 @@ interface CalendarDay {
         align-items: center;
         justify-content: center;
         min-height: 2.75rem;
-        padding: 6px 2px;
+        padding: 4px 2px 10px;
         border-right: 1px solid var(--cds-global-color-gray-100, #f0f0f0);
         border-bottom: 1px solid var(--cds-global-color-gray-100, #f0f0f0);
         transition: background-color 0.12s ease;
       }
       .day-cell:nth-child(7n) {
         border-right: 0;
+      }
+      .day-cell:nth-last-child(-n + 7) {
+        border-bottom: 0;
       }
       .day-cell:not(.other-month):hover {
         background: var(--cds-alias-object-interaction-background-hover, #f0f0f0);
@@ -310,20 +317,28 @@ interface CalendarDay {
         font-variant-numeric: tabular-nums;
         color: var(--cds-global-color-gray-800, #1a1a1a);
       }
-      /* 今日：整格淡品牌底色 + 实心圆日号，在全月网格里形成唯一焦点 */
+      /* 今日：顶栏色 token 的 70% 混合色，深浅足够区分又不压过整个日历；
+         日号反白，事件胶囊改为浅色底 + 顶栏色文字，保证在中等深度底上仍可读 */
       .day-cell.today {
-        background: color-mix(in srgb, var(--app-brand-color) 7%, transparent);
+        background: color-mix(in srgb, var(--clr-header-bg-color) 70%, transparent);
       }
       .day-cell.today:hover {
-        background: color-mix(in srgb, var(--app-brand-color) 12%, transparent);
+        background: color-mix(in srgb, var(--clr-header-bg-color) 80%, transparent);
       }
       .day-cell.today .day-number {
-        min-width: 1.75rem;
-        height: 1.75rem;
-        background: var(--app-brand-color, #1d73a6);
-        border-radius: 50%;
         color: var(--cds-global-color-gray-0, #ffffff);
         font-weight: var(--cds-alias-typography-font-weight-semibold, 600);
+      }
+      .day-cell.today .event-marker,
+      .day-cell.today .event-marker.log {
+        background: color-mix(in srgb, var(--cds-global-color-gray-0, #ffffff) 90%, transparent);
+        color: var(--clr-header-bg-color);
+      }
+      .day-cell.today .event-marker:hover {
+        background: var(--cds-global-color-gray-0, #ffffff);
+      }
+      .day-cell.today .event-marker .event-dot {
+        background: var(--clr-header-bg-color);
       }
       /* 无任务日期与有任务日期共用同一字号与位置：日号始终居中于格子 */
       .day-events {

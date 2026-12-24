@@ -275,7 +275,7 @@ interface TimelineGroup {
         padding: 0;
         list-style: none;
       }
-      /* 条目：左节点 / 中内容 / 右元信息；连接线由非末条目伪元素绘制到下一节点中心 */
+      /* 条目：左节点 / 中内容 / 右元信息 */
       .timeline-item {
         position: relative;
         display: flex;
@@ -286,14 +286,24 @@ interface TimelineGroup {
         cursor: pointer;
         transition: background-color 0.12s ease;
       }
-      .timeline-item:not(:last-child)::before {
+      /* 连接线拆成上下两段，且都画在条目自身盒内（伪元素绘制在本元素背景之上）：
+         上半段 = 顶边 → 节点中心（第 1 条不画），下半段 = 节点中心 → 底边（末条不画）。
+         这样条目 hover 时的整行底色不会盖住上一条延伸过来的线段 */
+      .timeline-item::before,
+      .timeline-item::after {
         content: '';
         position: absolute;
         left: calc(var(--app-spacing-3, 0.75rem) + 0.3125rem - 0.5px);
-        top: 1.125rem;
-        bottom: -1.125rem;
         width: 1px;
         background: var(--clr-timeline-line-color);
+      }
+      .timeline-item:not(:first-child)::before {
+        top: 0;
+        height: 1.125rem;
+      }
+      .timeline-item:not(:last-child)::after {
+        top: 1.125rem;
+        bottom: 0;
       }
       .timeline-item:hover,
       .timeline-item:has(.item-trigger:focus-visible) {
