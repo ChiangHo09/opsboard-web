@@ -18,7 +18,11 @@
 
 * 2026-12-24 11:34 概览页日历视觉密度优化 + 日号统一居中、统计条恢复竖分隔线（calendar-density-and-uniform-day-number）：① **网格结构** -- `.days-grid`/`.weekday-row` 间距改为 0，日期格补 `border-right` + 保留 `border-bottom`（1px `gray-100`，末列 `nth-child(7n)` 不描右边线），整月拼成完整细线表格，高格留白读作日历格而非空白；② **今日焦点** -- `.day-cell.today` 整格淡品牌底（`color-mix(brand 7%)`，hover 12%）叠加实心圆日号；③ **事件标记** -- 加浅色药丸底：更新记录 `color-mix(brand 12%)` + 品牌色文字（hover 22%），运维任务 `gray-100`（hover `gray-200`），有数据的日期在网格里更有分量；④ **日号统一** -- 删除 `[class.empty]` 与 `.day-cell.empty .day-number` 的 16px 特例，所有日号统一用正文字号 `--app-p0-font-size`（14px）；`.day-events` 改为 `position: absolute; bottom: 0.5rem` 贴格底，日号作为唯一流内子元素在每格恒居中，不再因有无任务而上下偏移；⑤ **统计条** -- `.stat-card + .stat-card` 恢复 `inset 1px` 竖分隔线，颜色取 `gray-100`，与日历网格线一致。**验证**=`npm run check` exit 0（0 error / 55 条既有 lint warning、Stylelint 通过、check-tokens PASS 144）；`npx ng test --watch=false` 313 用例通过；`npx ng build` exit 0；Chrome headless 静态页（2x）截图核对日号跨行同高、事件药丸贴格底、今日整格底色与统计条分隔线颜色一致。
 
+* 2026-12-24 13:51 权限补录并入 schema.sql 并删除 base_data.sql（merge-perm-seed-into-schema）：需求为「旧库补 perm-sql-001/002 的步骤融入 schema.sql，融入后不再需要 base_data.sql」——核实 schema.sql 的「RBAC 基础静态数据」小节本就包含 `perm-sql-001`/`perm-sql-002`，故将该节的 roles、permissions、role_permissions 三处写入改为 `INSERT IGNORE`，旧库可单独重跑该节补齐权限与授权而不重复插入（文件其余建表与初始数据仍是一次性初始化，不能整份重跑）；确认 base_data.sql 的其余能力（角色、授权派生、sudo 补齐、字典补齐）均由 schema.sql 覆盖后，删除 `scripts/sql/base_data.sql`；README 初始化步骤恢复为 schema → regions（test_data 仅本地演示）并补充旧库补权限的做法；ROADMAP 中 SQL 工具待办项改指向 schema.sql。**验证**=`INSERT IGNORE` 仅将冲突降级为跳过，未改变列顺序与数据内容；已核对 schema.sql 中 perm-sql-001/002 的 code、parent_id、group 字段与前端权限判定一致；因文件被删除，未再对 base_data.sql 做执行验证。
+
 * 2026-12-24 13:41 测试数据修复中断根因并按月 50 条重建（rebuild-test-data-50-per-month）：`scripts/sql/test_data.sql` ① **中断根因** -- 脚本先 TRUNCATE 业务表、随后插入 `readonly` 账号，撞上 `uk_users_username` 唯一键（该账号在库中已存在），sql 客户端遇错即停，结果 sys_code 写入成功而 customers/projects/servers/maintenance/changelogs/todos 全为 0 行，界面查不到任何数据；修复为插入前先删 `user_roles` 与 `users` 中的 readonly，脚本可重复执行；② **数据规模** -- 客户 10、项目 22、服务器 24（含硬件与磁盘），维护任务、更新日志、待办事项各 300 条（2026-12 至 2027-05 每月各 50 条），维护目标 530 条；时间全部落在 2026-12-01 ~ 2027-05-31，created_at 均早于执行/发布时间，任务/日志/待办的目标与被引用客户的项目、服务器真实对应；③ 新增生成脚本 `scripts/tmp/gen-test-data.mjs`，后续调整每月条数可直接改常量重跑。**验证**=① 只读查询目标库确认业务表均为 0 行（印证中断）；② 13 条 INSERT 在目标库执行 `EXPLAIN`（只解析不写入）全部通过，0 失败；③ 静态校验：括号配平 0、2017 个日期字面量全部在范围内、三个月度序列均为 50/50/50/50/50/50、530 条维护目标与主数据名称零不匹配、created_at 早于执行日与备份区间检查 0 异常；未实际导入数据（由用户自行执行）。
+
+* 2026-12-24 13:35 测试数据脚本重复内容修复（fix-duplicated-test-data）：`scripts/sql/test_data.sql` 被发现整份内容被追加了两遍（3370 行，前后两半逐行完全一致），已截回单份 1685 行并去掉 PowerShell 写入产生的 UTF-8 BOM（首字节恢复为 `-- `），括号配平校验为 0。
 
 * 2026-12-24 10:55 时间线浮层滚动条在日期行处被截断修复（fix-timeline-rail-under-sticky-label）：根因为日期组头 `.timeline .group-label` 是 `position: sticky` 且 `z-index: 2`、背景为整行不透明页面底色，而 `.scrollbar-rail` 未设 `z-index`（auto 视为 0），两者处于同一层叠上下文，于是每条日期行的整条底色都盖在浮层轨道上，滑杆经过日期行时看起来被切断；修复为给 `.scrollbar-rail` 加 `z-index: 3`，让浮层始终位于日期行之上，并在样式注释中写明「必须高于日期组头的 z-index: 2」以免回归。**验证**=`npm run check` exit 0（0 error / 55 条既有 lint warning、Stylelint 通过、check-tokens PASS 144）；`npx ng build` exit 0；Chrome headless 静态页（滚动到日期行与滑杆重叠位置）截图确认滑杆连续、不再断开（纯样式改动，未重跑单测）。
 
@@ -64,7 +68,7 @@
 
 ## 待确认事项
 
-* SQL 工具（add-sql-tool）运行时验证待办：生产库需先执行权限种子 SQL（会话已提供 `perm-sql-001`/`perm-sql-002` INSERT + ADMIN 授权两条语句），执行后部署验证 labs → SQL 查询工具 tab 可见性与查询/编辑/导出/审计全链路。
+* SQL 工具（add-sql-tool）运行时验证待办：`perm-sql-001`/`perm-sql-002` 与授权已内置于 schema.sql 的「RBAC 基础静态数据」小节（INSERT IGNORE，旧库可单独重跑该节补齐），执行后部署验证 labs → SQL 查询工具 tab 可见性与查询/编辑/导出/审计全链路。
 
 * 生产环境 MySQL 是否可通过内网/隧道收敛暴露面（目前直接映射公网端口）。
 * 生产构建在 Windows 7 现场低版本浏览器（Chrome ≤109）上的 ES 兼容性基线。

@@ -217,12 +217,15 @@ opsboard-web/
 
 2. **数据库初始化**:
    ```bash
-   # 按顺序执行：
-   # 1) schema.sql      建表 + 超级管理员 + RBAC 角色/权限主数据
-   # 2) regions.sql     全国行政区划数据（省级/地级/区县）
-   # 3) test_data.sql   （可选）仅追加只读演示账号与业务演示数据，依赖 schema
+   # 生产环境按顺序执行：
+   # 1) schema.sql      建表 + 权限清单 + 初始数据（sudo 账号、RBAC 主数据、字典）
+   # 2) regions.sql     全国行政区划数据（客户地区选择依赖）
+   #
+   # 开发/演示环境在 schema.sql 之后可选执行：
+   # 3) test_data.sql   演示业务数据（客户、项目、服务器、维护任务、更新日志、待办）
    ```
-   即依次导入 `scripts/sql/` 下的 `schema.sql`、`regions.sql`（`test_data.sql` 可选）。
+   即依次导入 `scripts/sql/` 下的 `schema.sql`、`regions.sql`；`test_data.sql` 仅用于本地演示，不用于生产。
+   旧库补权限（含 `perm-sql-001`/`perm-sql-002`）只需单独重跑 `schema.sql` 中「RBAC 基础静态数据」小节，该节使用 `INSERT IGNORE`，不会重复插入。
 
 3. **配置文件准备**:
    ```bash

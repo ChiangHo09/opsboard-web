@@ -406,15 +406,17 @@ FROM maintenance m;
 
 -- ==========================================================
 -- RBAC 基础静态数据 (随表结构一起初始化内置)
+-- 说明：本节 roles / permissions / role_permissions 使用 INSERT IGNORE，
+--      可单独重跑用于旧库补齐权限（含 perm-sql-001/002）与授权，不会重复插入。
 -- ==========================================================
 
 -- 1. 角色数据
-INSERT INTO roles (role_id, code, name)
+INSERT IGNORE INTO roles (role_id, code, name)
 VALUES ('role-admin-001', 'ROLE_ADMIN', '超级管理员'),
        ('role-user-001', 'ROLE_USER', '普通用户');
 
 -- 2. 权限数据 (树状结构规划: 菜单 -> 页面子项 -> 功能按钮)
-INSERT INTO permissions (permission_id, code, name, type, parent_id, group_id, group_name, path)
+INSERT IGNORE INTO permissions (permission_id, code, name, type, parent_id, group_id, group_name, path)
 VALUES
 -- [一级] 菜单项访问权
 ('perm-m-001', 'menu:dashboard', '概览', 'MENU', null, 'menu_access', '菜单导航访问权', '/app/dashboard'),
@@ -558,12 +560,12 @@ VALUES
  null);
 
 -- 3. 角色-权限关联 (ADMIN 拥有所有权限)
-INSERT INTO role_permissions (role_id, permission_id)
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT 'role-admin-001', permission_id
 FROM permissions;
 
 -- 3.1 普通用户 (ROLE_USER) 拥有只读查看权限（菜单导航 + 各模块查看）
-INSERT INTO role_permissions (role_id, permission_id)
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT 'role-user-001', permission_id
 FROM permissions
 WHERE code IN (
