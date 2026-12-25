@@ -100,15 +100,13 @@ interface CalendarDay {
         align-items: center;
         gap: 4px;
       }
-      .legend-dot {
-        width: 0.3125rem;
-        height: 0.3125rem;
-        border-radius: 50%;
-        background: var(--app-brand-color, #1d73a6);
+      /* 图例沿用侧边导航的图标语言：更新记录用 history（更新日志）、运维任务用 tasks（维护任务），
+         字形本身即可区分，不再依赖颜色差异 */
+      .legend-item cds-icon {
+        color: var(--app-brand-color, #1d73a6);
       }
-      .legend-dot.task {
-        border-radius: 1px;
-        background: var(--cds-global-color-gray-500, #6a6a6a);
+      .legend-item.task cds-icon {
+        color: var(--cds-global-color-gray-600, #565656);
       }
       .calendar-actions {
         display: flex;
@@ -317,13 +315,13 @@ interface CalendarDay {
         font-variant-numeric: tabular-nums;
         color: var(--cds-global-color-gray-800, #1a1a1a);
       }
-      /* 今日：顶栏色 token 的 70% 混合色，深浅足够区分又不压过整个日历；
-         日号反白，事件胶囊改为浅色底 + 顶栏色文字，保证在中等深度底上仍可读 */
+      /* 今日：直接用顶栏背景色 token 实色，与页面 header 完全同色；
+         日号反白，事件标记改为浅色底 + 顶栏色文字，保证在深色底上仍可读 */
       .day-cell.today {
-        background: color-mix(in srgb, var(--clr-header-bg-color) 70%, transparent);
+        background: var(--clr-header-bg-color);
       }
       .day-cell.today:hover {
-        background: color-mix(in srgb, var(--clr-header-bg-color) 80%, transparent);
+        background: color-mix(in srgb, var(--clr-header-bg-color) 88%, var(--cds-global-color-gray-0, #ffffff));
       }
       .day-cell.today .day-number {
         color: var(--cds-global-color-gray-0, #ffffff);
@@ -337,8 +335,8 @@ interface CalendarDay {
       .day-cell.today .event-marker:hover {
         background: var(--cds-global-color-gray-0, #ffffff);
       }
-      .day-cell.today .event-marker .event-dot {
-        background: var(--clr-header-bg-color);
+      .day-cell.today .event-marker cds-icon {
+        color: var(--clr-header-bg-color);
       }
       /* 无任务日期与有任务日期共用同一字号与位置：日号始终居中于格子 */
       .day-events {
@@ -352,7 +350,7 @@ interface CalendarDay {
         justify-content: center;
         gap: 2px;
       }
-      /* 事件标记：圆点 + 数量，浅色药丸底让有数据的日期在网格里更有分量 */
+      /* 事件标记：图标 + 数量，浅色圆角矩形底让有数据的日期在网格里更有分量 */
       .event-marker {
         display: inline-flex;
         align-items: center;
@@ -361,7 +359,7 @@ interface CalendarDay {
         min-width: 1.375rem;
         padding: 0 0.25rem;
         border: none;
-        border-radius: 999px;
+        border-radius: var(--cds-alias-object-border-radius-100, 0.25rem);
         background: var(--cds-global-color-gray-100, #f0f0f0);
         font-family: var(--app-font-sans);
         font-size: var(--app-p3-font-size, 0.6875rem);
@@ -369,7 +367,7 @@ interface CalendarDay {
         cursor: pointer;
         transition: background-color 0.12s ease;
       }
-      /* 更新记录用品牌色系药丸，与图例圆点呼应 */
+      /* 更新记录用品牌色系底，与图例的 history 图标呼应 */
       .event-marker.log {
         background: color-mix(in srgb, var(--app-brand-color) 12%, transparent);
         color: var(--app-brand-color, #1d73a6);
@@ -384,15 +382,9 @@ interface CalendarDay {
         outline: var(--cds-alias-object-interaction-outline, 2px solid var(--app-brand-color, #1d73a6));
         outline-offset: 1px;
       }
-      .event-dot {
-        width: 0.3125rem;
-        height: 0.3125rem;
-        border-radius: 50%;
-        background: var(--app-brand-color, #1d73a6);
-      }
-      .event-marker.task .event-dot {
-        border-radius: 1px;
-        background: var(--cds-global-color-gray-500, #6a6a6a);
+      /* 图标随标记文字取色，与图例的 history / tasks 一一对应 */
+      .event-marker cds-icon {
+        flex: 0 0 auto;
       }
       .event-count {
         font-variant-numeric: tabular-nums;
@@ -405,8 +397,8 @@ interface CalendarDay {
         <div class="calendar-heading">
           <h3 class="calendar-title">活动日历</h3>
           <div class="calendar-legend">
-            <span class="legend-item"><span class="legend-dot"></span>更新记录</span>
-            <span class="legend-item"><span class="legend-dot task"></span>运维任务</span>
+            <span class="legend-item"><cds-icon shape="history" size="12"></cds-icon>更新记录</span>
+            <span class="legend-item task"><cds-icon shape="tasks" size="12"></cds-icon>运维任务</span>
           </div>
         </div>
         <span class="calendar-rule" aria-hidden="true"></span>
@@ -484,7 +476,7 @@ interface CalendarDay {
                         [attr.aria-label]="day.dayOfMonth + ' 日更新记录 ' + day.logCount + ' 条'"
                         (click)="navigateToChangelog(day.date); $event.stopPropagation()"
                       >
-                        <span class="event-dot" aria-hidden="true"></span>
+                        <cds-icon shape="history" size="12" aria-hidden="true"></cds-icon>
                         <span class="event-count">{{ day.logCount }}</span>
                       </button>
                     }
@@ -496,7 +488,7 @@ interface CalendarDay {
                         [attr.aria-label]="day.dayOfMonth + ' 日运维任务 ' + day.taskCount + ' 条'"
                         (click)="navigateToMaintenance(day.date); $event.stopPropagation()"
                       >
-                        <span class="event-dot" aria-hidden="true"></span>
+                        <cds-icon shape="tasks" size="12" aria-hidden="true"></cds-icon>
                         <span class="event-count">{{ day.taskCount }}</span>
                       </button>
                     }
