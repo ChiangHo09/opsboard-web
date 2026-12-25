@@ -88,7 +88,6 @@ interface TimelineGroup {
                         @if (item.time) {
                           <span class="item-time">{{ item.time }}</span>
                         }
-                        <cds-icon class="item-chevron" shape="angle" direction="right" size="12" aria-hidden="true"></cds-icon>
                       </span>
                     </button>
                   </li>
@@ -417,17 +416,6 @@ interface TimelineGroup {
         color: var(--app-brand-color);
         border-color: var(--app-brand-color);
       }
-      .item-chevron {
-        color: var(--cds-global-color-gray-400, #9a9a9a);
-        opacity: 0;
-        transform: translateX(-2px);
-        transition: opacity 0.12s ease, transform 0.12s ease;
-      }
-      .timeline-item:hover .item-chevron,
-      .timeline-item:has(.item-trigger:focus-visible) .item-chevron {
-        opacity: 1;
-        transform: translateX(0);
-      }
       /* 内置分页 footer：复用 Clarity datagrid footer 结构与字体，
          覆盖为无背景、仅保留顶部分割线，内容整体靠右 */
       .datagrid-footer {
@@ -475,13 +463,8 @@ interface TimelineGroup {
       }
       @media (prefers-reduced-motion: reduce) {
         .timeline-item,
-        .node,
-        .item-chevron {
+        .node {
           transition: none;
-        }
-        .timeline-item:hover .item-chevron,
-        .timeline-item:has(.item-trigger:focus-visible) .item-chevron {
-          transform: none;
         }
       }
     `
